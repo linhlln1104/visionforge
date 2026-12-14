@@ -1,0 +1,52 @@
+# Click to track - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/click-to-track/sample.mp4
+output_dir: ../../outputs/click-to-track
+
+model:
+  backend: sam2-video          # SAM 2.1 video object tracking (sam2_video.py)
+  weights: sam2.1_t.pt         # SAM 2.1 tiny, 78 MB, downloaded into weights/ on first run
+  imgsz: 512                   # 1024 for small objects: about 3x slower (see README)
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+# The objects to follow, picked on the FIRST frame. Every box is one object (numbered 1, 2 ...
+# in order); python -m core.draw --project click-to-track redraws them on a frame.
+objects:
+  units: relative              # fractions of the frame; "pixel" for pixels
+  names: [fish 1, fish 2]      # optional, one per object (ASCII)
+  boxes:
+    - [0.3245, 0.4103, 0.5410, 0.5953]   # the clownfish on the left
+    - [0.6099, 0.4423, 0.8405, 0.6259]   # the clownfish on the right
+  # Objects given by clicks instead of (or on top of) a box: include points lie on the object,
+  # exclude points next to it are not part of it. A number that has a box adds the points to
+  # it; the next numbers make new objects.
+  clicks: []
+  #  - object: 3
+  #    include: [[0.52, 0.30]]
+  #    exclude: [[0.55, 0.36]]
+
+# Re-prompt an object on a later frame when it went wrong (same units as the objects):
+# the frame is tracked as usual, then the box replaces that object's mask from there on.
+corrections: []
+#  - frame: 150
+#    object: 2
+#    box: [0.40, 0.30, 0.60, 0.50]
+
+# Frames worth a look, flagged per object (sizes relative to the object's typical box diagonal).
+suspects:
+  jump: 0.25                   # centroid moves more than 0.25 diagonals in one frame
+  area: 2.0                    # mask area changes more than 2x in one frame
+  reappear: 0.5                # back from being lost more than 0.5 diagonals from where it was last seen
+  min_area: 100                # masks smaller than this (pixels) skip the jump and area rules
+  size_window: 15              # frames over which the typical size is the median
+
+display:
+  trail_seconds: 2.0           # length of the centroid trail
+  show_panel: true
+  mask_video: true             # also write <stem>_masks.mp4: each object's mask in its colour on black
+
+annotation:
+  mask_opacity: 0.45
+  palette: ["#ffb020", "#e040e0", "#30c0f0", "#60d060", "#f05050", "#a080ff"]
