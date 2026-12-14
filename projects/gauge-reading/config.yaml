@@ -1,0 +1,82 @@
+# Gauge reading - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+#
+# There is no model: the needles are read with classical image processing (OpenCV + numpy),
+# so there is no `model:`, `tracker:` or `annotation:` section, and --weights / --confidence /
+# --device do not apply.
+#
+# Angles are CLOCK angles: degrees clockwise from 12 o'clock, seen from the dial centre
+# (3 o'clock = 90, 6 o'clock = 180, 9 o'clock = 270). find_dial.py draws them on a frame.
+
+# Dashboard of a car revving while it stands still (Mixkit 2675, see README.md). The clip is a
+# boomerang: frame i shows the same as frame 893 - i.
+source: ../../assets/gauge-reading/sample.mp4
+output_dir: ../../outputs/gauge-reading
+
+track_shift: true              # follow camera shake around each dial (phase correlation)
+
+gauges:
+  - name: tachometer
+    unit: rpm
+    # The dial as a line from the centre of its scale to a point on its tick circle (here the
+    # tick circle straight above the centre). `python -m core.draw --project gauge-reading`
+    # redraws it by clicking; `find_dial.py` finds circles for you.
+    dial:
+      start: [0.53870, 0.47566]
+      end: [0.53870, 0.22392]
+    pivot: null                # null: fit the needle line freely and estimate the pivot
+    read: tick-circle          # the value where the needle line crosses the tick circle
+    needle:
+      polarity: bright         # a white needle on a dark face (dark: dark needle, light face)
+      channel: neutral         # white / black needle; coloured print (the red zone) ignored
+      ring: [0.37, 0.68]       # search the needle angle here: outside the hub, inside numerals
+      fit: [0.31, 0.92]        # fit the needle line to its pixels here
+    # Two marks give a linear scale (extrapolated beyond them); more marks give a table.
+    calibration:
+      - {angle: 211.75, value: 1000}   # the long tick at "1"
+      - {angle: 82.0, value: 8000}     # the long tick at "8"
+    direction: clockwise       # the values grow clockwise
+    decimals: 0
+    min_confidence: 0.3        # below: drawn orange, logged, ignored by the alarms
+    alarms:
+      - name: high revs
+        above: 5000            # raised once above 5000 rpm for hold_seconds ...
+        clear: 4500            # ... ended once below 4500 rpm for release_seconds
+        hold_seconds: 0.25
+        release_seconds: 0.25
+
+  - name: speedometer          # the control: the car does not move, so this needle stays put
+    unit: km/h
+    dial:
+      start: [0.84949, 0.57232]
+      end: [0.84949, 0.37344]
+    pivot: null
+    # Seen from the left, this raised needle appears 13 px right of the centre of its
+    # printed scale (parallax), so where its line crosses the ticks is off by about 6
+    # degrees; its direction is not (README.md, "Measured").
+    read: direction
+    needle:
+      polarity: bright
+      channel: neutral
+      ring: [0.33, 0.58]       # inside the inner mph scale
+      fit: [0.3, 0.72]         # the tip is behind the steering wheel
+    # A table of marks. The ticks of 80, 160 and 240 km/h are measured; 0 km/h is hidden
+    # behind the steering wheel and extrapolated (11.25 degrees per 10 km/h).
+    calibration:
+      - {angle: 179.6, value: 0}
+      - {angle: 269.6, value: 80}
+      - {angle: 359.75, value: 160}
+      - {angle: 89.0, value: 240}
+    direction: clockwise
+    decimals: 0
+    min_confidence: 0.3
+    alarms:
+      - name: moving
+        above: 5
+        clear: 3
+        hold_seconds: 0.5
+
+overlay:
+  sparkline_seconds: 10        # history shown in each gauge's sparkline
+  needle: true                 # draw the fitted needle, the tick circle and the pivot
