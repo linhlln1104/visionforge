@@ -1,14 +1,14 @@
 <h1 align="center">visionforge</h1>
 
 <p align="center">
-  <b>40 computer-vision demos. One command each. Every result checked against the footage.</b>
+  <b>44 computer-vision demos. One command each. Every result checked against the footage.</b>
 </p>
 
 <p align="center">
   <a href=".github/workflows/tests.yml"><img src="https://github.com/linhlln1104/visionforge/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <img src="assets/readme/badge-python.svg" alt="python 3.11 to 3.13">
   <img src="assets/readme/badge-device.svg" alt="runs on CPU or GPU">
-  <img src="assets/readme/badge-demos.svg" alt="40 demos">
+  <img src="assets/readme/badge-demos.svg" alt="44 demos">
   <a href="#licence"><img src="assets/readme/badge-licence.svg" alt="licence AGPL-3.0"></a>
 </p>
 
@@ -25,9 +25,9 @@
 </p>
 
 Small, self-contained demos for traffic, retail, farms, wildlife, industry, logistics, sport,
-privacy, cities, aerial survey, safety, camera operations and video search, plus five tools that
+privacy, cities, aerial survey, safety, camera operations, hand gestures, archive film and video search, plus five tools that
 test the models and trackers themselves - all on one shared core. Each one runs with a single
-command on a bundled, openly licensed sample video, on CPU or GPU, and writes an annotated video,
+command on a bundled sample video, credited with its licence, on CPU or GPU, and writes an annotated video,
 a JSON summary and CSV tables.
 
 ## Why it is worth a look
@@ -98,12 +98,17 @@ with the command, the measured accuracy and the timings.
 <sub>Drone footage: rotated boxes, size and heading of every object.<br>Sample: <b>44 objects; by eye 43 vehicles and a sign</b></sub>
 </td>
 <td width="33%" valign="top">
+<a href="projects/drone-mosaic"><img src="assets/drone-mosaic/thumb.gif" width="288" alt="drone-mosaic demo"></a><br>
+<b><a href="projects/drone-mosaic">drone-mosaic</a></b><br>
+<sub>Stitch a top-down drone flight into a map, each car counted once<br>Sample: <b>20 of 27 parked cars, each counted once</b></sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
 <a href="projects/depth-distance"><img src="assets/depth-distance/thumb.gif" width="288" alt="depth-distance demo"></a><br>
 <b><a href="projects/depth-distance">depth-distance</a></b><br>
 <sub>Distance to every vehicle from one ordinary camera (a demo).<br>Sample: <b>which of two is nearer: right for 97 % of pairs</b></sub>
 </td>
-</tr>
-<tr>
 <td width="33%" valign="top">
 <a href="projects/near-miss"><img src="assets/near-miss/thumb.gif" width="288" alt="near-miss demo"></a><br>
 <b><a href="projects/near-miss">near-miss</a></b><br>
@@ -164,6 +169,13 @@ with the command, the measured accuracy and the timings.
 <a href="projects/abandoned-object"><img src="assets/abandoned-object/thumb.gif" width="288" alt="abandoned-object demo"></a><br>
 <b><a href="projects/abandoned-object">abandoned-object</a></b><br>
 <sub>Left-luggage alarm: owner, unattended, abandoned, picked up.<br>Sample: <b>alarm at 20.4 s; no alarm on the control</b></sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="projects/hand-gestures"><img src="assets/hand-gestures/thumb.gif" width="288" alt="hand-gestures demo"></a><br>
+<b><a href="projects/hand-gestures">hand-gestures</a></b><br>
+<sub>Skeletons, gesture names and commands for every hand in view<br>Sample: <b>131 of 156 hands found, all labelled right</b></sub>
 </td>
 </tr>
 </table>
@@ -268,6 +280,18 @@ with the command, the measured accuracy and the timings.
 <sub>Counts basketball shots at the rim, made or missed.<br>Sample: <b>8 shots, 5 made / 3 missed, all right</b></sub>
 </td>
 </tr>
+<tr>
+<td width="33%" valign="top">
+<a href="projects/action-recognition"><img src="assets/action-recognition/thumb.gif" width="288" alt="action-recognition demo"></a><br>
+<b><a href="projects/action-recognition">action-recognition</a></b><br>
+<sub>Names each person's action from 400 Kinetics labels, with a timeline<br>Sample: <b>44 of 49 clips right, all 5 cuts found</b></sub>
+</td>
+<td width="33%" valign="top">
+<a href="projects/archive-restore"><img src="assets/archive-restore/thumb.gif" width="288" alt="archive-restore demo"></a><br>
+<b><a href="projects/archive-restore">archive-restore</a></b><br>
+<sub>Colourises silent film shot by shot, shown as a before/after wipe<br>Sample: <b>10 of 12 frames plausible; colours invented</b></sub>
+</td>
+</tr>
 </table>
 
 ### Under the hood: testing the models and trackers
@@ -305,7 +329,7 @@ with the command, the measured accuracy and the timings.
 </table>
 
 <details>
-<summary><b>All 40 projects in one table</b>: what each does and its full result on the sample</summary>
+<summary><b>All 44 projects in one table</b>: what each does and its full result on the sample</summary>
 
 | Domain | Project | What it does, and its result on the bundled sample |
 |---|---|---|
@@ -331,18 +355,22 @@ with the command, the measured accuracy and the timings.
 | Sport | [team-tracking](projects/team-tracking) | Tracks the players of a match and splits them into two teams by kit colour, learned from the video itself; referees become "other". Draws a position map per team.<br><br>**Sample:** 92 of 96 people on 8 checked frames get the right team. |
 | Sport | [ball-trajectory](projects/ball-trajectory) | Follows the ball of a volleyball rally (prompt-free YOLOE small), removes camera motion and cuts the path into parabolic flights between contacts: duration, apex in the picture, nearest player at each contact; real time and apex height only through a configured slow-motion time scale.<br><br>**Sample:** a slow-motion rally - 8 flights, 4 contacts with a player named; the ball marked right on 61 of 81 checked frames where it is visible, no marks when it is not. |
 | Sport | [basketball-shots](projects/basketball-shots) | Counts basketball shots and whether each went in (prompt-free YOLOE small): a shot is the ball coming down to a hand-drawn rim line that follows the backboard when the camera moves; where the ball's path crosses rim height gives made, missed or unclear, with the shooter at the release, a running score and a shot chart.<br><br>**Sample:** four short clips joined with cuts - 8 shots, 5 made and 3 missed, all 8 right by eye (thresholds tuned on this sample). |
+| Sport | [action-recognition](projects/action-recognition) | Names what each tracked person is doing, out of the 400 Kinetics-400 actions, with a ResNet-3D video model from Qualcomm AI Hub on one-second clips; new ids after each scene cut, the top 5 per clip, a timeline of smoothed segments per person, and low-confidence labels shown as unsure.<br><br>**Sample:** six joined clips (rope, push-ups, football, guitar, basketball, breakdance) - 44 of 49 clips right by eye, 49 of 49 in the top 5 (whole frame: 42 and 46), all 5 cuts found; the background player's wrong labels are marked unsure. |
 | Privacy | [privacy-blur](projects/privacy-blur) | Blurs, pixelates or flattens every person, with fail-safe rules (dilated masks, unconfirmed detections covered too, a hold through missed frames) and a measured leak rate.<br><br>**Sample:** everyone walking in the foreground is covered; 2 to 4 of the 25-35 people per frame, far away or half hidden, stay visible. |
 | Video | [background-replace](projects/background-replace) | Separates the main one or two people, and what they hold in their hands, from the room, then blurs the background or replaces it with a picture or a colour, like a video call; writes an alpha matte and measures edge quality and flicker. Uses the medium segmentation model.<br><br>**Sample:** a video call - the subject kept in 360 of 360 frames, the phone and folder she picks up too; 19 of 24 frames checked by eye clean. Against 900 keyed green-screen frames: boundary IoU 0.60 (nano 0.40). |
 | Security | [abandoned-object](projects/abandoned-object) | Left-luggage alarm for a fixed camera: a long- against short-term background model finds what newly comes to rest on the floor (no bag class needed), people (YOLO26-seg + ByteTrack) are masked out and give each object an owner; unattended, then abandoned (alarm with a snapshot) when nobody is near, and who picked it up - compared with the owner by clothes colour, only as a hint.<br><br>**Sample:** CAVIAR lobby - the backpack's owner found, alarm at 20.4 s, picked up at 24.7 s; event times match the same rules on the hand-labelled positions to 0.04 s, and an owner who stays 10 s away raises no alarm. |
+| Interaction | [hand-gestures](projects/hand-gestures) | Finds every hand with MediaPipe (palm detector, 21 landmarks and canned gesture classifier from Qualcomm AI Hub, on the CPU), follows it, smooths its label and turns a held gesture into a debounced command (thumbs up = like, victory = next ...) written to a CSV. A hand-written landmark rule on top of the model labels the tilted thumbs the classifier calls None.<br><br>**Sample:** four joined clips - 131 of 156 visible hands found, all 131 labelled right (118 without the thumb rule, whose thresholds were set on this sample), none false (checked by eye); front-facing fists still come out as None. |
 | City | [scene-parsing](projects/scene-parsing) | Labels every pixel of a street-level video (road, building, vegetation, sky, people, vehicles ...) and follows the share of each over time, including the green view index used in urban planning.<br><br>**Sample:** on a 20 s drive the green view index goes from 69 % under the trees to 0 % in the old town (mean 35 %). |
 | City | [crowd-map](projects/crowd-map) | Puts every pedestrian's feet on a top-down map in metres from one elevated camera, calibrated on zebra-crossing stripes: density in people per m², who is within 1 m of someone, walking speeds and flow directions, with a live map panel.<br><br>**Sample:** a busy crossing - 65 people on 294 m² on average (peak 79), 56 % within 1 m of someone, median walking speed 1.19 m/s; about 90 % of the people found on frames checked by eye. |
 | Aerial | [aerial-counting](projects/aerial-counting) | Counts vehicles, ships or planes in drone footage shot straight down, with rotated boxes: how many of each class, their length and width, and which way they point.<br><br>**Sample:** 44 objects over a crossroads; by eye, 43 vehicles and one sign. |
+| Aerial | [drone-mosaic](projects/drone-mosaic) | Stitches a straight-down drone video into one map (SuperPoint from Qualcomm AI Hub, RANSAC similarity, SIFT baseline beside it), draws the flight path, and puts every vehicle (YOLO26n-OBB + ByteTrack) on the map: parked cars once each, moving ones apart.<br><br>**Sample:** a residential street - a 1299x1483 map with straight roads, 20 of 27 parked cars found, each once, none false; summing per-frame detections would give 2,105. |
 | Safety | [depth-distance](projects/depth-distance) | Estimates the distance from one ordinary camera to every vehicle and person with a monocular depth model, with near / mid / far bands and proximity alerts - and measures the model against the road markings.<br><br>**Sample:** which of two vehicles is closer is right for 99 % of pairs more than 10 % apart in depth (97 % of all pairs); after scaling, median distances read 5 % (far) to 36 % (near) too long. A demo, not a safety system. |
 | Safety | [fall-detection](projects/fall-detection) | Spots falls from body pose: the fast upright-to-ground transition per person, how long they stay down, and an alarm when someone lies on the ground longer than N seconds; lying down slowly or bowing is reported separately. A demo on staged footage, not a safety device.<br><br>**Sample:** 7 of 9 staged aikido throws found within 0.3 s of the landing; the one person held down gets the alarm, about a second late. |
 | Safety | [platform-safety](projects/platform-safety) | Who steps beyond the platform-edge line, for how long, and whether the train is arriving, standing or leaving at that moment; stepping across while the train stands is logged as boarding, apart from violations. Follows a hand-held camera.<br><br>**Sample:** train arrives at 6.5 s and stands from 18.3 s; 7 boarding events (24.4 person-seconds beyond the line), no violations. |
 | Safety | [ppe-compliance](projects/ppe-compliance) | For every tracked worker, is a hard hat worn (prompt-free YOLOE names the head item on the person's crop) and a high-visibility vest (fluorescent colour on the torso), debounced per person; compliance over time and a violation log with a snapshot each, tracking reset at scene cuts. A demo, not a safety system.<br><br>**Sample:** two construction-site shots - 6 people and 4 violations, all right; every decided person-frame right (193 of 193 at 0.5 s steps). On a harder backlit clip, 4 of 6 violations are false "no vest". |
 | Safety | [lifting-posture](projects/lifting-posture) | Workplace ergonomics from body pose: trunk flexion and knee angle per person, every bend classed as bent back, semi-squat or bent knees by the knee at its deepest point, time per trunk band and risky time (trunk over 60° with straight knees); frontal views are flagged, not measured. Uses the medium pose model. A demo, not a safety assessment.<br><br>**Sample:** 3 of 3 lifts found, all bent back; trunk within 7° on 17 hand-labelled frames, 2.7 s over 60°. On the squat clip, 5 of 5 bends are bent knees. |
 | Operations | [camera-health](projects/camera-health) | Watches the camera itself, with classical OpenCV measures and no model: reports blurred, blocked, moved, too dark / washed out, frozen and scene cuts as debounced events against baselines learned in the first seconds. Cheap enough to sit in front of any other project.<br><br>**Sample:** 4 <em>simulated</em> faults (blur, cover, shift, freeze) on the motorway clip, all found as the right kind within 0.5-1.0 s; no false alarm on 4 untouched fixed cameras; the 4 real scene cuts of the wildlife clip found to the frame. |
+| Archive film | [archive-restore](projects/archive-restore) | Colourises black-and-white film with DDColor from Qualcomm AI Hub, shot by shot: cuts and telecine repeats are found first, about 8 frames a second are coloured, the colour is smoothed over time and toned down on dark clothes, and shown as a before/after wipe, with sharpness, noise and flicker per frame. The colours are invented, not recovered.<br><br>**Sample:** Paris, about 1920 (public domain) - 2 shots, colour flicker -58 %, 10 of 12 checked frames plausible (28 of 36 with two test segments); red on dark clothes toned down to brown. |
 | Search | [video-search](projects/video-search) | Indexes a video once with the prompt-free YOLOE vocabulary (4,585 names), then answers "when is there a bus / trash can / dog?" from the index in milliseconds without the model: moments with peak confidence, how many at once, where, and the best frame. Finds kinds of objects only; names that describe people by gender, age, ethnicity, religion or appearance are left out of the index.<br><br>**Sample:** bus stop - people throughout, the bus in 6 moments (the model often calls it "recreational vehicle"), the trash can from 0:21, no dog; answered in about 40 ms. |
 | Engineering | [tracker-comparison](projects/tracker-comparison) | Does the choice of tracker change the count? Runs the detector once and feeds the same detections to six trackers (SORT, ByteTrack, OC-SORT, BoT-SORT, C-BIoU, McByte), then counts with each on six of the sample clips, against their counts by eye.<br><br>**Sample:** on the pedestrian clip the six count 11 to 16 crossings with matched settings (17-20 by eye) and 3 to 16 with the library defaults; on the motorway clip all six count 21 of 21 with matched settings (four of them 19 with the defaults). |
 | Engineering | [model-comparison](projects/model-comparison) | Runs one clip through nano and small YOLO26-seg (medium and larger with `--models`) with the same tracker and counting rule, matches every counting event against nano's, and shows what the bigger model costs (detections, ids, time per frame, weight size).<br><br>**Sample:** crowd on a boulevard - nano 16, small 15 (medium, with `--models n s m`, 18) against 17-20 by eye; on the vehicle, cow, suitcase and junction clips the bigger models change little or nothing; on CPU small costs about 1.9x nano, medium about 4.6x. |
@@ -376,7 +404,10 @@ model weights into `weights/` and the results land in
 open-vocabulary ones (`fruit-counting`, `wildlife-monitor`, `count-by-example`, `video-search`);
 `depth-distance` fetches a second file of 13 MB, `model-comparison` the 23.5 MB small model
 (larger ones on request), `reid-linking` a 9.9 MB appearance encoder, and
-`text-reading` a 77 MB text recognizer next to its 6 MB detector. Every project works the same way:
+`text-reading` a 77 MB text recognizer next to its 6 MB detector. The four
+[Qualcomm AI Hub](https://aihub.qualcomm.com/models) projects fetch a zip from Qualcomm instead,
+checked against a known SHA-256 and unpacked into `weights/qaihub/`: 5 MB for `drone-mosaic`,
+12 MB for `hand-gestures`, 124 MB for `action-recognition` and 206 MB for `archive-restore`. Every project works the same way:
 
 ```bash
 python projects/<project>/run.py          # process the bundled sample, write video + JSON + CSV
@@ -437,14 +468,17 @@ selector on [pytorch.org](https://pytorch.org/get-started/locally/), then run `p
 Most defaults use the smallest ("nano") model. Four use a bigger one, because their READMEs
 show nano falls short there: `lifting-posture` (medium pose), `ball-trajectory` and
 `basketball-shots` (YOLOE small) and `background-replace` (medium segmentation); `click-to-track`
-uses SAM 2.1 tiny, and `gauge-reading` no model at all. On a desktop CPU (Intel Core i5-14600K)
+uses SAM 2.1 tiny, `gauge-reading` no model at all, and four projects run ONNX models from
+[Qualcomm AI Hub](https://aihub.qualcomm.com/models) on the CPU: `action-recognition` (ResNet-3D),
+`hand-gestures` (MediaPipe hands), `archive-restore` (DDColor) and `drone-mosaic` (SuperPoint). On a desktop CPU (Intel Core i5-14600K)
 most demos take 15 seconds to a minute and a half; the longest are `click-to-track` (6 to 9
 minutes: SAM 2.1 on every frame), `basketball-shots` (about 7 minutes) and `ball-trajectory` (about
 5 minutes: the bigger model at 1280 px on every frame), then `near-miss`, `lifting-posture` and
 `crowd-map` (about 2.4 minutes each), `text-reading` (about 2.5 minutes: a detector and a text
-recognizer) and `stress-test` (about 2 minutes: five model passes per frame). Those over two
-minutes are best run on a GPU.
-With an RTX 5070 Ti most take 7 to 30 seconds and none more than 1.7 minutes. Each project
+recognizer) and `stress-test` (about 2 minutes: five model passes per frame). Those over two minutes are best run on a GPU.
+With an RTX 5070 Ti most take 7 to 30 seconds and none more than 1.7 minutes; the
+Qualcomm AI Hub models stay on the CPU (the `onnxruntime` package has no CUDA provider), so those
+four gain little from it. Each project
 README has its own timing table and says how it was measured.
 
 ## How it works
@@ -479,7 +513,7 @@ visionforge/
 │   ├── cli.py, app.py    shared CLI flags and Gradio helpers
 │   └── projects.py, device.py, paths.py
 ├── projects/<name>/      one folder per demo: README, config.yaml, pipeline.py, run.py, app.py
-├── assets/<name>/        sample.mp4 (short, openly licensed), demo.gif and thumb.gif
+├── assets/<name>/        sample.mp4 (short, credited), demo.gif and thumb.gif
 ├── assets/readme/       the banner and badges of this page
 ├── tests/                unit tests that need no model weights
 ├── app.py                all the project apps in one page
@@ -555,7 +589,7 @@ for academic or non-commercial use only: open **Pretrained weights** below.
 <summary><b>Pretrained weights</b>: some were trained on data for academic or non-commercial use only</summary>
 
 No weights are stored in this repository: each project downloads its checkpoint from Ultralytics
-on first run. Ultralytics publishes them under AGPL-3.0, but some of them were trained on datasets
+on first run (four fetch theirs from Qualcomm AI Hub instead, see the last item). Ultralytics publishes them under AGPL-3.0, but some of them were trained on datasets
 whose own terms are narrower, and it is worth knowing before using them for more than a demo:
 
 - `yolo26n-obb.pt` (`aerial-counting`) was trained on [DOTA](https://captain-whu.github.io/DOTA/dataset.html),
@@ -588,6 +622,14 @@ whose own terms are narrower, and it is worth knowing before using them for more
   the agreement says whether this binds weights trained on it. **This repository treats
   `reid-linking` as research only**; the [project README](projects/reid-linking#licence-notes)
   has the details.
+- The four [Qualcomm AI Hub](https://aihub.qualcomm.com/models) models are ONNX exports under
+  their original licences, according to Qualcomm's model cards: ResNet-3D (`action-recognition`,
+  torchvision, BSD-3-Clause), trained on Kinetics-400, YouTube clips for which DeepMind's page
+  states no licence; the MediaPipe hand models (`hand-gestures`, Apache-2.0), trained on data
+  that is not published; DDColor (`archive-restore`, Apache-2.0), trained on ImageNet, which sets
+  its own [terms of access](https://www.image-net.org/download.php); and SuperPoint
+  (`drone-mosaic`, MIT), rpautrat's re-implementation rather than Magic Leap's non-commercial
+  weights, trained on synthetic shapes and MS-COCO. Each project README links the cards.
 
 For anything commercial, check those terms yourself or train on data you are allowed to use; every
 project takes another checkpoint with `--weights`.
@@ -597,15 +639,23 @@ project takes another checkpoint with `--weights`.
 <details>
 <summary><b>Sample videos</b>: credits and licences of every clip in <code>assets/</code></summary>
 
-The files in `assets/` are **not** covered by the AGPL: they are third-party works from
-[Wikimedia Commons](https://commons.wikimedia.org/) under their own licences (one, for
-`queue-monitor`, is from the U.S. National Park Service). Each was trimmed,
-scaled to 720p, stripped of audio and re-encoded (the `wildlife-monitor` sample is five clips
-joined end to end); the demo GIFs, the gallery thumbnails and the other images are derived
+The files in `assets/` are **not** covered by the AGPL: they are third-party works under their
+own licences, from [Wikimedia Commons](https://commons.wikimedia.org/), the U.S. National Park
+Service (`queue-monitor`), the CAVIAR project (`abandoned-object`) and the stock sites
+[Mixkit](https://mixkit.co/), [Pexels](https://www.pexels.com/) and [Pixabay](https://pixabay.com/).
+Each was trimmed, scaled to 720p or less, stripped of audio and re-encoded (several samples join
+two to six clips end to end, as their READMEs say); the demo GIFs, the gallery thumbnails and the other images are derived
 from them and carry the same licence as their source (share-alike for the CC BY-SA ones). The
 banner at the top of this page puts eight of those GIFs side by side; each tile keeps the licence
 of its project's video. Each project README gives the full credit
 and the exact changes.
+
+**Non-commercial samples.** The Mixkit Restricted License allows personal use only, so the
+samples of `ppe-compliance`, `click-to-track` and `hand-gestures`, the jump-rope part of
+`action-recognition`, and everything made from them (GIFs, thumbnails, outputs) are for
+non-commercial use. The Mixkit free, Pexels and Pixabay licences allow use and changes but not
+redistributing a clip unaltered as stock footage; the clips are included here only cut and
+re-encoded, as the demos' input.
 
 | Project | Source video (Wikimedia Commons unless noted) | Author | Licence |
 |---|---|---|---|
@@ -637,6 +687,20 @@ and the exact changes.
 | stress-test | the `vehicle-counting` video, and the `footfall-heatmap`, `livestock-counting` and `conveyor-counting` videos for its benchmark | | |
 | reid-linking | the `zone-dwell-time` video, and the `footfall-heatmap` and `team-tracking` videos | | |
 | tracker-comparison | the videos of `footfall-heatmap`, `vehicle-counting`, `livestock-counting`, `conveyor-counting`, `turning-counts` and `fruit-counting` | | |
+| ppe-compliance | Mixkit 24053 [“Woman talks to builders and walks away”](https://mixkit.co/free-stock-video/woman-talks-to-builders-and-walks-away-24053/) and 23511 [“Men on constructions site checking the blueprint”](https://mixkit.co/free-stock-video/men-on-constructions-site-checking-the-blueprint-23511/) | FrameStock | Mixkit Restricted License (personal use only) |
+| near-miss | Pexels 8918404 [“An aerial view of a roundabout with cars driving through it”](https://www.pexels.com/video/an-aerial-view-of-a-roundabout-with-cars-driving-through-it-8918404/) | Jack Kennedy | [Pexels License](https://www.pexels.com/license/) |
+| lifting-posture | Mixkit 31267 [“Parcel clerk placing boxes on a loading dolly”](https://mixkit.co/free-stock-video/parcel-clerk-placing-boxes-on-a-loading-dolly-31267/) and Pexels 5043440 [“Video of man putting box in front of the gate”](https://www.pexels.com/video/video-of-man-putting-box-in-front-of-the-gate-5043440/) | Ruben Velasco; Artem Podrez | Mixkit Stock Video Free License; [Pexels License](https://www.pexels.com/license/) |
+| ball-trajectory | Pexels 6217183 [“Athletes Playing Volleyball”](https://www.pexels.com/video/athletes-playing-volleyball-6217183/) and 6217184 [“Top View of Athletes Practicing Volleyball”](https://www.pexels.com/video/top-view-of-athletes-practicing-volleyball-6217184/) | Pavel Danilyuk | [Pexels License](https://www.pexels.com/license/) |
+| crowd-map | [Pexels 36673526](https://www.pexels.com/video/36673526/) (title not confirmed: the page could not be opened) | not confirmed | [Pexels License](https://www.pexels.com/license/) |
+| background-replace | Mixkit 4844 [“Young female employee having a video call with a client”](https://mixkit.co/free-stock-video/young-female-employee-having-a-video-call-with-a-client-4844/); its edge test downloads three green-screen clips, not bundled | `stockyana` (Mixkit profile) | Mixkit Stock Video Free License |
+| gauge-reading | Mixkit 2675 [“Speedometer of an accelerating car”](https://mixkit.co/free-stock-video/speedometer-of-an-accelerating-car-2675/) | Ruben Velasco | Mixkit Stock Video Free License |
+| abandoned-object | `LeftBag.mpg` and `LeftBag_PickedUp.mpg`, INRIA lobby set of the [CAVIAR Test Case Scenarios](https://homepages.inf.ed.ac.uk/rbf/CAVIARDATA1/) (not on Commons) | EC Funded CAVIAR project (IST 2001 37540) | “Creative Commons BY-SA” as the page states, no version given |
+| basketball-shots | Pexels 8979054 and 8979045 (titles not confirmed), Pexels 8337138 [“Young Man Shooting Free Throws”](https://www.pexels.com/video/young-man-shooting-free-throws-8337138/) and Pixabay 8880 [“Basketball hoop in action”](https://pixabay.com/videos/basketball-shots-ball-game-hoop-8880/) | not confirmed; RDNE Stock project; Positive_Images | [Pexels License](https://www.pexels.com/license/); [Pixabay Content License](https://pixabay.com/service/license-summary/) |
+| click-to-track | Mixkit 8544 [“Clown fish, tracking shot”](https://mixkit.co/free-stock-video/clown-fish-tracking-shot-8544/) | Kristian Kettner | Mixkit Restricted License (personal use only) |
+| action-recognition | six Mixkit clips (jump rope, push-ups, juggling, guitar, basketball, breakdance), listed in the [project README](projects/action-recognition#sample-video) | `zdyma4`, `franklandgrave`, `mixkit`, `rubenvelasco` (Mixkit profiles) | Mixkit Restricted License for the jump-rope clip, Mixkit Stock Video Free License for the other five |
+| hand-gestures | four Mixkit clips (49331, 46264, 32848, 21690), listed in the [project README](projects/hand-gestures#sample-video) | `olegbadak`, `PolonioVideo`, `Ilya2k`, `Grey_Coast_Media` (Mixkit profiles) | Mixkit Restricted License (personal use only) |
+| archive-restore | [Seeing Paris Part One](https://commons.wikimedia.org/wiki/File:Seeing_Paris_Part_One.webm) (c. 1920, from the Prelinger Archives) | Burton Holmes | Public domain (dedication by the Prelinger Archives, as the page states) |
+| drone-mosaic | Pixabay 216041 [“Aerial view of a residential street”](https://pixabay.com/videos/aerial-view-drone-top-down-road-216041/) | Radds | [Pixabay Content License](https://pixabay.com/service/license-summary/) |
 
 Note on the queue video: the park's b-roll page, which offers the clip for download, calls its
 videos "public domain" and free to use without a release, as long as no National Park Service
