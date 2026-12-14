@@ -1,0 +1,51 @@
+# Archive restore - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/archive-restore/sample.mp4
+output_dir: ../../outputs/archive-restore
+
+model:
+  backend: qaihub              # ONNX from Qualcomm AI Hub, through core.qaihub (CPU)
+  weights: ddcolor             # the AI Hub slug: DDColor tiny, 256x256 grey in, chroma out
+  device: cpu                  # the ONNX models run on the CPU
+
+shots:
+  cut_similarity: 0.7          # thumbnail correlation below this: a cut
+  soft_similarity: 0.85        # ... below this, a cut if the change also jumps:
+  soft_ratio: 2.0              #     at least 2x the shot's usual change
+  soft_change: 0.4             #     and at least 0.4
+  repeat_ratio: 0.4            # change below 0.4x usual (and below repeat_max): the same film frame again
+  repeat_max: 0.05
+  surge_ratio: 2.5             # change above 2.5x usual: colour this frame now
+
+colour:
+  keyframe_fps: 8              # distinct frames per second through the colour model
+  smoothing: 0.3               # weight of a new keyframe's colour on still pixels (1 = off)
+  motion_gate: 8               # lightness change (L, 0-100) at which a pixel takes new colour at once
+  grey_threshold: 8            # a shot is grey when the median colourfulness of its last
+  grey_window: 8               # 8 plain keyframes (about 1 s) is below 8
+  rescue_grey: true            # redo a grey shot from a denoised, contrast-stretched copy
+  denoise_h: 7                 # non-local-means strength of that copy
+  stretch_low: 1               # ... and its contrast stretch, percentiles
+  stretch_high: 99
+
+tame:                          # DDColor paints dark clothes red and purple: tone that down
+  enabled: true                # --no-tame keeps the model's colour as it is
+  dark_l: 15                   # at or below this lightness (L, 0-100) keep dark_scale of the colour,
+  full_l: 50                   # from this lightness up all of it, linear between
+  dark_scale: 0.35
+  max_chroma: 28               # then cap the chroma hypot(a, b) at this (Lab units), hue kept
+
+output:
+  wipe_period: 8               # seconds for the before/after divider to sweep across and back
+  wipe_position: null          # or a fixed fraction of the width, e.g. 0.5
+  show_panel: true
+  colour_video: true           # also write <stem>_colour.mp4 without wipe or labels
+  sheet_frames: 12             # before/after pairs on the contact sheet
+
+upscale:
+  enabled: false               # --upscale: Real-ESRGAN x4 on a few stills, next to bicubic + unsharp
+  weights: real_esrgan_general_x4v3
+  stills: 3
+  crop: 0.25                   # side of the comparison crop, fraction of the frame
