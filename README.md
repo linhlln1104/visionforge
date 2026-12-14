@@ -1,14 +1,14 @@
 <h1 align="center">visionforge</h1>
 
 <p align="center">
-  <b>36 computer-vision demos. One command each. Every result checked against the footage.</b>
+  <b>40 computer-vision demos. One command each. Every result checked against the footage.</b>
 </p>
 
 <p align="center">
   <a href=".github/workflows/tests.yml"><img src="https://github.com/linhlln1104/visionforge/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <img src="assets/readme/badge-python.svg" alt="python 3.11 to 3.13">
   <img src="assets/readme/badge-device.svg" alt="runs on CPU or GPU">
-  <img src="assets/readme/badge-demos.svg" alt="36 demos">
+  <img src="assets/readme/badge-demos.svg" alt="40 demos">
   <a href="#licence"><img src="assets/readme/badge-licence.svg" alt="licence AGPL-3.0"></a>
 </p>
 
@@ -25,7 +25,7 @@
 </p>
 
 Small, self-contained demos for traffic, retail, farms, wildlife, industry, logistics, sport,
-privacy, cities, aerial survey, safety, camera operations and video search, plus four tools that
+privacy, cities, aerial survey, safety, camera operations and video search, plus five tools that
 test the models and trackers themselves - all on one shared core. Each one runs with a single
 command on a bundled, openly licensed sample video, on CPU or GPU, and writes an annotated video,
 a JSON summary and CSV tables.
@@ -160,6 +160,11 @@ with the command, the measured accuracy and the timings.
 <b><a href="projects/background-replace">background-replace</a></b><br>
 <sub>Blurs or replaces the room behind people, held objects kept.<br>Sample: <b>subject in 360 of 360 frames</b></sub>
 </td>
+<td width="33%" valign="top">
+<a href="projects/abandoned-object"><img src="assets/abandoned-object/thumb.gif" width="288" alt="abandoned-object demo"></a><br>
+<b><a href="projects/abandoned-object">abandoned-object</a></b><br>
+<sub>Left-luggage alarm: owner, unattended, abandoned, picked up.<br>Sample: <b>alarm at 20.4 s; no alarm on the control</b></sub>
+</td>
 </tr>
 </table>
 
@@ -198,6 +203,13 @@ with the command, the measured accuracy and the timings.
 <a href="projects/text-reading"><img src="assets/text-reading/thumb.gif" width="288" alt="text-reading demo"></a><br>
 <b><a href="projects/text-reading">text-reading</a></b><br>
 <sub>Reads text across frames and merges it into one searchable log.<br>Sample: <b>14 of 17 legible texts read exactly</b></sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="projects/gauge-reading"><img src="assets/gauge-reading/thumb.gif" width="288" alt="gauge-reading demo"></a><br>
+<b><a href="projects/gauge-reading">gauge-reading</a></b><br>
+<sub>Reads analog dial gauges with OpenCV and no model, with alarms.<br>Sample: <b>within 24 rpm of 52 needles read by eye</b></sub>
 </td>
 </tr>
 </table>
@@ -250,6 +262,11 @@ with the command, the measured accuracy and the timings.
 <b><a href="projects/ball-trajectory">ball-trajectory</a></b><br>
 <sub>A volleyball rally's ball path split into flights and contacts.<br>Sample: <b>8 flights; ball right on 61 of 81 frames</b></sub>
 </td>
+<td width="33%" valign="top">
+<a href="projects/basketball-shots"><img src="assets/basketball-shots/thumb.gif" width="288" alt="basketball-shots demo"></a><br>
+<b><a href="projects/basketball-shots">basketball-shots</a></b><br>
+<sub>Counts basketball shots at the rim, made or missed.<br>Sample: <b>8 shots, 5 made / 3 missed, all right</b></sub>
+</td>
 </tr>
 </table>
 
@@ -279,11 +296,16 @@ with the command, the measured accuracy and the timings.
 <b><a href="projects/reid-linking">reid-linking</a></b><br>
 <sub><b>Research only.</b> Re-links broken tracks by appearance.<br>Sample: <b>18 tracker ids become 15 people</b></sub>
 </td>
+<td width="33%" valign="top">
+<a href="projects/click-to-track"><img src="assets/click-to-track/thumb.gif" width="288" alt="click-to-track demo"></a><br>
+<b><a href="projects/click-to-track">click-to-track</a></b><br>
+<sub>Pick objects on frame one; SAM 2.1 follows their masks.<br>Sample: <b>twin clownfish hidden and back, no swap</b></sub>
+</td>
 </tr>
 </table>
 
 <details>
-<summary><b>All 36 projects in one table</b>: what each does and its full result on the sample</summary>
+<summary><b>All 40 projects in one table</b>: what each does and its full result on the sample</summary>
 
 | Domain | Project | What it does, and its result on the bundled sample |
 |---|---|---|
@@ -303,12 +325,15 @@ with the command, the measured accuracy and the timings.
 | Wildlife | [wildlife-monitor](projects/wildlife-monitor) | Turns trail-camera footage into a visit log: species by a vote over each visit, start, end, most animals at once and the best snapshot, with a contact sheet, a timeline and the share of footage without an animal.<br><br>**Sample:** 5 of 5 visits found with start and end within 0.1 s; the small model names the species right for only 2 of the 5. |
 | Industry | [conveyor-counting](projects/conveyor-counting) | Counts items crossing a line on a conveyor and reports the line's throughput: items per minute, the gap between items, and when the line stopped.<br><br>**Sample:** 6 of 6 suitcases counted, the two belt stalls flagged. |
 | Industry | [count-by-example](projects/count-by-example) | Counts things that have no class name: box one object on a frame, and YOLOE visual prompts find, track and count everything that looks like it - no training, no text.<br><br>**Sample:** 18 of 18 chocolate bars counted across the line; one badly chosen example (a bar showing its smooth back) finds none. |
+| Industry | [gauge-reading](projects/gauge-reading) | Reads analog dial gauges with classical OpenCV and no model (needle angle in a ring, a line fitted to the needle, read at the tick circle through a two-mark calibration) and logs each gauge as a time series with confidence and alarms with hysteresis and hold time.<br><br>**Sample:** a tachometer sweeping 727-5617 rpm, within 24 rpm on average of 52 needle positions read by eye (largest 76); one high-rev alarm, seen twice because the clip plays forward then back; the static speedometer steady at 1 km/h. |
 | Logistics | [text-reading](projects/text-reading) | Reads the text in a video (container codes, company names, signs) and merges the readings of each physical text across frames into one log entry: voted text, first and last seen, where. Then searches the log.<br><br>**Sample:** 19 texts logged at a container berth; of 17 legible texts, 14 are read exactly and 3 with one wrong character. |
 | Sport | [exercise-counter](projects/exercise-counter) | Counts repetitions per person from body pose - squats, push-ups, pull-ups, sit-ups, jumping jacks - with the tempo and range of motion of every repetition.<br><br>**Sample:** 5 of 5 squats, 1.6 s each. |
 | Sport | [team-tracking](projects/team-tracking) | Tracks the players of a match and splits them into two teams by kit colour, learned from the video itself; referees become "other". Draws a position map per team.<br><br>**Sample:** 92 of 96 people on 8 checked frames get the right team. |
 | Sport | [ball-trajectory](projects/ball-trajectory) | Follows the ball of a volleyball rally (prompt-free YOLOE small), removes camera motion and cuts the path into parabolic flights between contacts: duration, apex in the picture, nearest player at each contact; real time and apex height only through a configured slow-motion time scale.<br><br>**Sample:** a slow-motion rally - 8 flights, 4 contacts with a player named; the ball marked right on 61 of 81 checked frames where it is visible, no marks when it is not. |
+| Sport | [basketball-shots](projects/basketball-shots) | Counts basketball shots and whether each went in (prompt-free YOLOE small): a shot is the ball coming down to a hand-drawn rim line that follows the backboard when the camera moves; where the ball's path crosses rim height gives made, missed or unclear, with the shooter at the release, a running score and a shot chart.<br><br>**Sample:** four short clips joined with cuts - 8 shots, 5 made and 3 missed, all 8 right by eye (thresholds tuned on this sample). |
 | Privacy | [privacy-blur](projects/privacy-blur) | Blurs, pixelates or flattens every person, with fail-safe rules (dilated masks, unconfirmed detections covered too, a hold through missed frames) and a measured leak rate.<br><br>**Sample:** everyone walking in the foreground is covered; 2 to 4 of the 25-35 people per frame, far away or half hidden, stay visible. |
 | Video | [background-replace](projects/background-replace) | Separates the main one or two people, and what they hold in their hands, from the room, then blurs the background or replaces it with a picture or a colour, like a video call; writes an alpha matte and measures edge quality and flicker. Uses the medium segmentation model.<br><br>**Sample:** a video call - the subject kept in 360 of 360 frames, the phone and folder she picks up too; 19 of 24 frames checked by eye clean. Against 900 keyed green-screen frames: boundary IoU 0.60 (nano 0.40). |
+| Security | [abandoned-object](projects/abandoned-object) | Left-luggage alarm for a fixed camera: a long- against short-term background model finds what newly comes to rest on the floor (no bag class needed), people (YOLO26-seg + ByteTrack) are masked out and give each object an owner; unattended, then abandoned (alarm with a snapshot) when nobody is near, and who picked it up - compared with the owner by clothes colour, only as a hint.<br><br>**Sample:** CAVIAR lobby - the backpack's owner found, alarm at 20.4 s, picked up at 24.7 s; event times match the same rules on the hand-labelled positions to 0.04 s, and an owner who stays 10 s away raises no alarm. |
 | City | [scene-parsing](projects/scene-parsing) | Labels every pixel of a street-level video (road, building, vegetation, sky, people, vehicles ...) and follows the share of each over time, including the green view index used in urban planning.<br><br>**Sample:** on a 20 s drive the green view index goes from 69 % under the trees to 0 % in the old town (mean 35 %). |
 | City | [crowd-map](projects/crowd-map) | Puts every pedestrian's feet on a top-down map in metres from one elevated camera, calibrated on zebra-crossing stripes: density in people per m², who is within 1 m of someone, walking speeds and flow directions, with a live map panel.<br><br>**Sample:** a busy crossing - 65 people on 294 m² on average (peak 79), 56 % within 1 m of someone, median walking speed 1.19 m/s; about 90 % of the people found on frames checked by eye. |
 | Aerial | [aerial-counting](projects/aerial-counting) | Counts vehicles, ships or planes in drone footage shot straight down, with rotated boxes: how many of each class, their length and width, and which way they point.<br><br>**Sample:** 44 objects over a crossroads; by eye, 43 vehicles and one sign. |
@@ -323,6 +348,7 @@ with the command, the measured accuracy and the timings.
 | Engineering | [model-comparison](projects/model-comparison) | Runs one clip through nano and small YOLO26-seg (medium and larger with `--models`) with the same tracker and counting rule, matches every counting event against nano's, and shows what the bigger model costs (detections, ids, time per frame, weight size).<br><br>**Sample:** crowd on a boulevard - nano 16, small 15 (medium, with `--models n s m`, 18) against 17-20 by eye; on the vehicle, cow, suitcase and junction clips the bigger models change little or nothing; on CPU small costs about 1.9x nano, medium about 4.6x. |
 | Engineering | [stress-test](projects/stress-test) | How bad can the picture get before the count is wrong? Degrades a sample clip in steps (blur, low light with a sensor-noise model, noise, resolution, JPEG as a stand-in for bitrate, frame rate), re-runs the source project's counter on every version, matches the crossings it loses or adds, and reports the level where each one breaks.<br><br>**Sample:** motorway with blur - 21 vehicles clean, 21 at sigma 2 px, 20 at 4, broken at 6 (18) and 8 (8); the benchmark covers 4 clips x 6 degradations. |
 | Engineering | [reid-linking](projects/reid-linking) | **Research only** (the appearance encoder was trained on MSMT17, an academic-use-only dataset; see [Pretrained weights](#pretrained-weights)). Repairs tracks the tracker broke: when a person disappears behind something and comes back with a new id, an appearance network decides whether it is the same person, compared with linking by motion alone; then shows what that does to dwell times. Within one clip only - no names, no search across cameras.<br><br>**Sample:** supermarket entrance - 18 tracker ids become 15 people with 3 appearance links, all right by eye; motion alone makes 5 links, 4 of them wrong. |
+| Engineering | [click-to-track](projects/click-to-track) | Pick objects on the first frame with boxes or include/exclude clicks, even things with no class name; SAM 2.1 tiny follows each mask through the video, with lost intervals, suspect frames and box corrections on later frames.<br><br>**Sample:** two identical clownfish hidden behind another fish and recovered, 96 of 96 checked object-frames right, no swap; a detector + tracker baseline loses or swaps them. |
 
 Every number above comes from running the default command. The project READMEs say how each
 count compares with a count by eye, and where the small default model falls short.
@@ -408,13 +434,16 @@ itself. [`projects/README.md`](projects/README.md) has the conventions.
 otherwise CPU; force one with `--device cpu` / `--device cuda:0`. On Windows `pip` installs the
 CPU-only PyTorch build by default, so for GPU inference install a CUDA build first, following the
 selector on [pytorch.org](https://pytorch.org/get-started/locally/), then run `pip install -e .`.
-Most defaults use the smallest ("nano") model. Three use a bigger one, because their READMEs
-show nano falls short there: `lifting-posture` (medium pose), `ball-trajectory` (YOLOE small) and
-`background-replace` (medium segmentation). On a desktop CPU (Intel Core i5-14600K) most demos
-take 15 seconds to a minute and a half; the longest are `ball-trajectory` (about 5 minutes: the
-bigger model at 1280 px on every frame), `near-miss`, `lifting-posture` and `crowd-map` (about
-2.4 minutes each), `text-reading` (about 2.5 minutes: a detector and a text recognizer) and
-`stress-test` (about 2 minutes: five model passes per frame).
+Most defaults use the smallest ("nano") model. Four use a bigger one, because their READMEs
+show nano falls short there: `lifting-posture` (medium pose), `ball-trajectory` and
+`basketball-shots` (YOLOE small) and `background-replace` (medium segmentation); `click-to-track`
+uses SAM 2.1 tiny, and `gauge-reading` no model at all. On a desktop CPU (Intel Core i5-14600K)
+most demos take 15 seconds to a minute and a half; the longest are `click-to-track` (6 to 9
+minutes: SAM 2.1 on every frame), `basketball-shots` (about 7 minutes) and `ball-trajectory` (about
+5 minutes: the bigger model at 1280 px on every frame), then `near-miss`, `lifting-posture` and
+`crowd-map` (about 2.4 minutes each), `text-reading` (about 2.5 minutes: a detector and a text
+recognizer) and `stress-test` (about 2 minutes: five model passes per frame). Those over two
+minutes are best run on a GPU.
 With an RTX 5070 Ti most take 7 to 30 seconds and none more than 1.7 minutes. Each project
 README has its own timing table and says how it was measured.
 
