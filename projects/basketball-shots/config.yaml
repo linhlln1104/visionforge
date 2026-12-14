@@ -1,0 +1,93 @@
+# Basketball shots - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/basketball-shots/sample.mp4
+output_dir: ../../outputs/basketball-shots
+
+model:
+  backend: yoloe-seg             # open-vocabulary backend, core/models/yoloe_seg.py
+  weights: yoloe-26s-seg-pf.pt   # prompt-free YOLOE-26 small; the nano misses the ball more
+  classes: [basketball, person]  # names from the model's built-in 4,585-name vocabulary
+  options:
+    synonyms:                    # the vocabulary also calls this ball any of these
+      basketball: [sports ball, ball, handball, volleyball]
+  confidence: 0.25               # below 0.25 the model starts to call the rim a ball
+  imgsz: 1280                    # the ball is 20-50 px across in a 720p frame
+  device: auto                   # GPU if one is usable, otherwise CPU
+
+tracker:                         # players (ByteTrack), to name the shooter; reset at a cut
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30
+
+ball:
+  class_name: basketball
+  confidence: 0.25
+  foot_fraction: 0.3             # a "ball" in the bottom 30 % of a player's box is a shoe
+  static_radius_px: 6            # pixels at 720p, scaled with the frame height
+  static_frames: 12              # ... seen on 12 frames at one spot of the scene = not in play
+
+players:
+  class_name: person
+  confidence: 0.3
+  reach: 0.5                     # the shooter is within 0.5 x their box height of the release
+
+camera:
+  compensate: true               # remove camera motion for the ball path (whole frame)
+  width: 640
+  min_inliers: 30
+  cut_residual: 12               # a hard cut starts a new scene (the sample joins four clips)
+
+rim_tracking:
+  follow: true                   # move each rim with the backboard around it (motion.RimTracker)
+  side: 1.2                      # corners from 1.2 rim widths left and right of the rim,
+  above: 1.2                     # 1.2 widths above it
+  below: 0.6                     # and 0.6 below
+
+# The rim of each scene: a line across the rim from its left side to its right side, at the
+# height of the rim's centre (halfway between the front and the back of the hoop as seen),
+# drawn on the frame at time at_s (seconds). It applies from that frame until the next hard
+# cut; draw one per scene on the scene's first frame (python -m core.draw --project
+# basketball-shots). A scene without a rim has no shots.
+rims:
+  - start: [0.5090, 0.2156]
+    end: [0.5708, 0.2156]
+    at_s: 0.0
+  - start: [0.4636, 0.2740]
+    end: [0.5199, 0.2740]
+    at_s: 13.48
+  - start: [0.4965, 0.2823]
+    end: [0.5395, 0.2823]
+    at_s: 20.99
+  - start: [0.4238, 0.4089]
+    end: [0.5801, 0.4089]
+    at_s: 27.59
+
+linking:                         # the ball path (as in ball-trajectory)
+  max_gap_s: 0.2
+  gate_px: 20
+  gate_speed: 0.6
+  start_gate_px: 45
+  min_points: 4                  # a tracklet needs 4 detections to count
+  min_extent_px: 30
+  max_inside: 0.8                # a "ball" inside players' boxes nearly all the time is a head
+
+shots:                           # distances in rim widths, times in seconds
+  near: 0.75                     # the ball arrives within 0.75 widths left/right of the rim
+  approach: 1.5                  # ... and 1.5 widths above it
+  from_above: 0.25               # after being at least 0.25 widths above the rim
+  bounce: 0.25                   # rising 0.25 widths after its lowest point = bounced up
+  unclear_band: 0.12             # crossing within 0.12 widths of a rim edge = unclear
+  max_gap_s: 1.0                 # the ball may be unseen for 1 s (inside the rim and net)
+  interpolate_gap_s: 0.27        # longer gap: the crossing is where it is first seen below
+  below: 1.2                     # ... if within 1.2 widths below the rim
+  decide_s: 1.5                  # the crossing must come within 1.5 s of the arrival
+  flight_s: 1.6                  # the release is searched up to 1.6 s before the arrival
+  release_gap_s: 0.3
+  min_rise: 1.0                  # a seen release: the ball climbed at least 1 rim width
+
+render:
+  second_pass: true              # redraw the video once the shots are known
+  buffer_frames: 5400            # frames kept in memory (JPEG) for that; longer = first pass only
+  jpeg_quality: 92
+  result_s: 1.5                  # how long MADE / MISSED stays on screen
