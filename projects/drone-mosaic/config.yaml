@@ -1,0 +1,46 @@
+# Drone mosaic - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/drone-mosaic/sample.mp4
+output_dir: ../../outputs/drone-mosaic
+
+# Use only part of every frame (null = all of it), e.g. to leave out a burned-in caption:
+#   crop: {boxes: [[0.0, 0.0, 1.0, 0.9]]}      left, top, right, bottom as fractions
+# (or: run.py --crop 0 0 1 0.9; python -m core.draw --project drone-mosaic draws it).
+crop: null
+
+# Vehicles: YOLO26 oriented boxes (this folder's yolo-obb backend, copied from aerial-counting).
+model:
+  backend: yolo-obb
+  weights: yolo26n-obb.pt      # YOLO26 nano, oriented boxes, DOTA v1 (6 MB, downloaded on first run)
+  imgsz: 1024                  # the size the DOTA checkpoints were trained at
+  confidence: 0.25
+  duplicate_iou: 0.5           # one vehicle reported as both small and large: keep one
+  classes: [small vehicle, large vehicle]
+  device: auto                 # GPU if usable for YOLO; SuperPoint always runs on the CPU
+
+tracker:
+  track_activation_threshold: 0.5
+  high_conf_det_threshold: 0.5
+  lost_track_buffer: 60        # 4 s at 15 fps: a parked car in a tree's shade keeps its id
+  minimum_consecutive_frames: 3
+
+registration:
+  matcher: superpoint          # superpoint (Qualcomm AI Hub ONNX, CPU) | sift | orb
+  baseline: sift               # matched on the same keyframes for comparison | orb | none
+  keyframe_step: 5             # every 5th frame (a third of a second at 15 fps)
+  max_keypoints: 1000          # SuperPoint keypoints per keyframe (the Qualcomm app's default)
+  opencv_width: 640            # SIFT / ORB see the frame at this width, as SuperPoint does
+  ransac_px: 3.0               # inlier threshold, pixels of the original frame
+  min_inliers: 15              # below this a pair repeats the previous step (a fallback)
+
+mosaic:
+  scale: 1.0                   # mosaic pixels per pixel of the first keyframe
+  max_megapixels: 40           # a runaway chain stops growing the map here
+
+objects:
+  detect: true                 # false: the mosaic only (much faster on a CPU)
+  min_track_frames: 8          # about half a second at 15 fps
+  parked_travel: 0.5           # stays within half a car length on the map: parked
+  merge_distance: 0.6          # parked tracks this close (in car lengths), never seen together: one car
