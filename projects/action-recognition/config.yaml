@@ -1,0 +1,39 @@
+# Action recognition - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/action-recognition/sample.mp4
+output_dir: ../../outputs/action-recognition
+
+model:                         # the person detector (person mode only)
+  backend: yolo-pose           # people as boxes (core/models/yolo_pose.py); joints unused
+  weights: yolo26n-pose.pt     # smallest COCO pose checkpoint, downloaded on first run
+  confidence: 0.3
+  device: auto                 # GPU if one is usable, otherwise CPU (the action model is CPU)
+
+tracker:                       # runs on the 15 fps sampled frames
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30        # about 1 s
+
+# The action model is ResNet-3D (Kinetics-400, 400 labels) from Qualcomm AI Hub, fetched once
+# by core.qaihub into weights/qaihub/. It classifies clips of 16 frames at 15 fps (1.07 s).
+action:
+  mode: person                 # person: one clip per tracked person; frame: the whole frame
+  sample_fps: 15               # the model was trained on 15 fps clips
+  hop: 8                       # a new window every 8 sampled frames (0.53 s at 15 fps)
+  min_track_samples: 8         # a person needs 8 of the 16 frames to get their own clip
+  margin: 0.1                  # crop = the person's box over the window, squared, +10 % a side
+  smoothing: 3                 # majority vote over 3 windows (the one before and after)
+  unsure_below: 0.5            # a segment whose label averages under 50 % is "unsure": shown
+                               # as "? long jump 43%" in a muted colour, flagged in JSON/CSV
+  scene_cut_threshold: 20      # mean grey change (0-255, 64x36 copy) taken as a hard cut: the
+                               # tracker restarts, new ids (null = off; the sample has 5 cuts)
+  top_k: 5                     # labels kept per window, in the CSV and on the video
+  max_buffer_side: 1280        # frames kept for the current window are scaled down to this
+
+display:
+  top5: true                   # card with the last window's top 5 next to each person
+  timeline: true               # strip of the segments along the bottom
+  timeline_rows: 3             # people never on screen together share a row
+  font_scale: 1.4              # text size x the repo default, readable in a half-width GIF
+  live_timeline_seconds: 60
