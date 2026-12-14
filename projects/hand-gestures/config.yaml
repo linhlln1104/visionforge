@@ -1,0 +1,70 @@
+# Hand gestures - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+#
+# The networks are fixed: MediaPipe Hand Gesture Recognition from Qualcomm AI Hub
+# (core.qaihub slug `mediapipe_hand_gesture`: palm detector, 21-point hand landmarks, canned
+# gesture classifier), run on the CPU with ONNX Runtime. The shared `model:` section is not
+# used; --weights and --device do not apply and --confidence sets hands.palm_score.
+
+source: ../../assets/hand-gestures/sample.mp4
+output_dir: ../../outputs/hand-gestures
+
+hands:
+  mode: track                  # track: also search where each hand was on the last frame
+                               # (MediaPipe's own tracking); detect: palm detector only
+  tiles: false                 # true: also detect palms in a left and a right square tile
+                               # (crowds of small hands; about twice the CPU time)
+  palm_score: 0.75             # palm detector threshold (MediaPipe default)
+  nms_iou: 0.3
+  landmark_score: 0.9          # hand-presence score of the landmark network; 0.9 drops the
+                               # faces and sleeves that tracking would otherwise follow
+  duplicate_iou: 0.5           # two hands overlapping more than this are one hand
+  mirrored: false              # true for a selfie / mirrored camera view (swaps left / right)
+  threads: 4                   # ONNX Runtime threads (null = its own choice: all cores,
+                               # slower here for these small networks)
+
+gestures:
+  smoothing_seconds: 0.3       # per hand, average the classifier's probabilities over this
+  label_margin: 0.1            # ... and change its label only when another gesture's average
+                               # beats the current one by this much (no flicker)
+  max_missed_seconds: 0.5      # a hand keeps its number through a gap this long
+  min_hand_seconds: 0.3        # shorter-lived hands are left out of the tables
+  fingers: true                # approximate finger count (rules on the landmarks)
+  scene_cut_threshold: 20      # mean grey change (0-255) taken as a cut in an edited video:
+                               # every hand ends there (null = off; the sample has 3 cuts)
+  thumb_rule:                  # hand-written fallback on top of the classifier: where it says
+                               # None, a landmark rule may say Thumb_Up / Thumb_Down (shown as
+                               # "(rule)", source column "rule"); never replaces another label.
+    enabled: true              # on: fixed all 13 tilted thumbs up in the 37 checked frames of
+                               # the sample, no new error there; see README, Measured
+    max_tilt_deg: 60           # thumb (MCP joint -> tip) within this of straight up / down;
+                               # a sideways thumb is neither
+    min_beyond: 0.4            # thumb tip above (below) every long-finger point by this many
+                               # hand lengths (wrist -> middle-finger base)
+    min_reach: 0.5             # thumb tip this many hand lengths from where a folded thumb
+                               # rests (a fist's thumb fails)
+    max_fold: 1.2              # a finger is folded if tip-to-wrist <= this x PIP-to-wrist
+                               # (an open finger is about 1.4)
+
+# Control use: a gesture held for hold_seconds fires its command once (per hand); the hand
+# must change gesture before it fires again, and cooldown_seconds must have passed since its
+# last command. Gestures: None, Closed_Fist, Open_Palm, Pointing_Up, Thumb_Down, Thumb_Up,
+# Victory, ILoveYou.
+commands:
+  hold_seconds: 0.5
+  cooldown_seconds: 1.0
+  map:
+    Thumb_Up: like
+    Thumb_Down: dislike
+    Victory: next
+    Open_Palm: pause
+    Closed_Fist: stop
+    Pointing_Up: volume_up
+    ILoveYou: favourite
+
+display:
+  timeline_seconds: 8          # length of the per-hand gesture timeline (bottom left)
+  max_timeline_rows: 6         # at most this many hands in it (the most recently seen)
+  panel: top-left
+  command_banner_seconds: 1.5  # how long a fired command stays on screen (top right)
