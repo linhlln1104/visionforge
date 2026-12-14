@@ -1,0 +1,62 @@
+# Abandoned object - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+source: ../../assets/abandoned-object/sample.mp4
+output_dir: ../../outputs/abandoned-object
+
+model:                         # people only: they are masked out of the background model
+  backend: yolo-seg
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.15             # low on purpose: a missed person standing still becomes a "static object"
+  imgsz: 960                   # not 640: people are 25-60 px tall in the 384x288 sample
+  classes: [person]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.35  # people for the owner and proximity rules
+  lost_track_buffer: 50
+
+# Objects only count when they rest on this floor area (fractions of the frame, x right, y
+# down). It leaves out the window and its plants, whose glare and leaves never stand still.
+# Redraw it for another camera: python -m core.draw --project abandoned-object
+floor:
+  name: floor
+  points: [[0.40, 0.0], [0.86, 0.0], [0.88, 0.6], [0.89, 1.0], [0.53, 1.0], [0.52, 0.72],
+           [0.08, 0.60], [0.08, 0.32], [0.20, 0.26], [0.32, 0.20], [0.40, 0.12]]
+
+background:
+  long_side: 480               # analysis size: larger frames are scaled down to this long side
+  learn_seconds: 2.0           # the empty scene (people masked out) is learned from the first 2 s
+  short_seconds: 1.9           # window of the short-term background (median of 13 samples, an odd count)
+  sample_every: 4              # frames between short-term samples
+  change_threshold: 35         # grey levels between short- and long-term background
+  still_threshold: 25          # grey levels between the frame and the short-term background
+  rest_seconds: 1.5            # changed and still this long = static
+  adapt_seconds: 30            # the empty scene follows slow light changes with this time constant
+  people_margin: 0.012         # people masks grown by this share of the frame width (~5 px)
+
+objects:
+  min_size: 0.02               # longest side of an object, share of the frame width (8-46 px here)
+  max_size: 0.12
+  clear_seconds: 0.5           # gone this long (nobody covering it) = removed
+  present_fraction: 0.35       # share of its pixels that must still differ from the empty scene
+  ghost_check: true            # drop blobs where the empty scene, not the frame, has the outline
+
+rules:
+  radius: 0.16                 # "near": box centres within this share of the frame width (61 px here)
+  owner_seconds: 3.0           # the owner is the person nearest the object in the 3 s before it came to rest
+  unattended_seconds: 3.0      # nobody near this long = unattended
+  abandoned_seconds: 11.0      # nobody near this long = abandoned (alarm, until the object is removed)
+  attend_seconds: 0.4          # someone near this long ends "unattended"
+  person_hold_seconds: 0.8     # a person missed for up to this long is still where last seen
+  owner_match: 0.35            # clothes-colour distance up to which another track is "like the owner"
+
+output:
+  min_long_side: 720           # small videos are drawn enlarged (2x for 384x288) so labels stay readable
+  snapshots: true              # one PNG per alarm: the owner at the drop, and the alarm
+
+annotation:
+  show_masks: true
+  show_boxes: false
+  show_labels: true
