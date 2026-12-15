@@ -1,0 +1,78 @@
+# Helmet check - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+
+# Three street shots joined - Hanoi, India, Siem Reap (Pexels, see README "Sample video"); the
+# scene cuts between them (10.2 s and 22.7 s) reset the tracker.
+source: ../../assets/helmet-check/sample.mp4
+output_dir: ../../outputs/helmet-check
+
+# People and motorbikes: COCO instance segmentation, two classes. duplicate_iou is off: a rider
+# and the bike under them overlap a lot and must both be kept.
+model:
+  backend: yolo-seg
+  weights: yolo26n-seg.pt        # smallest COCO segmentation checkpoint, downloaded on first run
+  classes: [person, motorcycle]
+  confidence: 0.3
+  duplicate_iou: null
+  device: auto                   # GPU if one is usable, otherwise CPU
+
+tracker:                         # only the bikes are tracked
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30
+
+# The helmet classifier (yomaestro/motorcycle-helmet-classifier, 112 MB, CC BY 4.0), pinned to
+# one commit and checked by SHA-256; downloaded once into weights/helmet-check/. Runs on the CPU.
+classifier:
+  weights: null                  # null = the pinned file; or a path to your own copy
+  threads: null                  # ONNX Runtime threads (null = its own choice)
+
+riders:                          # a person rides a bike when (fractions of the boxes):
+  min_overlap: 0.2               #   >= 20 % of the person's box overlaps the bike's box,
+  centre_slack: 0.1              #   the person's centre is over the bike (10 % slack),
+  head_above: 0.1                #   their top is above the bike's top (+10 % of its height)
+  reach_into: 0.3                #   and their bottom reaches 30 % into the bike's box
+
+crop:
+  margin: 0.15                   # bike + riders box widened by 15 % per side (as in training)
+  edge_px: 2                     # a box touching the frame border is not read
+
+judge:
+  every_s: 0.12                  # about 8 readings a second per bike ...
+  max_readings: 10               # ... at most 10: then the bike is judged at once
+  min_box_px: 100                # read only while bike + riders are >= 100 px tall
+  min_readings: 4                # judged once it has >= 4 readings and stops being readable
+  judge_after_s: 0.2             #   (unreadable this long: leaving, too small or hidden)
+  no_helmet_share: 0.5           # a rider is "no helmet" when >= half of the readings ...
+  min_no_votes: 2                # ... and >= 2 of them say so
+  lost_s: 1.5                    # unseen this long: forgotten (too few readings = not judged)
+  count_child: true              # report the classifier's child-in-front seat as a rider
+
+scene_cut:
+  enabled: true
+  threshold: 0.3                 # colour-histogram distance between consecutive frames
+  min_gap_s: 1.0
+
+privacy:                         # blur faces in the video, the snapshots and the clips
+  blur_faces: true
+  rider_head: 0.2                # a rider's head ~ 20 % of their box height ...
+  rider_band: [0.5, 1.4]         # ... blurred from half-way down the head (the helmet line) to the neck
+  walker_head: 0.15              # people not on a bike: the whole head is blurred
+  width: 1.15
+  hold_s: 0.5                    # keep blurring a face 0.5 s after the detector loses it
+
+rate_bin_s: 60                   # compliance rate per minute (sample_per_minute.csv)
+timeline_bin_s: 1.0              # running totals per second (sample_timeline.csv)
+snapshot_height: 320
+panel: top-left
+
+# core.events: one JSON line per bike judged in violation in sample_events.jsonl, a snapshot and
+# a clip of each in sample_evidence/, and a webhook (see README.md, "Events").
+# Remove this section (or --set events=null) to turn it all off.
+events:
+  evidence:
+    min_severity: warning
+    before_s: 5
+    after_s: 3
+  webhook:
+    min_severity: warning        # POSTed when VISIONFORGE_WEBHOOK_URL is set; never otherwise
