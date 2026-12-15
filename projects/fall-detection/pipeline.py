@@ -33,6 +33,7 @@ from core.annotate import (
     text_scale,
 )
 from core.config import ProjectConfig, StrictModel
+from core.events import Event, EventSource
 from core.models import KEYPOINTS, Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
@@ -106,8 +107,11 @@ class FallDetectionConfig(ProjectConfig):
     max_panel_rows: int = Field(6, ge=1)
 
 
-class FallDetectionPipeline:
-    """Implements ``core.runner.FramePipeline``."""
+EVENT_SEVERITY = {Kind.FALL: "warning", Kind.GOT_DOWN: "info", Kind.FOUND_DOWN: "warning"}
+
+
+class FallDetectionPipeline(EventSource):
+    """Implements ``core.runner.FramePipeline``; emits ``core.events`` (see README, Events)."""
 
     def __init__(self, config: FallDetectionConfig, segmenter: Segmenter | None = None) -> None:
         self.config = config
@@ -122,6 +126,7 @@ class FallDetectionPipeline:
         self._closed = False
         self._seen_events: set[int] = set()
         self._falls: list[tuple[int, int]] = []     # (frame confirmed, person) for the banner
+        self._reported: dict[int, set[str]] = {}    # event number -> what was emitted
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         detections = self.segmenter.predict(frame)
@@ -138,6 +143,7 @@ class FallDetectionPipeline:
                 self._seen_events.add(event.number)
                 if event.kind is Kind.FALL:
                     self._falls.append((index, event.person))
+            self._emit(event, index, ids, boxes)
 
         by_track = {m.tracker_id: m for m in measurements}
         shown = np.array([i in by_track for i in ids], dtype=bool)
@@ -158,6 +164,42 @@ class FallDetectionPipeline:
         self._draw_banners(scene, index)
         self._draw_panel(scene, index)
         return scene
+
+    def _emit(self, event, index: int, ids: list[int], boxes: np.ndarray) -> None:
+        """``core.events``: the event when it is confirmed, its alarm, and its end."""
+        done = self._reported.setdefault(event.number, set())
+        if "end" in done:  # nothing follows the end
+            return
+        box = next((boxes[i] for i, track in enumerate(ids)
+                    if self.analytics.person_of(track) == event.person), None)
+        common = {"track_id": event.person, "box": box, "episode": f"down-{event.number}"}
+        fps = self.fps
+        if "start" not in done:
+            done.add("start")
+            what = event.kind.value.replace("_", " ")
+            self.events.emit(Event(
+                event.kind.value, index, EVENT_SEVERITY[event.kind],
+                values={"down_s": round(event.down_frame / fps, 2),
+                        "descent_s": None if event.kind is Kind.FOUND_DOWN
+                        else round(event.descent_frames / fps, 2),
+                        "drop": None if event.drop is None else round(event.drop, 2),
+                        "signal": event.signal},
+                message=f"P{event.person} {what}", **common))
+        if event.alert_frame is not None and "alarm" not in done:
+            done.add("alarm")
+            limit = self.config.detection.alert_seconds
+            self.events.emit(Event(
+                "down_too_long", index, "alarm",
+                values={"down_s": round((index - event.down_frame) / fps, 2),
+                        "alert_seconds": limit},
+                message=f"P{event.person} on the ground longer than {limit:g} s", **common))
+        if event.status != "down" and "end" not in done:
+            done.add("end")
+            self.events.emit(Event(
+                "down_ended", index, "info", evidence=False,
+                values={"status": event.status,
+                        "time_down_s": round((event.end_frame - event.down_frame) / fps, 2)},
+                message=f"P{event.person} {event.status.replace('_', ' ')}", **common))
 
     # ------------------------------------------------------------------ drawing
 

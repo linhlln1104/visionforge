@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import os
 import threading
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from types import TracebackType
 
@@ -126,16 +128,15 @@ def _info(capture: cv2.VideoCapture, live: bool) -> VideoInfo:
     )
 
 
-class _LatestFrames:
-    """Read a live capture on a background thread and keep only the newest frame.
+class _Connection:
+    """One open live capture, read on a background thread that keeps only the newest frame.
 
-    A camera produces frames at its own pace. Reading them one after another while a model
-    is busy would fall further and further behind; this drops what nobody had time for.
+    The thread owns the capture and releases it when it stops, so a capture is never released
+    under a read that is still blocked (a dead network stream can block for a long time).
     """
 
-    def __init__(self, capture: cv2.VideoCapture, stall_seconds: float = 10.0) -> None:
+    def __init__(self, capture: cv2.VideoCapture) -> None:
         self._capture = capture
-        self._stall_seconds = stall_seconds
         self._ready = threading.Condition()
         self._frame: np.ndarray | None = None
         self._serial = 0  # number of the newest frame read
@@ -146,37 +147,116 @@ class _LatestFrames:
         self._thread.start()
 
     def _read(self) -> None:
-        while not self._stop:
-            ok, frame = self._capture.read()
-            with self._ready:
-                if ok:
-                    self._frame, self._serial = frame, self._serial + 1
-                else:
-                    self._ended = True
-                self._ready.notify_all()
-            if not ok:
-                return
+        try:
+            while not self._stop:
+                ok, frame = self._capture.read()
+                with self._ready:
+                    if ok:
+                        self._frame, self._serial = frame, self._serial + 1
+                    else:
+                        self._ended = True
+                    self._ready.notify_all()
+                if not ok:
+                    return
+        finally:
+            self._capture.release()
 
     def _news(self) -> bool:
         return self._serial != self._seen or self._ended
 
+    def next(self, timeout: float) -> np.ndarray | None:
+        """The newest frame not handed out yet; ``None`` once the stream ended or has been
+        silent for ``timeout`` seconds."""
+        with self._ready:
+            self._ready.wait_for(self._news, timeout)
+            if self._serial == self._seen:
+                return None
+            self._seen = self._serial
+            return self._frame
+
+    def close(self) -> None:
+        self._stop = True
+        self._thread.join(timeout=5)
+
+
+class _LatestFrames:
+    """Read a live capture on a background thread and keep only the newest frame.
+
+    A camera produces frames at its own pace. Reading them one after another while a model
+    is busy would fall further and further behind; this drops what nobody had time for.
+
+    With ``reconnect_seconds > 0`` a stream that ends or stays silent for ``stall_seconds``
+    is opened again (``reopen``), with waits of 1, 2, 4 ... 10 s between attempts, until it
+    delivers again or ``reconnect_seconds`` have passed without a frame. Each outage is logged
+    and kept in :attr:`outages`.
+    """
+
+    def __init__(self, capture: cv2.VideoCapture, stall_seconds: float = 10.0, *,
+                 reconnect_seconds: float = 0.0,
+                 reopen: Callable[[], cv2.VideoCapture] | None = None,
+                 label: str = "live source", log: Callable[[str], None] = print) -> None:
+        self._connection = _Connection(capture)
+        self._stall_seconds = stall_seconds
+        self._reconnect_seconds = reconnect_seconds if reopen is not None else 0.0
+        self._reopen = reopen
+        self._label = label
+        self._log = log
+        self.outages: list[dict] = []
+        """One entry per outage: ``lost_at`` (UTC, ISO 8601), ``seconds``, ``attempts``,
+        ``reconnected``."""
+
+    def _reconnect(self) -> _Connection | None:
+        lost = time.monotonic()
+        outage = {"lost_at": utc_now(), "seconds": None, "attempts": 0, "reconnected": False}
+        self.outages.append(outage)
+        self._log(f"[live] {self._label}: no frames - reconnecting (giving up after "
+                  f"{self._reconnect_seconds:g} s)")
+        delay = 1.0
+        while True:
+            outage["attempts"] += 1
+            try:
+                capture = self._reopen()
+            except OSError:
+                capture = None
+            if capture is not None:
+                outage.update(seconds=round(time.monotonic() - lost, 1), reconnected=True)
+                self._log(f"[live] {self._label}: reconnected after {outage['seconds']:g} s "
+                          f"({outage['attempts']} attempt(s))")
+                return _Connection(capture)
+            waited = time.monotonic() - lost
+            if waited + delay > self._reconnect_seconds:
+                outage["seconds"] = round(waited, 1)
+                self._log(f"[live] {self._label}: gave up after {waited:.0f} s and "
+                          f"{outage['attempts']} attempt(s)")
+                return None
+            time.sleep(delay)
+            delay = min(10.0, delay * 2)
+
     def frames(self, max_frames: int | None) -> Iterator[np.ndarray]:
-        """Yield the newest frame not yet seen, until the source ends or stalls."""
+        """Yield the newest frame not yet seen, until the source ends or stalls (and, with
+        reconnecting, cannot be opened again)."""
         count = 0
         try:
             while max_frames is None or count < max_frames:
-                with self._ready:
-                    self._ready.wait_for(self._news, self._stall_seconds)
-                    if self._serial == self._seen:  # ended, or silent for stall_seconds
+                frame = self._connection.next(self._stall_seconds)
+                if frame is None:  # ended, or silent for stall_seconds
+                    if self._reconnect_seconds <= 0:
                         return
-                    frame, self._seen = self._frame, self._serial
+                    self._connection.close()
+                    connection = self._reconnect()
+                    if connection is None:
+                        return
+                    self._connection = connection
+                    continue
                 yield frame
                 count += 1
         finally:
-            self._stop = True
-            self._thread.join(timeout=5)
-            if not self._thread.is_alive():  # never release under a read that is still blocked
-                self._capture.release()
+            self._connection.close()
+
+
+def utc_now() -> str:
+    """The current UTC time as ISO 8601 with milliseconds: ``2026-12-15T04:13:00.688Z``."""
+    return datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def video_info(source: Source) -> VideoInfo:
@@ -187,20 +267,40 @@ def video_info(source: Source) -> VideoInfo:
         capture.release()
 
 
+class FrameStream(Iterator[np.ndarray]):
+    """The frame iterator of :func:`open_frames`; ``outages`` lists the reconnections of a
+    live source (empty for a file)."""
+
+    def __init__(self, frames: Iterator[np.ndarray], outages: list[dict] | None = None) -> None:
+        self._frames = frames
+        self.outages: list[dict] = [] if outages is None else outages
+
+    def __next__(self) -> np.ndarray:
+        return next(self._frames)
+
+    def close(self) -> None:
+        close = getattr(self._frames, "close", None)
+        if close is not None:
+            close()
+
+
 def open_frames(
-    source: Source, max_frames: int | None = None
-) -> tuple[VideoInfo, Iterator[np.ndarray]]:
+    source: Source, max_frames: int | None = None, *, reconnect_seconds: float = 0.0
+) -> tuple[VideoInfo, FrameStream]:
     """Open ``source`` once and return its info together with its frame iterator.
 
     Use this for live sources, where opening the camera twice (once for the info, once for
     the frames) is slow or not possible; for files it is equivalent to ``video_info`` followed
     by ``read_frames``. When ``info.realtime`` is true the iterator yields the newest frame
-    each time and skips the ones that arrived while the caller was busy.
+    each time and skips the ones that arrived while the caller was busy, and with
+    ``reconnect_seconds > 0`` a stream that drops is opened again (see :class:`_LatestFrames`).
     """
     capture = _open(source)
     info = _info(capture, isinstance(source, LiveSource))
     if info.realtime:
-        return info, _LatestFrames(capture).frames(max_frames)
+        latest = _LatestFrames(capture, reconnect_seconds=reconnect_seconds,
+                               reopen=lambda: _open(source), label=str(source))
+        return info, FrameStream(latest.frames(max_frames), latest.outages)
 
     def frames() -> Iterator[np.ndarray]:
         try:
@@ -214,7 +314,7 @@ def open_frames(
         finally:
             capture.release()
 
-    return info, frames()
+    return info, FrameStream(frames())
 
 
 def read_frames(path: Source, max_frames: int | None = None) -> Iterator[np.ndarray]:

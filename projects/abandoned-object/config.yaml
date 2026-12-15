@@ -60,3 +60,14 @@ annotation:
   show_masks: true
   show_boxes: false
   show_labels: true
+
+# core.events: one JSON line per object event in sample_events.jsonl, a snapshot and a clip
+# for "unattended", "abandoned" and "picked up" in sample_evidence/, and a webhook (see
+# README.md, "Events"). Remove this section (or --set events=null) to turn it all off.
+events:
+  evidence:
+    min_severity: warning      # unattended, abandoned (picked up asks for its own)
+    before_s: 5
+    after_s: 3
+  webhook:
+    min_severity: warning      # POSTed when VISIONFORGE_WEBHOOK_URL is set; never otherwise

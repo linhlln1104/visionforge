@@ -21,7 +21,7 @@ crop names what is on the head (safety helmet, helmet, cap, hair ...), and the s
 fluorescent yellow/lime or orange pixels in the person's mask on the torso decides the vest →
 per-person vote over 1.5 s → compliance share over time, violation log with a snapshot each.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -94,6 +94,51 @@ sample loaded. Choose what every worker must wear, the head model (nano or small
 share that counts as a vest and whether to reset tracking at scene cuts; you get the annotated
 video, a one-line result, the people and violation tables, the snapshot sheet, a chart of the
 compliance share over time and all files.
+
+## Events
+
+The `events:` section of [`config.yaml`](config.yaml) (on by default) also reports each violation
+as it is confirmed, through [`core.events`](../README.md#events): one JSON line in
+`sample_events.jsonl`, and for each violation a snapshot (the whole annotated frame, the worker
+boxed in red) and a clip from 5 s before to 3 s after, in `sample_evidence/`. Violations close
+together share one clip.
+
+| Event | Severity | When |
+|---|---|---|
+| `ppe_violation` | warning | a person's missing item is confirmed by the debounce (`values.missing`, `values.start_s`) |
+| `ppe_violation_ended` | info | it ended: `values.ended_by` is `complied`, `left view` or `scene cut` (no evidence) |
+
+`track_id` is the person number of the tables and `episode` the violation number (`violation-2`). A
+violation still open when the video ends gets no end event.
+
+One line of `sample_events.jsonl` (schema `visionforge.event/1`; `box` is in input pixels,
+`evidence` names files relative to the output folder):
+
+```json
+{"schema": "visionforge.event/1", "id": "20261215T083823Z-3efeeb-00002", "time": "2026-12-15T08:38:24.307Z", "type": "ppe_violation", "severity": "warning", "message": "person 2: no hard hat, no vest", "project": "ppe-compliance", "camera": "sample", "run": "20261215T083823Z-3efeeb", "frame": 21, "video_s": 0.84, "track_id": 2, "zone": null, "box": [362.6, 59.7, 712.1, 715.8], "episode": "violation-2", "values": {"missing": ["hard_hat", "vest"], "shot": 1, "start_s": 0.04, "confirmed_s": 0.84}, "evidence": {"snapshot": "sample_evidence/20261215T083823Z-3efeeb-00002.jpg", "clip": "sample_evidence/20261215T083823Z-3efeeb-00001.mp4", "clip_from_s": 0.0, "clip_to_s": 3.84}}
+```
+
+On the sample the run logs 7 events - the 4 violations of `sample_violations.csv` and 3 ends (the
+fourth is open at the end) - with 4 snapshots and 2 clips (1.9 MB); each snapshot box is on the
+worker the violation is about.
+
+To send them to a webhook (warnings and alarms; the URL is read only from the environment):
+
+```bash
+python -m core.events receive --port 7891                    # a test receiver, 127.0.0.1 only
+export VISIONFORGE_WEBHOOK_URL=http://127.0.0.1:7891/        # PowerShell: $env:VISIONFORGE_WEBHOOK_URL = "..."
+export VISIONFORGE_WEBHOOK_SECRET=change-me                  # optional: signs every POST (HMAC-SHA256)
+python projects/ppe-compliance/run.py
+```
+
+Each event is POSTed as the JSON line above, from a background thread with retries; the video
+never waits for it. Delivery is at least once, so a receiver drops repeats by `id`.
+`--set events.webhook.min_severity=alarm` sends only alarms, `--set events.webhook.dry_run=true`
+prints instead of sending, and `--set events=null` turns events off (the other outputs do not
+change either way). The snapshots and clips show the workers' faces; they stay in the output
+folder (the webhook carries only their file names), each run replaces those of the previous
+run, and nothing else deletes them: delete `outputs/ppe-compliance/` when you no longer need them.
+More in [Events](../README.md#events) of the projects guide.
 
 ## Configuration
 

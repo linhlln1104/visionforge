@@ -23,6 +23,7 @@ from logic import (
     KINDS,
     LABELS,
     LOST,
+    UNITS,
     CameraHealth,
     Fault,
     FaultInjector,
@@ -33,7 +34,8 @@ from logic import (
 from pydantic import Field, model_validator
 
 from core.annotate import BLACK, FONT, GREEN, WHITE, YELLOW, text_scale
-from core.config import ConfigPath, StrictModel, VideoSource
+from core.config import ConfigPath, EventsConfig, StrictModel, VideoSource
+from core.events import Event, EventSource
 from core.runner import write_table
 from core.video import VideoInfo
 
@@ -41,6 +43,12 @@ EVENT_COLUMNS = ("kind", "label", "start_s", "raised_s", "end_s", "duration_s", 
                  "unit", "note", "open", "simulated_fault")
 FAULT_COLUMNS = ("fault", "what", "from_s", "to_s", "expected", "found", "delay_s",
                  "onset_error_s", "detected_s", "fault_s", "worst", "also")
+# core.events: how urgent each alarm is, and the measure it is raised on.
+EVENT_SEVERITY = {"frozen": "alarm", "blocked": "alarm", "moved": "alarm", "cut": "warning",
+                  "dark": "warning", "bright": "warning", "blur": "warning"}
+EVENT_MEASURE = {"frozen": "still_s", "cut": "change", "blocked": "blocked_new",
+                 "dark": "brightness", "bright": "brightness", "blur": "sharpness",
+                 "moved": "shift_px"}
 
 
 # --------------------------------------------------------------------------- config
@@ -150,6 +158,8 @@ class CameraHealthConfig(StrictModel):
     faults: list[FaultConfig] = Field(default_factory=list)
     detect: DetectConfig = Field(default_factory=DetectConfig)
     overlay: OverlayConfig = Field(default_factory=OverlayConfig)
+    events: EventsConfig | None = None
+    """Optional ``core.events``: events log, evidence and webhook (README, Events)."""
 
 
 # --------------------------------------------------------------------------- drawing
@@ -314,8 +324,9 @@ class Overlay:
 # --------------------------------------------------------------------------- pipeline
 
 
-class CameraHealthPipeline:
-    """Implements ``core.runner.FramePipeline`` (with ``finish``); no model."""
+class CameraHealthPipeline(EventSource):
+    """Implements ``core.runner.FramePipeline`` (with ``finish``); no model. Emits
+    ``core.events`` when an alarm goes on and when it clears (README, Events)."""
 
     def __init__(self, config: CameraHealthConfig) -> None:
         self.config = config
@@ -333,6 +344,7 @@ class CameraHealthPipeline:
         self.inject_s = 0.0
         self.alarms: dict[str, float] = {}
         self._events: list | None = None
+        self._episodes: dict[str, int] = {}
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         t = index / self.info.fps
@@ -342,21 +354,40 @@ class CameraHealthPipeline:
         m = self.monitor.update(frame, index)
         self.cost_s.append(time.perf_counter() - measured)
         self.inject_s += measured - started
+        row = m.row()
+        row["simulated_fault"] = " ".join(f.kind for f in active)
         for kind in m.state:
             if kind not in self.alarms:  # the alarm is dated from when its condition began
                 self.alarms[kind] = next((e.start_s for e in reversed(
                     self.monitor.events(final=False)) if e.kind == kind), t)
+                self._emit(kind, index, row, self.alarms[kind], raised=True)
         for kind in list(self.alarms):
             if kind not in m.state:
-                del self.alarms[kind]
-        row = m.row()
-        row["simulated_fault"] = " ".join(f.kind for f in active)
+                self._emit(kind, index, row, self.alarms.pop(kind), raised=False)
         self.rows.append(row)
         return self.overlay.draw(frame.copy(), m, active, self.alarms)
 
+    def _emit(self, kind: str, index: int, row: dict, since_s: float, *,
+              raised: bool) -> None:
+        """``core.events``: ``camera_<kind>`` when an alarm goes on, ``camera_<kind>_cleared``
+        when it ends (a scene cut has no end)."""
+        if raised:
+            self._episodes[kind] = self._episodes.get(kind, 0) + 1
+        elif kind == "cut":
+            return
+        measure = EVENT_MEASURE[kind]
+        self.events.emit(Event(
+            f"camera_{kind}" + ("" if raised else "_cleared"), index,
+            EVENT_SEVERITY[kind] if raised else "info",
+            values={"since_s": round(since_s, 3),
+                    "measure": measure, "value": row[measure], "unit": UNITS[kind],
+                    "simulated_fault": row["simulated_fault"]},
+            episode=f"{kind}-{self._episodes.get(kind, 0)}",
+            message=f"camera {LABELS[kind]}" + ("" if raised else ": cleared")))
+
     # ------------------------------------------------------------------ results
 
-    def events(self):
+    def camera_events(self):
         if self._events is None:
             self._events = self.monitor.events(final=True)
         return self._events
@@ -368,12 +399,12 @@ class CameraHealthPipeline:
         return [f for f in self.faults if f.start < self.duration_s()]
 
     def comparison(self) -> tuple[list[dict], list]:
-        return match_faults(self.events(), self._faults_in_video())
+        return match_faults(self.camera_events(), self._faults_in_video())
 
     def table(self) -> list[dict]:
         """One row per detected event (the events CSV)."""
         rows = []
-        for event in self.events():
+        for event in self.camera_events():
             row = event.row()
             row["simulated_fault"] = " ".join(
                 f.kind for f in self.faults
@@ -383,7 +414,7 @@ class CameraHealthPipeline:
         return rows
 
     def summary(self) -> dict:
-        events = self.events()
+        events = self.camera_events()
         comparison, unmatched = self.comparison()
         cost_ms = np.array(self.cost_s) * 1000 if self.cost_s else np.zeros(1)
         analysed = sum(1 for r in self.rows if r["analysed"])
@@ -422,7 +453,7 @@ class CameraHealthPipeline:
         measures = output_dir / f"{stem}_measures.csv"
         write_table(measures, self.rows)
         files["measures"] = measures
-        if not self.events():  # core writes an empty file for an empty table: give it a header
+        if not self.camera_events():  # core writes an empty file for no rows: give it a header
             (output_dir / f"{stem}_summary.csv").write_text(",".join(EVENT_COLUMNS) + "\n",
                                                             encoding="utf-8")
         if self.faults:
@@ -432,7 +463,7 @@ class CameraHealthPipeline:
         chart = output_dir / f"{stem}_chart.png"
         title = (f"Camera health of {stem}: measures over time"
                  + (" (with simulated faults)" if self.faults else ""))
-        image = draw_chart(self.rows, [e.row() for e in self.events()],
+        image = draw_chart(self.rows, [e.row() for e in self.camera_events()],
                            [{"what": f.describe(), "from_s": f.start, "to_s": f.end}
                             for f in self.faults],
                            self.thresholds, max(self.duration_s(), 1e-6), title)

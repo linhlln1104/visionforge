@@ -549,6 +549,20 @@ def test_pipeline_end_to_end_with_fake_pose(tmp_path: Path):
     assert len(signals) >= FRAMES - 5
     assert result.extras["chart"].exists()
 
+    # core.events (on in config.yaml): the fall, its alarm and its end, one episode
+    records = [json.loads(line) for line in
+               result.events_path.read_text(encoding="utf-8").splitlines()]
+    assert [(r["type"], r["severity"]) for r in records] == [
+        ("fall", "warning"), ("down_too_long", "alarm"), ("down_ended", "info")]
+    assert {r["episode"] for r in records} == {"down-1"} and records[0]["track_id"] == 1
+    assert records[0]["video_s"] == pytest.approx(event["down_s"] + 0.2, abs=0.15)
+    assert records[0]["values"]["down_s"] == event["down_s"]
+    assert records[2]["values"]["status"] == "recovered" and records[2]["evidence"] is None
+    for record in records[:2]:
+        assert record["box"] is not None
+        assert (result.evidence_dir.parent / record["evidence"]["snapshot"]).is_file()
+        assert (result.evidence_dir.parent / record["evidence"]["clip"]).is_file()
+
 
 def test_no_person_still_writes_every_file(tmp_path: Path):
     project = load_project_module("fall-detection", "pipeline")

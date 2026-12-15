@@ -82,3 +82,14 @@ overlay:
   meters: true                 # the measures as small meters
   cells: true                  # outline the cells gone flat while blocked
   shift: true                  # where the reference view is now, while it is shifted
+
+# core.events: one JSON line per alarm (and when it clears) in sample_events.jsonl, a snapshot
+# and a clip of each alarm in sample_evidence/, and a webhook (see README.md, "Events").
+# Remove this section (or --set events=null) to turn it all off.
+events:
+  evidence:
+    min_severity: warning      # every alarm; not when it clears
+    before_s: 5
+    after_s: 3
+  webhook:
+    min_severity: warning      # POSTed when VISIONFORGE_WEBHOOK_URL is set; never otherwise

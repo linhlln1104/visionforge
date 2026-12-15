@@ -139,8 +139,15 @@ def print_result(result: RunResult) -> None:
     print(format_table(result.table))
     print()
     print(f"{result.frames} frames in {result.seconds:.1f}s ({result.fps:.1f} fps end to end)")
-    print(f"video    {result.video_path}")
-    print(f"summary  {result.summary_path}")
-    print(f"table    {result.table_path}")
+    width = max([8, *(len(label) for label in result.extras)])
+    print(f"{'video':<{width}} {result.video_path}")
+    print(f"{'summary':<{width}} {result.summary_path}")
+    print(f"{'table':<{width}} {result.table_path}")
     for label, path in result.extras.items():
-        print(f"{label:<8} {path}")
+        print(f"{label:<{width}} {path}")
+    if result.evidence_dir is not None:
+        stats = (result.summary.get("event_log") or {}).get("evidence") or {}
+        extras = f"{stats['extras']} extra images, " if stats.get("extras") else ""
+        print(f"{'evidence':<{width}} {result.evidence_dir} "
+              f"({stats.get('snapshots', 0)} snapshots, {extras}"
+              f"{stats.get('clips', 0)} clips, {stats.get('mb', 0):g} MB)")

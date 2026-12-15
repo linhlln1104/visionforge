@@ -21,7 +21,7 @@ the 3 s before it came to rest → **unattended** after 3 s with nobody within t
 **abandoned** (an alarm with a snapshot) after 11 s → **picked up** when it disappears with
 someone at it, compared with the owner ([`logic.py`](logic.py)).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -114,6 +114,57 @@ one of the two samples or upload a video from a fixed camera, set the unattended
 times, the radius, whether to use the floor area of `config.yaml` (drawn for the sample camera:
 turn it off for another one), the person model and how much of the video to process; you get
 the annotated video, the objects, the events, the alarm snapshots and the files.
+
+## Events
+
+The `events:` section of [`config.yaml`](config.yaml) (on by default) also reports every change of
+an object that has an owner as it happens, through [`core.events`](../README.md#events): one JSON
+line in `sample_events.jsonl`, and for `unattended`, `abandoned` and `picked_up` a snapshot (the
+annotated frame, the object boxed in red) and a clip from 5 s before to 3 s after, in
+`sample_evidence/`.
+
+| Event | Severity | When |
+|---|---|---|
+| `placed` | info | an object came to rest near a person, its owner (`frame` is when it came to rest; it is found a few seconds later) |
+| `unattended` | warning | nobody within the radius for `rules.unattended_seconds` |
+| `abandoned` | alarm | nobody within the radius for `rules.abandoned_seconds` |
+| `attended` | info | someone came back to an unattended object |
+| `person_near` | info | someone came to an abandoned object (the alarm stays) |
+| `picked_up` | info | the object was taken; `values.person` is who, `values.note` how they compare with the owner (with evidence) |
+| `removed` | info | the object is gone and nobody was near |
+
+`track_id` and `values.object` are the object number of the tables, `values.owner` and
+`values.person` tracker ids of people, `zone` the floor area, and `episode` (`object-1`) groups one
+object's events. The events log is written as things happen, so unlike `sample_events.csv` it also
+has the objects that were later taken back while attended (left out of the tables).
+
+One line of `sample_events.jsonl` (schema `visionforge.event/1`; `box` is in input pixels,
+`evidence` names files relative to the output folder):
+
+```json
+{"schema": "visionforge.event/1", "id": "20261215T083752Z-4283c7-00003", "time": "2026-12-15T08:38:13.360Z", "type": "abandoned", "severity": "alarm", "message": "object 1 ABANDONED", "project": "abandoned-object", "camera": "sample", "run": "20261215T083752Z-4283c7", "frame": 510, "video_s": 20.429, "track_id": 1, "zone": "floor", "box": [302.0, 104.0, 318.0, 123.0], "episode": "object-1", "values": {"object": 1, "owner": 0, "person": 0, "note": "owner #0 gone; nobody within the radius since frame 235"}, "evidence": {"snapshot": "sample_evidence/20261215T083752Z-4283c7-00003.jpg", "clip": "sample_evidence/20261215T083752Z-4283c7-00003.mp4", "clip_from_s": 15.42, "clip_to_s": 23.43}}
+```
+
+On the sample the run logs the 5 events of `sample_events.csv`, with 3 snapshots and 3 clips (1.3
+MB); each snapshot box is on the backpack, drawn at the video's 2x scale.
+
+To send them to a webhook (warnings and alarms; the URL is read only from the environment):
+
+```bash
+python -m core.events receive --port 7891                    # a test receiver, 127.0.0.1 only
+export VISIONFORGE_WEBHOOK_URL=http://127.0.0.1:7891/        # PowerShell: $env:VISIONFORGE_WEBHOOK_URL = "..."
+export VISIONFORGE_WEBHOOK_SECRET=change-me                  # optional: signs every POST (HMAC-SHA256)
+python projects/abandoned-object/run.py
+```
+
+Each event is POSTed as the JSON line above, from a background thread with retries; the video
+never waits for it. Delivery is at least once, so a receiver drops repeats by `id`.
+`--set events.webhook.min_severity=alarm` sends only alarms, `--set events.webhook.dry_run=true`
+prints instead of sending, and `--set events=null` turns events off (the other outputs do not
+change either way). The snapshots and clips show the people in the video; they stay in the output
+folder (the webhook carries only their file names), each run replaces those of the previous
+run, and nothing else deletes them: delete `outputs/abandoned-object/` when you no longer need them.
+More in [Events](../README.md#events) of the projects guide.
 
 ## Configuration
 

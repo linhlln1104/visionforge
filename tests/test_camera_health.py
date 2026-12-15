@@ -363,7 +363,15 @@ def test_pipeline_end_to_end_on_a_synthetic_video(tmp_path):
     with result.table_path.open(encoding="utf-8") as handle:
         events = list(csv.DictReader(handle))
     assert [e["kind"] for e in events] == ["blocked"] and events[0]["simulated_fault"] == "cover"
-    assert set(result.extras) == {"measures", "faults", "chart"}
+    assert set(result.extras) == {"measures", "faults", "chart", "event log"}
+    records = [json.loads(line) for line in
+               result.events_path.read_text(encoding="utf-8").splitlines()]
+    assert [(r["type"], r["severity"]) for r in records] == [
+        ("camera_blocked", "alarm"), ("camera_blocked_cleared", "info")]
+    assert records[0]["values"]["simulated_fault"] == "cover"
+    assert records[0]["episode"] == records[1]["episode"] == "blocked-1"
+    assert (result.evidence_dir.parent / records[0]["evidence"]["snapshot"]).is_file()
+    assert records[1]["evidence"] is None
     with result.extras["measures"].open(encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
     assert len(rows) == 100 and rows[45]["simulated_fault"] == "cover"

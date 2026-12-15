@@ -19,7 +19,7 @@ import pytest
 import supervision as sv
 from conftest import load_project_module
 
-from core.config import ModelConfig
+from core.config import EventsConfig, ModelConfig
 from core.models import Segmenter, register_backend
 from core.runner import run_pipeline
 from core.video import VideoWriter, video_info
@@ -469,6 +469,28 @@ def test_pipeline_raises_the_alarm_and_writes_all_outputs(tmp_path: Path):
     with result.extras["timeline"].open(encoding="utf-8", newline="") as handle:
         timeline = list(csv.DictReader(handle))
     assert len(timeline) == FRAMES and timeline[-1]["abandoned"] == "1"
+
+
+def test_pipeline_emits_object_events_with_evidence(tmp_path: Path):
+    source = tmp_path / "synthetic.mp4"
+    write_synthetic_video(source)
+    config = make_config(tmp_path, source).model_copy(update={"events": EventsConfig()})
+    result = run_pipeline(pipeline.AbandonedObjectPipeline(config), source, config.output_dir)
+
+    records = [json.loads(line) for line in
+               result.events_path.read_text(encoding="utf-8").splitlines()]
+    assert [(r["type"], r["severity"]) for r in records] == [
+        ("placed", "info"), ("unattended", "warning"), ("abandoned", "alarm")]
+    events = result.summary["events"]
+    assert [r["video_s"] for r in records] == [pytest.approx(e["time_s"], abs=0.01)
+                                               for e in events]
+    assert {r["episode"] for r in records} == {"object-1"} and records[0]["track_id"] == 1
+    assert records[0]["evidence"] is None
+    box = records[2]["box"]  # in input pixels, while the video is drawn at 2x
+    assert 0 <= box[0] < box[2] <= VW and 0 <= box[1] < box[3] <= VH
+    for record in records[1:]:
+        snapshot = cv2.imread(str(result.evidence_dir.parent / record["evidence"]["snapshot"]))
+        assert snapshot.shape == (2 * VH, 2 * VW, 3)
 
 
 def test_pipeline_writes_headers_when_nothing_happens(tmp_path: Path):

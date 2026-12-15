@@ -26,7 +26,7 @@ first 2 s and then following slow changes (clouds, dusk) only while nothing is w
 **debounced state with hysteresis** per fault kind (hold 0.5 s to raise, clear 1 s to end) →
 events with a start, an end and a worst value ([`logic.py`](logic.py)).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -115,6 +115,59 @@ cuts) or upload a video, choose the simulated faults - the scripted ones of `con
 for the bundled sample, so on any other video this choice analyses the video as it is), up to
 three of your own (kind, from, lasting, strength from mild to strong), or none - and get the
 annotated video, the events, how each simulated fault was detected, the chart and the files.
+
+## Events
+
+The `events:` section of [`config.yaml`](config.yaml) (on by default) also reports each alarm as it
+goes on and off, through [`core.events`](../README.md#events): one JSON line in
+`sample_events.jsonl`, and for each alarm a snapshot (the annotated frame with its banner) and a
+clip from 5 s before to 3 s after, in `sample_evidence/`. With simulated faults the snapshots and
+clips show the fault caption, as the video does.
+
+| Event | Severity | When |
+|---|---|---|
+| `camera_blocked` | alarm | part of the view lost its texture |
+| `camera_frozen` | alarm | no new picture for `detect.frozen_seconds` |
+| `camera_moved` | alarm | the view shifted from its reference |
+| `camera_blur` | warning | the picture lost its sharpness |
+| `camera_dark` | warning | too dark |
+| `camera_bright` | warning | washed out |
+| `camera_cut` | warning | the picture is suddenly another place |
+| `camera_<kind>_cleared` | info | the alarm ended (not for a cut; no evidence) |
+
+`values` has when the condition began (`since_s`), the measure the alarm is raised on with its
+value and unit, and the simulated fault active at that moment (empty on a real video). `episode`
+(`blocked-1`) pairs an alarm with its end. There is no `box`: a fault is about the whole picture.
+
+One line of `sample_events.jsonl` (schema `visionforge.event/1`; `box` is in input pixels,
+`evidence` names files relative to the output folder):
+
+```json
+{"schema": "visionforge.event/1", "id": "20261215T083932Z-48a783-00003", "time": "2026-12-15T08:39:41.223Z", "type": "camera_blocked", "severity": "alarm", "message": "camera blocked", "project": "camera-health", "camera": "sample", "run": "20261215T083932Z-48a783", "frame": 270, "video_s": 9.0, "track_id": null, "zone": null, "box": null, "episode": "blocked-1", "values": {"since_s": 8.5, "measure": "blocked_new", "value": 0.267, "unit": "share of textured cells gone flat", "simulated_fault": "cover"}, "evidence": {"snapshot": "sample_evidence/20261215T083932Z-48a783-00003.jpg", "clip": "sample_evidence/20261215T083932Z-48a783-00003.mp4", "clip_from_s": 4.0, "clip_to_s": 12.0}}
+```
+
+On the sample with its four simulated faults the run logs 8 events - each fault's alarm and its end
+- with 4 snapshots and 4 clips (3.9 MB); each snapshot shows the alarm banner and the caption of
+the fault that caused it.
+
+To send them to a webhook (warnings and alarms; the URL is read only from the environment):
+
+```bash
+python -m core.events receive --port 7891                    # a test receiver, 127.0.0.1 only
+export VISIONFORGE_WEBHOOK_URL=http://127.0.0.1:7891/        # PowerShell: $env:VISIONFORGE_WEBHOOK_URL = "..."
+export VISIONFORGE_WEBHOOK_SECRET=change-me                  # optional: signs every POST (HMAC-SHA256)
+python projects/camera-health/run.py
+```
+
+Each event is POSTed as the JSON line above, from a background thread with retries; the video
+never waits for it. Delivery is at least once, so a receiver drops repeats by `id`.
+`--set events.webhook.min_severity=alarm` sends only alarms, `--set events.webhook.dry_run=true`
+prints instead of sending, and `--set events=null` turns events off (the other outputs do not
+change either way). The snapshots and clips can show people and number plates; they stay in the
+output
+folder (the webhook carries only their file names), each run replaces those of the previous
+run, and nothing else deletes them: delete `outputs/camera-health/` when you no longer need them.
+More in [Events](../README.md#events) of the projects guide.
 
 ## Configuration
 

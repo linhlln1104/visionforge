@@ -20,7 +20,7 @@ import pytest
 import supervision as sv
 from conftest import PROJECTS_DIR, load_project_module
 
-from core.config import ModelConfig, load_config
+from core.config import EventsConfig, ModelConfig, load_config
 from core.models import Segmenter, register_backend
 from core.runner import run_pipeline
 from core.video import VideoWriter, video_info
@@ -473,6 +473,27 @@ def test_pipeline_finds_both_shots_their_people_and_violations(tmp_path: Path):
     assert saved["required"] == [HAT, VEST] and saved["rules"]["vest"]["min_share"] == 0.05
     annotated = video_info(result.video_path)
     assert (annotated.width, annotated.height, annotated.total_frames) == (WIDTH, HEIGHT, FRAMES)
+
+
+def test_pipeline_emits_each_violation_and_its_end(tmp_path: Path):
+    source = tmp_path / "site.mp4"
+    write_video(source)
+    config = e2e_config(tmp_path, source, events=EventsConfig())
+    result = run_pipeline(make_pipeline(config), config.source, config.output_dir)
+
+    records = [json.loads(line) for line in
+               result.events_path.read_text(encoding="utf-8").splitlines()]
+    assert [(r["type"], r["episode"]) for r in records] == [
+        ("ppe_violation", "violation-1"), ("ppe_violation_ended", "violation-1"),
+        ("ppe_violation", "violation-2")], "the second one is still open at the end"
+    first, ended, second = records
+    assert first["values"]["missing"] == [HAT, VEST] and first["track_id"] == 2
+    assert ended["values"]["ended_by"] == "scene cut" and ended["evidence"] is None
+    assert second["message"] == "person 3: no vest"
+    for record in (first, second):
+        x0, y0, x1, y1 = record["box"]
+        assert x1 - x0 == pytest.approx(50, abs=4) and y1 - y0 == pytest.approx(160, abs=6)
+        assert (result.evidence_dir.parent / record["evidence"]["snapshot"]).is_file()
 
 
 def test_pipeline_without_scene_cuts_keeps_one_shot(tmp_path: Path):

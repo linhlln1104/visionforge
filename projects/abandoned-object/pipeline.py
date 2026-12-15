@@ -33,6 +33,7 @@ from pydantic import Field
 
 from core.annotate import BLACK, FONT, WHITE, SceneAnnotator, draw_panel, text_scale
 from core.config import PolygonConfig, ProjectConfig, StrictModel
+from core.events import Event, EventSource
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
@@ -107,6 +108,7 @@ EVENT_TEXT = {
 
 
 EVENT_COLUMNS = ["time_s", "frame", "object", "event", "person", "note"]
+EVENT_SEVERITY = {"unattended": "warning", "abandoned": "alarm"}  # the rest: info
 
 
 def write_rows(path: Path, rows: list[dict], columns: list[str]) -> Path:
@@ -123,8 +125,8 @@ def state_of(obj: StaticObject) -> str:
     return obj.state if obj.owned or obj.state == REMOVED else "no owner"
 
 
-class AbandonedObjectPipeline:
-    """Implements ``core.runner.FramePipeline``."""
+class AbandonedObjectPipeline(EventSource):
+    """Implements ``core.runner.FramePipeline``; emits ``core.events`` (see README, Events)."""
 
     def __init__(self, config: AbandonedObjectConfig, segmenter: Segmenter | None = None) -> None:
         self.config = config
@@ -203,6 +205,8 @@ class AbandonedObjectPipeline:
         self.frames += 1
         scene = self._draw(frame, tracked, index)
         self._log(index, people)
+        for event in events:
+            self._emit(event)
         if self.config.output.snapshots:
             for event in events:
                 if event.kind == "placed":
@@ -213,6 +217,20 @@ class AbandonedObjectPipeline:
                         left = self._put_down_image(event.object_id)
                     self.snapshots.append((event.object_id, index, np.hstack([left, scene])))
         return scene
+
+    def _emit(self, event) -> None:
+        """``core.events``: every state change of an object that has an owner."""
+        obj = next(o for o in self.monitor.objects if o.object_id == event.object_id)
+        self.events.emit(Event(
+            event.kind, event.frame, EVENT_SEVERITY.get(event.kind, "info"),
+            track_id=obj.object_id, zone=None if self.config.floor is None
+            else self.config.floor.name,
+            box=tuple(v / self.scale for v in obj.box),
+            values={"object": obj.object_id, "owner": obj.owner, "person": event.person,
+                    "note": event.note},
+            episode=f"object-{obj.object_id}",
+            message=f"object {obj.object_id} {EVENT_TEXT[event.kind]}",
+            evidence=True if event.kind == "picked_up" else None))
 
     def _people_mask(self, detections: sv.Detections) -> np.ndarray:
         """Every detected person (tracked or not), grown by a margin, at analysis size."""

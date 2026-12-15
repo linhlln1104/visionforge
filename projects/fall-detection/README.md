@@ -23,7 +23,7 @@ posture per frame from the torso angle, the box shape and the legs → debounced
 person (upright → low → down → sat up / got up) → events, with broken tracks linked back to the
 person who fell.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [How well it works](#how-well-it-works) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [How well it works](#how-well-it-works) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -101,7 +101,56 @@ This opens a Gradio app at http://127.0.0.1:7860. Set `GRADIO_SERVER_PORT` to us
    for a fixed camera that does not zoom.
 
 The app returns the annotated video, the events table, the torso-angle chart, the per-person
-table and all the files.
+table, the snapshots of the warnings and alarms (see [Events](#events)) and all the files.
+
+## Events
+
+The `events:` section of [`config.yaml`](config.yaml) (on by default) also reports each event as it
+happens, through [`core.events`](../README.md#events): one JSON line in `sample_events.jsonl`, and
+for each warning and alarm a snapshot (the annotated frame, the person boxed in red) and a clip
+from 5 s before to 3 s after, in `sample_evidence/`. Events close together share one clip.
+
+| Event | Severity | When |
+|---|---|---|
+| `fall` | warning | a fall is confirmed, about 0.2 s after `down_s` |
+| `got_down` | info | a slow descent to the ground is confirmed |
+| `found_down` | warning | someone is first seen already on the ground |
+| `down_too_long` | alarm | still on the ground after `detection.alert_seconds` |
+| `down_ended` | info | the time on the ground ended: `values.status` is `recovered`, `sat_up` or `lost` (no evidence) |
+
+The events of one time on the ground share `episode` (`down-3`, the event number of
+`sample_events.csv`), and `track_id` is the person number of the tables. A time on the ground still
+open when the video ends gets no `down_ended`.
+
+One line of `sample_events.jsonl` (schema `visionforge.event/1`; `box` is in input pixels,
+`evidence` names files relative to the output folder):
+
+```json
+{"schema": "visionforge.event/1", "id": "20261215T083651Z-bfd4da-00001", "time": "2026-12-15T08:36:53.090Z", "type": "fall", "severity": "warning", "message": "P2 fall", "project": "fall-detection", "camera": "sample", "run": "20261215T083651Z-bfd4da", "frame": 44, "video_s": 1.468, "track_id": 2, "zone": null, "box": [796.9, 469.5, 1272.8, 719.4], "episode": "down-1", "values": {"down_s": 1.27, "descent_s": 0.77, "drop": 0.72, "signal": "torso"}, "evidence": {"snapshot": "sample_evidence/20261215T083651Z-bfd4da-00001.jpg", "clip": "sample_evidence/20261215T083651Z-bfd4da-00001.mp4", "clip_from_s": 0.0, "clip_to_s": 4.47}}
+```
+
+On the sample the run logs 19 events on the GPU - 8 `fall`, 1 `found_down`, 1 `down_too_long`,
+9 `down_ended` - with 10 snapshots and 5 clips (11.6 MB), and 17 on the CPU (one fall fewer, as in
+the table above) with 9 snapshots. Every snapshot box is on the person on the ground; on the GPU
+the `found_down` box is the detector's box of the pinned pair, which covers the kneeling partner too.
+
+To send them to a webhook (warnings and alarms; the URL is read only from the environment):
+
+```bash
+python -m core.events receive --port 7891                    # a test receiver, 127.0.0.1 only
+export VISIONFORGE_WEBHOOK_URL=http://127.0.0.1:7891/        # PowerShell: $env:VISIONFORGE_WEBHOOK_URL = "..."
+export VISIONFORGE_WEBHOOK_SECRET=change-me                  # optional: signs every POST (HMAC-SHA256)
+python projects/fall-detection/run.py
+```
+
+Each event is POSTed as the JSON line above, from a background thread with retries; the video
+never waits for it. Delivery is at least once, so a receiver drops repeats by `id`.
+`--set events.webhook.min_severity=alarm` sends only alarms, `--set events.webhook.dry_run=true`
+prints instead of sending, and `--set events=null` turns events off (the other outputs do not
+change either way). The snapshots and clips show the people in the video; they stay in the output
+folder (the webhook carries only their file names), each run replaces those of the previous
+run, and nothing else deletes them: delete `outputs/fall-detection/` when you no longer need them.
+More in [Events](../README.md#events) of the projects guide.
 
 ## Configuration
 

@@ -9,6 +9,7 @@ config behaves the same no matter where the command is run from.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypeVar
@@ -212,6 +213,87 @@ class AnnotationConfig(StrictModel):
     """Move labels that would overlap apart (useful when objects bunch up)."""
 
 
+Severity = Literal["info", "warning", "alarm"]
+"""How urgent an event is, lowest first (see ``core.events``)."""
+
+_ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _env_name(value: str | None) -> str | None:
+    if value is None:
+        return None
+    if "://" in value or not _ENV_NAME.fullmatch(value):
+        raise ValueError(f"expected the NAME of an environment variable, got {value!r}: the "
+                         "webhook URL and secret are never written in a config file, put them "
+                         "in the environment (export VISIONFORGE_WEBHOOK_URL=...)")
+    return value
+
+
+EnvName = Annotated[str, AfterValidator(_env_name)]
+
+
+class EvidenceConfig(StrictModel):
+    """Snapshot and short clip saved for each event (``core.events.EvidenceRecorder``)."""
+
+    enabled: bool = True
+    min_severity: Severity = "warning"
+    """Events below this severity are logged without evidence (an event can ask for its own)."""
+    before_s: float = Field(5.0, ge=0, le=60)
+    """Seconds of video kept before the event (a ring buffer of JPEG frames in memory)."""
+    after_s: float = Field(3.0, ge=0, le=60)
+    """Seconds recorded after the event before its clip is written."""
+    clips: bool = True
+    """False: snapshots only."""
+    max_clip_s: float = Field(30.0, gt=0)
+    """Events whose clips overlap share one clip, up to this length; then a new one starts."""
+    max_gap_s: float = Field(1.0, ge=0)
+    """On a live source the stream can stall: a clip shows at most this long of a frozen frame
+    for one gap (and says how long the gap was) instead of padding it all."""
+    jpeg_quality: int = Field(80, ge=10, le=100)
+    """Quality of the frames kept in memory and of the clips made from them."""
+    max_disk_mb: float = Field(500.0, gt=0)
+    """Evidence written by one run stops at this size; the events are still logged."""
+
+
+class WebhookConfig(StrictModel):
+    """POST each event as JSON (``core.events.WebhookSender``). The URL comes only from the
+    environment variable named by ``url_env``: without it nothing is sent."""
+
+    url_env: EnvName = "VISIONFORGE_WEBHOOK_URL"
+    secret_env: EnvName | None = "VISIONFORGE_WEBHOOK_SECRET"
+    """When this variable is set, every POST carries ``X-Visionforge-Signature: sha256=<hex>``,
+    the HMAC-SHA256 of the body with its value as the key."""
+    min_severity: Severity = "warning"
+    dry_run: bool = False
+    """Print what would be sent instead of sending (works without a URL)."""
+    timeout_s: float = Field(5.0, gt=0, le=60)
+    retries: int = Field(4, ge=0, le=10)
+    """Retries after a failed POST (connection error, timeout, HTTP 5xx or 429)."""
+    backoff_s: float = Field(1.0, ge=0, le=60)
+    """Wait before the first retry; doubled after each one (at most 30 s)."""
+    close_wait_s: float = Field(5.0, ge=0, le=300)
+    """At the end of a run, wait at most this long for events still being delivered."""
+    max_queue: int = Field(1000, ge=1)
+
+
+class EventsConfig(StrictModel):
+    """The ``events:`` section: an events log, evidence and a webhook (see ``core.events``)."""
+
+    enabled: bool = True
+    camera: str | None = None
+    """Name of this camera in the events (default: the source's name, ``sample``,
+    ``stream-host-path``); letters, digits, ``-``, ``_`` and ``.``."""
+    evidence: EvidenceConfig = Field(default_factory=EvidenceConfig)
+    webhook: WebhookConfig = Field(default_factory=WebhookConfig)
+
+    @field_validator("camera")
+    @classmethod
+    def _camera(cls, value: str | None) -> str | None:
+        if value is not None and not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", value):
+            raise ValueError("events.camera: 1-64 letters, digits, '-', '_' or '.'")
+        return value
+
+
 class ProjectConfig(StrictModel):
     """Fields every project shares. Subclass it and add project-specific sections."""
 
@@ -223,6 +305,8 @@ class ProjectConfig(StrictModel):
     model: ModelConfig = Field(default_factory=ModelConfig)
     tracker: TrackerConfig = Field(default_factory=TrackerConfig)
     annotation: AnnotationConfig = Field(default_factory=AnnotationConfig)
+    events: EventsConfig | None = None
+    """Optional: events log, evidence and webhook for a pipeline that emits events."""
 
 
 ConfigT = TypeVar("ConfigT", bound=BaseModel)

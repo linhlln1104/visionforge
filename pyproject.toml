@@ -23,6 +23,7 @@ dependencies = [
     "pandas",
     "opencv-python",
     "scipy>=1.10",  # already required by supervision; reid-linking imports it directly
+    "torchvision",  # already required by ultralytics; defect-inspection imports it directly
 ]
 
 [project.optional-dependencies]

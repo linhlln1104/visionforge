@@ -6,7 +6,9 @@ A project implements :class:`FramePipeline`; :func:`run_pipeline` does the rest:
 * ``<stem>_summary.json``   - run metadata plus the project's ``summary()``;
 * ``<stem>_summary.csv``    - the project's ``table()`` rows;
 * anything else the project writes in an optional ``finish(output_dir, stem)`` method
-  (a heatmap image, a per-object table, snapshots ...), reported as ``RunResult.extras``.
+  (a heatmap image, a per-object table, snapshots ...), reported as ``RunResult.extras``;
+* with an ``events:`` section in the config and a pipeline that emits events
+  (``core.events.EventSource``): ``<stem>_events.jsonl`` and ``<stem>_evidence/``.
 
 The source is a video file or a live one (webcam, stream): see :func:`run_pipeline`.
 """
@@ -18,11 +20,14 @@ import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
 import numpy as np
 
+from core.config import EventsConfig
+from core.events import NULL_HUB, open_hub
 from core.video import LiveSource, Source, VideoInfo, VideoWriter, open_frames
 
 ProgressCallback = Callable[[int, int | None], None]
@@ -66,7 +71,12 @@ class RunResult:
     frames: int
     seconds: float
     extras: dict[str, Path] = field(default_factory=dict)
-    """Extra files written by the pipeline's ``finish`` hook, by label."""
+    """Extra files written by the pipeline's ``finish`` hook, by label (and the events log,
+    as ``"event log"``, when the run had events)."""
+    events_path: Path | None = None
+    """``<stem>_events.jsonl`` when the run had events."""
+    evidence_dir: Path | None = None
+    """``<stem>_evidence/`` (snapshots and clips) when the run kept evidence."""
 
     @property
     def fps(self) -> float:
@@ -126,6 +136,8 @@ def run_pipeline(
     stem: str | None = None,
     progress: ProgressCallback | None = None,
     show: bool = False,
+    events: EventsConfig | None = None,
+    reconnect_s: float | None = None,
 ) -> RunResult:
     """Process ``source`` frame by frame and write the video, JSON and CSV outputs.
 
@@ -137,7 +149,12 @@ def run_pipeline(
     On a real-time source the model may be slower than the camera. Frames that arrive
     meanwhile are skipped, ``index`` follows the wall clock (so ``index / fps`` stays the true
     time) and the result video repeats the last annotated frame over the gap, so it plays at
-    real speed.
+    real speed. A network stream that drops is opened again for up to ``reconnect_s`` seconds
+    (default 60 for a URL, 0 - end the run - for a webcam); outages are listed in the summary.
+
+    ``events`` (default: ``pipeline.config.events``, if any) turns on ``core.events`` for a
+    pipeline that emits them: the runner owns the run's hub, gives it each annotated frame
+    and closes it at the end; ``RunResult.events_path`` / ``evidence_dir`` point at the files.
     """
     if not isinstance(source, LiveSource):
         source = Path(source)
@@ -145,13 +162,37 @@ def run_pipeline(
     output_dir.mkdir(parents=True, exist_ok=True)
     stem = stem or source.stem
 
-    info, stream = open_frames(source, max_frames)
+    if reconnect_s is None:
+        reconnect_s = 60.0 if isinstance(source, LiveSource) and isinstance(source.target, str) \
+            else 0.0
+    if events is None:
+        events = getattr(getattr(pipeline, "config", None), "events", None)
+    started_at = datetime.now(UTC)
+    info, stream = open_frames(source, max_frames, reconnect_seconds=reconnect_s)
     total = info.total_frames
     if total is not None and max_frames is not None:
         total = min(total, max_frames)
     elif total is None:
         total = max_frames
 
+    hub = open_hub(events, pipeline, output_dir, stem, fps=info.fps,
+                   frame_size=info.resolution_wh, camera=source.stem, live=info.realtime,
+                   started=started_at)
+    if hub.enabled:
+        pipeline.events = hub
+    try:
+        result = _run(pipeline, source, output_dir, stem, info, stream, hub, total, progress,
+                      show, started_at)
+    finally:
+        if hub.enabled:
+            hub.close()  # idempotent: _run closed it already unless something failed
+            pipeline.events = NULL_HUB
+    return result
+
+
+def _run(pipeline: FramePipeline, source: Source, output_dir: Path, stem: str, info: VideoInfo,
+         stream, hub, total: int | None, progress: ProgressCallback | None, show: bool,
+         started_at: datetime) -> RunResult:
     pipeline.start(info)
     if show:
         _open_window()
@@ -169,6 +210,7 @@ def run_pipeline(
                 annotated = pipeline.process(frame, index)
                 for _ in range(index - previous):
                     writer.write(annotated)
+                hub.frame(index, annotated)
                 frames += 1
                 if progress is not None:
                     progress(frames, total)
@@ -187,21 +229,31 @@ def run_pipeline(
         raise RuntimeError(f"No frames could be read from {source}")
 
     table = pipeline.table()
+    outages = getattr(stream, "outages", [])
     summary = {
         "source": source.name,
+        "started_at": started_at.isoformat(timespec="seconds").replace("+00:00", "Z"),
         "video": {"width": info.width, "height": info.height, "fps": round(info.fps, 3)},
         **({"realtime": True, "frames_skipped": index + 1 - frames} if info.realtime else {}),
+        **({"outages": outages} if outages else {}),
         "frames_processed": frames,
         "processing_fps": round(frames / seconds, 2),
         **pipeline.summary(),
     }
     summary_path = output_dir / f"{stem}_summary.json"
-    summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     table_path = write_table(output_dir / f"{stem}_summary.csv", table)
 
     finish = getattr(pipeline, "finish", None)
     extras = {str(label): Path(path) for label, path in (finish(output_dir, stem) or {}).items()} \
         if callable(finish) else {}
+    events_path = evidence_dir = None
+    if hub.enabled:  # after finish: events emitted while closing the results get in too
+        summary["event_log"] = hub.close()
+        events_path = hub.path
+        extras["event log"] = events_path
+        if hub.recorder is not None:
+            evidence_dir = hub.recorder.folder
+    summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     return RunResult(
         video_path=video_path,
@@ -213,4 +265,6 @@ def run_pipeline(
         frames=frames,
         seconds=seconds,
         extras=extras,
+        events_path=events_path,
+        evidence_dir=evidence_dir,
     )

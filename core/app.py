@@ -7,6 +7,7 @@ running a pipeline with a progress bar, and launching with sensible defaults.
 
 from __future__ import annotations
 
+import json
 import shutil
 import tempfile
 import time
@@ -93,6 +94,22 @@ def result_outputs(result: RunResult) -> tuple[str, pd.DataFrame, list[str]]:
     """
     files = [result.summary_path, result.table_path, *result.extras.values()]
     return str(result.video_path), pd.DataFrame(result.table), [str(path) for path in files]
+
+
+def event_gallery(result: RunResult) -> list[tuple[str, str]]:
+    """``(snapshot, caption)`` for each event of the run that has a snapshot, for a
+    ``gr.Gallery``; empty when the run had no events (``core.events``)."""
+    if result.events_path is None or not result.events_path.is_file():
+        return []
+    items = []
+    for line in result.events_path.read_text(encoding="utf-8").splitlines():
+        record = json.loads(line)
+        snapshot = (record.get("evidence") or {}).get("snapshot")
+        if snapshot and (result.events_path.parent / snapshot).is_file():
+            items.append((str(result.events_path.parent / snapshot),
+                          f"{record['video_s']:.1f} s  {record['type']} ({record['severity']})"
+                          f"  {record['message']}"))
+    return items
 
 
 def launch(demo: gr.Blocks, **kwargs) -> None:

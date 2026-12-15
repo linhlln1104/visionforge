@@ -14,7 +14,7 @@ import pandas as pd
 from logic import EVENT_COLUMNS
 from pipeline import FallDetectionConfig, FallDetectionPipeline
 
-from core.app import launch, result_outputs, run_upload
+from core.app import event_gallery, launch, result_outputs, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -47,7 +47,8 @@ def analyse(video: str | None, alert_seconds: float, fall_max_seconds: float,
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     result_video, people, files = result_outputs(result)
     events = pd.DataFrame(pipeline.event_table(), columns=list(EVENT_COLUMNS))
-    return result_video, people, events, str(result.extras["chart"]), files
+    return (result_video, people, events, str(result.extras["chart"]), event_gallery(result),
+            files)
 
 
 def build_demo() -> gr.Blocks:
@@ -89,6 +90,8 @@ def build_demo() -> gr.Blocks:
                                       interactive=False)
                 chart = gr.Image(label="Torso angle per person", interactive=False)
                 people = gr.Dataframe(label="People", interactive=False)
+                snapshots = gr.Gallery(label="Event snapshots (warnings and alarms)",
+                                       columns=4, height="auto")
                 files = gr.File(label="Files (JSON, CSV, events, per-frame signals, chart)",
                                 interactive=False)
 
@@ -96,7 +99,7 @@ def build_demo() -> gr.Blocks:
         run.click(analyse,
                   inputs=[video, alert, fall_max, torso_down, use_height, confidence, weights,
                           max_seconds],
-                  outputs=[result_video, people, events, chart, files])
+                  outputs=[result_video, people, events, chart, snapshots, files])
     return demo
 
 

@@ -53,6 +53,7 @@ from core.annotate import (
     text_scale,
 )
 from core.config import ModelConfig, ProjectConfig, StrictModel
+from core.events import Event, EventSource
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
@@ -199,8 +200,8 @@ def crop_box(box: np.ndarray, padding: tuple[float, float, float], width: int,
             int(min(width, np.ceil(x1 + side * w))), int(min(height, np.ceil(y1 + bottom * h))))
 
 
-class PPECompliancePipeline:
-    """Implements ``core.runner.FramePipeline``."""
+class PPECompliancePipeline(EventSource):
+    """Implements ``core.runner.FramePipeline``; emits ``core.events`` (see README, Events)."""
 
     def __init__(self, config: PPEConfig, segmenter: Segmenter | None = None,
                  ppe_segmenter: Segmenter | None = None) -> None:
@@ -228,6 +229,8 @@ class PPECompliancePipeline:
         self.previous_index: int | None = None
         self.last_t = 0.0
         self.checks = 0
+        self._emitted = 0                   # violations reported to core.events so far
+        self._open: set[int] = set()        # ... and still open
 
     # ------------------------------------------------------------------ per frame
 
@@ -254,7 +257,33 @@ class PPECompliancePipeline:
                 self._check(frame, t, tracker_id, row, tracked, masks)
             people.append(self.monitor.seen(tracker_id, t, dt, small=small))
         self.timeline.add(t, [p.status(self.monitor.required) for p in people], dt)
+        self._emit(index, tracked, people)
         return self._draw(frame, tracked, masks, people, t)
+
+    def _emit(self, index: int, tracked: sv.Detections, people: list[Person]) -> None:
+        """``core.events``: a violation when it is confirmed, and when it ends."""
+        rows = {person.person_id: row for row, person in enumerate(people)}
+        for violation in self.monitor.violations[self._emitted:]:
+            self._emitted += 1
+            self._open.add(violation.number)
+            row = rows.get(violation.person_id)
+            self.events.emit(Event(
+                "ppe_violation", index, "warning", track_id=violation.person_id,
+                box=None if row is None else tracked.xyxy[row],
+                values={"missing": list(violation.missing), "shot": violation.shot,
+                        "start_s": round(violation.start_s, 2),
+                        "confirmed_s": round(violation.confirmed_s, 2)},
+                episode=f"violation-{violation.number}",
+                message=f"person {violation.person_id}: {missing_text(violation.missing)}"))
+        for violation in self.monitor.violations:
+            if violation.number in self._open and violation.end_s is not None:
+                self._open.discard(violation.number)
+                self.events.emit(Event(
+                    "ppe_violation_ended", index, "info", track_id=violation.person_id,
+                    values={"ended_by": violation.ended_by,
+                            "duration_s": round(violation.duration_s, 2)},
+                    episode=f"violation-{violation.number}",
+                    message=f"person {violation.person_id}: {violation.ended_by}"))
 
     def _check(self, frame: np.ndarray, t: float, tracker_id: int, row: int,
                tracked: sv.Detections, masks: np.ndarray) -> None:

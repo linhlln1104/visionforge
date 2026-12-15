@@ -42,7 +42,8 @@ import their siblings (`from pipeline import ...`) and the installed `core` pack
 | `core.tracking` | `Tracker(fps, config.tracker).update(detections)` → detections with stable `tracker_id` and voted class; per-object arrays in `detections.data` (keypoints, tags) are kept |
 | `core.counting` | `LineCounter` - once-per-id line crossings by direction and class |
 | `core.annotate` | `SceneAnnotator` (masks, boxes, traces, labels; `annotation.palette` for your own colours, `draw(..., color_index=[...])` to colour each object by zone / team / state), `draw_line`, `draw_polygon`, `draw_polygons` (many zones, one blend, tag labels), `draw_tag`, `draw_skeleton`, `draw_panel` |
-| `core.runner` | `run_pipeline(pipeline, source, output_dir)` → annotated video + `_summary.json` + `_summary.csv`, plus whatever the pipeline's optional `finish(output_dir, stem)` writes |
+| `core.runner` | `run_pipeline(pipeline, source, output_dir)` → annotated video + `_summary.json` + `_summary.csv`, plus whatever the pipeline's optional `finish(output_dir, stem)` writes; reconnects a dropped stream URL for up to 60 s (`reconnect_s`) |
+| `core.events` | `EventSource` mixin → `self.events.emit(Event("fall", index, "warning", box=..., values=...))`; with an `events:` section in the config each event becomes a line of `<stem>_events.jsonl`, a snapshot and a clip in `<stem>_evidence/`, and a webhook POST. See [Events](#events) |
 | `core.cli` | `base_parser`, `overrides_from_args`, `print_progress`, `print_result` |
 | `core.app` | `preview_frame`, `to_rgb`, `run_upload`, `result_outputs`, `launch` for the Gradio app |
 | `core.media` | `python -m core.media clip / gif / thumb / mosaic / frames` - cut a sample (`--crop W H X Y` removes letterbox bars; the source's title, comments and chapters are not copied), make the GIF, its gallery thumbnail and the banner of the main README, dump frames to check |
@@ -94,6 +95,78 @@ offered for download by the app, next to the standard ones:
         write_table(path, self.per_vehicle_rows())                     # core.runner.write_table
         return {"speeds": path}
 ```
+
+## Events
+
+A pipeline that decides something worth telling someone about - a fall, an abandoned bag, a
+missing hard hat, a blocked camera - reports it where it decides it, and `core` does the rest:
+
+```python
+from core.events import Event, EventSource
+
+class MyPipeline(EventSource):                 # adds self.events (does nothing by default)
+    def process(self, frame, index):
+        ...
+        if self.zone_alarm_starts(track):
+            self.events.emit(Event(
+                "zone_entry", index, "warning",          # type, frame, info|warning|alarm
+                track_id=track.id, zone="platform edge",
+                box=track.xyxy,                          # x0, y0, x1, y1 in input pixels
+                values={"dwell_s": 4.2},                 # the numbers behind the decision
+                episode=f"zone-{track.id}",              # groups start / alarm / end
+                message=f"#{track.id} on the platform edge"))
+        return scene
+```
+
+- **Turn it on** with an `events:` section in `config.yaml` (`ProjectConfig` has the optional
+  field; a config that is not a `ProjectConfig` adds `events: EventsConfig | None = None`).
+  Without it `self.events` ignores every call, so tests and other runs are unchanged.
+  `run_pipeline` finds it in `pipeline.config.events` (or takes `events=`), so `run.py` and the
+  Gradio app need no code; the events log is listed with the other files.
+- **Emit once per change**, from `process` (where the decision happens), not every frame.
+  Emit the start of something and, if it matters, its end (`<type>_ended`, `info`,
+  `evidence=False`). Events emitted after the last frame (in `table`/`summary`) are logged
+  without a clip; they get a snapshot only if they bring their own `image`. Put plain JSON
+  values in `values`, never a file path.
+- **Your own pictures:** `Event(..., image=kept_frame)` snapshots an annotated frame you kept
+  instead of the one being finished - for a decision made after the object left the view or
+  at a scene cut, so the box lands on the right thing (same size as the annotated frames;
+  `box` stays in input pixels). `extras={"heat_map": image}` saves further images as
+  `<id>_heat_map.jpg`, listed under `evidence.extras`. Both are copied on emit.
+- **What a line looks like** (`<stem>_events.jsonl`, schema `visionforge.event/1`): `id`
+  (unique: run id + number), `time` (UTC; the wall clock on a live source, run start + video
+  time on a file), `type`, `severity`, `message`, `project`, `camera`, `run`, `frame`,
+  `video_s`, `track_id`, `zone`, `box`, `episode`, `values` and `evidence` (`snapshot`, `clip`
+  as names relative to the output folder, and the clip's planned window `clip_from_s` /
+  `clip_to_s`; `null` without evidence). The summary JSON gets `started_at` and an `event_log`
+  block with the counts, evidence size and webhook results.
+- **Evidence** (`events.evidence`, for `min_severity: warning` and up by default; `Event(...,
+  evidence=True)` asks for it on an `info` event): a JPEG of the annotated frame with the box
+  marked, and an H.264 clip from `before_s` (5) to `after_s` (3) seconds around the event.
+  The last 5 s of annotated frames are kept JPEG-encoded in memory (about 9-13 MB at 720p;
+  raw frames would take about 400 MB) on a worker thread, so the loop pays about a frame copy.
+  Events whose windows overlap share one clip (up to `max_clip_s`, 30 s). On a live stream a
+  gap longer than `max_gap_s` (1 s) is shown for 1 s with a caption, not as a long frozen frame.
+  A run stops adding evidence at `max_disk_mb` (500 MB, a few hundred clips) and says so; the
+  events are still logged. Each run replaces the evidence of the previous run with the same stem.
+- **Webhook** (`events.webhook`): each event at `min_severity` (warning) and up is POSTed as
+  the same JSON, from a background thread with retries (1, 2, 4, 8 s) that never slows the
+  video; the run waits at most `close_wait_s` (5 s) at the end. The URL is read **only** from the
+  environment variable `VISIONFORGE_WEBHOOK_URL` (never from a config file, never logged beyond
+  scheme and host). If `VISIONFORGE_WEBHOOK_SECRET` is set, each POST carries
+  `X-Visionforge-Signature: sha256=<HMAC-SHA256 of the body>`. `dry_run: true` prints instead of
+  sending. Delivery is **at least once**: a receiver drops repeats by `id`. Try it with
+  `python -m core.events receive --port 7891` (binds 127.0.0.1 only) and
+  `VISIONFORGE_WEBHOOK_URL=http://127.0.0.1:7891/`.
+- **Privacy.** Snapshots and clips show identifiable people. They stay in the output folder on
+  this machine; the webhook carries the event and the evidence file *names*, not the images or
+  any local path. Nothing is deleted automatically beyond the replacement above: decide how
+  long to keep `outputs/` and delete it.
+
+Left for later (not in `core.events` yet): splitting endless live runs into segments (the
+annotated video, the CSVs and the per-frame histories grow without bound), bounded histories
+inside the pipelines, several cameras in one process or page, and a viewer across runs and
+cameras.
 
 ## Conventions
 
