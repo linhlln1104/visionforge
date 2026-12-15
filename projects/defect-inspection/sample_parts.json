@@ -1,0 +1,174 @@
+{
+ "fps": 25,
+ "speed_px_s": 600,
+ "parts": [
+  {
+   "part": 1,
+   "source": "candle/Data/Images/Normal/0451.JPG",
+   "centred_s": 1.62,
+   "centred_frame": 40,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 2,
+   "source": "candle/Data/Images/Normal/0973.JPG",
+   "centred_s": 2.87,
+   "centred_frame": 72,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 3,
+   "source": "candle/Data/Images/Normal/0245.JPG",
+   "centred_s": 4.12,
+   "centred_frame": 103,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 4,
+   "source": "candle/Data/Images/Anomaly/000.JPG",
+   "centred_s": 5.37,
+   "centred_frame": 134,
+   "label": "defect",
+   "defect": "chunk of wax missing"
+  },
+  {
+   "part": 5,
+   "source": "candle/Data/Images/Normal/0299.JPG",
+   "centred_s": 6.62,
+   "centred_frame": 165,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 6,
+   "source": "candle/Data/Images/Normal/0522.JPG",
+   "centred_s": 7.87,
+   "centred_frame": 197,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 7,
+   "source": "candle/Data/Images/Anomaly/010.JPG",
+   "centred_s": 9.12,
+   "centred_frame": 228,
+   "label": "defect",
+   "defect": "damaged corner of packaging"
+  },
+  {
+   "part": 8,
+   "source": "candle/Data/Images/Normal/0762.JPG",
+   "centred_s": 10.37,
+   "centred_frame": 259,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 9,
+   "source": "candle/Data/Images/Anomaly/030.JPG",
+   "centred_s": 11.62,
+   "centred_frame": 290,
+   "label": "defect",
+   "defect": "weird candle wick"
+  },
+  {
+   "part": 10,
+   "source": "candle/Data/Images/Normal/0273.JPG",
+   "centred_s": 12.87,
+   "centred_frame": 322,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 11,
+   "source": "candle/Data/Images/Normal/0853.JPG",
+   "centred_s": 14.12,
+   "centred_frame": 353,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 12,
+   "source": "candle/Data/Images/Anomaly/040.JPG",
+   "centred_s": 15.37,
+   "centred_frame": 384,
+   "label": "defect",
+   "defect": "different colour spot"
+  },
+  {
+   "part": 13,
+   "source": "candle/Data/Images/Normal/0920.JPG",
+   "centred_s": 16.62,
+   "centred_frame": 415,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 14,
+   "source": "candle/Data/Images/Normal/0334.JPG",
+   "centred_s": 17.87,
+   "centred_frame": 447,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 15,
+   "source": "candle/Data/Images/Anomaly/060.JPG",
+   "centred_s": 19.12,
+   "centred_frame": 478,
+   "label": "defect",
+   "defect": "extra wax in candle"
+  },
+  {
+   "part": 16,
+   "source": "candle/Data/Images/Normal/0002.JPG",
+   "centred_s": 20.37,
+   "centred_frame": 509,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 17,
+   "source": "candle/Data/Images/Anomaly/071.JPG",
+   "centred_s": 21.62,
+   "centred_frame": 540,
+   "label": "defect",
+   "defect": "foreign particals on candle"
+  },
+  {
+   "part": 18,
+   "source": "candle/Data/Images/Normal/0406.JPG",
+   "centred_s": 22.87,
+   "centred_frame": 572,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 19,
+   "source": "candle/Data/Images/Normal/0486.JPG",
+   "centred_s": 24.12,
+   "centred_frame": 603,
+   "label": "good",
+   "defect": null
+  },
+  {
+   "part": 20,
+   "source": "candle/Data/Images/Anomaly/085.JPG",
+   "centred_s": 25.37,
+   "centred_frame": 634,
+   "label": "defect",
+   "defect": "wax melded out of the candle"
+  },
+  {
+   "part": 21,
+   "source": "candle/Data/Images/Normal/0979.JPG",
+   "centred_s": 26.62,
+   "centred_frame": 665,
+   "label": "good",
+   "defect": null
+  }
+ ]
+}

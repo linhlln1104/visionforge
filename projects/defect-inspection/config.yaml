@@ -1,0 +1,59 @@
+# Defect inspection - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+# The sample is a montage of VisA still photos on a drawn belt (see README.md, "Sample video").
+
+source: ../../assets/defect-inspection/sample.mp4
+output_dir: ../../outputs/defect-inspection
+
+model:
+  backend: patchcore           # not a core.models backend: projects/defect-inspection/patchcore.py
+  weights: resnet18            # ImageNet backbone from torchvision (46.8 MB); or wide_resnet50_2
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+teach:
+  folder: ../../assets/defect-inspection/good   # good parts only: one image per part
+  calibration_folds: 5         # threshold: each image scored by a bank taught on the other 4/5
+  part_size: null              # [w, h] of a part in the video, px; null = the images' size
+  trim_px: 6                   # shaved off every side of crops and teach images
+  cache_dir: ../../outputs/defect-inspection/memory_banks
+
+patchcore:
+  input_size: [512, 464]       # [w, h] each crop is scaled to before the network
+  coreset_ratio: 0.01          # keep 1 % of the good patches in the memory bank
+  seed: 0
+  mask_min_gray: 120           # score only the bright objects (the candles), filled; 0 = everywhere
+  mask_grow_px: 0              # ... widened by this many pixels (at input_size)
+  mask_min_blob: 0.005         # bright blobs under 0.5 % of the crop are not product (lint)
+  heat_blur: 4.0
+
+threshold:
+  margin: 1.0                  # threshold = highest held-out good score x margin
+  value: null                  # or a fixed threshold, e.g. 1.9
+
+belt:
+  zone:                        # where parts are looked for: the belt only
+    name: belt
+    points: [[0.0, 0.075], [1.0, 0.075], [1.0, 0.925], [0.0, 0.925]]
+  color_bgr: auto              # [b, g, r], or auto = most common colour of the first frame
+  tolerance: 40                # B+G+R difference from the belt that makes a pixel "part"
+  min_area: 0.5                # ignore blobs smaller than half a part
+  size_tolerance: 0.15         # outline more than 15 % off the taught size: rejected
+
+line:                          # inspection line: each part is inspected once, at its centre
+  start: [0.5, 0.1]
+  end: [0.5, 0.9]
+
+heat_floor: 0.6                # heat map shown from 0.6 x threshold (red = at the threshold)
+heat_opacity: 0.6
+
+# core.events: one JSON line per inspected part in sample_events.jsonl, a snapshot and a clip
+# for each rejected part in sample_evidence/, and a webhook (see README.md, "Events").
+# Remove this section (or --set events=null) to turn it all off.
+events:
+  evidence:
+    min_severity: warning      # part_rejected; not part_passed / yield_report
+    before_s: 1.5              # clip: 1.5 s before the part reaches the line ...
+    after_s: 1.0               # ... to 1 s after
+  webhook:
+    min_severity: warning      # POSTed when VISIONFORGE_WEBHOOK_URL is set; never otherwise
