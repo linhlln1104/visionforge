@@ -1,0 +1,126 @@
+# Traffic violations - default configuration.
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+# Every key can be overridden on the command line (see README.md).
+# Points and boxes are fractions of the frame (0-1, x to the right, y down); add
+# "units: pixel" next to them to give pixels. They belong to the sample's camera:
+# redraw them for yours with  python -m core.draw --project traffic-violations
+
+source: ../../assets/traffic-violations/sample.mp4
+output_dir: ../../outputs/traffic-violations
+
+model:
+  backend: yolo-seg
+  weights: yolo26n-seg.pt      # smallest COCO segmentation checkpoint, downloaded on first run
+  confidence: 0.25
+  imgsz: 1280                  # the road band below is 1280 px wide: the model sees it at full
+                               # resolution (far cars are 40-60 px long); see README, Measured
+  classes: [bicycle, car, motorcycle, bus, truck]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.3
+  lost_track_buffer: 30
+
+# Vehicles are detected only here: the model is run on this band's bounding box, not on the
+# whole frame (faster, and the cars are seen larger). A vehicle counts when its bottom
+# centre is inside. Set it to null to detect in the whole picture.
+detect_region:
+  name: road
+  points: [[0.0, 0.2554], [1.0, 0.2554], [1.0, 0.9402], [0.0, 0.9402]]
+
+# Signal heads: one box drawn tightly around each housing. Red is the top third, green the
+# bottom one (layout: horizontal = red on the left). The state comes from which third is lit,
+# not from the hue (see README, How it works). A person must say which head controls which
+# approach: a head controls the drivers who see its lamps.
+heads:
+  - name: A
+    boxes: [[0.6552, 0.2330, 0.6630, 0.2932]]      # 11 x 25 px on the sample
+    controls: traffic driving away from the camera (the heads face the camera)
+  - name: B
+    boxes: [[0.7764, 0.1981, 0.7850, 0.2707]]      # 12 x 30 px
+    controls: traffic driving away from the camera
+  - name: C
+    boxes: [[0.8944, 0.1579, 0.9038, 0.2381]]      # 13 x 33 px
+    controls: traffic driving away from the camera
+
+signal:
+  min_margin: 25               # lit third must beat the next by this (0-255 scale)
+  min_width: 11                # narrower heads read "unknown": at 9-10 px the lamps blur
+  confirm_s: 0.1               # a new colour must be read this long before it counts
+  unknown_after_s: 1.0         # unreadable this long -> the state is "unknown"
+  max_age_s: 0.2               # a verdict needs a reading of the state at most this old
+  unreadable_s: 3.0            # "unknown" this long -> a signal_unreadable event
+
+# Red light: a crossing of the stop line while its head is red for more than grace_s.
+# THE SAMPLE HAS NO REAL RED-LIGHT VIOLATION. The rule below is a TEST rule: its line lies on
+# the right-to-left flow, which drives on its own green, and it is tied to head C, which is
+# red for that time but controls other traffic. It shows the rule, the light reader and the
+# evidence working on real footage; its events say TEST and carry "test_rule": true.
+red_light:
+  - name: test line
+    head: C
+    test: true
+    direction: in              # right to left ("in" = moving to the left of start -> end)
+    grace_s: 0.5
+    line:
+      start: [0.7037, 0.8019]
+      end: [0.7037, 0.6016]
+      anchor: bottom_center
+      min_frames: 3
+
+# Wrong way: a tracked vehicle in the lane moving against "allowed" (x right, y down) for
+# min_seconds. Here the right-to-left lanes of the cross street.
+wrong_way:
+  - name: cross street
+    allowed: [-1.0, 0.0]
+    min_seconds: 1.0
+    window_s: 0.5              # motion measured over the last half second
+    min_speed: 0.015           # slower than 1.5 % of the frame width per second = not moving
+    max_cosine: -0.5           # at least 120 degrees off the allowed direction
+    lane:
+      name: cross street lanes
+      points: [[0.0, 0.5617], [0.40, 0.5924], [0.55, 0.6104], [1.0, 0.6212], [1.0, 0.8050],
+               [0.0, 0.7509]]
+
+# No stopping: the zone, not each vehicle - a stopped car hidden by passing traffic comes
+# back with a new tracker id, so the rule looks for any box standing still in the zone.
+no_stopping:
+  - name: junction box
+    stop_seconds: 5            # stopped this long = a violation
+    clear_seconds: 2           # free this long = over (shorter gaps are bridged)
+    still_window_s: 1.0        # "standing still": a box from 1 s earlier overlaps it...
+    still_iou: 0.8             # ...by this much (a car 200 px long may move ~20 px)
+    days: [mon, tue, wed, thu, fri, sat, sun]
+    hours: ["07:00-19:00"]     # local time; "22:00-06:00" runs over midnight
+    zone:
+      name: junction box
+      points: [[0.20, 0.6014], [0.80, 0.6248], [0.80, 0.7599], [0.20, 0.7329]]
+
+# The local time of the sample's first frame (the Commons page dates the recording
+# 2022-07-30 11:07:03; the sample starts 34 s in). The schedules use it; on a live
+# stream the clock is used instead. Remove it to use the time of the run.
+clock:
+  video_start: 2022-07-30T11:07:37
+
+output:
+  highlight_seconds: 2.0       # a vehicle stays red / magenta this long after its violation
+  parked_px: 25                # a vehicle that never moved this far gets a grey box, no label
+  inset_scale: 3               # the heads, enlarged, in a row just left of the heads
+
+annotation:
+  show_masks: false
+  show_boxes: true
+  show_labels: true
+  palette: ["#40b0ff", "#ff2828", "#e040e0", "#ff9000"]   # normal, red light, wrong way, stopped
+
+# core.events: one JSON line per event in sample_events.jsonl, a snapshot (the annotated
+# frame with the vehicle boxed and the heads enlarged beside them, plus the controlling
+# head enlarged on its own as <id>_signal.jpg for red-light events) and a clip in
+# sample_evidence/, and a webhook (see README.md, "Events"). --set events=null turns it off.
+events:
+  evidence:
+    min_severity: warning      # red_light, wrong_way, no_stopping, signal_unreadable
+    before_s: 3
+    after_s: 2
+  webhook:
+    min_severity: warning      # POSTed when VISIONFORGE_WEBHOOK_URL is set; never otherwise
