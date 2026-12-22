@@ -1,0 +1,6 @@
+source: ../../assets/scan-coverage/sample.mp4
+reconstruction: ../../assets/scan-coverage/scan.json
+output_dir: ../../outputs/scan-coverage
+device: cpu
+max_frames: null
+show: false

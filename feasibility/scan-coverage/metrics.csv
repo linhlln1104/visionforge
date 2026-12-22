@@ -1,0 +1,5 @@
+case,input,registered,low_ring,points,crop_points,mean_error_px,ring_gap_deg,pca_all_gap_deg,reference_mae_deg,projected,inside,crop_projected,crop_inside
+buddha-part,57,57,21,9562,7569,0.5964,103.192,26.033,0.1752,,,,
+buddha-full,67,67,27,11068,8840,0.6012,26.78,26.007,0.0546,,,,
+wood-part,29,13,0,479,13,0.8425,,,,992,0,27,0
+wood-full,36,15,0,189,7,0.8078,,,,388,4,17,0

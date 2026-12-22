@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scan coverage · VisionForge</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.45 "Segoe UI",Arial,sans-serif;background:#edf2f1;color:#16363b;margin:0}
+main{max-width:1130px;margin:auto;padding:22px}header,section,.row,.switch,#photos{display:flex;align-items:center;gap:14px}
+header,.row{justify-content:space-between;flex-wrap:wrap}header{margin-bottom:16px}
+h1,h2,p{margin:0}h1{font-size:30px;line-height:1.3}h2{font-size:19px}small,footer{font-size:13px;color:#446062}
+small{letter-spacing:1px;text-transform:uppercase;font-weight:700}
+button{border:1px solid #8fadb0;background:white;border-radius:8px;padding:10px 14px;color:#16443c;cursor:pointer;font-size:15px;font-weight:600}
+button[aria-pressed=true]{background:#086353;color:white;border-color:#086353}
+section{align-items:stretch}.view,article,aside{border-radius:13px;overflow:hidden;background:white}
+.view{background:#102635;position:relative;flex:1.7;display:flex;flex-direction:column;justify-content:center}
+aside{flex:1;padding:21px}
+#cloud{width:100%;touch-action:none;display:block;cursor:grab}#cloud:active{cursor:grabbing}
+#dial{cursor:pointer;width:100%;max-width:300px;margin:0 auto 8px;display:block}#desc{color:#345356;font-size:15px}
+.bar,.help{position:absolute;color:#f0faf7;font-size:14px;left:20px;right:20px}.bar{top:15px}.help{bottom:15px}
+#reset{padding:6px 11px;color:#eafff7;background:transparent;font-size:13px}article{margin-top:13px;padding:14px 18px}
+#photos{overflow-x:auto;margin-top:10px;gap:9px}figure{flex:0 0 180px;margin:0;position:relative}
+figure img{width:100%;display:block;border-radius:5px}
+figcaption{position:absolute;top:4px;left:4px;background:#102635d8;font-size:13px;color:white;padding:1px 5px;border-radius:4px}
+mark{position:absolute;border:2px solid #ffde6e;box-shadow:0 0 0 1px #0007;border-radius:50%;width:14px;height:14px;transform:translate(-50%,-50%);background:none}
+footer{margin-top:14px}a{color:#095549}
+[hidden]{display:none!important}
+details{padding:14px 18px;border-radius:13px;background:white;margin-top:13px}
+summary{cursor:pointer;font-weight:600}input[type=range]{flex:1;min-width:90px;accent-color:#086353}
+.comparison{display:flex;gap:12px;margin:12px 0;align-items:center}
+.comparison img{width:calc(50% - 6px);border-radius:6px}
+@media(max-width:765px){main{padding:12px}section{display:block}aside{margin-top:12px}h1{font-size:23px}.bar,.help{font-size:12px;left:9px;right:9px}.help{bottom:7px;background:#102635b8}.bar{top:7px}.view{min-height:300px}#photos figure{flex-basis:154px}}</style>
+<main>
+<header><div><small>VisionForge &nbsp; / &nbsp; Scan coverage</small><h1>Where are the gaps?</h1></div>
+<div class="switch"><button id="partial">Before</button><button id="full">After</button></div></header>
+<section id="scene">
+<div class="view">
+<div class="bar row"><span id="points"></span><button id="reset">Reset</button></div>
+<canvas id="cloud" width="1240" height="920" aria-label="Sparse 3D reconstruction"></canvas>
+<div class="help">Drag to rotate. Select a point to see matching photos.</div></div>
+<aside><h2>Horizontal camera ring</h2><canvas id="dial" width="620" height="544" role="button" tabindex="0" aria-label="Face the largest gap"></canvas><p id="desc"></p></aside>
+</section>
+<article id="evidence"><div class="row"><h2 id="title">Photos of the selected point</h2><label id="toggle"><input id="dim" type="checkbox" checked> Dim excluded pixels</label><span id="caption"></span></div><div id="photos"></div></article>
+<p id="unavailable" hidden>Incomplete reconstruction. Check the status in the summary.</p>
+<details id="masks">
+<summary>Inspect all foreground masks</summary>
+<div class="comparison"><label for="photo" id="number">Photo</label><input id="photo" type="range" min="1" value="1"></div>
+<div class="comparison"><img id="source" alt="Original photograph"><img id="masked" alt="Features restricted to the foreground"></div>
+<p>Left to right · Camera frame and SAM 2.1 mask. Dark pixels were excluded when selecting SIFT features. Both images use the original camera orientation.</p>
+</details>
+<footer>Simone Gasparini, Fabien Castan and Yann Lanthony (2017) · <a href="https://doi.org/10.5281/zenodo.1203283">Buddha Dataset v1.0</a> · <a href="https://github.com/alicevision/dataset_buddha">AliceVision · Buddha</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Photos rotated, resized and annotated. <!--credit-->Sparse reconstruction by COLMAP. Angles relative to photo 1. Gaps measure camera spacing only.</footer>
+</main>
+<script>
+const dataset=/*DATA*/null
+if (dataset) {
+const $=id=>document.getElementById(id)
+$('masks').hidden=$('toggle').hidden=!dataset.masked
+if(dataset.masked){
+ $('source').style.aspectRatio=$('masked').style.aspectRatio=String(dataset.aspect)
+ $('masks').ontoggle=()=>{if($('masks').open)$('masks').scrollIntoView({block:'nearest'})}
+ const slider=$('photo')
+ slider.max=dataset.thumbs.length-1
+ slider.oninput=()=>{
+  const i=slider.value
+  $('number').textContent='Photo '+i+' of '+slider.max
+  $('source').src='data:image/jpeg;base64,'+dataset.thumbs[i]
+  $('masked').src='data:image/jpeg;base64,'+dataset.masked[i]
+ }
+ slider.oninput()
+}
+if(dataset.views.includes(null)){
+ $('scene').hidden=$('evidence').hidden=document.querySelector('.switch').hidden=true
+ $('unavailable').hidden=false
+ $('masks').open=true
+ document.querySelector('h1').textContent='No reliable comparison'
+}else{
+$('partial').textContent=dataset.views[0].images+' photos'
+$('full').textContent='Add '+(dataset.views[1].images-dataset.views[0].images)+' photos'
+const ctx=$('cloud').getContext('2d'), dc=$('dial').getContext('2d')
+let view, turn, tilt, focus, projected=[], drag=null
+function draw(){
+ const ct=Math.cos(turn), st=Math.sin(turn), cp=Math.cos(tilt), sp=Math.sin(tilt)
+ projected=view.points.map(p=>{
+   const [x,y,z]=p, d=x*ct+y*st, u=y*ct-x*st, v=z*cp-d*sp, depth=d*cp+z*sp
+   return [620+u*.35,410-v*.35,depth,p]
+ }).sort((a,b)=>a[2]-b[2])
+ ctx.fillStyle='#102635';ctx.fillRect(0,0,1240,920)
+ let target
+ for (let [x,y,,p] of projected) {
+  ctx.fillStyle='rgb('+p.slice(3,6).map(c=>Math.min(255,c*1.08+12)).join(',')+')'
+  ctx.fillRect(x-3,y-3,7,7)
+  if(p===focus) target=[x,y]
+ }
+ if(target) circle(ctx,...target,15,'#ffdb68',4)
+}
+function circle(c,x,y,r,col,width){
+ c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.strokeStyle=c.fillStyle=col
+ if(width){c.lineWidth=width;c.stroke()}else c.fill()
+}
+function dial(){
+ dc.clearRect(0,0,620,544)
+ const rad=Math.PI/180
+ const start=view.start,end=start+view.gap
+ const faceGap=()=>{turn=((start+end)/2)*rad;tilt=.13;draw();pick(620,425)}
+ $('dial').onclick=faceGap
+ $('dial').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();faceGap()}}
+ const ink=view===dataset.views[0]?'#af4a1c':'#086353'
+ const cx=310,cy=265,r=216
+ circle(dc,cx,cy,r,'#dbe8e7',9)
+ dc.beginPath();dc.arc(cx,cy,r,(start-90)*rad,(end-90)*rad);dc.lineWidth=18;dc.strokeStyle=ink;dc.stroke()
+ for(let [n,a] of view.positions){
+  let x=cx+Math.sin(a*rad)*r,y=cy-Math.cos(a*rad)*r
+  circle(dc,x,y,10,'white');circle(dc,x,y,8,'#0d6d64')
+ }
+ dc.textAlign='center';dc.fillStyle='#48636e';dc.font='bold 24px Segoe UI';dc.fillText('Photo 1',310,25)
+ dc.font='28px Segoe UI';dc.fillText('Largest gap',310,202)
+ dc.fillStyle=ink;dc.font='bold 74px Segoe UI'
+ dc.fillText(view.gap.toFixed(1)+'°',310,291)
+ dc.fillStyle='#48636e';dc.font='30px Segoe UI';dc.fillText(view.positions.length+' ring positions',310,356)
+ $('desc').textContent='From '+start.toFixed(1)+'° to '+(end%360).toFixed(1)+'°. Select the dial to face the largest gap.'
+}
+function inspect(p){
+ focus=p
+ $('caption').textContent=p[6].length+' observations'
+ $('photos').replaceChildren()
+ for(let [id,x,y] of p[6]){
+  let fig=document.createElement('figure'), img=new Image(), pin=document.createElement('mark'), text=document.createElement('figcaption')
+  const imgs=dataset.masked&&$('dim').checked?dataset.masked:dataset.thumbs
+  img.src='data:image/jpeg;base64,'+imgs[id];img.alt='Photo '+id
+  pin.style.left=x/2.2+'%';pin.style.top=y/1.24+'%'
+  text.textContent='#'+id
+  if(dataset.upright.includes(id)) {
+   fig.style.flexBasis='82px';fig.style.height='145px'
+   img.style.cssText='position:absolute;left:50%;top:50%;width:145px;transform:translate(-50%,-50%) rotate(90deg)'
+   pin.style.left=100-y/1.24+'%';pin.style.top=x/2.2+'%'
+  }
+  fig.append(img,pin,text);$('photos').append(fig)
+ }
+ $('photos').scrollLeft=0;draw()
+}
+function pick(x,y){
+ let best=Infinity,hit
+ for(let [a,b,z,p] of projected){
+  let score=Math.hypot(a-x,b-y)-z*.018
+  if(score<best){best=score;hit=p}
+ }
+ inspect(hit)
+}
+function load(k,reset=false){
+ view=dataset.views[k]
+ if(reset){turn=3.55;tilt=.18}
+ for(let i=0;i<2;i++) $(i?'full':'partial').setAttribute('aria-pressed',i===k)
+ $('points').textContent=view.images+' photos · '+view.points.length.toLocaleString('en-US')+' points'
+ draw();dial();pick(620,425)
+}
+$('cloud').onpointerdown=e=>{drag=[e.clientX,e.clientY,turn,tilt];$('cloud').setPointerCapture(e.pointerId)}
+$('cloud').onpointermove=e=>{
+ if (!drag) return
+ turn=drag[2]-(e.clientX-drag[0])*.01
+ tilt=Math.max(-1.5,Math.min(1.5,drag[3]+(e.clientY-drag[1])*.009));draw()
+}
+$('cloud').onpointerup=e=>{
+ let b=$('cloud').getBoundingClientRect()
+ if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5)pick((e.clientX-b.left)*1240/b.width,(e.clientY-b.top)*920/b.height)
+ drag=null
+}
+$('cloud').onpointercancel=()=>{drag=null}
+$('reset').onclick=()=>load(dataset.views.indexOf(view),true)
+$('dim').onchange=()=>inspect(focus)
+$('full').onclick=()=>load(1);$('partial').onclick=()=>load(0)
+load(0,true)
+}
+}
+</script></html>
+
+
+
+
