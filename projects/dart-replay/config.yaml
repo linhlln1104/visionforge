@@ -1,0 +1,5 @@
+source: ../../assets/dart-replay/sample.mp4
+output_dir: ../../outputs/dart-replay
+device: cpu
+# First frame of a group calibrates the three camera views. Keep all five steps.
+show: false
