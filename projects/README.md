@@ -17,7 +17,7 @@ and `pipeline.py`, add your sample, fill in the README outline, and add a row to
 projects/<name>/
 ├── README.md       what it does, GIF, quickstart, config, measured results, sample credit
 ├── config.yaml     defaults; relative paths resolve against this file
-├── pipeline.py     config schema + a class implementing core.runner.FramePipeline
+├── pipeline.py     config schema + a FramePipeline or OfflinePipeline
 ├── logic.py        (optional) pure, model-free logic worth unit-testing
 ├── run.py          CLI:    python projects/<name>/run.py
 └── app.py          Gradio: python projects/<name>/app.py
@@ -41,11 +41,13 @@ import their siblings (`from pipeline import ...`) and the installed `core` pack
 | `core.models` (pose) | `model.backend: yolo-pose` with `weights: yolo26n-pose.pt` → people without masks, 17 COCO joints in `detections.data[KEYPOINTS]` as `(N, 17, 3)` x, y, confidence |
 | `core.tracking` | `Tracker(fps, config.tracker).update(detections)` → detections with stable `tracker_id` and voted class; per-object arrays in `detections.data` (keypoints, tags) are kept |
 | `core.counting` | `LineCounter` - once-per-id line crossings by direction and class |
+| `core.turning` | `TurningConfig.build_counter(gates, info)` tracks journeys between named gates. `vehicle_rows` exports complete and unfinished movements. See [turning counts](turning-counts/pipeline.py). |
 | `core.annotate` | `SceneAnnotator` (masks, boxes, traces, labels; `annotation.palette` for your own colours, `draw(..., color_index=[...])` to colour each object by zone / team / state), `draw_line`, `draw_polygon`, `draw_polygons` (many zones, one blend, tag labels), `draw_tag`, `draw_skeleton`, `draw_panel` |
 | `core.runner` | `run_pipeline(pipeline, source, output_dir)` → annotated video + `_summary.json` + `_summary.csv`, plus whatever the pipeline's optional `finish(output_dir, stem)` writes; reconnects a dropped stream URL for up to 60 s (`reconnect_s`) |
 | `core.events` | `EventSource` mixin → `self.events.emit(Event("fall", index, "warning", box=..., values=...))`; with an `events:` section in the config each event becomes a line of `<stem>_events.jsonl`, a snapshot and a clip in `<stem>_evidence/`, and a webhook POST. See [Events](#events) |
 | `core.cli` | `base_parser`, `overrides_from_args`, `print_progress`, `print_result` |
 | `core.app` | `preview_frame`, `to_rgb`, `run_upload`, `result_outputs`, `launch` for the Gradio app |
+| `core.review` | `matches_sample(source, digest, size=...)` checks the recording before using its bundled clock or meter data. `save_image(path, frame)` writes a BGR review image and returns its path for `finish`. |
 | `core.media` | `python -m core.media clip / gif / thumb / mosaic / frames` - cut a sample (`--crop W H X Y` removes letterbox bars; the source's title, comments and chapters are not copied), make the GIF, its gallery thumbnail and the banner of the main README, dump frames to check |
 | `core.qaihub` | ONNX models from [Qualcomm AI Hub](https://aihub.qualcomm.com/models): `load("ddcolor")` (or `load("mediapipe_hand_gesture", part="palm_detector")`) downloads the release zip once into `weights/qaihub/`, checks its SHA-256 if known, and returns an `onnxruntime.InferenceSession` on the CPU; `fetch(slug)` and `find_file(folder, "labels.txt")` for the other files. The zip has the network only: write pre- and post-processing in your project from `github.com/quic/ai-hub-models` |
 | `core.video`, `core.device`, `core.paths` | video I/O (files, and `LiveSource` for a webcam or stream), GPU/CPU selection, repo paths |
@@ -95,6 +97,33 @@ offered for download by the app, next to the standard ones:
         write_table(path, self.per_vehicle_rows())                     # core.runner.write_table
         return {"speeds": path}
 ```
+
+### Recorded video with a separate rendering pass
+
+Inherit from [`OfflinePipeline`](../core/offline.py) when the first output frame depends
+on later input. Keep `start`, `summary`, `table` and the optional `finish` hook above.
+Replace `process` with two methods.
+
+1. `observe(frame, index, time_s)` receives each input frame and its presentation time
+   relative to the first. Store the measurements needed for rendering. The runner falls
+   back to the nominal frame interval for unusable timestamps and counts repairs in
+   `render.timestamps_repaired`.
+2. `render(source)` yields BGR frames in playback order. It may change the resolution
+   and frame count. Override `render_fps(info)` to change the output cadence. If reopening
+   the file, use only the observed prefix so CLI and upload limits still apply.
+
+Call the same `run_pipeline` and `run_upload` helpers. Progress counts input frames.
+The JSON `render` section describes the output video. Live inputs and event clips require
+the per-frame pipeline. See [motion magnification](motion-magnification/pipeline.py)
+for resampling and [video synopsis](video-synopsis/pipeline.py) for a shorter timeline.
+
+For a time lapse, keep the playback clock separate from the capture clock. The frame rate
+describes how fast the clip plays. A separate interval or timestamp column describes how
+much time passed between photos. [Solar event review](solar-event-review) pairs a meter
+row with each frame. Its optional camera timestamp measures the clock offset. Missing
+readings break the five-minute comparison. [Seed germination](seed-germination) uses
+the interval between photos to show the same area of the dish at nearby capture times.
+Keep the reference labels out of inference and use them only to evaluate a completed run.
 
 ## Events
 

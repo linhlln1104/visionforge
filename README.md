@@ -1,14 +1,14 @@
 <h1 align="center">visionforge</h1>
 
 <p align="center">
-  <b>47 computer-vision demos. One command each. Every result checked against the footage.</b>
+  <b>54 computer-vision demos. One command each. Every result checked against the footage.</b>
 </p>
 
 <p align="center">
   <a href=".github/workflows/tests.yml"><img src="https://github.com/linhlln1104/visionforge/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <img src="assets/readme/badge-python.svg" alt="python 3.11 to 3.13">
   <img src="assets/readme/badge-device.svg" alt="runs on CPU or GPU">
-  <img src="assets/readme/badge-demos.svg" alt="47 demos">
+  <img src="assets/readme/badge-demos.svg" alt="54 demos">
   <a href="#licence"><img src="assets/readme/badge-licence.svg" alt="licence AGPL-3.0"></a>
 </p>
 
@@ -24,20 +24,20 @@
   <a href="#licence">Licence</a>
 </p>
 
-Small, self-contained demos for traffic, retail, farms, wildlife, industry, logistics, sport,
-privacy, cities, aerial survey, safety, traffic rules, helmet checks, defect inspection, camera operations, hand gestures,
-archive film and video search, plus five tools that
-test the models and trackers themselves - all on one shared core. Each one runs with a single
-command on a bundled sample video, credited with its licence, on CPU or GPU, and writes an annotated video,
-a JSON summary and CSV tables.
+Explore traffic, retail, farms, wildlife, industry, logistics, sport, privacy, aerial survey,
+safety and camera operations. [Scan a page](projects/document-capture) from a handheld video,
+inspect a [measured drop in solar power](projects/solar-event-review) or follow
+[maize germination](projects/seed-germination) over 48 hours. Five projects test the models
+and trackers themselves. One command runs each demo on a credited sample and writes a
+video, a JSON summary and CSV tables.
 
 ## Why it is worth a look
 
 - **Measured, not just shown.** Every project README checks its output against the footage -
   counts by eye, hand labels, known distances - and says where the small default model gets it
   wrong.
-- **Runs anywhere.** Nano models by default, a bigger one only where the README shows nano falls
-  short; most demos take under a minute and a half on a desktop CPU. A webcam or a stream works in place of the sample.
+- **Works on CPU.** Most demos take under a minute and a half on a desktop CPU.
+  Many also support GPU inference and live cameras.
 - **One core, thin projects.** Every demo is a short pipeline over the same model interface,
   tracker, counting rules, video writer, CLI and Gradio app. `python -m core.new` starts a new one.
 - **Tested without a model.** The decision logic of every project is unit-tested on synthetic
@@ -133,6 +133,11 @@ with the command, the measured accuracy and the timings.
 <b><a href="projects/helmet-check">helmet-check</a></b><br>
 <sub>Riders without a helmet, each motorbike judged once<br>Sample: <b>35 bikes judged, 5 violations, all real</b></sub>
 </td>
+<td width="33%" valign="top">
+<a href="projects/video-synopsis"><img src="assets/video-synopsis/thumb.gif" width="288" alt="Vehicles from different times at one junction"></a><br>
+<b><a href="projects/video-synopsis">video-synopsis</a></b><br>
+<sub>Combines journeys from different times.<br><b>40 s to 26.2 s, all 15 sample journeys retained</b></sub>
+</td>
 </tr>
 </table>
 
@@ -196,6 +201,11 @@ with the command, the measured accuracy and the timings.
 <b><a href="projects/hand-gestures">hand-gestures</a></b><br>
 <sub>Skeletons, gesture names and commands for every hand in view<br>Sample: <b>131 of 156 hands found, all labelled right</b></sub>
 </td>
+<td width="33%" valign="top">
+<a href="projects/alert-review"><img src="assets/alert-review/thumb.gif" width="288" alt="alert-review demo"></a><br>
+<b><a href="projects/alert-review">alert-review</a></b><br>
+<sub>A vision-language model takes a second look at every alarm.<br><b>489 new alerts: 68 % of false ones set aside, 0 of 264 real</b></sub>
+</td>
 </tr>
 </table>
 
@@ -246,6 +256,28 @@ with the command, the measured accuracy and the timings.
 <a href="projects/defect-inspection"><img src="assets/defect-inspection/thumb.gif" width="288" alt="defect-inspection demo"></a><br>
 <b><a href="projects/defect-inspection">defect-inspection</a></b><br>
 <sub>Rejects defective parts, learning from good parts only<br>Sample: <b>4 of 7 defects, 0 of 14 good (montage)</b></sub>
+</td>
+<td width="33%" valign="top">
+<a href="projects/water-level-monitor"><img src="assets/water-level-monitor/thumb.gif" width="288" alt="A calibrated staff with a waterline and lake level chart"></a><br>
+<b><a href="projects/water-level-monitor">water-level-monitor</a></b><br>
+<sub>Reads a staff gauge in a lake.<br><b>30 of 32 sample photos within 2 cm</b></sub>
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<a href="projects/document-capture"><img src="assets/document-capture/thumb.gif" width="288" alt="An upright page filmed by hand and the straightened page selected from the recording"></a><br>
+<b><a href="projects/document-capture">document-capture</a></b><br>
+<sub>Selects a stable frame and straightens an upright A4 page.<br><b>99.35% overlap with the labelled page</b></sub>
+</td>
+<td width="33%" valign="top">
+<a href="projects/solar-event-review"><img src="assets/solar-event-review/thumb.gif" width="288" alt="Sky images alongside the power meter trace and a list of recorded drops"></a><br>
+<b><a href="projects/solar-event-review">solar-event-review</a></b><br>
+<sub>Compares sky photos and camera clocks across measured drops.<br><b>5 events, largest drop 11.47 kW in 5 minutes</b></sub>
+</td>
+<td width="33%" valign="top">
+<a href="projects/seed-germination"><img src="assets/seed-germination/thumb.gif" width="288" alt="A time lapse of ten maize seeds and their estimated germination percentage"></a><br>
+<b><a href="projects/seed-germination">seed-germination</a></b><br>
+<sub>Estimates germination and magnifies the same area over time.<br><b>76 of 97 counts match the labels</b></sub>
 </td>
 </tr>
 </table>
@@ -315,6 +347,11 @@ with the command, the measured accuracy and the timings.
 <b><a href="projects/archive-restore">archive-restore</a></b><br>
 <sub>Colourises silent film shot by shot, shown as a before/after wipe<br>Sample: <b>10 of 12 frames plausible; colours invented</b></sub>
 </td>
+<td width="33%" valign="top">
+<a href="projects/motion-magnification"><img src="assets/motion-magnification/thumb.gif" width="288" alt="Clock wire and a magnified view of its horizontal motion"></a><br>
+<b><a href="projects/motion-magnification">motion-magnification</a></b><br>
+<sub>Measures and amplifies small oscillations.<br><b>Clock wire at 1 Hz with a 0.413 px peak</b></sub>
+</td>
 </tr>
 </table>
 
@@ -353,7 +390,7 @@ with the command, the measured accuracy and the timings.
 </table>
 
 <details>
-<summary><b>All 47 projects in one table</b>: what each does and its full result on the sample</summary>
+<summary><b>All 54 projects in one table</b> with measured results on their samples</summary>
 
 | Domain | Project | What it does, and its result on the bundled sample |
 |---|---|---|
@@ -367,6 +404,7 @@ with the command, the measured accuracy and the timings.
 | Traffic | [near-miss](projects/near-miss) | Traffic-safety surrogate measure at a roundabout filmed from above: post-encroachment time (PET) between an entering and a circulating car in a conflict area at each entry, from rotated boxes; gaps under 1 s are ranked as near misses, each with its frame pair.<br><br>**Sample:** 13 of the 16 entering-against-circulating interactions timed by eye found, none false; 9 near misses, PET down to 0.20 s, about 0.06 s short because boxes include shadows. |
 | Traffic | [traffic-violations](projects/traffic-violations) | Traffic-rule checks for a fixed street camera: each signal head's state read from its pixels, red-light crossings of a stop line, wrong-way driving and no stopping (per zone, within set hours); every violation is an event with a snapshot, the signal crop and a clip, for a person to review.<br><br>**Sample:** no real violation in the clip, so the events come from a declared test rule: 37 of 37 crossings right by eye; the 11-13 px signal heads read with no wrong colour in 96 checks, the change to green caught on its frame. |
 | Traffic | [helmet-check](projects/helmet-check) | Motorbike riders and passengers without a helmet: each tracked bike is judged once from several readings of a third-party helmet classifier (ONNX, CC BY 4.0, trained on roadside video from Myanmar); each violation is an event with a snapshot of the bike where it was best seen and a crop, faces blurred.<br><br>**Sample:** three joined clips (Hanoi, India, Siem Reap) - 35 bikes judged, 5 violations, all real; 5 of 6 bare-headed riders found (a soft cap read as a helmet); thresholds set on this sample. |
+| Traffic | [video-synopsis](projects/video-synopsis) | Groups journeys from different moments on a shorter timeline and links each car back to the original footage. Keeps the original sequence when the edit would run longer.<br><br>**40 s to 26.2 s on the sample** with all 15 journeys on a known junction. On a separate 17 s interval the new checks rejected two wrong joins, but the edit shows just 3 of 7 movements, including one tracked by its trailer. |
 | Retail | [zone-dwell-time](projects/zone-dwell-time) | Counts the people inside named zones and measures how long each one stays: visitors, visits, average and longest dwell per zone.<br><br>**Sample:** 4 visitors at the entrance, 5.8 s on average. |
 | Retail | [footfall-heatmap](projects/footfall-heatmap) | Counts people crossing a line in each direction per time bin and builds a heatmap of where they walk and stand.<br><br>**Sample:** 10 in / 6 out, up to 20 people in view. |
 | Retail | [queue-monitor](projects/queue-monitor) | Queue length, people served per minute and the wait if you join now, from a side view of a single-file line (people whose feet are in a lane polygon; a serve is a tracked step from the lane into the service zone). It counts; it does not follow individuals.<br><br>**Sample:** bus-stop line with the faces blurred: about 8 waiting, 16 served in 29 s (one every 1.8 s), wait if you join now about 20 s; queue length within one person on 10 of 12 checked frames. |
@@ -377,6 +415,10 @@ with the command, the measured accuracy and the timings.
 | Industry | [count-by-example](projects/count-by-example) | Counts things that have no class name: box one object on a frame, and YOLOE visual prompts find, track and count everything that looks like it - no training, no text.<br><br>**Sample:** 18 of 18 chocolate bars counted across the line; one badly chosen example (a bar showing its smooth back) finds none. |
 | Industry | [gauge-reading](projects/gauge-reading) | Reads analog dial gauges with classical OpenCV and no model (needle angle in a ring, a line fitted to the needle, read at the tick circle through a two-mark calibration) and logs each gauge as a time series with confidence and alarms with hysteresis and hold time.<br><br>**Sample:** a tachometer sweeping 727-5617 rpm, within 24 rpm on average of 52 needle positions read by eye (largest 76); one high-rev alarm, seen twice because the clip plays forward then back; the static speedometer steady at 1 km/h. |
 | Industry | [defect-inspection](projects/defect-inspection) | Learns what a good part looks like from photos of good parts only (PatchCore on an ImageNet ResNet-18) and rejects every part on the line that looks unlike them, with a heat map of where, an event per reject and the yield.<br><br>**Sample:** a montage of VisA candle stills on a drawn belt - 4 of 7 defective trays rejected, 0 of 14 good; on 100 + 100 other stills 86 caught, 1 good rejected. |
+| Environment | [water-level-monitor](projects/water-level-monitor) | Compares a calibrated staff gauge with its markings at low water. Flags possible reflections and leaves gaps in the chart for missing estimates.<br><br>**30 of 32 time-lapse images within 2 cm.** On 102 separate photos from the same camera, 84 were within 2 cm, two were off by more than 5 cm and 16 had no estimate. |
+| Documents | [document-capture](projects/document-capture) | Checks all four edges before saving an upright A4 page. On 36 upright clips, **30 scans passed the geometry checks** and six needed a retake. All 24 sideways or obstructed clips were declined. The checks caught a previous crop that included a reflective desk. Inspect small print yourself. |
+| Energy | [solar-event-review](projects/solar-event-review) | Finds measured drops of at least 3 kW over five minutes. **5 events in 89 complete windows.** Compares sky photos, shows supplied camera clock offsets and marks missing readings. The demo does not forecast power or assign a cause. |
+| Farm | [seed-germination](projects/seed-germination) | Estimates the percentage of sprouts in one maize dish and magnifies the same area across captures. **76 of 97 frame counts matched the labels** over 48 hours. The 20 review suggestions covered 15 of 21 undercounts. Mean absolute error was 2.47 percentage points. |
 | Logistics | [text-reading](projects/text-reading) | Reads the text in a video (container codes, company names, signs) and merges the readings of each physical text across frames into one log entry: voted text, first and last seen, where. Then searches the log.<br><br>**Sample:** 19 texts logged at a container berth; of 17 legible texts, 14 are read exactly and 3 with one wrong character. |
 | Sport | [exercise-counter](projects/exercise-counter) | Counts repetitions per person from body pose - squats, push-ups, pull-ups, sit-ups, jumping jacks - with the tempo and range of motion of every repetition.<br><br>**Sample:** 5 of 5 squats, 1.6 s each. |
 | Sport | [team-tracking](projects/team-tracking) | Tracks the players of a match and splits them into two teams by kit colour, learned from the video itself; referees become "other". Draws a position map per team.<br><br>**Sample:** 92 of 96 people on 8 checked frames get the right team. |
@@ -396,8 +438,10 @@ with the command, the measured accuracy and the timings.
 | Safety | [platform-safety](projects/platform-safety) | Who steps beyond the platform-edge line, for how long, and whether the train is arriving, standing or leaving at that moment; stepping across while the train stands is logged as boarding, apart from violations. Follows a hand-held camera.<br><br>**Sample:** train arrives at 6.5 s and stands from 18.3 s; 7 boarding events (24.4 person-seconds beyond the line), no violations. |
 | Safety | [ppe-compliance](projects/ppe-compliance) | For every tracked worker, is a hard hat worn (prompt-free YOLOE names the head item on the person's crop) and a high-visibility vest (fluorescent colour on the torso), debounced per person; compliance over time and a violation log with a snapshot each, tracking reset at scene cuts. A demo, not a safety system.<br><br>**Sample:** two construction-site shots - 6 people and 4 violations, all right; every decided person-frame right (193 of 193 at 0.5 s steps). On a harder backlit clip, 4 of 6 violations are false "no vest". |
 | Safety | [lifting-posture](projects/lifting-posture) | Workplace ergonomics from body pose: trunk flexion and knee angle per person, every bend classed as bent back, semi-squat or bent knees by the knee at its deepest point, time per trunk band and risky time (trunk over 60° with straight knees); frontal views are flagged, not measured. Uses the medium pose model. A demo, not a safety assessment.<br><br>**Sample:** 3 of 3 lifts found, all bent back; trunk within 7° on 17 hand-labelled frames, 2.7 s over 60°. On the squat clip, 5 of 5 bends are bent knees. |
+| Safety | [alert-review](projects/alert-review) | A second look at every alarm of `fall-detection` or `ppe-compliance`, made more sensitive on purpose: a vision-language model on this machine (Qwen3-VL-4B, 8.9 GB, needs a GPU with 10 GB free) says what the marked person is doing or wearing, and an alert is set aside only when every answer contradicts it. Nothing is deleted; doubt, errors and delays keep the alert.<br><br>**On new footage:** 489 labelled alerts from clips the rules were not tuned on - 127 of 186 false ones set aside (falls only 33 of 83), none of 264 real ones. The first scoring run failed because of an error in the scoring script, described in the project README; labels made by an AI model. |
 | Operations | [camera-health](projects/camera-health) | Watches the camera itself, with classical OpenCV measures and no model: reports blurred, blocked, moved, too dark / washed out, frozen and scene cuts as debounced events against baselines learned in the first seconds. Cheap enough to sit in front of any other project.<br><br>**Sample:** 4 <em>simulated</em> faults (blur, cover, shift, freeze) on the motorway clip, all found as the right kind within 0.5-1.0 s; no false alarm on 4 untouched fixed cameras; the 4 real scene cuts of the wildlife clip found to the frame. |
 | Archive film | [archive-restore](projects/archive-restore) | Colourises black-and-white film with DDColor from Qualcomm AI Hub, shot by shot: cuts and telecine repeats are found first, about 8 frames a second are coloured, the colour is smoothed over time and toned down on dark clothes, and shown as a before/after wipe, with sharpness, noise and flicker per frame. The colours are invented, not recovered.<br><br>**Sample:** Paris, about 1920 (public domain) - 2 shots, colour flicker -58 %, 10 of 12 checked frames plausible (28 of 36 with two test segments); red on dark clothes toned down to brown. |
+| Camera | [motion-magnification](projects/motion-magnification) | Amplifies a bright detail's horizontal oscillation and plots its spectrum. **1.000 Hz and 0.413 px peak** on a clock wire, with all 21 centre crossings matching the pendulum within 24 ms. On 96 weak synthetic oscillations after H.264 compression, 73 frequencies were correct within 0.05 Hz, 22 were missed and one was wrong. |
 | Search | [video-search](projects/video-search) | Indexes a video once with the prompt-free YOLOE vocabulary (4,585 names), then answers "when is there a bus / trash can / dog?" from the index in milliseconds without the model: moments with peak confidence, how many at once, where, and the best frame. Finds kinds of objects only; names that describe people by gender, age, ethnicity, religion or appearance are left out of the index.<br><br>**Sample:** bus stop - people throughout, the bus in 6 moments (the model often calls it "recreational vehicle"), the trash can from 0:21, no dog; answered in about 40 ms. |
 | Engineering | [tracker-comparison](projects/tracker-comparison) | Does the choice of tracker change the count? Runs the detector once and feeds the same detections to six trackers (SORT, ByteTrack, OC-SORT, BoT-SORT, C-BIoU, McByte), then counts with each on six of the sample clips, against their counts by eye.<br><br>**Sample:** on the pedestrian clip the six count 11 to 16 crossings with matched settings (17-20 by eye) and 3 to 16 with the library defaults; on the motorway clip all six count 21 of 21 with matched settings (four of them 19 with the defaults). |
 | Engineering | [model-comparison](projects/model-comparison) | Runs one clip through nano and small YOLO26-seg (medium and larger with `--models`) with the same tracker and counting rule, matches every counting event against nano's, and shows what the bigger model costs (detections, ids, time per frame, weight size).<br><br>**Sample:** crowd on a boulevard - nano 16, small 15 (medium, with `--models n s m`, 18) against 17-20 by eye; on the vehicle, cow, suitcase and junction clips the bigger models change little or nothing; on CPU small costs about 1.9x nano, medium about 4.6x. |
@@ -437,7 +481,11 @@ checked against a known SHA-256 and unpacked into `weights/qaihub/`: 5 MB for `d
 12 MB for `hand-gestures`, 124 MB for `action-recognition` and 206 MB for `archive-restore`.
 `helmet-check` downloads a 112 MB helmet classifier from Hugging Face (one pinned revision,
 checked against its SHA-256) into `weights/helmet-check/`, and `defect-inspection` torchvision's
-47 MB ResNet-18 into `weights/torchvision/`. Every project works the same way:
+47 MB ResNet-18 into `weights/torchvision/`. `alert-review` is the heavy one: 8.9 GB from
+Hugging Face, checked the same way, and a GPU with 10 GB of free memory.
+[Seed germination](projects/seed-germination) prepares a separate TensorFlow environment and
+downloads about 222 MB for the maize model. Run its CLI once before opening that app.
+Use the same commands for each project.
 
 ```bash
 python projects/<project>/run.py          # process the bundled sample, write video + JSON + CSV
@@ -446,11 +494,18 @@ python projects/<project>/app.py          # interactive Gradio app: upload a vid
 python app.py                             # every project's app in one page, one tab each
 ```
 
-Every `run.py` except `reid-linking` (and `path-patterns` unless it is given saved routes) also
-takes a live source instead of a file: a webcam index or a stream URL; those two need the
-whole video before they can draw, and say so.
-`--show` opens a preview window; press `q` there (or Ctrl+C in the terminal) to stop, and the
-video, JSON and CSV for what was seen so far are written as usual.
+Most demos accept a webcam index or a stream URL. Use a recording for `reid-linking`,
+`motion-magnification`, `video-synopsis`, `document-capture`, `solar-event-review`,
+`seed-germination` and `path-patterns` without saved routes. Solar event review needs a
+matching meter CSV. Include `camera_timestamp` to see camera clock offsets.
+For a seed time lapse, set the interval between photos.
+Calibrate `water-level-monitor` for your camera before changing its source. The bundled
+time lapse has its own reference image and capture times.
+
+Use `--show` to preview frames. Press `q` to stop a live run and save its results.
+For `motion-magnification`, `video-synopsis`, `document-capture`, `solar-event-review`
+and `seed-germination`, the preview starts after analysis.
+Closing it leaves the full edit running so the exported tables still match the video.
 
 ```bash
 python projects/vehicle-counting/run.py --source 0 --show                       # first webcam
@@ -461,8 +516,9 @@ When the model is slower than the camera, frames are skipped instead of queued, 
 numbers (dwell seconds, time bins) keep following the wall clock. A stream that drops is
 reconnected for up to a minute before the run ends.
 
-**Events and alerts.** The seven demos that raise alarms (`fall-detection`, `abandoned-object`,
-`ppe-compliance`, `camera-health`, `traffic-violations`, `helmet-check`, `defect-inspection`)
+**Events and alerts.** The demos that raise alarms (`fall-detection`, `abandoned-object`,
+`ppe-compliance`, `camera-health`, `traffic-violations`, `helmet-check`, `defect-inspection`,
+and `alert-review`, which checks the alarms of two others)
 also write `<stem>_events.jsonl`, one line per event, and a `<stem>_evidence/` folder with a
 snapshot and a clip from five seconds before to three after each warning or alarm. To send
 the events somewhere, put the address in an environment variable; a test receiver is built in:
@@ -517,29 +573,39 @@ selector on [pytorch.org](https://pytorch.org/get-started/locally/), then run `p
 Most defaults use the smallest ("nano") model. Four use a bigger one, because their READMEs
 show nano falls short there: `lifting-posture` (medium pose), `ball-trajectory` and
 `basketball-shots` (YOLOE small) and `background-replace` (medium segmentation); `click-to-track`
-uses SAM 2.1 tiny, `gauge-reading` no model at all, and four projects run ONNX models from
+uses SAM 2.1 tiny. `gauge-reading`, `camera-health`, `motion-magnification`,
+`water-level-monitor`, `document-capture` and `solar-event-review` use CPU processing
+without pretrained weights. The maize detector runs in its own TensorFlow process.
+Four projects run ONNX models from
 [Qualcomm AI Hub](https://aihub.qualcomm.com/models) on the CPU: `action-recognition` (ResNet-3D),
 `hand-gestures` (MediaPipe hands), `archive-restore` (DDColor) and `drone-mosaic` (SuperPoint);
 `helmet-check` adds a third-party helmet classifier (ONNX, also on the CPU) and
 `defect-inspection` an ImageNet ResNet-18 from torchvision. On a desktop CPU (Intel Core i5-14600K)
-most demos take 15 seconds to a minute and a half; the longest are `click-to-track` (6 to 9
+most demos take 15 seconds to a minute and a half. Longer runs include `click-to-track` (6 to 9
 minutes: SAM 2.1 on every frame), `basketball-shots` (about 7 minutes) and `ball-trajectory` (about
 5 minutes: the bigger model at 1280 px on every frame), then `near-miss`, `lifting-posture` and
 `crowd-map` (about 2.4 minutes each), `text-reading` (about 2.5 minutes: a detector and a text
 recognizer) and `stress-test` (about 2 minutes: five model passes per frame). Those over two minutes are best run on a GPU.
 With an RTX 5070 Ti most take 7 to 30 seconds and none more than 1.7 minutes; the
 Qualcomm AI Hub models stay on the CPU (the `onnxruntime` package has no CUDA provider), so those
-four gain little from it. Each project
-README has its own timing table and says how it was measured.
+four gain little from it. Each project README explains how its timings were measured.
+
+The 40-second `video-synopsis` sample took 909.2 seconds on a busy CPU and 79.5 seconds
+with CUDA. Those runs had different competing workloads. The 26.2 seconds shown in the
+gallery is the duration of the edited video.
 
 ## How it works
 
 ```mermaid
 flowchart LR
     S["video file, webcam<br/>or stream"] --> M["model backend<br/>YOLO-seg, pose, YOLOE<br/>or a project's own"]
+    S --> C["image measurements<br/>OpenCV, NumPy, SciPy"]
+    C --> P
     M -- "supervision.Detections" --> T["tracker"]
     T --> P["project logic<br/>lines, zones, rules"]
     P --> V["annotated video"]
+    P --> F["offline rendering<br/>recorded input only"]
+    F --> V
     P --> J["JSON summary<br/>CSV tables"]
     V --> R["HTML report"]
     J --> R
@@ -553,6 +619,8 @@ visionforge/
 │   ├── models/           Segmenter interface, backend registry, YOLO-seg, YOLO-pose and YOLOE backends
 │   ├── tracking.py       ByteTrack + per-track class vote
 │   ├── counting.py       once-per-object line-crossing counts
+│   ├── turning.py        junction gates, vehicle journeys and movement tables
+│   ├── offline.py        analyse timestamped frames, then render an edited video
 │   ├── annotate.py       masks, labels, lines, zones, skeletons, stat panels
 │   ├── video.py          reading files, webcams and streams; H.264 writing
 │   ├── media.py          clip a sample; make a GIF, a thumbnail or a mosaic; dump frames
@@ -576,7 +644,7 @@ visionforge/
 
 Three ideas keep the projects small:
 
-1. **One model interface.** Projects only see `core.models.Segmenter` -
+1. **One object model interface.** Detection projects use `core.models.Segmenter` -
    `predict(frame) -> supervision.Detections` with boxes, masks, scores and classes. The backend is
    chosen by name in the config (`model.backend: yolo-seg`; `yolo-pose`, which adds body
    keypoints for `exercise-counter`; or `yoloe-seg`, which finds objects by name). A new
@@ -587,11 +655,12 @@ Three ideas keep the projects small:
    inside `fruit-counting` and moved into `core` once more projects needed it. The two
    projects whose model labels pixels instead of objects (`scene-parsing`: a class per pixel,
    `depth-distance`: a depth per pixel) keep a small wrapper for that model in their folder.
-2. **One data type.** Everything between blocks is a `supervision.Detections`, so trackers, zones
+2. **One detection format.** Object detections use `supervision.Detections`, so trackers, zones
    and annotators from the `supervision` ecosystem plug in directly.
-3. **One pipeline contract.** A project implements four methods (`start`, `process`, `summary`,
-   `table`); `core.runner`, `core.cli` and `core.app` turn that into the CLI, the output files and
-   the Gradio app.
+3. **One runner.** A frame pipeline implements `start`, `process`, `summary` and `table`.
+   An [offline pipeline](core/offline.py) uses `observe` and `render` in place of `process`
+   when the first output frame depends on later observations. Both use the same helpers
+   for the CLI, output files and Gradio app.
 
 Adding a project means adding a folder to `projects/` - see [projects/README.md](projects/README.md).
 
@@ -642,11 +711,18 @@ for academic or non-commercial use only: open **Pretrained weights** below.
 <details>
 <summary><b>Pretrained weights</b>: some were trained on data for academic or non-commercial use only</summary>
 
-No weights are stored in this repository: each project downloads its checkpoint from Ultralytics
-on first run (four fetch theirs from Qualcomm AI Hub instead, `helmet-check` a classifier from
-Hugging Face and `defect-inspection` a torchvision backbone; see the last two items). Ultralytics publishes them under AGPL-3.0, but some of them were trained on datasets
+Projects that need weights download them on first use. Most use Ultralytics checkpoints.
+Exceptions include four Qualcomm AI Hub models, a helmet classifier from Hugging Face, a
+torchvision backbone for defect inspection and a maize detector from Mendeley Data.
+Ultralytics publishes its checkpoints under AGPL-3.0, but some of them were trained on datasets
 whose own terms are narrower, and it is worth knowing before using them for more than a demo:
 
+- `seed-germination` uses the maize Faster R-CNN Inception ResNet v2 graph from
+  [Genze and Grimm, Mendeley Data, version 1](https://data.mendeley.com/datasets/4wkt6thgp6/1)
+  ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). The CLI verifies the extracted graph.
+- `video-synopsis` shares the [YOLO26n segmentation checkpoint](https://docs.ultralytics.com/tasks/segment/)
+  (`yolo26n-seg.pt`, pretrained on COCO) with `turning-counts`. See the
+  [Ultralytics licence options](https://www.ultralytics.com/license).
 - `yolo26n-obb.pt` (`aerial-counting`) was trained on [DOTA](https://captain-whu.github.io/DOTA/dataset.html),
   whose images and annotations are for academic use only. The
   [Ultralytics documentation](https://docs.ultralytics.com/datasets/obb/dota-v2/) says Ultralytics
@@ -692,6 +768,8 @@ whose own terms are narrower, and it is worth knowing before using them for more
   Its card says it is for learning and simulation, not for enforcement. `defect-inspection` uses
   torchvision's ResNet-18 (code BSD-3-Clause), trained on ImageNet, which sets its own
   [terms of access](https://www.image-net.org/download.php).
+- `alert-review` uses [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct)
+  (Apache-2.0, pinned to one revision), run locally with `transformers`.
 
 For anything commercial, check those terms yourself or train on data you are allowed to use; every
 project takes another checkpoint with `--weights`.
@@ -704,12 +782,14 @@ project takes another checkpoint with `--weights`.
 The files in `assets/` are **not** covered by the AGPL: they are third-party works under their
 own licences, from [Wikimedia Commons](https://commons.wikimedia.org/), the U.S. National Park
 Service (`queue-monitor`), the CAVIAR project (`abandoned-object`), Amazon's
-[VisA](https://github.com/amazon-science/spot-diff) dataset (`defect-inspection`) and the stock sites
+[VisA](https://github.com/amazon-science/spot-diff) dataset (`defect-inspection`),
+[Zenodo](https://doi.org/10.5281/zenodo.10812125), Stanford Digital Repository, Mendeley Data and the stock sites
 [Mixkit](https://mixkit.co/), [Pexels](https://www.pexels.com/) and [Pixabay](https://pixabay.com/).
-Each was trimmed, scaled to 720p or less, stripped of audio and re-encoded (several samples join
-two to six clips end to end, as their READMEs say, and `defect-inspection`'s is a montage of
-VisA still photos moved across a drawn belt, not a video of a real line); the demo GIFs, the gallery thumbnails and the other images are derived
-from them and carry the same licence as their source (share-alike for the CC BY-SA ones). The
+Samples are silent and re-encoded. Most are 720p or smaller. Document capture preserves
+the 1080p page detail. Several samples join clips or play back time-stamped photos.
+Defect inspection moves still photos of VisA parts across a drawn belt.
+The GIFs, gallery thumbnails and other derived images carry the same licence as their
+source (share-alike for the CC BY-SA ones). The
 banner at the top of this page puts eight of those GIFs side by side; each tile keeps the licence
 of its project's video. Each project README gives the full credit
 and the exact changes.
@@ -752,6 +832,7 @@ re-encoded, as the demos' input.
 | reid-linking | the `zone-dwell-time` video, and the `footfall-heatmap` and `team-tracking` videos | | |
 | tracker-comparison | the videos of `footfall-heatmap`, `vehicle-counting`, `livestock-counting`, `conveyor-counting`, `turning-counts` and `fruit-counting` | | |
 | ppe-compliance | Mixkit 24053 [“Woman talks to builders and walks away”](https://mixkit.co/free-stock-video/woman-talks-to-builders-and-walks-away-24053/) and 23511 [“Men on constructions site checking the blueprint”](https://mixkit.co/free-stock-video/men-on-constructions-site-checking-the-blueprint-23511/) | FrameStock | Mixkit Restricted License (personal use only) |
+| alert-review | [GMDCSA-24](https://github.com/ekramalam/GMDCSA24-A-Dataset-for-Human-Fall-Detection-in-Videos), five clips; Mixkit 1440, 1436 and 4648, listed in the [project README](projects/alert-review#sample-videos) | Ekram Alam, Abu Sufian, Paramartha Dutta, Marco Leo; Mixkit | MIT; Mixkit Stock Video Free License |
 | near-miss | Pexels 8918404 [“An aerial view of a roundabout with cars driving through it”](https://www.pexels.com/video/an-aerial-view-of-a-roundabout-with-cars-driving-through-it-8918404/) | Jack Kennedy | [Pexels License](https://www.pexels.com/license/) |
 | lifting-posture | Mixkit 31267 [“Parcel clerk placing boxes on a loading dolly”](https://mixkit.co/free-stock-video/parcel-clerk-placing-boxes-on-a-loading-dolly-31267/) and Pexels 5043440 [“Video of man putting box in front of the gate”](https://www.pexels.com/video/video-of-man-putting-box-in-front-of-the-gate-5043440/) | Ruben Velasco; Artem Podrez | Mixkit Stock Video Free License; [Pexels License](https://www.pexels.com/license/) |
 | ball-trajectory | Pexels 6217183 [“Athletes Playing Volleyball”](https://www.pexels.com/video/athletes-playing-volleyball-6217183/) and 6217184 [“Top View of Athletes Practicing Volleyball”](https://www.pexels.com/video/top-view-of-athletes-practicing-volleyball-6217184/) | Pavel Danilyuk | [Pexels License](https://www.pexels.com/license/) |
@@ -768,6 +849,12 @@ re-encoded, as the demos' input.
 | traffic-violations | [MD-355 and MD-124 Gaithersburg MD 2022-07-30 11-07-03 1](https://commons.wikimedia.org/wiki/File:MD-355_and_MD-124_Gaithersburg_MD_2022-07-30_11-07-03_1.webm) | G. Edward Johnson | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | helmet-check | three Pexels clips (Hanoi 35369134, India 38617712, Siem Reap 26547609), listed in the [project README](projects/helmet-check#sample-video) | Sandeep Kumar; md Jahangir alam; Adventist Asia | [Pexels License](https://www.pexels.com/license/) |
 | defect-inspection | 21 still photos of the candle category of [VisA](https://github.com/amazon-science/spot-diff) (Zou et al. 2022) as a montage, and 50 good ones to teach from | Amazon | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| motion-magnification | [Mechanical movement of pendulum clock](https://commons.wikimedia.org/wiki/File:Mechanical_movement_of_pendulum_clock.webm), re-encoded with its original frame times | Darklanlan | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| document-capture | [SmartDoc 2015 Challenge 1](https://zenodo.org/records/1230218), re-encoded `magazine001` with corner labels for scoring | Burie, Chazalon et al., ICDAR 2015 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| solar-event-review | [SKIPP’D 2017, Stanford Raw](https://purl.stanford.edu/sm043zf7254), a time lapse of 94 sky photos with a matching power log | Nie, Li, Scott, Sun, Venugopal and Brandt | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| seed-germination | [Maize images and annotations](https://data.mendeley.com/datasets/4wkt6thgp6/1), 97 images of dish `zm1_11` as a time lapse | Nikita Genze and Dominik Grimm, 2020 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| water-level-monitor | [Staff gauge images and in-situ water levels](https://doi.org/10.5281/zenodo.10812125), cropped into a time lapse with a reference patch and [manual readings](projects/water-level-monitor#sample-video-and-licence) | Chenqi Fang and Kai Duan, Sun Yat-sen University | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| video-synopsis | [Gau-Bischofsheim - Eine Minute an der L 415](https://commons.wikimedia.org/wiki/File:Gau-Bischofsheim_-_Eine_Minute_an_der_L_415.webm), same cut as `turning-counts`, composited across time | ManuelB701 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 Note on the queue video: the park's b-roll page, which offers the clip for download, calls its
 videos "public domain" and free to use without a release, as long as no National Park Service
