@@ -1,0 +1,5 @@
+# Use a short recording of one upright A4 page with all four edges visible.
+source: ../../assets/document-capture/sample.mp4
+output_dir: ../../outputs/document-capture
+max_frames: null
+show: false
