@@ -1,0 +1,337 @@
+{
+  "training": {
+    "images": 3358,
+    "min_clock": "2017-11-01T06:00:00",
+    "max_clock": "2017-11-04T19:59:00",
+    "seconds": [
+      0
+    ],
+    "duplicate_minutes": 0,
+    "repeated_images": 132,
+    "usable_images": 3226,
+    "scheduled": 1664,
+    "accepted": 1612,
+    "missing_image_pair": 52,
+    "invalid_meter_after_images": 0
+  },
+  "ridge": {
+    "history": 10.0,
+    "sky": 10.0
+  },
+  "validation_mae_kw": {
+    "history": {
+      "0.001": 2.1573689132926748,
+      "0.01": 2.1432139872358116,
+      "0.1": 2.0201979725728627,
+      "1.0": 1.7202061094489514,
+      "10.0": 1.6431599103916081
+    },
+    "sky": {
+      "0.001": 2.780009650620751,
+      "0.01": 2.310235111560946,
+      "0.1": 1.9374866141421538,
+      "1.0": 1.7389912771545848,
+      "10.0": 1.6423454889847835
+    }
+  },
+  "testing": {
+    "images": 5534,
+    "min_clock": "2017-12-25T11:37:00",
+    "max_clock": "2017-12-31T19:59:00",
+    "seconds": [
+      0
+    ],
+    "duplicate_minutes": 0,
+    "repeated_images": 219,
+    "usable_images": 5315,
+    "scheduled": 2912,
+    "accepted": 1795,
+    "missing_image_pair": 285,
+    "invalid_meter_after_images": 832
+  },
+  "pooled": {
+    "n": 1795,
+    "positive_windows": 96,
+    "events": 32,
+    "current": {
+      "mae_kw": 1.1093662097392758,
+      "rmse_kw": 2.0212100403747284,
+      "episodes": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 32
+      },
+      "windows": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 96
+      }
+    },
+    "history": {
+      "mae_kw": 1.1062213517917012,
+      "rmse_kw": 1.9820669055850157,
+      "episodes": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 32
+      },
+      "windows": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 96
+      }
+    },
+    "sky": {
+      "mae_kw": 1.1122322155816171,
+      "rmse_kw": 1.9854407834321088,
+      "episodes": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 32
+      },
+      "windows": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 96
+      }
+    }
+  },
+  "days": {
+    "2017-12-25": {
+      "n": 257,
+      "positive_windows": 14,
+      "events": 5,
+      "current": {
+        "mae_kw": 1.4380899486031127,
+        "rmse_kw": 2.5330190477776564,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 14
+        }
+      },
+      "history": {
+        "mae_kw": 1.4553765591925785,
+        "rmse_kw": 2.470242979261916,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 14
+        }
+      },
+      "sky": {
+        "mae_kw": 1.4816870585531492,
+        "rmse_kw": 2.474133047835597,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 5
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 14
+        }
+      }
+    },
+    "2017-12-26": {
+      "n": 416,
+      "positive_windows": 3,
+      "events": 2,
+      "current": {
+        "mae_kw": 0.35795946132211537,
+        "rmse_kw": 0.607165160647711,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3
+        }
+      },
+      "history": {
+        "mae_kw": 0.3705614411575542,
+        "rmse_kw": 0.6318930504206403,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3
+        }
+      },
+      "sky": {
+        "mae_kw": 0.36520796920545645,
+        "rmse_kw": 0.6270734935997134,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 2
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 3
+        }
+      }
+    },
+    "2017-12-27": {
+      "n": 383,
+      "positive_windows": 42,
+      "events": 11,
+      "current": {
+        "mae_kw": 1.736950279,
+        "rmse_kw": 2.944298503557018,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 11
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 42
+        }
+      },
+      "history": {
+        "mae_kw": 1.733318168991239,
+        "rmse_kw": 2.8941294713617705,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 11
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 42
+        }
+      },
+      "sky": {
+        "mae_kw": 1.7358447829641563,
+        "rmse_kw": 2.8968388879513087,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 11
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 42
+        }
+      }
+    },
+    "2017-12-28": {
+      "n": 382,
+      "positive_windows": 19,
+      "events": 8,
+      "current": {
+        "mae_kw": 0.8546942413952882,
+        "rmse_kw": 1.5944203920829358,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 8
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 19
+        }
+      },
+      "history": {
+        "mae_kw": 0.8445735568252333,
+        "rmse_kw": 1.5640383820830692,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 8
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 19
+        }
+      },
+      "sky": {
+        "mae_kw": 0.86764016201957,
+        "rmse_kw": 1.5812713811357881,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 8
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 19
+        }
+      }
+    },
+    "2017-12-29": {
+      "n": 357,
+      "positive_windows": 18,
+      "events": 6,
+      "current": {
+        "mae_kw": 1.3475264333641457,
+        "rmse_kw": 1.8633123593387382,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 18
+        }
+      },
+      "history": {
+        "mae_kw": 1.319311019050939,
+        "rmse_kw": 1.8142115259953666,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 18
+        }
+      },
+      "sky": {
+        "mae_kw": 1.309438778612398,
+        "rmse_kw": 1.8102652532389087,
+        "episodes": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 6
+        },
+        "windows": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 18
+        }
+      }
+    }
+  },
+  "elapsed_s": 43.7
+}
