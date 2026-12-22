@@ -1,0 +1,14 @@
+source: ../../assets/climb-replay/sample.mp4
+output_dir: ../../outputs/climb-replay
+# The bundled route applies only to the exact sample. Other files need their own map.
+route: null
+hold: null                     # optional hold ID for extra MP4 clips
+padding_s: 2.0
+model:
+  backend: yolo-pose
+  weights: yolo26n-pose.pt
+  confidence: 0.20
+  iou: 0.7
+  duplicate_iou: null
+  imgsz: 1280
+  device: auto

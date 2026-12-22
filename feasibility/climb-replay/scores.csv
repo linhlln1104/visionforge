@@ -1,0 +1,10 @@
+person,route,method,frames,events,tp,fp,fn,wrong_hand,f1,start_mae,end_mae,wall_excluded,unassigned_hand_frames,on_hold_without_prediction
+p3,orange,nearest,967,18,8,125,10,1,0.106,27.38,14.12,0,531,315
+p3,orange,majority,967,18,9,28,9,0,0.3273,25.56,6.22,0,597,349
+p3,orange,sequence,967,18,15,2,3,0,0.8571,15.2,4.47,0,499,237
+p8,orange,nearest,985,15,11,60,4,0,0.2558,28.55,6.55,0,406,353
+p8,orange,majority,985,15,13,14,2,0,0.619,28.54,5.54,0,412,353
+p8,orange,sequence,985,15,10,4,5,0,0.6897,10.9,7.5,0,664,518
+p9,green,nearest,1482,23,12,156,11,1,0.1257,16.5,11.67,1,699,578
+p9,green,majority,1482,23,14,31,9,1,0.4118,13.0,8.57,1,712,580
+p9,green,sequence,1482,23,15,3,8,0,0.7317,9.0,3.27,1,871,693
