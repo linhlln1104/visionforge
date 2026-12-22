@@ -1,0 +1,41 @@
+# A fixed junction, same gates, link and detector settings as turning-counts.
+source: ../../assets/turning-counts/sample.mp4
+output_dir: ../../outputs/video-synopsis
+
+model:
+  backend: yolo-seg
+  weights: yolo26n-seg.pt
+  confidence: 0.3
+  imgsz: 960
+  classes: [bicycle, car, motorcycle, bus, truck]
+  device: auto
+
+tracker:
+  track_activation_threshold: 0.5
+  lost_track_buffer: 60
+
+# Replace these for another camera with python -m core.draw --project video-synopsis.
+gates:
+  - name: left
+    points: [[0.0, 0.36], [0.14, 0.36], [0.14, 0.75], [0.0, 0.75]]
+  - name: far
+    points: [[0.66, 0.33], [0.83, 0.29], [0.85, 0.37], [0.68, 0.41]]
+  - name: side
+    points: [[0.88, 0.47], [1.0, 0.47], [1.0, 0.76], [0.90, 0.76]]
+
+turning:
+  anchor: bottom_center
+  min_frames: 3
+  merge_seconds: 1.0
+  uturn_distance: 0.08
+  link_seconds: 1.5
+  link_distance: 0.1
+  min_track_seconds: 0.3
+  end_seconds: 0.5
+
+synopsis:
+  gap_px: 6               # minimum separation between tight mask rectangles
+  background_frames: 30   # samples for the median background
+  cache_mib: 256          # source crops, binary masks and background samples
+  frame_limit: 6000       # longer files revert to original timing
+  detection_limit: 24000  # maximum detections submitted to the tracker

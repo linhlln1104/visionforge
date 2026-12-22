@@ -1,0 +1,15 @@
+{
+  "replay_frames": 786,
+  "replay_s": 26.2,
+  "mixed_frames": 645,
+  "retained_crops": 2361,
+  "overlapping_mask_pixels": 0,
+  "source_s": 40,
+  "statuses": {
+    "complete": 15,
+    "never_left": 1,
+    "in_progress": 2
+  },
+  "elapsed_s": 65.85,
+  "device": "cuda:0"
+}

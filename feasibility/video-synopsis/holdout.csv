@@ -1,0 +1,15 @@
+class,destination,entry_time_s,exit_time_s,first_seen_s,holes,last_seen_s,observed,origin,replay_end,replay_start,seconds_inside,status,tracker_ids,vehicle
+truck,far,0.37,5.83,0.03,34,6.2,152,side,891,706,5.47,complete,0+8,0
+car,side,0.17,8.77,0.03,8,9.0,262,far,705,436,8.6,complete,1,1
+car,,,,0.03,,0.7,,,,,,inside_only,2,2
+car,,1.07,,0.53,,1.07,,far,,,,never_left,3,3
+car,side,0.8,10.7,0.6,30,10.9,280,left,309,0,9.9,complete,4+6+12,4
+truck,far,1.73,6.8,1.1,89,9.9,176,side,312,48,5.07,complete,5+10,5
+car,,3.83,,3.4,,4.03,,far,,,,never_left,7,7
+car,far,4.53,9.0,3.83,21,13.13,259,side,589,310,4.47,complete,9,9
+car,,,,7.23,,9.27,,,,,,inside_only,11,11
+car,,8.47,,7.63,,8.47,,side,,,,never_left,13,13
+car,,,,8.73,,10.1,,,,,,inside_only,14,14
+car,left,,9.97,9.53,,10.2,,,,,,never_entered,15,15
+car,left,,14.4,10.4,,15.1,,,,,,never_entered,16,16
+car,,16.97,,16.33,,16.97,,far,,,,in_progress,17,17
