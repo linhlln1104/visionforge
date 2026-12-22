@@ -2,7 +2,7 @@
 
 Writes contact-<kind>.jpg here, one tile per alert (a fall gets a second tile, 2 s later), sorted by
 label, and contact-mistakes.jpg. ABODA states no licence, so its sheet goes to cache/ and is not
-part of the repository.
+part of the repository. Mixkit clips are shown only when mixkit_licences.csv says "Free License".
 """
 
 from __future__ import annotations
@@ -21,6 +21,13 @@ LOCAL_ONLY = ("object",)
 WIDTH, HEIGHT, HEAD = 256, 176, 34
 COLOURS = {"real": (80, 200, 80), "false": (80, 80, 235), "ambiguous": (170, 170, 170)}
 ORDER = ("real", "false", "ambiguous")
+
+
+def showable(alerts: list[dict]) -> list[dict]:
+    """Without the Mixkit clips that are restricted, or whose licence is not recorded."""
+    free = {r["clip"] for r in read_csv(HERE / "mixkit_licences.csv")
+            if r["licence"] == "Mixkit Stock Video Free License"}
+    return [a for a in alerts if not a["clip"].startswith("mix") or a["clip"] in free]
 
 
 def picture(entry: dict, name: str) -> np.ndarray:
@@ -78,7 +85,7 @@ def mistakes(alerts: list[dict]) -> None:
 
 def main() -> None:
     decisions = {r["id"]: r for r in read_csv(HERE / "decisions2.csv")}
-    alerts = read_csv(HERE / "alerts_fresh.csv")
+    alerts = showable(read_csv(HERE / "alerts_fresh.csv"))
     for entry in alerts:
         entry.update(label=decisions[entry["id"]]["label"],
                      decision=decisions[entry["id"]]["decision"])
@@ -91,7 +98,7 @@ def main() -> None:
         tiles = [t for entry in mine for t in tile(entry)]
         if not tiles:
             continue
-        columns = 8
+        columns = min(8, len(tiles))
         blank = np.zeros_like(tiles[0])
         tiles += [blank] * (-len(tiles) % columns)
         sheet = np.vstack([np.hstack(tiles[i:i + columns])

@@ -14,7 +14,7 @@ Trên cảnh quay mới, Qwen3-VL-4B gạt **86/100 báo giả** và gạt nhầ
 
 ![Các ca sai và bốn ca gục xuống giường](contact-mistakes.jpg)
 
-*Mỗi ca hai ảnh: khung lúc báo, rồi ảnh cắt (PPE) hoặc khung 2 giây sau (ngã). Tám ca sai của vật bỏ quên không có ở đây vì ABODA không ghi giấy phép.*
+*Mỗi ca hai ảnh: khung lúc báo, rồi ảnh cắt (PPE) hoặc khung 2 giây sau (ngã). Tám ca sai của vật bỏ quên không có ở đây vì ABODA không ghi giấy phép. Ba ca PPE sai (`ppe-mix23693-00021-2`, `ppe-mix31473-00049-1`, `ppe-mix47218-00021-1`) cũng không có vì clip gốc là Mixkit Restricted.*
 
 ## Vòng 2 · Kết quả trên cảnh quay mới
 
@@ -58,7 +58,7 @@ Các dòng phụ chỉ để so sánh. Bản 2B được chạy sau khi đã có
 
 **Không rõ nhưng bị gạt (6/23)**: bốn ca gục xuống giường, một hộp chứa hai người (`ppe-mix23170-00022-1`: người đứng trước không có áo phản quang, người sau có; cùng kiểu lỗi nhầm người ở trên), một mũ cam không rõ loại (`ppe-zen6-00059-1`).
 
-Ảnh toàn bộ cảnh báo mới kèm nhãn và quyết định (`X` là sai): [ngã](contact-fall.jpg), [PPE](contact-ppe.jpg), [mũ bảo hiểm xe máy](contact-helmet.jpg). Tấm của vật bỏ quên chỉ nằm ở `cache/contact-object.jpg`.
+Ảnh cảnh báo mới kèm nhãn và quyết định (`X` là sai): [ngã](contact-fall.jpg) đủ 64 ca, [PPE](contact-ppe.jpg) 49/158 ca, [mũ bảo hiểm xe máy](contact-helmet.jpg) 1/3 ca. Các ca còn lại lấy từ clip Mixkit Restricted nên không đưa ảnh vào repo; quyết định cho mọi ca vẫn có trong [`decisions2.csv`](decisions2.csv). Tấm của vật bỏ quên chỉ nằm ở `cache/contact-object.jpg`.
 
 ### Kiểm tra nhãn
 
@@ -100,7 +100,7 @@ Từng tệp có kích thước, SHA-256 và đường dẫn trong [`sources.csv
 | Clip aikido | phát triển | CC BY-SA 4.0 |
 | Qwen3-VL-2B/4B-Instruct | mô hình | Apache-2.0, phiên bản ghim trong `fetch.py` |
 
-`contact-ppe.jpg`, `contact-helmet.jpg` và `contact-mistakes.jpg` có ảnh từ clip Mixkit *Restricted*. Nếu repo dùng cho mục đích thương mại thì phải bỏ các ảnh này.
+Các tấm ảnh trong thư mục này chỉ dùng clip Mixkit *Stock Video Free License*. Giấy phép của từng clip Mixkit có cảnh báo nằm trong [`mixkit_licences.csv`](mixkit_licences.csv).
 
 ### Chạy lại
 
