@@ -1,0 +1,16 @@
+# These marks and the dry reference belong to one camera only.
+source: ../../assets/water-level-monitor/sample.mp4
+output_dir: ../../outputs/water-level-monitor
+sample: true       # guard against applying the bundled calibration and clock to other footage
+dry_reference: ../../assets/water-level-monitor/dry.png   # aligned low-water photo, same view
+dry_to_cm: 153.0    # lowest known dry marking, in the reference only
+review_frames: 48  # number of initial readings to include in the contact sheet
+gauge:
+  # Centre line in the 768 x 720 crop. Y=598 means 153 cm and 91 px span 10 cm.
+  start: [394.19, 75]
+  end: [370.44, 700]
+  units: pixel
+  upper_cm: 210.47252747
+  lower_cm: 141.79120879
+  width_px: 44   # inner painted strip
+
