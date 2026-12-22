@@ -1,0 +1,185 @@
+{
+  "03_assy_0_1": {
+    "samples": 551,
+    "last_sample_s": 275.0,
+    "true_steps": 9,
+    "predicted_steps": 9,
+    "counts": {
+      "on_time": 2,
+      "early": 0,
+      "late": 7,
+      "missed": 0,
+      "false": 0,
+      "absent": 0
+    },
+    "labelled_complete": true,
+    "final_candidate": true,
+    "latest": [
+      275.0,
+      "11110111111"
+    ],
+    "annotated_errors": [],
+    "changes": [
+      [
+        1.0,
+        "10000000000"
+      ],
+      [
+        119.0,
+        "11110110000"
+      ],
+      [
+        180.0,
+        "11110110001"
+      ],
+      [
+        274.0,
+        "11110111111"
+      ]
+    ]
+  },
+  "03_assy_1_3": {
+    "samples": 526,
+    "last_sample_s": 262.5,
+    "true_steps": 8,
+    "predicted_steps": 5,
+    "counts": {
+      "on_time": 0,
+      "early": 1,
+      "late": 4,
+      "missed": 3,
+      "false": 0,
+      "absent": 1
+    },
+    "labelled_complete": false,
+    "final_candidate": false,
+    "latest": null,
+    "annotated_errors": [
+      [
+        83.0,
+        "Incorrectly installed front chassis"
+      ],
+      [
+        156.6,
+        "Incorrectly installed rear wheel assy"
+      ]
+    ],
+    "changes": [
+      [
+        1.0,
+        "10000000000"
+      ],
+      [
+        58.0,
+        "10010110000"
+      ],
+      [
+        90.0,
+        "11110110000"
+      ]
+    ]
+  },
+  "10_assy_0_1": {
+    "samples": 518,
+    "last_sample_s": 258.5,
+    "true_steps": 9,
+    "predicted_steps": 9,
+    "counts": {
+      "on_time": 3,
+      "early": 1,
+      "late": 5,
+      "missed": 0,
+      "false": 0,
+      "absent": 0
+    },
+    "labelled_complete": true,
+    "final_candidate": true,
+    "latest": [
+      258.5,
+      "11110111111"
+    ],
+    "annotated_errors": [],
+    "changes": [
+      [
+        1.0,
+        "10000000000"
+      ],
+      [
+        70.0,
+        "11110100000"
+      ],
+      [
+        89.5,
+        "11110110000"
+      ],
+      [
+        121.5,
+        "11110111100"
+      ],
+      [
+        167.0,
+        "11110111110"
+      ],
+      [
+        257.0,
+        "11110111111"
+      ]
+    ]
+  },
+  "10_assy_3_2": {
+    "samples": 520,
+    "last_sample_s": 259.5,
+    "true_steps": 8,
+    "predicted_steps": 9,
+    "counts": {
+      "on_time": 5,
+      "early": 1,
+      "late": 2,
+      "missed": 0,
+      "false": 1,
+      "absent": 0
+    },
+    "labelled_complete": false,
+    "final_candidate": false,
+    "latest": [
+      259.0,
+      "11110101111"
+    ],
+    "annotated_errors": [
+      [
+        105.6,
+        "Incorrectly installed rear rear chassis pin"
+      ]
+    ],
+    "changes": [
+      [
+        1.0,
+        "10000000000"
+      ],
+      [
+        33.5,
+        "11100000000"
+      ],
+      [
+        169.0,
+        "11110110001"
+      ],
+      [
+        194.0,
+        "error_state"
+      ],
+      [
+        207.5,
+        "11110111101"
+      ],
+      [
+        219.0,
+        "11110110001"
+      ],
+      [
+        220.5,
+        "11110101111"
+      ]
+    ]
+  }
+}

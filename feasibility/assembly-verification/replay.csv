@@ -1,0 +1,16 @@
+clip,n,complete_label,candidate,last_s,last_class
+08_assy_0_1,5276,False,True,527.5,class_13
+08_assy_2_4,3443,False,True,344.0,class_13
+09_assy_0_1,3501,True,True,350.0,class_13
+09_assy_3_1,3824,False,False,382.0,class_15
+12_assy_0_1,2992,True,True,299.0,class_13
+12_assy_3_4,2752,False,True,275.0,class_13
+13_assy_0_1,2833,True,True,283.0,class_13
+17_assy_0_1,3972,True,True,397.0,class_13
+17_assy_1_5,4186,False,True,418.5,class_13
+18_assy_0_1,3474,True,True,347.0,class_13
+18_assy_2_5,4318,False,True,431.5,class_13
+19_assy_0_1,3955,True,True,395.0,class_13
+19_assy_3_5,4288,False,True,428.5,class_13
+23_assy_0_1,2602,True,True,260.0,class_13
+23_assy_1_2,3855,False,False,384.0,class_12

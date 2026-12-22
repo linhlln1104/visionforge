@@ -1,0 +1,37 @@
+clip,step,target_s,first_stable_s,delay_s,result
+03_assy_0_1,front chassis,114.4,119.0,4.6,on_time
+03_assy_0_1,front pin,114.4,119.0,4.6,on_time
+03_assy_0_1,rear chassis,47.7,119.0,71.3,late
+03_assy_0_1,front rear pin,47.7,119.0,71.3,late
+03_assy_0_1,rear rear pin,67.2,119.0,51.8,late
+03_assy_0_1,bracket,268.9,274.0,5.1,late
+03_assy_0_1,bracket screw,268.9,274.0,5.1,late
+03_assy_0_1,front wheels,268.9,274.0,5.1,late
+03_assy_0_1,rear wheels,165.5,180.0,14.5,late
+03_assy_1_3,front chassis,229.8,90.0,-139.8,early
+03_assy_1_3,front pin,83.0,90.0,7.0,late
+03_assy_1_3,rear chassis,32.0,58.0,26.0,late
+03_assy_1_3,front rear pin,32.0,58.0,26.0,late
+03_assy_1_3,rear rear pin,48.8,58.0,9.2,late
+03_assy_1_3,bracket,256.5,,,missed
+03_assy_1_3,bracket screw,256.5,,,missed
+03_assy_1_3,front wheels,256.5,,,missed
+03_assy_1_3,rear wheels,,,,absent
+10_assy_0_1,front chassis,25.4,70.0,44.6,late
+10_assy_0_1,front pin,25.4,70.0,44.6,late
+10_assy_0_1,rear chassis,61.7,70.0,8.3,late
+10_assy_0_1,front rear pin,61.7,70.0,8.3,late
+10_assy_0_1,rear rear pin,81.0,89.5,8.5,late
+10_assy_0_1,bracket,117.2,121.5,4.3,on_time
+10_assy_0_1,bracket screw,117.2,121.5,4.3,on_time
+10_assy_0_1,front wheels,191.3,167.0,-24.3,early
+10_assy_0_1,rear wheels,252.1,257.0,4.9,on_time
+10_assy_3_2,front chassis,29.1,33.5,4.4,on_time
+10_assy_3_2,front pin,29.1,33.5,4.4,on_time
+10_assy_3_2,rear chassis,94.2,169.0,74.8,late
+10_assy_3_2,front rear pin,94.2,169.0,74.8,late
+10_assy_3_2,rear rear pin,,169.0,,false
+10_assy_3_2,bracket,203.1,207.5,4.4,on_time
+10_assy_3_2,bracket screw,203.1,207.5,4.4,on_time
+10_assy_3_2,front wheels,255.8,220.5,-35.3,early
+10_assy_3_2,rear wheels,167.3,169.0,1.7,on_time
