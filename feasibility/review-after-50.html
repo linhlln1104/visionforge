@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VisionForge · Chụp tài liệu, điện mặt trời và nảy mầm</title>
+<style>
+:root{color-scheme:light;--ink:#142c36;--teal:#006d60;--muted:#48636e;--line:#d6e0e1;--rust:#9e4022}
+*{box-sizing:border-box}html{scroll-padding-top:12px}body{margin:0;background:#f1f5f5;color:var(--ink);font:16px/1.55 "Segoe UI",Arial,sans-serif}
+h1,h2,h3,p,figure{margin:0}a{color:var(--teal);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}
+header{background:#102e38;color:#fff}main,header>div,footer{max-width:1210px;margin:auto;padding:28px clamp(14px,3.3vw,42px)}
+header small,.state{font-weight:700;letter-spacing:1.2px;text-transform:uppercase;font-size:12px}header small{color:#89decb}
+h1{font-size:clamp(26px,3.4vw,40px);letter-spacing:-.9px;line-height:1.15;margin:11px 0 10px}
+header p{color:#d7e8ea;max-width:820px}nav,.files,.switch{display:flex;flex-wrap:wrap;align-items:center;gap:7px 15px}
+nav{margin-top:20px}nav a{color:white;text-decoration:none;border-bottom:2px solid #69cfba;font-weight:600;font-size:15px}
+section{background:#fff;border:1px solid var(--line);border-radius:15px;padding:clamp(16px,2.2vw,27px);margin-bottom:25px}
+section:last-child{margin-bottom:0}.state{color:var(--teal)}.stop{color:var(--rust)}
+h2{font-size:clamp(23px,2.35vw,29px);line-height:1.25;letter-spacing:-.55px;margin:7px 0 17px}
+.body{display:grid;grid-template-columns:1.23fr 1fr;gap:clamp(18px,2.4vw,32px);align-items:start}
+.body>*{min-width:0}.copy>*+*{margin-top:13px}.copy p{font-size:16px}strong{font-weight:650}
+.take{background:#edf6f3;border-left:3px solid #12816f;padding:10px 14px}.hold .take{background:#fbf4ed;border-color:#c45c32}
+table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;font-size:14px}th,td{text-align:right;border-bottom:1px solid var(--line);padding:6px 4px}
+th{color:var(--muted);font-weight:600}td:first-child,th:first-child{text-align:left}
+tr.focus{font-weight:650;color:var(--rust)}.files{font-size:14px;padding-top:13px;border-top:1px solid var(--line)}
+figure img{background:#f4f7f8;width:100%;height:auto;display:block;border-radius:6px}
+figcaption,footer{font-size:14px;color:var(--muted);margin-top:8px}footer{padding-top:0}
+.switch{gap:6px;margin:0 0 10px}button{border:1px solid #c4d5d8;border-radius:6px;background:white;font:600 14px "Segoe UI",Arial,sans-serif;color:#25505a;padding:7px 10px;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#125d59;border-color:#125d59}button:hover{border-color:#125d59}
+:focus-visible{outline:3px solid #ca7200;outline-offset:2px}figure+figure{margin-top:10px}figure[hidden]{display:none}
+@media(max-width:880px){.body{grid-template-columns:1fr}.copy{order:-1}main{padding-top:16px}nav{gap:10px 16px}section{margin-bottom:17px}}
+@media(max-width:420px){th,td{padding:5px 2px;font-size:13px}.copy p{font-size:15px}}
+</style>
+<header><div>
+<small>VisionForge &nbsp; / &nbsp; Thử khả thi &nbsp; · &nbsp; Bước 2</small>
+<h1>Ba bản thử với dữ liệu thật</h1>
+<p>Ưu tiên chụp tài liệu và theo dõi nảy mầm với phạm vi hẹp hơn. Tạm dừng dự báo công suất bằng ảnh mây. Xem các ca đúng và sai dưới đây trước khi duyệt phạm vi.</p>
+<nav><a href="#doc">01 &nbsp; Chụp tài liệu</a><a href="#power">02 &nbsp; Điện mặt trời</a><a href="#seed">03 &nbsp; Theo dõi nảy mầm</a></nav>
+</div></header>
+<main>
+<section id="doc">
+<div class="state">01 &nbsp; / &nbsp; Đạt nếu thay đổi</div>
+<h2>Chụp và nắn thẳng tài liệu</h2>
+<div class="body">
+<div class="gallery">
+<figure data-title="Trang đã nắn"><a href="document-capture/sample.jpg"><img src="document-capture/sample.jpg" alt="Hai trang được nắn thẳng từ clip mẫu"></a>
+<figcaption>Hai clip mẫu giữ riêng. Đường xanh là nhãn của SmartDoc, đường cam là kết quả tìm trang. Bên phải là ảnh đã nắn.</figcaption></figure>
+<figure data-title="Năm nền"><a href="document-capture/test.jpg"><img src="document-capture/test.jpg" alt="Cùng lá thư trên năm nền kiểm tra"></a>
+<figcaption>Cùng lá thư trên 5 nền của bộ kiểm tra. Chỉ 2 ảnh đầu được chọn. Ba hàng cuối là khung minh họa cho các lần được yêu cầu chụp lại.</figcaption></figure>
+<figure data-title="Lệch góc"><a href="document-capture/miss.jpg"><img src="document-capture/miss.jpg" alt="Hai khung có góc sai bị loại"></a>
+<figcaption>Khung 24 của lá thư lệch góc tới 83,9 pixel. Cả hai khung bị loại khỏi kết quả cuối.</figcaption></figure>
+<figure data-title="Lỗi mô phỏng"><a href="document-capture/rejection.jpg"><img src="document-capture/rejection.jpg" alt="Sáu bản sao mô phỏng trang bị cắt, mờ và lóa"></a>
+<figcaption>Mỗi hàng là một lỗi chủ động tạo trên cả hai clip mẫu. Lần lượt là cắt trang, mờ ngang và lóa. Chưa đo tỷ lệ từ chối đúng trên video hỏng ngoài thực tế.</figcaption></figure>
+</div>
+<div class="copy">
+<p><strong>Chọn được trang từ 15/30 clip.</strong> Cả 15 trang đã chọn đạt tiêu chí hình học. Hệ thống từ chối 15 clip còn lại. Bộ kiểm tra gồm 4.908 khung hình của 6 tài liệu, mỗi tài liệu quay trên 5 nền.</p>
+<table aria-label="Kết quả theo nền">
+<thead><tr><th>Bối cảnh</th><th>Chọn đạt</th><th>Từ chối</th></tr></thead>
+<tbody><tr><td>Nền 01 và 02</td><td>12/12</td><td>0</td></tr>
+<tr><td>Nền 03</td><td>3/6</td><td>3</td></tr>
+<tr><td>Nền 04 · Xoay ngang</td><td>0/6</td><td>6</td></tr>
+<tr><td>Nền 05 · Che khuất</td><td>0/6</td><td>6</td></tr></tbody>
+</table>
+<p>Độ chồng khít trung bình của 15 trang được chọn là 98,94%. Ở phép thử riêng trên cùng nền với clip dùng để chỉnh tham số, hai clip mẫu đều đạt. Hệ thống từ chối cả sáu bản sao mô phỏng lỗi.</p>
+<p class="take"><strong>Đề xuất</strong> hỗ trợ trang A4 dọc, thấy đủ bốn góc trên nền đơn giản. Cho người dùng xem ảnh đã nắn và chọn chụp lại. Chưa tự duyệt độ rõ của chữ nhỏ.</p>
+<div class="files"><a href="document-capture/README.md">Cách đo và nguồn</a><a href="document-capture/clips.csv">Theo từng clip</a><a href="document-capture/rejection.csv">Ca mô phỏng</a></div>
+</div>
+</div>
+</section>
+<section id="power" class="hold">
+<div class="state stop">02 &nbsp; / &nbsp; Bỏ phương án dự báo hiện tại</div>
+<h2>Dự báo điện mặt trời trước 5 phút</h2>
+<div class="body">
+<div class="gallery">
+<figure data-title="Ba dự báo"><a href="solar-nowcast/review.jpg"><img src="solar-nowcast/review.jpg" alt="Đồ thị công suất và ảnh mây tại ba thời điểm"></a>
+<figcaption>Ở hàng giữa, mô hình có ảnh dự báo 17,61 kW, công tơ ghi 6,60 kW. Ảnh chụp sau 5 phút chỉ dùng khi xem lại.</figcaption></figure>
+<figure data-title="32 đợt sụt"><a href="solar-nowcast/drops.jpg"><img src="solar-nowcast/drops.jpg" alt="Ảnh trời ở đầu và cuối mỗi khoảng giảm công suất"></a>
+<figcaption>Mỗi cặp ảnh cách nhau 5 phút. Lúc 15:15 ngày 26/12, trời trông khá quang nhưng công suất vẫn giảm 3,80 kW.</figcaption></figure>
+</div>
+<div class="copy">
+<p><strong>Không phát hiện đợt nào trong 32 đợt sụt.</strong> Trên 1.795 mốc của 5 ngày có đủ dữ liệu, mô hình dùng ảnh dự báo mức giảm tối đa 2,06 kW. Ngưỡng đã chốt là giảm ít nhất 3 kW trong 5 phút. Cả ba cách đều không phát cảnh báo.</p>
+<table aria-label="Sai số tuyệt đối trung bình khi dự báo trước 5 phút">
+<thead><tr><th>Cách dự báo</th><th>Sai số trung bình</th></tr></thead>
+<tbody><tr><td>Giữ nguyên công suất hiện tại</td><td>1,1094 kW</td></tr>
+<tr><td>Chỉ lịch sử và giờ trong ngày</td><td>1,1062 kW</td></tr>
+<tr class="focus"><td>Thêm ảnh trời và hướng mây</td><td>1,1122 kW</td></tr></tbody>
+</table>
+<p>Phát triển ngày 1–4/11/2017, chấm ngày 25–31/12/2017. Hai ngày cuối, công tơ ghi giá trị âm liên tục nên bị loại. 96 mốc sụt liên tiếp hoặc riêng lẻ tạo thành 32 đợt. Các mốc dự báo cách nhau một phút nên có thể chồng lấn.</p>
+<p class="take"><strong>Đề xuất</strong> dừng dự báo với mô hình này. Có thể tra lại cả 32 đợt sụt từ công tơ và xem cặp ảnh ở đầu và cuối mỗi khoảng 5 phút. Ảnh chỉ cung cấp bối cảnh, chưa xác định nguyên nhân.</p>
+<div class="files"><a href="solar-nowcast/README.md">Cách đo và nguồn</a><a href="solar-nowcast/predictions.csv">1.795 dự báo</a><a href="solar-nowcast/summary.json">Theo từng ngày</a><a href="solar-nowcast/drops.csv">32 đợt sụt</a></div>
+</div>
+</div>
+</section>
+<section id="seed">
+<div class="state">03 &nbsp; / &nbsp; Đạt nếu thay đổi</div>
+<h2>Theo dõi tỷ lệ hạt ngô nảy mầm</h2>
+<div class="body">
+<div class="gallery">
+<figure data-title="Đếm đúng, nhầm hạt"><a href="seed-germination/cancelled.jpg"><img src="seed-germination/cancelled.jpg" alt="So sánh nhãn và mô hình chọn nhầm hạt"></a>
+<figcaption>Đĩa zm2_5 sau 24 giờ 30 phút. Cả hai bên đều ghi 1/10. Nhãn chỉ hạt gần giữa đĩa, mô hình chọn hạt phía trên bên phải. Màu cam đánh dấu hai vị trí khác nhau.</figcaption></figure>
+<figure data-title="Bỏ sót"><a href="seed-germination/error.jpg"><img src="seed-germination/error.jpg" alt="Ba hạt được xác nhận trong khi nhãn có tám hạt"></a>
+<figcaption>Sau 30 giờ 30 phút, cách xác nhận hai ảnh báo 3/10, nhãn ghi 8/10. Sai số 50 điểm phần trăm.</figcaption></figure>
+<figure data-title="Trùng nhãn"><a href="seed-germination/correct.jpg"><img src="seed-germination/correct.jpg" alt="Ảnh kết quả khớp với nhãn từng hạt"></a>
+<figcaption>Ví dụ xác nhận đúng từng hạt. Bên trái là nhãn tác giả. Bên phải là kết quả sau khi xác nhận trên hai ảnh liên tiếp.</figcaption></figure>
+</div>
+<div class="copy">
+<p><strong>Đếm đúng trên 617/873 ảnh</strong> khi đọc từng ảnh riêng. Bộ chấm có 90 hạt ngô trên 9 đĩa, mỗi đĩa chụp 97 lần, cách nhau 30 phút. Kiểm tra cả 8.148 ảnh của bộ ngô cho thấy ba tập tách biệt về mã đĩa và nội dung tệp JPEG.</p>
+<table aria-label="So sánh cách xác nhận nảy mầm">
+<thead><tr><th>Cách tính</th><th>Sai số tỷ lệ</th><th>Trễ mốc 50%</th></tr></thead>
+<tbody><tr><td>Đọc từng ảnh</td><td>3,77 điểm %</td><td>2 giờ 03 phút</td></tr>
+<tr><td>Xác nhận hai ảnh</td><td>7,26 điểm %</td><td>5 giờ 20 phút</td></tr></tbody>
+</table>
+<p>Cách thứ nhất có 31 lần số đếm giảm. Cách thứ hai đòi hỏi hai ảnh liên tiếp có độ tin cậy ít nhất 0,98. Quy tắc này làm mốc 50% trễ trên cả 9 đĩa và vẫn có 3 ảnh đếm đúng nhưng chỉ nhầm hạt.</p>
+<p class="take"><strong>Đề xuất</strong> chỉ hiển thị tỷ lệ ước tính theo đĩa, gắn cờ các lần số đếm giảm và cho mở ảnh gốc. Chưa dùng để kết luận thời điểm nảy mầm. Cần chấm lại trên dữ liệu mới nếu thay quy tắc.</p>
+<div class="files"><a href="seed-germination/README.md">Cách đo và nguồn</a><a href="seed-germination/review.mp4">Video tua nhanh</a><a href="seed-germination/dishes.csv">9 đĩa</a><a href="seed-germination/frames.csv">873 ảnh</a><a href="seed-germination/split.json">Kiểm tra chia tập</a></div>
+</div>
+</div>
+</section>
+</main>
+<footer>
+<p>Bấm vào ảnh để mở bản lớn. Các bảng số liệu và ảnh nằm cùng thư mục nên có thể xem ngoại tuyến. Từng báo cáo ghi nguồn, giấy phép, thông số và lệnh chạy.</p>
+<p>Đây là kết quả thử trước khi duyệt phạm vi. Chưa kiểm chứng lại toàn bộ trên CPU và GPU theo bước 6. <a href="ideas-after-50.md">Xem đề xuất ban đầu</a></p>
+</footer>
+<script>
+for (const gallery of document.querySelectorAll(".gallery")) {
+  const figures = Array.from(gallery.querySelectorAll("figure"));
+  if (figures.length < 2) continue;
+  const bar = document.createElement("div");
+  bar.className = "switch";
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", "Chọn ảnh đối chiếu");
+  gallery.prepend(bar);
+  function display(index) {
+    figures.forEach((figure, i) => {
+      figure.hidden = i !== index;
+      bar.children[i].setAttribute("aria-pressed", String(i === index));
+    });
+  }
+  figures.forEach((figure, i) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = figure.dataset.title;
+    button.onclick = () => display(i);
+    bar.append(button);
+  });
+  display(0);
+}
+</script>
+</html>

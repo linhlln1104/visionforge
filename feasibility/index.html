@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VisionForge · Duyệt phạm vi bốn bản thử</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;background:#f3f6f6;color:#19313b;font:16px/1.55 "Segoe UI",sans-serif}
+main,header>div{max-width:1160px;margin:auto;padding:32px clamp(16px,4vw,48px)}header{background:#102733;color:white}
+header p{color:#c9d8df;max-width:780px}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(28px,4vw,43px);line-height:1.18;letter-spacing:-1px}
+h2{font-size:25px;line-height:1.25}small,header b{font-weight:700;letter-spacing:1.4px;text-transform:uppercase;font-size:12px;display:block;margin-bottom:10px}
+header b{color:#68dfc3}nav,.links{display:flex;flex-wrap:wrap;gap:8px 18px}nav a{color:white;border-bottom:1px solid #65d3b9;text-decoration:none}
+nav{padding-top:9px}a{color:#055e67;text-underline-offset:3px}a:hover{color:#008d74}nav a:hover{color:#68dfc3}
+section{background:white;border:1px solid #d7e2e4;border-radius:14px;padding:clamp(16px,2vw,26px);margin-bottom:22px;display:grid;grid-template-columns:1.13fr 1fr;gap:24px;align-items:start}
+figure{margin:0;min-width:0}video,img{width:100%;height:auto;display:block;background:#12232e;border-radius:7px}
+figcaption,footer{color:#4a636c;font-size:14px;margin-top:8px}small{color:#03705e}.stop{color:#b1392a}
+strong{font-weight:650}summary{cursor:pointer;color:#075e68;font-weight:600;margin:10px 0}
+.links{font-size:14px;border-top:1px solid #dae4e6;padding-top:12px}footer{padding-bottom:18px}
+@media(max-width:830px){section{grid-template-columns:1fr;gap:16px}figure{order:2}main{padding-top:16px}}
+</style>
+<header><div><b>VisionForge &nbsp; / &nbsp; Bước 3 · Chờ duyệt</b>
+<h1>Ba demo có thể làm với phạm vi hẹp hơn</h1>
+<p>Ưu tiên đo dao động và đọc thước nước. Giới hạn tóm tắt video ở cảnh thưa xe. Tạm dừng tự động xác nhận lắp ráp vì quy tắc hiện tại bỏ qua nhiều lỗi.</p>
+<nav><a href="#motion">02 · Dao động</a><a href="#water">05 · Thước nước</a><a href="#traffic">01 · Tóm tắt video</a><a href="#assembly">03 · Lắp ráp</a></nav>
+</div></header>
+<main>
+<section id="motion">
+<figure><video controls muted playsinline preload="none" poster="motion-magnification/preview.jpg" src="motion-magnification/clock-comparison.mp4"></video>
+<figcaption>Đồng hồ cơ · 15 giây. Hai ô chi tiết phóng ảnh cùng tỉ lệ. Ô phải khuếch đại dao động ngang đã ước lượng.</figcaption>
+<details><summary>Đối chiếu hai pha dao động</summary><img loading="lazy" src="motion-magnification/phases.jpg" alt="Dây dao động ở hai pha với và không có khuếch đại"></details></figure>
+<div><small>02 / Đạt nếu thu hẹp</small><h2>Phóng đại chuyển động</h2>
+<p><strong>1,001 Hz</strong> trên sợi kim loại, so với 1,002 Hz từ con lắc bên dưới trong cùng clip. Chọn vùng ở 6 giây đầu, chấm 300 khung kế tiếp. Đặt mức phóng đại 6×, đo lại video đạt 5,90×.</p>
+<p>Ở mô phỏng 30 fps, rung 24 Hz bị đọc thành 6 Hz. Dao động 0,05 pixel bị bỏ sót.</p>
+<p><strong>Đề xuất</strong> dùng camera cố định, chọn một chi tiết sáng dao động ngang gần tuần hoàn. Đo theo pixel và Hz. Chưa chẩn đoán máy.</p>
+<div class="links"><a href="motion-magnification/README.md">Cách đo và nguồn</a><a href="motion-magnification/measurements.json">Số liệu</a><a href="motion-magnification/visual-check.jpg">30 khung</a></div></div></section>
+<section id="water">
+<figure><video controls muted playsinline preload="none" poster="water-level-monitor/preview.jpg" src="water-level-monitor/timelapse.mp4"></video>
+<figcaption>Ảnh bìa so sánh 6 lần đọc. Màu xanh là kết quả, vàng là nhãn. Video tua nhanh gồm 16 ảnh ngày 10/6, mỗi ảnh cách nhau khoảng 15 phút.</figcaption>
+<details><summary>Xem 67 ảnh chấm</summary><img loading="lazy" src="water-level-monitor/review-1.jpg" alt="Ảnh 1–35"><img loading="lazy" src="water-level-monitor/review-2.jpg" alt="Ảnh 36–67"></details></figure>
+<div><small>05 / Đạt nếu thu hẹp</small><h2>Đọc thước nước</h2>
+<p>Đọc được <strong>66/67 ảnh</strong> ngoài tập hiệu chuẩn. Sai số tuyệt đối trung bình 1,87 cm, trung vị 0,51 cm. Có 54 ảnh sai tối đa 2 cm.</p>
+<p>Trưa 19/6 mực nước nằm ngoài vùng tìm kiếm. Máy đọc 159,8 cm, nhãn là 130,8 cm. Thử ngưỡng 160 cm trên 66 ảnh có kết quả, báo nhầm 5 lần và bỏ sót 5 lần.</p>
+<p><strong>Đề xuất</strong> giữ thước cố định, biểu đồ, ảnh đối chiếu và trạng thái không đọc được. Hoãn cảnh báo tự động.</p>
+<div class="links"><a href="water-level-monitor/README.md">Cách đo và nguồn</a><a href="water-level-monitor/scores.csv">Từng lần đo</a><a href="water-level-monitor/preview.jpg">Ca sai 29 cm</a></div></div></section>
+<section id="traffic">
+<figure><video controls muted playsinline preload="none" poster="video-synopsis/sample.jpg" src="video-synopsis/sample.mp4"></video>
+<figcaption>Đây là video ghép. Các xe cùng khung có thể đi qua giao lộ ở những thời điểm khác nhau. Số trên mỗi xe là giây gốc của đoạn nguồn.</figcaption>
+<details><summary>Xem đoạn ghép dài hơn bản gốc</summary><video controls muted playsinline preload="none" poster="video-synopsis/holdout.jpg" src="video-synopsis/holdout.mp4"></video></details></figure>
+<div><small>01 / Đạt nếu thu hẹp</small><h2>Tóm tắt video giao thông</h2>
+<p>Đoạn mẫu giảm từ 40 giây xuống <strong>26,20 giây</strong>, đủ 15 lượt theo hướng đi. Xe số 22 bị khuyết đầu do che khuất trong cảnh gốc.</p>
+<p>Đoạn khác cùng camera tăng từ 17 lên 29,73 giây. Chỉ 2/7 lượt giữ đúng xe và hướng qua các mốc xem lại. Xe số 0 và 4 bị đổi giữa chừng.</p>
+<p><strong>Đề xuất</strong> thử trên camera cố định thưa xe, đánh dấu video ghép, cho mở cảnh gốc và giữ bản gốc nếu ghép dài hơn.</p>
+<div class="links"><a href="video-synopsis/README.md">Cách đo và nguồn</a><a href="video-synopsis/holdout_review.jpg">Lỗi đổi xe</a><a href="video-synopsis/sample_review.jpg">Ảnh mẫu</a></div></div></section>
+<section id="assembly">
+<figure><a href="assembly-verification/replay.jpg"><img loading="lazy" src="assembly-verification/replay.jpg" alt="15 trường hợp kiểm tra chéo, sáu hàng chữ cam chỉ xác nhận sai"></a><figcaption>15 lượt kiểm tra chéo. Chữ cam đánh dấu sáu ca được xác nhận nhầm. Bấm ảnh để xem lớn.</figcaption></figure>
+<div><small class="stop">03 / Bỏ phương án tự động xác nhận</small><h2>Kiểm tra lắp ráp</h2>
+<p>Chạy checkpoint trên 4 video IndustReal. Trong 34 mốc lắp đúng, có <strong>10 mốc đúng trong ±5 giây</strong>, 3 sớm, 18 trễ, 3 bỏ sót. Thêm một bước được xác nhận sai.</p>
+<p>Quy tắc cuối video phân loại đúng cả 4 ca. Khi áp dụng quy tắc ấy lên dự đoán do tác giả công bố cho 15 lượt khác, cả 7 xe hoàn chỉnh và <strong>6/8 xe còn lỗi</strong> đều được đánh dấu hoàn tất.</p>
+<p><strong>Đề xuất</strong> dừng mục tiêu tự duyệt. Nếu thử tiếp, chuyển sang tìm khung hình để con người kiểm tra.</p>
+<div class="links"><a href="assembly-verification/README.md">Cách đo và nguồn</a><a href="assembly-verification/review.jpg">Ảnh 4 clip</a><a href="assembly-verification/steps.csv">Mốc</a><a href="assembly-verification/replay.csv">Kiểm tra chéo</a></div></div></section>
+<footer>Thử khả thi trên dữ liệu giới hạn. Mỗi báo cáo ghi rõ nguồn, cách tái lập và những ca sai. Các tệp video mở từ thư mục này. Chưa chạy vòng kiểm chứng CPU và GPU của bước 6.</footer>
+</main></html>

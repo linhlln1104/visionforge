@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VisionForge · Đối chiếu năm bản thử</title>
+<style>
+:root{color-scheme:light;--ink:#142c36;--teal:#006d60;--muted:#48636e;--line:#d6e0e1;--rust:#9e4022}
+*{box-sizing:border-box}html{scroll-padding-top:12px}body{margin:0;background:#f1f5f5;color:var(--ink);font:16px/1.55 "Segoe UI",Arial,sans-serif}
+h1,h2,h3,p,figure{margin:0}a{color:var(--teal);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}
+header{background:#102e38;color:#fff}main,header>div,footer{max-width:1210px;margin:auto;padding:28px clamp(14px,3.3vw,42px)}
+header small,.state{font-weight:700;letter-spacing:1.2px;text-transform:uppercase;font-size:12px}header small{color:#89decb}
+h1{font-size:clamp(26px,3.4vw,40px);letter-spacing:-.9px;line-height:1.15;margin:11px 0 10px}
+header p{color:#d7e8ea;max-width:820px}nav,.files,.switch{display:flex;flex-wrap:wrap;align-items:center;gap:7px 15px}
+nav{margin-top:20px}nav a{color:white;text-decoration:none;border-bottom:2px solid #69cfba;font-weight:600;font-size:15px}
+section{background:#fff;border:1px solid var(--line);border-radius:15px;padding:clamp(16px,2.2vw,27px);margin-bottom:25px}
+section:last-child{margin-bottom:0}.state{color:var(--teal)}.stop{color:var(--rust)}
+h2{font-size:clamp(23px,2.35vw,29px);line-height:1.25;letter-spacing:-.55px;margin:7px 0 17px}
+.body{display:grid;grid-template-columns:1.23fr 1fr;gap:clamp(18px,2.4vw,32px);align-items:start}
+.body>*{min-width:0}.copy>*+*{margin-top:13px}.copy p{font-size:16px}strong{font-weight:650}
+.take{background:#edf6f3;border-left:3px solid #12816f;padding:10px 14px}.hold .take{background:#fbf4ed;border-color:#c45c32}
+table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;font-size:14px}th,td{text-align:right;border-bottom:1px solid var(--line);padding:6px 4px}
+th{color:var(--muted);font-weight:600}td:first-child,th:first-child{text-align:left}
+tr.focus{font-weight:650;color:var(--rust)}.files{font-size:14px;padding-top:13px;border-top:1px solid var(--line)}
+figure img{background:#f4f7f8;width:100%;height:auto;display:block;border-radius:6px}
+figcaption,footer{font-size:14px;color:var(--muted);margin-top:8px}footer{padding-top:0}
+.switch{gap:6px;margin:0 0 10px}button{border:1px solid #c4d5d8;border-radius:6px;background:white;font:600 14px "Segoe UI",Arial,sans-serif;color:#25505a;padding:7px 10px;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#125d59;border-color:#125d59}button:hover{border-color:#125d59}
+:focus-visible{outline:3px solid #ca7200;outline-offset:2px}figure+figure{margin-top:10px}figure[hidden]{display:none}
+@media(max-width:880px){.body{grid-template-columns:1fr}.copy{order:-1}main{padding-top:16px}nav{gap:10px 16px}section{margin-bottom:17px}}
+@media(max-width:420px){th,td{padding:5px 2px;font-size:13px}.copy p{font-size:15px}}
+video{width:100%;display:block;background:#102e38;max-height:65vh;border-radius:7px}
+.cut{display:grid;grid-template-columns:57% 43%;background:#102e38;border-radius:8px;overflow:hidden}
+.cube{position:relative;aspect-ratio:1}.cube img{border-radius:0}.cube svg{width:100%;position:absolute;inset:0}
+.flat{display:flex;flex-direction:column;color:#b8e3de;align-items:center;justify-content:center;font-size:14px}
+.flat svg{width:82%}.flat output{font-size:clamp(14px,1.5vw,20px);font-weight:650;color:#ffc562;line-height:1.1}
+.gallery label{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;font-weight:600;font-size:15px;margin:10px 0 2px}
+#level{width:100%;margin:0;height:26px;accent-color:#006d60;cursor:pointer}
+figure+figure{margin-top:0}figure img{max-height:67vh;object-fit:contain}.cube img{max-height:none}
+@media(max-width:880px){.copy{order:0}}
+</style>
+<header><div>
+<small>VisionForge &nbsp; / &nbsp; Thử khả thi &nbsp; · &nbsp; Bước 2</small>
+<h1>Năm bản thử trên dữ liệu thật</h1>
+<p>Mở video hoặc chuyển qua các ảnh để xem lúc thuật toán làm đúng và lúc nó sai. Thử kéo mặt cắt ở mục 2 và xoay tượng ở mục 4.</p>
+<nav><a href="#climb">01 &nbsp; Leo tường</a><a href="#paper">02 &nbsp; Hình học</a><a href="#strain">03 &nbsp; Kéo nhôm</a><a href="#scan">04 &nbsp; Góc chụp 3D</a><a href="#dart">05 &nbsp; Phi tiêu</a></nav>
+</div></header>
+<main>
+<section id="climb">
+<div class="state">01 / Đạt nếu thay đổi</div>
+<h2>Tua lại lúc hai tay cùng đến một mấu</h2>
+<div class="body"><div class="gallery">
+<figure data-title="Video 5 giây"><video src="climb-replay/review.mp4" preload="metadata" controls muted playsinline poster="climb-replay/shared.jpg" aria-label="Clip phát triển p3, khung 75–199. Vòng xanh lá theo nhãn. Cung xanh lam và cam lần lượt chỉ tay trái và tay phải theo thuật toán."></video><figcaption>Clip phát triển p3, khung 75–199. Vòng xanh lá theo nhãn. Cung xanh lam và cam lần lượt chỉ tay trái và tay phải theo thuật toán.</figcaption></figure>
+<figure data-title="Cùng mấu"><a href="climb-replay/shared.jpg" target="_blank"><img src="climb-replay/shared.jpg" alt="Khung 108 của p3. Hai tay cùng ở mấu 4. Chỉ lấy mấu gần cổ tay nhất sẽ bỏ sót một tay."></a><figcaption>Khung 108 của p3. Hai tay cùng ở mấu 4. Chỉ lấy mấu gần cổ tay nhất sẽ bỏ sót một tay.</figcaption></figure>
+<figure data-title="Báo sớm"><a href="climb-replay/early.jpg" target="_blank"><img src="climb-replay/early.jpg" alt="Khung 88 của p3. Thuật toán đã gán tay trái vào mấu 4 sớm hơn nhãn 12 khung."></a><figcaption>Khung 88 của p3. Thuật toán đã gán tay trái vào mấu 4 sớm hơn nhãn 12 khung.</figcaption></figure>
+<figure data-title="Bỏ sót"><a href="climb-replay/missed.jpg" target="_blank"><img src="climb-replay/missed.jpg" alt="Khung 355 của p9. Hai cách đối chứng đều tìm đúng mấu 6 của tay trái, nhưng cách theo chuỗi bỏ sót."></a><figcaption>Khung 355 của p9. Hai cách đối chứng đều tìm đúng mấu 6 của tay trái, nhưng cách theo chuỗi bỏ sót.</figcaption></figure>
+<figure data-title="Chạm nhanh"><a href="climb-replay/brief.jpg" target="_blank"><img src="climb-replay/brief.jpg" alt="Trên p9, một lần tay trái ở mấu 20 kéo dài 7 khung theo nhãn. Máy báo 48 khung."></a><figcaption>Trên p9, một lần tay trái ở mấu 20 kéo dài 7 khung theo nhãn. Máy báo 48 khung.</figcaption></figure>
+<figure data-title="Bị che"><a href="climb-replay/split.jpg" target="_blank"><img src="climb-replay/split.jpg" alt="Khung 115 của p8. Khi tay bị che, máy tách một lần bám thành hai đoạn."></a><figcaption>Khung 115 của p8. Khi tay bị che, máy tách một lần bám thành hai đoạn.</figcaption></figure>
+</div>
+<div class="copy">
+<p>Ở hai video giữ riêng có 38 lượt bám. Một đoạn khớp khi đúng tay, đúng mấu và hai khoảng thời gian có tỷ lệ giao trên hợp từ 50%.</p>
+<table><thead><tr><th>Cách gán mấu</th><th>Khớp</th><th>Thừa</th><th>Sót</th><th>F1</th></tr></thead>
+<tbody><tr><td>Gần cổ tay nhất</td><td>23</td><td>216</td><td>15</td><td>0,166</td></tr>
+<tr><td>Bỏ phiếu 11 khung</td><td>27</td><td>45</td><td>11</td><td>0,491</td></tr>
+<tr class="focus"><td>Theo chuỗi</td><td>25</td><td>7</td><td>13</td><td>0,714</td></tr></tbody></table>
+<p>Cách theo chuỗi giảm 38 đoạn thừa so với bỏ phiếu, nhưng mất thêm 2 lượt đúng. Máy chỉ tìm đúng 1/4 lượt dài tối đa một giây. Trên 25 lượt khớp, mốc vào lệch trung bình 0,39 giây, mốc ra lệch 0,20 giây.</p>
+<p class="take"><strong>Đề xuất cho huấn luyện viên.</strong> Đánh dấu vị trí mấu trước và chọn mấu để tua lại đoạn tay đến gần. Giữ toàn bộ video để xem các lượt bị bỏ sót. Chưa dùng để tính thời gian giữ.</p>
+<div class="files"><a href="climb-replay/README.md">Báo cáo & nguồn</a> <a href="climb-replay/scores.csv">Kết quả</a> <a href="climb-replay/events.csv">Từng lượt</a> <a href="climb-replay/review.mp4">Mở video</a></div>
+</div></div>
+</section>
+<section id="paper">
+<div class="state">02 / Đạt nếu thay đổi</div>
+<h2>Kéo mặt phẳng qua khối lập phương trên thẻ giấy</h2>
+<div class="body"><div class="gallery">
+<figure data-title="Kéo mặt cắt">
+<div class="cut">
+<div class="cube"><img src="paper-geometry/anchor.jpg" alt="Ảnh 301 của chuỗi phát triển, phóng to thẻ số 37">
+<svg viewBox="0 0 480 480" aria-hidden="true">
+<path id="wire" fill="none" stroke="#153641" stroke-width="7" stroke-linejoin="round"/>
+<path id="edges" fill="none" stroke="#36ebc9" stroke-width="3"/>
+<polygon id="slice" fill="#ffb622" fill-opacity=".78" stroke="#fff4c8" stroke-width="3"/>
+</svg></div>
+<div class="flat"><span>Tiết diện</span><svg viewBox="-1 -1 2 2" aria-hidden="true"><polygon id="polygon" fill="#ffbd4c" fill-opacity=".55" stroke="#ffca6e" stroke-width=".025"/></svg>
+<output id="shape" for="level"></output></div>
+</div>
+<label for="level">Kéo mặt phẳng <output id="plane" for="level"></output></label>
+<input type="range" id="level" min="45" max="255" value="150" step="1" aria-describedby="slice-hint">
+<figcaption id="slice-hint">Ảnh 301 của chuỗi 00. Kéo đến gần hai đầu để thấy tam giác. Chỉ vị trí mặt cắt thay đổi, tư thế khối đã được ước lượng từ một ảnh cố định.</figcaption>
+</figure>
+<figure data-title="Video 16 giây"><video src="paper-geometry/01.mp4" preload="metadata" controls muted playsinline poster="paper-geometry/01-0041.jpg" aria-label="Chuỗi 01 có 401 ảnh, phát lại ở 25 khung/giây. Mặt phẳng quét tự động. Ô giữa phóng to thẻ."></video><figcaption>Chuỗi 01 có 401 ảnh, phát lại ở 25 khung/giây. Mặt phẳng quét tự động. Ô giữa phóng to thẻ.</figcaption></figure>
+<figure data-title="Khối bị lật"><a href="paper-geometry/jump.jpg" target="_blank"><img src="paper-geometry/jump.jpg" alt="Khung 136–138. Ước lượng hướng nhảy 38,5° ở ảnh giữa dù thẻ gần như giữ nguyên hướng."></a><figcaption>Khung 136–138. Ước lượng hướng nhảy 38,5° ở ảnh giữa dù thẻ gần như giữ nguyên hướng.</figcaption></figure>
+<figure data-title="Mất dấu"><a href="paper-geometry/01-0304.jpg" target="_blank"><img src="paper-geometry/01-0304.jpg" alt="Khung 304. Không thấy thẻ nên ẩn khối. Tiết diện toán học bên phải vẫn hiện được."></a><figcaption>Khung 304. Không thấy thẻ nên ẩn khối. Tiết diện toán học bên phải vẫn hiện được.</figcaption></figure>
+<figure data-title="Che giả lập"><a href="paper-geometry/mask-116.jpg" target="_blank"><img src="paper-geometry/mask-116.jpg" alt="Một hình chữ nhật che thẻ trong 5 ảnh thử riêng. Khối được ẩn đủ 5 ảnh và trở lại ở ảnh kế tiếp."></a><figcaption>Một hình chữ nhật che thẻ trong 5 ảnh thử riêng. Khối được ẩn đủ 5 ảnh và trở lại ở ảnh kế tiếp.</figcaption></figure>
+</div>
+<div class="copy">
+<p>Chuỗi 01 giữ riêng có <strong>389/401 ảnh nhận đúng thẻ 37</strong>. Ba đợt mờ làm mất dấu ở 12 ảnh. Sau khi chọn tư thế gần ảnh trước, vẫn còn một bước xoay trên 30° trong 385 cặp ảnh liên tiếp có kết quả.</p>
+<p>10/10 ca hình học có nghiệm biết trước đều đạt. Thời gian trung vị tìm thẻ và ước lượng tư thế trên CPU là 46,97 ms mỗi ảnh 4K. Đây là thời gian xử lý ảnh. Thanh kéo dùng một tư thế tính sẵn.</p>
+<p class="take"><strong>Đề xuất cho giáo viên.</strong> Dùng video có ô phóng to, dừng trên một ảnh rõ để kéo mặt cắt. Ẩn khối khi mất dấu, cảnh báo lúc tư thế không ổn định. Webcam và độ chính xác 3D còn cần kiểm tra.</p>
+<div class="files"><a href="paper-geometry/README.md">Báo cáo & nguồn</a> <a href="paper-geometry/01.csv">401 ảnh</a> <a href="paper-geometry/anchor.py">Phép chiếu</a> <a href="paper-geometry/01.mp4">Mở video</a></div>
+</div></div>
+</section>
+<section id="strain">
+<div class="state">03 / Đạt nếu thay đổi</div>
+<h2>Nhôm giãn đến đâu trước khi máy mất dấu?</h2>
+<div class="body"><div class="gallery">
+<figure data-title="Video 9 giây"><video src="strain-map/review.mp4" preload="metadata" controls muted playsinline poster="strain-map/1e-1mac02-0460.jpg" aria-label="Phép kéo 02. Video lấy cách 5 ảnh ở phần đầu và phát chậm đoạn cuối để thấy các ô xám xuất hiện."></video><figcaption>Phép kéo 02. Video lấy cách 5 ảnh ở phần đầu và phát chậm đoạn cuối để thấy các ô xám xuất hiện.</figcaption></figure>
+<figure data-title="Ảnh 260"><a href="strain-map/1e-1mac02-0260.jpg" target="_blank"><img src="strain-map/1e-1mac02-0260.jpg" alt="Độ giãn ước lượng 6,11% khi còn bám được toàn bộ 207 ô."></a><figcaption>Độ giãn ước lượng 6,11% khi còn bám được toàn bộ 207 ô.</figcaption></figure>
+<figure data-title="Ảnh 460"><a href="strain-map/1e-1mac02-0460.jpg" target="_blank"><img src="strain-map/1e-1mac02-0460.jpg" alt="Ảnh cuối có số đo chung. Còn 178 ô đủ điều kiện và độ giãn trung vị là 17,08%."></a><figcaption>Ảnh cuối có số đo chung. Còn 178 ô đủ điều kiện và độ giãn trung vị là 17,08%.</figcaption></figure>
+<figure data-title="Ẩn số"><a href="strain-map/1e-1mac02-0513.jpg" target="_blank"><img src="strain-map/1e-1mac02-0513.jpg" alt="Ảnh 513. Vùng mất dấu màu xám đã lớn. Chỉ 90 ô còn bám được, không đủ để báo độ giãn chung."></a><figcaption>Ảnh 513. Vùng mất dấu màu xám đã lớn. Chỉ 90 ô còn bám được, không đủ để báo độ giãn chung.</figcaption></figure>
+<figure data-title="Ảnh gốc"><a href="strain-map/transition.jpg" target="_blank"><img src="strain-map/transition.jpg" alt="Ảnh 514–516. Vệt chéo tối ở ảnh 515 chưa được quy tắc tìm khe nhận ra. Ảnh 516 đã thấy hai phần tách rõ."></a><figcaption>Ảnh 514–516. Vệt chéo tối ở ảnh 515 chưa được quy tắc tìm khe nhận ra. Ảnh 516 đã thấy hai phần tách rõ.</figcaption></figure>
+</div>
+<div class="copy">
+<p>Ở phép kéo 02 giữ riêng, máy báo độ giãn trên <strong>460/518 ảnh</strong> sau ảnh gốc. Từ ảnh 461 trở đi, cả 58 ảnh đều bị ẩn số. Đây là tỷ lệ có dữ liệu, chưa cho biết độ chính xác của phép đo.</p>
+<p>Trên ảnh thử kéo giãn 1% bằng phần mềm, hệ thống đo được 1,0114%. Khi dịch cả ảnh, kết quả là 0,00032%. Hai phép kiểm một bước này chưa xác nhận độ trôi trong cả lần kéo thật.</p>
+<p class="take"><strong>Đề xuất cho phòng thử.</strong> Chỉ tô độ giãn 2D vùng giữa có hoa văn và báo số ô còn theo dõi được. Bỏ đường lực do số dòng và đơn vị chưa khớp. Không suy thời điểm đứt từ lúc mất bám.</p>
+<div class="files"><a href="strain-map/README.md">Báo cáo & nguồn</a> <a href="strain-map/1e-1mac02.csv">Từng ảnh</a> <a href="strain-map/checks.csv">Ca kiểm tra</a> <a href="strain-map/review.mp4">Mở video</a></div>
+</div></div>
+</section>
+<section id="scan" class="hold">
+<div class="state stop">04 / Đạt nếu thay đổi</div>
+<h2>Xoay tượng để tìm góc chụp còn thiếu</h2>
+<div class="body"><div class="gallery">
+<figure data-title="57 ảnh"><a href="scan-coverage/index.html" target="_blank"><img src="scan-coverage/before.jpg" alt="Bấm vào hình để mở bản 3D. Kéo để xoay tượng, chọn một điểm để xem những ảnh chứa điểm đó, rồi chọn “Thêm 10 ảnh”."></a><figcaption>Bấm vào hình để mở bản 3D. Kéo để xoay tượng, chọn một điểm để xem những ảnh chứa điểm đó, rồi chọn “Thêm 10 ảnh”.</figcaption></figure>
+<figure data-title="Thêm 10 ảnh"><a href="scan-coverage/index.html" target="_blank"><img src="scan-coverage/after.jpg" alt="Sau khi thêm 10 ảnh, trong đó có 6 ảnh cùng tầm máy, khoảng trống lớn nhất còn 26,8°. Bấm vào hình để mở bản 3D."></a><figcaption>Sau khi thêm 10 ảnh, trong đó có 6 ảnh cùng tầm máy, khoảng trống lớn nhất còn 26,8°. Bấm vào hình để mở bản 3D.</figcaption></figure>
+<figure data-title="Thử trên hộp gỗ"><a href="scan-coverage/wood-full.jpg" target="_blank"><img src="scan-coverage/wood-full.jpg" alt="Chấm cam nằm ngoài viền xanh của hộp. Máy chủ yếu bám vào nền dù sai số chiếu lại trung bình chỉ khoảng 0,81 px."></a><figcaption>Chấm cam nằm ngoài viền xanh của hộp. Máy chủ yếu bám vào nền dù sai số chiếu lại trung bình chỉ khoảng 0,81 px.</figcaption></figure>
+</div>
+<div class="copy">
+<p><a href="scan-coverage/index.html" target="_blank"><strong>Mở bản 3D để xoay và chọn điểm ↗</strong></a></p>
+<table><thead><tr><th>Tượng</th><th>Thiếu ảnh</th><th>Đã bổ sung</th></tr></thead>
+<tbody><tr><td>Ảnh định vị được</td><td>57/57</td><td>67/67</td></tr>
+<tr><td>Tổng điểm 3D</td><td>9.562</td><td>11.068</td></tr>
+<tr class="focus"><td>Góc trống trên vòng đã chọn</td><td>103,2°</td><td>26,8°</td></tr>
+<tr><td>Tự tìm trục từ mọi ảnh</td><td>26,0°</td><td>26,0°</td></tr></tbody></table>
+<p>Tính trên tất cả ảnh làm mất tín hiệu của khoảng trống. Ở bộ hộp gỗ giữ riêng, mô hình lớn nhất chỉ định vị 15/36 ảnh. Vỏn vẹn 4/388 điểm chiếu nằm trong vùng hộp. Không thể báo hướng cần chụp ở ca này.</p>
+<p class="take"><strong>Đề xuất cho người số hóa hiện vật.</strong> Chọn trước ảnh cùng tầm máy. Hiển thị góc thiếu khi dựng được vòng camera trên vật có đủ chi tiết. Cần dừng nếu điểm tập trung ở nền. Chưa đánh giá độ kín của bề mặt.</p>
+<div class="files"><a href="scan-coverage/README.md">Báo cáo & nguồn</a> <a href="scan-coverage/metrics.csv">So sánh</a> <a href="scan-coverage/views.csv">Từng ảnh</a></div>
+</div></div>
+</section>
+<section id="dart" class="hold">
+<div class="state stop">05 / Đạt nếu thay đổi</div>
+<h2>Phi tiêu sát dây, góc máy nào đáng tin?</h2>
+<div class="body"><div class="gallery">
+<figure data-title="11 hay 14?"><a href="dart-replay/dispute.jpg" target="_blank"><img src="dart-replay/dispute.jpg" alt="Nhóm 3, mũi 2. Hai camera báo 11, camera giữa báo 14. Cả ba ảnh trước và sau được giữ để xem lại."></a><figcaption>Nhóm 3, mũi 2. Hai camera báo 11, camera giữa báo 14. Cả ba ảnh trước và sau được giữ để xem lại.</figcaption></figure>
+<figure data-title="Sát dây"><a href="dart-replay/wire.jpg" target="_blank"><img src="dart-replay/wire.jpg" alt="Nhóm 8, mũi 2. Cả ba góc đều báo 5, nhưng khoảng cách đến dây ước lượng chỉ 1,87 mm. Máy giữ lại để xác nhận."></a><figcaption>Nhóm 8, mũi 2. Cả ba góc đều báo 5, nhưng khoảng cách đến dây ước lượng chỉ 1,87 mm. Máy giữ lại để xác nhận.</figcaption></figure>
+<figure data-title="Lệch vị trí"><a href="dart-replay/spread.jpg" target="_blank"><img src="dart-replay/spread.jpg" alt="Nhóm 4, mũi 3. Một góc báo 20, một góc báo ba lần 5. Lấy điểm giữa sẽ ra ba lần 20. Kết quả bị ẩn."></a><figcaption>Nhóm 4, mũi 3. Một góc báo 20, một góc báo ba lần 5. Lấy điểm giữa sẽ ra ba lần 20. Kết quả bị ẩn.</figcaption></figure>
+<figure data-title="Che khuất"><a href="dart-replay/miss.jpg" target="_blank"><img src="dart-replay/miss.jpg" alt="Nhóm 7, mũi 2. Cả ba camera đều không xác định được mũi mới."></a><figcaption>Nhóm 7, mũi 2. Cả ba camera đều không xác định được mũi mới.</figcaption></figure>
+<figure data-title="Đồng thuận"><a href="dart-replay/clear.jpg" target="_blank"><img src="dart-replay/clear.jpg" alt="Nhóm 5, mũi 1. Cả ba góc cùng đề xuất 25 điểm."></a><figcaption>Nhóm 5, mũi 1. Cả ba góc cùng đề xuất 25 điểm.</figcaption></figure>
+<figure data-title="Rút phi tiêu"><a href="dart-replay/takeout.jpg" target="_blank"><img src="dart-replay/takeout.jpg" alt="Nhóm 2 thuộc tập phát triển. Camera 0 báo thêm 20 khi người chơi rút phi tiêu. Quy tắc ba góc không ghi điểm."></a><figcaption>Nhóm 2 thuộc tập phát triển. Camera 0 báo thêm 20 khi người chơi rút phi tiêu. Quy tắc ba góc không ghi điểm.</figcaption></figure>
+</div>
+<div class="copy">
+<p>Trên 18 lần ném giữ riêng, lấy ba góc khiến máy chuyển thêm một lượt cho người xem. Khi rút phi tiêu, cả hai cách đều không báo thêm điểm trong 6 lần kiểm tra.</p>
+<table><thead><tr><th>Góc máy</th><th>Khớp nhãn máy</th><th>Lệch</th><th>Giữ lại</th></tr></thead>
+<tbody><tr><td>Camera 0</td><td>14</td><td>0</td><td>4</td></tr>
+<tr><td>Ba camera</td><td>13</td><td>0</td><td>5</td></tr></tbody></table>
+<p><strong>Chưa thể công bố độ chính xác.</strong> Ảnh lấy từ bộ huấn luyện của mô hình, điểm tham chiếu do máy gán. Trong 5 lượt giữ lại có 2 lượt thiếu góc, 1 lượt khác điểm, 1 lượt lệch vị trí và 1 lượt sát dây.</p>
+<p class="take"><strong>Đề xuất cho câu lạc bộ.</strong> So ảnh trước và sau từng lượt, phóng to chỗ các góc bất đồng và để người chơi quyết định. Muốn chấm tự động cần thêm lượt mới có người chấm độc lập.</p>
+<div class="files"><a href="dart-replay/README.md">Báo cáo & nguồn</a> <a href="dart-replay/scores.csv">Từng lần ném</a> <a href="dart-replay/trial.py">Quy tắc hợp nhất</a></div>
+</div></div>
+</section>
+</main>
+<footer>
+<p>Bấm vào ảnh đối chiếu để xem bản lớn. Các bảng số liệu và ảnh nằm cùng thư mục nên có thể xem ngoại tuyến. Từng báo cáo ghi nguồn, giấy phép, thông số và lệnh chạy.</p>
+<p>Đây là kết quả thử trước khi duyệt phạm vi. Chưa kiểm chứng lại toàn bộ trên CPU và GPU theo bước 6. <a href="ideas-after-53.md">Xem đề xuất ban đầu</a></p>
+</footer>
+<script>
+for (const gallery of document.querySelectorAll(".gallery")) {
+  const figures = Array.from(gallery.querySelectorAll("figure"));
+  if (figures.length < 2) continue;
+  const bar = document.createElement("div");
+  bar.className = "switch";
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", "Chọn ảnh đối chiếu");
+  gallery.prepend(bar);
+  function display(index) {
+    figures.forEach((figure, i) => {
+      figure.hidden = i !== index;
+      if (figure.hidden) figure.querySelector("video")?.pause();
+      bar.children[i].setAttribute("aria-pressed", String(i === index));
+    });
+  }
+  figures.forEach((figure, i) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = figure.dataset.title;
+    button.onclick = () => display(i);
+    bar.append(button);
+  });
+  display(0);
+}
+// Projection for development frame 301, produced by paper-geometry/anchor.py.
+const projection = [[-266.352431744,1.863780698,107.921194689,307.251203965],[8.734294865,286.152776901,20.553694021,67.845863345],[-0.026219709,0.008296958,-0.052117811,1]];
+const element = id => document.getElementById(id);
+function pixel([x,y,z]) {
+  const [u,v,w] = projection.map(([a,b,c,d]) => a*x+b*y+c*z+d);
+  return [u/w, v/w];
+}
+const wires = [];
+for (let axis=0; axis<3; ++axis) {
+  for (const first of [0,1]) {
+    for (const second of [0,1]) {
+      let p = [0,0,0];
+      p[(axis+1)%3] = first;
+      p[(axis+2)%3] = second;
+      const q = p.slice();
+      q[axis] = 1;
+      wires.push({p,q,axis,base:100*(first+second)});
+    }
+  }
+}
+const contours = wires.map(({p,q}) => "M"+pixel(p)+"L"+pixel(q)).join(" ");
+for (let id of ["wire","edges"]) element(id).setAttribute("d",contours);
+function sectionAt(k) {
+  const distinct = new Map();
+  for (const {p,axis,base} of wires) {
+    if (k < base || k > base+100) continue;
+    const point = p.slice();
+    point[axis] = (k-base)/100;
+    const [x,y,z] = point;
+    const flat = [(y-z)/Math.SQRT2,(y+z-2*x)/Math.sqrt(6)];
+    distinct.set(String(point), {flat, camera:pixel(point), angle:Math.atan2(flat[1],flat[0])});
+  }
+  return [...distinct.values()].sort((a,b)=>a.angle-b.angle);
+}
+function redraw() {
+  const k = element("level").valueAsNumber;
+  const pts = sectionAt(k);
+  element("slice").setAttribute("points",pts.map(p => p.camera).join(" "));
+  element("polygon").setAttribute("points",pts.map(p => p.flat).join(" "));
+  element("shape").textContent = pts.length===3 ? "Tam giác" : k===150 ? "Lục giác đều" : "Lục giác";
+  element("plane").textContent = "x + y + z = "+(k/100).toFixed(2).replace(".",",");
+  element("level").setAttribute("aria-valuetext",element("plane").textContent+" · "+element("shape").textContent);
+}
+element("level").addEventListener("input",redraw);
+redraw();
+</script>
+</html>
