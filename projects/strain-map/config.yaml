@@ -1,0 +1,8 @@
+source: ../../assets/strain-map/sample.mp4
+output_dir: ../../outputs/strain-map
+# The device controls patch matching. Optical flow and rendering always use the CPU.
+device: cpu
+# Rescale the original speckle patches using the preceding grid. Disable for the baseline.
+adapt_patches: true
+max_frames: null
+show: false
