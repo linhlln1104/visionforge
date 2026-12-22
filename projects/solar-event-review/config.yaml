@@ -1,0 +1,5 @@
+# The time lapse and the one-row-per-frame meter CSV must describe the same recording.
+source: ../../assets/solar-event-review/sample.mp4
+meter: ../../assets/solar-event-review/meter.csv
+output_dir: ../../outputs/solar-event-review
+threshold_kw: 3.0  # minimum measured drop over a complete five-minute window
