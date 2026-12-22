@@ -1,0 +1,13 @@
+# Darklanlan's clock. Keep the original variable presentation timestamps.
+source: ../../assets/motion-magnification/sample.mp4
+output_dir: ../../outputs/motion-magnification
+max_frames: null
+show: false
+
+# Two inclusive corners, x0 y0 x1 y1. The top wire occupies a tiny dark area
+# above the escape wheel. At 640 x 480 these corners are (329,42) and (339,49).
+units: relative
+roi: [0.51487, 0.08768, 0.53052, 0.10230]
+low_hz: 0.4
+high_hz: 8.0
+gain: 6  # Display only. Reduced if the centroid would hit a side of the crop.
