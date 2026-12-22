@@ -1,0 +1,134 @@
+{
+ "clips": 200,
+ "people": 0.6777657702175054,
+ "methods": {
+  "centre": {
+   "iou": 0.4503319903716237,
+   "iou_sd": 0.19644956267222954,
+   "of_people": 0.664436019285992,
+   "method_minus_this": 0.12035769784236207,
+   "interval": [
+    0.09656359922158281,
+    0.14562332118202298
+   ],
+   "clips_method_better": 155,
+   "clips_method_worse": 38,
+   "whole": 1089.1666666666667,
+   "whole_of": 2139.5,
+   "speed": 0.0,
+   "speed_p95": 0.0,
+   "acceleration": 0.0
+  },
+  "follow": {
+   "iou": 0.45066163561052286,
+   "iou_sd": 0.21991383445143986,
+   "of_people": 0.6649223897304501,
+   "method_minus_this": 0.12002805260346293,
+   "interval": [
+    0.09582067286605055,
+    0.1438217333635958
+   ],
+   "clips_method_better": 173,
+   "clips_method_worse": 26,
+   "whole": 1355.0,
+   "whole_of": 2139.5,
+   "speed": 3.515962644232999,
+   "speed_p95": 20.861132812499992,
+   "acceleration": 6.611956454677599
+  },
+  "unsmoothed": {
+   "iou": 0.5422053526636659,
+   "iou_sd": 0.18872744280228929,
+   "of_people": 0.7999892831555419,
+   "method_minus_this": 0.028484335550319973,
+   "interval": [
+    0.022695935245352808,
+    0.03429405168901248
+   ],
+   "clips_method_better": 168,
+   "clips_method_worse": 32,
+   "whole": 1666.5,
+   "whole_of": 2139.5,
+   "speed": 2.9024534197314114,
+   "speed_p95": 15.654804687499995,
+   "acceleration": 5.415938966500155
+  },
+  "method": {
+   "iou": 0.5706896882139858,
+   "iou_sd": 0.20271610485719313,
+   "of_people": 0.8420160965503507,
+   "method_minus_this": 0.0,
+   "interval": [
+    0.0,
+    0.0
+   ],
+   "clips_method_better": 0,
+   "clips_method_worse": 0,
+   "whole": 1693.0,
+   "whole_of": 2139.5,
+   "speed": 0.1392228335310695,
+   "speed_p95": 0.5050000000000002,
+   "acceleration": 0.05551692964018718
+  },
+  "first_freeze": {
+   "iou": 0.5704396353256637,
+   "iou_sd": 0.2012834126202012,
+   "of_people": 0.8416471595232684,
+   "method_minus_this": 0.000250052888322148,
+   "interval": [
+    -0.002424422547226973,
+    0.0027036200707525057
+   ],
+   "clips_method_better": 61,
+   "clips_method_worse": 66,
+   "whole": 1705.3333333333335,
+   "whole_of": 2139.5,
+   "speed": 0.13352743233449543,
+   "speed_p95": 0.4964453125000004,
+   "acceleration": 0.05094986618855715
+  },
+  "smartvidcrop": {
+   "iou": 0.4993542598610113,
+   "iou_sd": 0.23616778875424208,
+   "of_people": 0.7367652392665992,
+   "method_minus_this": 0.07133542835297453,
+   "interval": [
+    0.0469223627719854,
+    0.09588155237348751
+   ],
+   "clips_method_better": 137,
+   "clips_method_worse": 62,
+   "whole": 1471.0,
+   "whole_of": 2139.5,
+   "speed": 0.4310406636170723,
+   "speed_p95": 1.3707421875000003,
+   "acceleration": 0.1048497019220499
+  }
+ },
+ "people_whole": 1882.1666666666667,
+ "clips_more_jitter_than_follow": 2,
+ "shots": 345,
+ "shots_worse_than_centre": 86,
+ "shots_worse_by_0.1": 22,
+ "shots_better_than_centre": 217,
+ "params": {
+  "cut_change": 30.0,
+  "cut_ratio": 3.0,
+  "min_confidence": 0.2,
+  "animal": 2.0,
+  "vehicle": 0.555,
+  "other": 0.564,
+  "size_power": 0.258,
+  "moving_boost": 1.713,
+  "centre_pull": 0.459,
+  "face": 0.453,
+  "split_face": 2.0,
+  "motion": 0.242,
+  "saliency": 1.5,
+  "centre": 0.922,
+  "move_cost": 5.769,
+  "max_speed": 0.576,
+  "ease_seconds": 0.2,
+  "still_range": 0.016
+ }
+}

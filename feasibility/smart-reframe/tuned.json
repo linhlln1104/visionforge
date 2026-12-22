@@ -1,0 +1,22 @@
+{
+ "dev_iou": 0.5967,
+ "params": {
+  "cut_change": 30.0,
+  "cut_ratio": 3.0,
+  "min_confidence": 0.2,
+  "animal": 2.0,
+  "vehicle": 0.555,
+  "other": 0.564,
+  "size_power": 0.258,
+  "moving_boost": 1.713,
+  "centre_pull": 0.459,
+  "face": 0.453,
+  "motion": 0.242,
+  "saliency": 1.5,
+  "centre": 0.922,
+  "move_cost": 5.769,
+  "max_speed": 0.576,
+  "ease_seconds": 0.2,
+  "still_range": 0.016
+ }
+}
