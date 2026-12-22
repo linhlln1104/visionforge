@@ -1,0 +1,29 @@
+{
+  "train": {
+    "images": 6499,
+    "distinct_jpegs": 6499,
+    "dishes": 67
+  },
+  "eval": {
+    "images": 776,
+    "distinct_jpegs": 776,
+    "dishes": 8
+  },
+  "test": {
+    "images": 873,
+    "distinct_jpegs": 873,
+    "dishes": 9
+  },
+  "train_eval": {
+    "shared_dishes": 0,
+    "identical_jpegs": 0
+  },
+  "train_test": {
+    "shared_dishes": 0,
+    "identical_jpegs": 0
+  },
+  "eval_test": {
+    "shared_dishes": 0,
+    "identical_jpegs": 0
+  }
+}

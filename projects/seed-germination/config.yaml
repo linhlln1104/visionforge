@@ -1,0 +1,5 @@
+source: ../../assets/seed-germination/sample.mp4
+output_dir: ../../outputs/seed-germination
+# The original sample has a verified interval. Set this for any other time lapse.
+minutes_per_image: null
+review_limit: 24
