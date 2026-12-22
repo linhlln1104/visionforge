@@ -1,0 +1,31 @@
+{
+ "config": "4b full+late direct p>=0.0",
+ "key": [
+  "4b",
+  "full+late",
+  "direct",
+  0.0
+ ],
+ "baseline": {
+  "abandoned-object": [
+   "duration_s",
+   "<",
+   9.76
+  ],
+  "fall-detection": [
+   "box_h",
+   "<",
+   0.106
+  ],
+  "helmet-check": [
+   "duration_s",
+   "<",
+   0.94
+  ],
+  "ppe-compliance": [
+   "duration_s",
+   "<",
+   7.3
+  ]
+ }
+}

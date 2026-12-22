@@ -1,0 +1,110 @@
+id,label,note
+ppe-sample-00021-1,real,no safety vest
+ppe-sample-00021-2,real,no hard hat
+ppe-sample-00021-3,real,no safety vest
+ppe-sample-00021-4,real,no hard hat
+ppe-sample-00021-5,real,no safety vest
+ppe-sample-00521-1,real,no safety vest
+ppe-sample-00521-2,false,lime vest is worn
+ppe-solar23236-00021-1,false,white hard hat or vest is worn
+ppe-solar23236-00021-2,real,no safety vest
+ppe-solar23236-00131-1,false,white hard hat or vest is worn
+ppe-solar23236-00581-1,false,white hard hat or vest is worn
+ppe-solar23236-00618-1,real,no safety vest
+ppe-solar23236-00741-1,false,white hard hat or vest is worn
+helmet-sample-00057-1,real,rider without helmet
+helmet-sample-00287-1,real,rider without helmet
+helmet-sample-00357-1,real,rider without helmet
+helmet-sample-00469-1,real,rider without helmet
+helmet-sample-00487-1,real,rider without helmet
+helmet-sample-00353-1,false,"pedal cargo cart, not a motorbike"
+fall-Browse1-00044-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Browse1-00547-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Browse1-00802-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Browse1-01025-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Browse2-00082-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Browse2-00462-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Browse3-00006-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Browse3-00736-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Browse4-00006-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Fight_Chase-00018-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Fight_OneManDown-00111-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Fight_OneManDown-00175-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Fight_OneManDown-00352-1,real,person goes down to the floor and stays
+fall-Fight_OneManDown-00573-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Fight_RunAway1-00036-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Fight_RunAway1-00053-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Fight_RunAway1-00300-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Fight_RunAway1-00377-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Fight_RunAway2-00030-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag-00074-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag-00155-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag-00352-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag-00934-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag-01002-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag-01327-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_AtChair-00006-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_AtChair-00300-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_AtChair-00449-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_AtChair-00826-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_BehindChair-00048-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_BehindChair-00219-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_BehindChair-00932-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_PickedUp-00013-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_PickedUp-00343-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_PickedUp-00514-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_PickedUp-00895-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBag_PickedUp-01065-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBox-00065-1,false,"walking, standing, bending or crouching; nobody down"
+fall-LeftBox-00165-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Meet_Crowd-00312-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Meet_WalkSplit-00162-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Meet_WalkTogether1-00283-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Meet_WalkTogether2-00006-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Meet_WalkTogether2-00330-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Rest_FallOnFloor-00007-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Rest_FallOnFloor-00646-1,real,person goes down to the floor and stays
+fall-Rest_InChair-00093-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Rest_SlumpOnFloor-00060-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Rest_SlumpOnFloor-00410-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Rest_SlumpOnFloor-00465-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Rest_SlumpOnFloor-00621-1,real,person goes down to the floor and stays
+fall-Rest_SlumpOnFloor-00849-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Rest_WiggleOnFloor-00089-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Rest_WiggleOnFloor-00113-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Rest_WiggleOnFloor-00687-1,real,person goes down to the floor and stays
+fall-Walk1-00063-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Walk1-00442-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Walk2-00160-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Walk3-00095-1,false,"walking, standing, bending or crouching; nobody down"
+fall-Walk3-01189-1,false,"walking, standing, bending or crouching; nobody down"
+fall-aikido-00532-1,ambiguous,"on hands and knees, bent over or grappling"
+fall-aikido-01010-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-01532-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-01763-1,ambiguous,"on hands and knees, bent over or grappling"
+fall-aikido-02318-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-02679-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-02839-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-02928-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-03262-1,ambiguous,"on hands and knees, bent over or grappling"
+fall-aikido-03910-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-04055-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-04087-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-04650-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-04789-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-04907-1,ambiguous,"on hands and knees, bent over or grappling"
+fall-aikido-05592-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-05662-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-06924-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-07179-1,real,"thrown, rolling or pinned on the mat"
+fall-aikido-07661-1,real,"thrown, rolling or pinned on the mat"
+object-Browse_WhileWaiting2-01050-1,false,"box holds a person, part of a person or bare floor"
+object-Browse_WhileWaiting2-01577-1,false,"box holds a person, part of a person or bare floor"
+object-Fight_Chase-00407-1,false,"box holds a person, part of a person or bare floor"
+object-Fight_OneManDown-00455-1,false,"box holds a person, part of a person or bare floor"
+object-Fight_OneManDown-00457-1,false,"box holds a person, part of a person or bare floor"
+object-Fight_OneManDown-00850-1,false,"box holds a person, part of a person or bare floor"
+object-LeftBag-01031-1,real,bag alone
+object-LeftBag_AtChair-00526-1,real,bag alone
+object-LeftBag_PickedUp-00749-1,real,bag alone
+object-Walk1-00543-1,false,"box holds a person, part of a person or bare floor"

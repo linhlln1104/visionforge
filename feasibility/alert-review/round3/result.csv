@@ -1,0 +1,490 @@
+id,kind,label,note,decision,seen,reviewed,answers
+fall-ca002-00028-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca004-00079-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca005-00060-1,fall,false,,set aside,"bending, on the feet",True,"now given: bending, on the feet 0.905 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 0.905 | later reversed: bending, on the feet 1.000"
+fall-ca006-00059-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca007-00072-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca008-00082-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca009-00054-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca010-00084-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca011-00055-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca014-00092-1,fall,false,,set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-ca017-00067-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca018-00044-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca020-00063-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 0.998 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca021-00067-1,fall,false,sits down on a chair,set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-ca023-00072-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca023-00166-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca025-00087-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 0.989 | now reversed: lying on the floor 0.014"
+fall-ca026-00067-1,fall,false,,set aside,"bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 1.000 | later reversed: bending, on the feet 1.000"
+fall-ca029-00084-1,fall,false,sits down on a chair,set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-ca030-00080-1,fall,false,"kneels, searches the floor",kept,sitting on the floor,True,now given: sitting on the floor 0.500
+fall-ca032-00047-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca033-00081-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca034-00069-1,fall,false,,set aside,"bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 1.000 | later reversed: bending, on the feet 1.000"
+fall-ca035-00073-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 0.991 | now reversed: lying on the floor 0.029"
+fall-ca036-00032-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca037-00072-1,fall,real,,kept,sitting on the floor,True,now given: sitting on the floor 0.304
+fall-ca038-00018-1,fall,false,sits on a chair; the fall starts about 2 s after the alert,set aside,"sitting on a seat, then bending, on the feet",True,"now given: sitting on a seat 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: bending, on the feet 1.000"
+fall-ca039-00052-1,fall,false,,set aside,"bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 1.000 | later reversed: bending, on the feet 1.000"
+fall-ca040-00066-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca041-00033-1,fall,real,,kept,sitting on the floor,True,now given: sitting on the floor 0.000
+fall-ca043-00050-1,fall,real,,kept,sitting on the floor,True,now given: sitting on the floor 0.000
+fall-ca044-00113-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca046-00064-1,fall,false,sits down on a chair,set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-ca047-00082-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca048-00042-1,fall,false,,set aside,"bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 1.000 | later reversed: bending, on the feet 1.000"
+fall-ca049-00076-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca051-00075-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca052-00080-1,fall,real,,kept,sitting on the floor,True,now given: sitting on the floor 0.363
+fall-ca052-00127-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca053-00076-1,fall,false,,set aside,"bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 0.977 | later reversed: bending, on the feet 1.000"
+fall-ca054-00048-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca055-00045-1,fall,false,kneels down on purpose,kept,sitting on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on the floor 0.000"
+fall-ca055-00096-1,fall,false,,kept,sitting on the floor,True,now given: sitting on the floor 0.000
+fall-ca056-00034-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca057-00155-1,fall,false,"kneels, searches the floor",kept,sitting on the floor,True,"now given: bending, on the feet 0.991 | now reversed: bending, on the feet 1.000 | later given: sitting on the floor 0.000"
+fall-ca058-00062-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca059-00040-1,fall,false,sits down on a chair,set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-ca060-00047-1,fall,false,,kept,sitting on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on the floor 0.000"
+fall-ca061-00078-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca064-00055-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca065-00051-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca067-00078-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca068-00060-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca069-00075-1,fall,false,,set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-ca071-00092-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca072-00049-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca072-00078-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca073-00052-1,fall,false,,set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-ca077-00073-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca079-00052-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca080-00052-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 0.939 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca082-00066-1,fall,false,,kept,"not sure: bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 0.622"
+fall-ca083-00043-1,fall,false,,set aside,"bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 1.000 | later reversed: bending, on the feet 1.000"
+fall-ca084-00071-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 0.999 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca086-00094-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca087-00063-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca088-00046-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca089-00137-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca090-00060-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ca092-00071-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca093-00070-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca094-00096-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ca095-00057-1,fall,false,,set aside,"bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 1.000 | later reversed: bending, on the feet 1.000"
+fall-ca097-00032-1,fall,false,,kept,sitting on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on the floor 0.002"
+fall-ca097-00175-1,fall,false,,kept,sitting on the floor,True,"now given: bending, on the feet 0.940 | now reversed: bending, on the feet 0.999 | later given: sitting on the floor 0.000"
+fall-gm1x21-00072-1,fall,real,,kept,sitting on the floor,True,now given: sitting on the floor 0.001
+fall-gm1x21-00130-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-gm1x22-00044-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 0.999 | later given: lying on the floor 0.000"
+fall-gm1x23-00051-1,fall,false,picks something up,set aside,"bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 1.000 | later reversed: bending, on the feet 1.000"
+fall-gm1x23-00124-1,fall,false,sits down on a chair,set aside,"sitting on a seat, then bending, on the feet",True,"now given: sitting on a seat 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-gm1x24-00027-1,fall,false,,set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 0.966 | now reversed: bending, on the feet 0.953 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-gm1x25-00007-1,fall,false,"bed, lies on purpose",kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-gm1x26-00090-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-gm1x27-00023-1,fall,false,"bed, lies down on purpose",kept,lying on a bed,True,now given: sitting on a seat 0.991 | now reversed: sitting on a seat 1.000 | later given: lying on a bed 0.000
+fall-gm1x28-00042-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-gm1x29-00048-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-gm1x30-00090-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-gm2x21-00104-1,fall,real,drops back while sitting,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-gm2x22-00100-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.011
+fall-gm2x23-00030-1,fall,false,sits down on the floor on purpose,kept,sitting on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on the floor 0.000"
+fall-gm2x24-00084-1,fall,real,bed,kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-gm2x25-00008-1,fall,false,sits on the bed,set aside,sitting on a seat,True,now given: sitting on a seat 0.999 | now reversed: sitting on a seat 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000
+fall-gm2x26-00030-1,fall,false,"bed, lies down on purpose",kept,lying on a bed,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on a bed 0.000"
+fall-gm2x27-00211-1,fall,false,"bed, gets up",set aside,"bending, on the feet, then standing",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: standing 1.000 | later reversed: standing 1.000"
+fall-gm2x28-00074-1,fall,false,"sits on the bed, picks up a bottle",set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-gm2x29-00065-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-gm2x30-00119-1,fall,false,sits down on the floor on purpose,kept,sitting on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on the floor 0.000"
+fall-gm3x21-00028-1,fall,real,bed,kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-gm3x22-00042-1,fall,false,"sits on the floor, lies down on purpose",kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-gm3x23-00046-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-gm3x24-00253-1,fall,false,,set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-gm3x25-00024-1,fall,false,"bed, lies down on purpose",kept,lying on a bed,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on a bed 0.000"
+fall-gm3x26-00011-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-gm3x27-00059-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-gm3x28-00126-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-gm3x30-00191-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-gm4x21-00051-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-gm4x22-00058-1,fall,false,picks something up,set aside,"bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 1.000 | later reversed: bending, on the feet 1.000"
+fall-gm4x23-00021-1,fall,false,"bed, gets up",kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-gm4x23-00188-1,fall,false,,set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+fall-gm4x25-00086-1,fall,real,bed,kept,lying on a bed,True,now given: sitting on a seat 1.000 | now reversed: sitting on a seat 1.000 | later given: lying on a bed 0.000
+fall-gm4x26-00055-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-gm4x30-00018-1,fall,real,bed,kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-mix1053-00420-1,fall,false,,set aside,"bending, on the feet, then standing",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: standing 1.000 | later reversed: bending, on the feet 1.000"
+fall-mix1091-00006-1,fall,false,,kept,sitting on the floor,True,now given: sitting on the floor 0.005
+fall-mix11544-00006-1,fall,false,,kept,lying on the floor,True,"now given: bending, on the feet 0.997 | now reversed: lying on the floor 0.119"
+fall-mix13861-00006-1,fall,false,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-mix15870-00012-1,fall,false,"bed, dives on purpose",kept,lying on a bed,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on a bed 0.001"
+fall-mix15870-00082-1,fall,false,"bed, dives on purpose",kept,lying on a bed,True,now given: lying on a bed 0.001
+fall-mix2301-00006-1,fall,false,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-mix2301-00062-1,fall,false,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-mix23814-00063-1,fall,real,,kept,sitting on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on the floor 0.002"
+fall-mix23814-00427-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-mix24164-00384-1,fall,ambiguous,"bed, drops back tired: collapse or on purpose cannot be told",kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-mix24308-00007-1,fall,false,exercise,kept,lying on the floor,True,now given: lying on the floor 0.267
+fall-mix24383-00007-1,fall,false,,kept,"not sure: bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 1.000 | later reversed: bending, on the feet 0.881"
+fall-mix25579-00008-1,fall,false,sofa,kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-mix40784-00039-1,fall,false,,kept,lying on the floor,True,"now given: bending, on the feet 0.939 | now reversed: lying on the floor 0.223"
+fall-mix40933-00006-1,fall,false,dance on the floor,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-mix41518-00124-1,fall,false,"bed, lies on purpose",kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-mix42239-00302-1,fall,false,jumps on the bed,set aside,"standing, then bending, on the feet",True,"now given: standing 0.998 | now reversed: bending, on the feet 0.989 | later given: standing 1.000 | later reversed: standing 1.000"
+fall-mix43346-00006-1,fall,false,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-mix4548-00007-1,fall,false,sofa,kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-mix4591-00007-1,fall,false,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-mix47090-00093-1,fall,false,"bed, playful",kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-mix47090-00103-1,fall,false,"bed, playful",kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-mix4710-00006-1,fall,false,"sofa, sleeps",kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-mix48552-00006-1,fall,false,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-mix48552-00033-1,fall,false,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-mix5048-00006-1,fall,false,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-mix5064-00060-1,fall,false,exercise,kept,sitting on the floor,True,now given: sitting on the floor 0.000
+fall-mix50761-00015-1,fall,false,exercise,kept,lying on the floor,True,now given: lying on the floor 0.001
+fall-mix5351-00096-1,fall,false,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-mix6719-00044-1,fall,false,rides a skateboard,set aside,"bending, on the feet, then nobody there",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: nobody there 0.998 | later reversed: nobody there 0.999"
+fall-mix6719-00113-1,fall,real,falls off a skateboard,kept,sitting on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on the floor 0.000"
+fall-ur02-00196-1,fall,ambiguous,"goes down slowly on hands, then lies face down: collapse or on purpose cannot be told",kept,lying on the floor,True,"now given: bending, on the feet 0.940 | now reversed: lying on the floor 0.000"
+fall-ur03-00079-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ur04-00230-1,fall,ambiguous,"goes down slowly on hands, then lies face down: collapse or on purpose cannot be told",kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur05-00139-1,fall,false,"bed, sits then lies down",kept,lying on a bed,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on a bed 0.000"
+fall-ur05-00282-1,fall,false,"bed, lies down on purpose",kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-ur07-00032-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur10-00268-1,fall,false,sofa,kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-ur11-00100-1,fall,false,"kneels down on purpose, looks under the chair",kept,lying on the floor,True,"now given: bending, on the feet 0.989 | now reversed: bending, on the feet 0.977 | later given: lying on the floor 0.029"
+fall-ur14-00030-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur16-00049-1,fall,real,,kept,sitting on the floor,True,now given: sitting on the floor 0.001
+fall-ur17-00106-1,fall,false,"kneels down on purpose, looks under the chair",kept,sitting on the floor,True,now given: sitting on the floor 0.000
+fall-ur21-00051-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 0.995 | now reversed: lying on the floor 0.095"
+fall-ur24-00107-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 0.905 | now reversed: bending, on the feet 0.940 | later given: lying on the floor 0.000"
+fall-ur25-00046-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur27-00190-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ur28-00142-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 0.999 | later given: lying on the floor 0.000"
+fall-ur30-00034-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur31-00170-1,fall,ambiguous,"goes down slowly on hands, then lies face down: collapse or on purpose cannot be told",set aside,"bending, on the feet",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: bending, on the feet 0.982 | later reversed: bending, on the feet 0.986"
+fall-ur32-00026-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur35-00018-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur36-00044-1,fall,real,,kept,lying on the floor,True,now given: lying on the floor 0.000
+fall-ur37-00294-1,fall,false,"bed, lies down on purpose",kept,lying on a bed,True,now given: lying on a bed 0.000
+fall-ur39-00052-1,fall,false,"kneels down on purpose, looks under the chair",kept,sitting on the floor,True,now given: sitting on the floor 0.002
+fall-ur40-00069-1,fall,real,,kept,sitting on the floor,True,now given: sitting on the floor 0.321
+fall-ur41-00061-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur43-00182-1,fall,false,bends down,set aside,"bending, on the feet, then standing",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: standing 1.000 | later reversed: standing 1.000"
+fall-ur46-00166-1,fall,ambiguous,"goes down slowly on hands, then lies face down: collapse or on purpose cannot be told",kept,sitting on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on the floor 0.000"
+fall-ur47-00076-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 0.962 | now reversed: lying on the floor 0.023"
+fall-ur48-00104-1,fall,real,,kept,sitting on the floor,True,now given: sitting on the floor 0.000
+fall-ur49-00054-1,fall,false,"kneels down on purpose, looks under the chair",kept,sitting on the floor,True,now given: sitting on the floor 0.000
+fall-ur50-00023-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur51-00023-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur52-00106-1,fall,false,picks something up,set aside,"bending, on the feet, then standing",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: standing 1.000 | later reversed: standing 1.000"
+fall-ur53-00077-1,fall,false,,set aside,"bending, on the feet, then standing",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: standing 1.000 | later reversed: bending, on the feet 1.000"
+fall-ur54-00045-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur55-00023-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur60-00175-1,fall,false,,set aside,"bending, on the feet, then standing",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: standing 1.000 | later reversed: standing 1.000"
+fall-ur61-00017-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur62-00060-1,fall,real,,kept,sitting on the floor,True,now given: sitting on the floor 0.000
+fall-ur63-00100-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur64-00037-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur65-00055-1,fall,real,,kept,sitting on the floor,True,now given: sitting on the floor 0.000
+fall-ur66-00104-1,fall,false,"kneels down on purpose, looks under the chair",kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 0.990 | later given: lying on the floor 0.000"
+fall-ur68-00021-1,fall,real,,kept,lying on the floor,True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: lying on the floor 0.000"
+fall-ur69-00117-1,fall,false,,set aside,"bending, on the feet, then sitting on a seat",True,"now given: bending, on the feet 1.000 | now reversed: bending, on the feet 1.000 | later given: sitting on a seat 1.000 | later reversed: sitting on a seat 1.000"
+ppe-mix21082-00021-1,hard_hat,ambiguous,welding mask over cap,kept,not sure: hard hat,True,now given: hard hat 0.773
+ppe-mix21082-00021-2,vest,real,,kept,not sure: hi-vis vest,True,now given: hi-vis vest 0.731
+ppe-mix21082-00191-1,hard_hat,ambiguous,welding mask over cap,kept,not sure: hard hat,True,now given: hard hat 0.989 | now reversed: hard hat 0.561
+ppe-mix21082-00191-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix22992-00036-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix22992-00067-1,hard_hat,real,,kept,bare head,True,now given: bare head 0.000
+ppe-mix22992-00067-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix22992-00105-1,hard_hat,real,neighbour,kept,bare head,True,now given: bare head 0.000
+ppe-mix22992-00105-2,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix22992-00555-1,hard_hat,real,neighbour,kept,bare head,True,now given: bare head 0.000
+ppe-mix22992-00555-2,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23083-00021-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-mix23083-00021-2,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix23083-00021-3,vest,false,,kept,clothes without vest,True,now given: hi-vis vest 1.000 | now reversed: clothes without vest 0.095
+ppe-mix23083-00021-4,vest,real,"neighbour, wears a vest",kept,not sure: hi-vis vest,True,now given: hi-vis vest 0.561
+ppe-mix23083-00021-5,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-mix23083-00250-1,vest,real,"neighbour, wears a vest",kept,not sure: hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 0.852
+ppe-mix23158-00021-1,hard_hat,real,neighbour,kept,bare head,True,now given: bare head 0.000
+ppe-mix23158-00025-1,hard_hat,real,neighbour,kept,bare head,True,now given: bare head 0.000
+ppe-mix23158-00038-1,vest,ambiguous,reflection in glass,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23158-00097-1,vest,ambiguous,reflection in glass,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23158-00377-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23158-01430-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23158-01561-1,hard_hat,real,neighbour,kept,bare head,True,now given: bare head 0.000
+ppe-mix23158-01568-1,vest,ambiguous,reflection in glass,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23210-00021-1,hard_hat,real,soft cap,kept,soft headwear,True,now given: soft headwear 0.000
+ppe-mix23210-00021-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23228-00021-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-mix23228-00021-2,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23228-00021-3,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix23228-00021-4,hard_hat,real,"neighbour, wears a hard hat",kept,bare head,True,now given: bare head 0.006
+ppe-mix23228-00021-5,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-mix23228-00021-6,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23228-00021-7,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23228-00021-8,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23237-00021-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23237-00021-2,hard_hat,real,,kept,bare head,True,now given: bare head 0.000
+ppe-mix23237-00021-3,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23237-00021-4,hard_hat,real,neighbour,kept,bare head,True,now given: bare head 0.002
+ppe-mix23237-00021-5,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23237-00021-6,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23285-00021-1,hard_hat,real,,kept,bare head,True,now given: bare head 0.000
+ppe-mix23285-00021-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23285-00021-3,hard_hat,real,"neighbour, wears a hard hat",kept,bare head,True,now given: bare head 0.014
+ppe-mix23285-00021-4,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23285-00021-5,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23285-00039-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23285-00264-1,hard_hat,false,"neighbour, does not wear a hard hat",set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-mix23285-00264-2,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23303-00021-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23303-00021-2,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23389-00021-1,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix23389-00021-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.001
+ppe-mix23393-00021-1,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix23393-00342-1,vest,real,"neighbour, wears a vest",kept,not sure: hi-vis vest,True,now given: hi-vis vest 0.777
+ppe-mix23394-00021-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23407-00021-1,vest,real,"neighbour, wears a vest",kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23407-00061-1,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix23407-00481-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 0.924 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-mix23491-00021-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23491-00131-1,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix23491-00763-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix23514-00021-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23514-00021-2,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-mix23529-00021-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix23529-00021-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23550-00021-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23550-00021-2,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23550-00021-3,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23694-00021-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix23694-00021-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23694-00027-1,vest,ambiguous,two people,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix23694-00088-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix23694-00088-2,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix23698-00021-1,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix23777-00021-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23777-00021-2,hard_hat,real,,kept,soft headwear,True,now given: soft headwear 0.214
+ppe-mix23777-00021-3,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23777-00021-4,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23779-00021-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix23779-00021-2,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix23785-00101-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix23785-00131-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix23789-00021-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix23789-00021-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix23879-00041-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix23990-00021-1,hard_hat,real,,kept,bare head,True,now given: bare head 0.000
+ppe-mix23990-00021-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix24027-00021-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix24027-00021-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix24027-00021-3,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix24027-00021-4,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix24027-00040-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.004
+ppe-mix24049-00021-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix24049-00021-2,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix24049-00021-3,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix24049-00021-4,vest,ambiguous,two people,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix24049-00130-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix24049-00235-1,hard_hat,real,"neighbour, wears a hard hat",kept,bare head,True,now given: bare head 0.007
+ppe-mix24049-00235-2,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix24049-00418-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix24078-00021-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix24129-00021-1,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix24193-00021-1,hard_hat,real,,kept,bare head,True,now given: bare head 0.000
+ppe-mix24193-00021-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix27696-00021-1,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix27696-00073-1,vest,ambiguous,legs only,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix27696-00117-1,vest,ambiguous,legs only,kept,clothes without vest,True,now given: hi-vis vest 0.946 | now reversed: clothes without vest 0.031
+ppe-mix27696-00167-1,vest,ambiguous,"grey jacket with reflective strips, not fluorescent",kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix27696-00207-1,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix27696-00207-2,vest,ambiguous,"grey jacket with reflective strips, not fluorescent",kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix27696-00414-1,vest,ambiguous,"grey jacket with reflective strips, not fluorescent",kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix27696-00445-1,vest,ambiguous,"grey jacket with reflective strips, not fluorescent",kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix33006-00021-1,hard_hat,real,,kept,bare head,True,now given: bare head 0.000
+ppe-mix33006-00021-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix33450-00021-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix33450-00021-2,vest,ambiguous,"only an orange collar visible, high-visibility jacket or not cannot be told",set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix34184-00021-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix34184-00037-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.007
+ppe-mix34184-00037-2,hard_hat,real,knitted hat or grey hair,kept,soft headwear,True,now given: soft headwear 0.000
+ppe-mix34184-00074-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix34184-00113-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix34184-00156-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.002
+ppe-mix34184-00406-1,vest,ambiguous,mostly cut off,kept,clothes without vest,True,now given: clothes without vest 0.009
+ppe-mix34184-00465-1,vest,real,neighbour,kept,not sure: hi-vis vest,True,now given: hi-vis vest 0.500
+ppe-mix36434-00021-1,hard_hat,real,welding mask only,kept,not sure: hard hat,True,now given: hard hat 0.791
+ppe-mix36434-00021-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix36434-00026-1,hard_hat,ambiguous,blurred dark cap,kept,soft headwear,True,now given: soft headwear 0.212
+ppe-mix36434-00026-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix36434-00069-1,vest,ambiguous,cut off and blurred,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix36644-00337-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-mix36644-00337-2,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-mix44861-00025-1,hard_hat,real,,kept,bare head,True,now given: bare head 0.000
+ppe-mix44861-00025-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix45848-00021-1,hard_hat,ambiguous,top of head cut off,kept,bare head,True,now given: bare head 0.000
+ppe-mix45848-00021-2,vest,ambiguous,"blue jacket with a reflective strip, not fluorescent",kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix46754-00021-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix46754-00021-2,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix46754-00021-3,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix46754-00209-1,vest,ambiguous,only an arm visible,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix46754-00275-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix46907-00021-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix4705-00025-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix47292-00021-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix47292-00115-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix47292-00115-2,hard_hat,ambiguous,"welding mask, top of head cut off",kept,head not clear,True,now given: hard hat 0.998 | now reversed: head not clear 0.118
+ppe-mix47292-00140-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix47292-00186-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix47292-00186-2,hard_hat,ambiguous,"welding mask, top of head cut off",set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 0.989
+ppe-mix47292-00218-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix47292-00326-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix47294-00021-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix47294-00621-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-mix47294-00621-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-mix49280-00025-1,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-mix602-00021-1,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-nasacrew1-00025-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew1-00041-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew1-00042-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew1-00081-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew1-00152-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew1-00261-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew1-00306-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew1-00358-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew2-00025-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 0.998 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew2-00220-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew2-00315-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew2-00327-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew2-00369-1,vest,ambiguous,two people,kept,not sure: hi-vis vest,True,now given: hi-vis vest 0.998 | now reversed: hi-vis vest 0.881
+ppe-nasacrew2-00400-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew2-00551-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew2-00558-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 0.924 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew3-00025-1,vest,ambiguous,two people,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew3-00257-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew3-00299-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew3-00299-2,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew3-00370-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew3-00402-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew3-00448-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-nasacrew3-00481-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew4-00025-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 0.999 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew4-00157-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew4-00273-1,vest,ambiguous,"small and blurred, dark clothes with reflective strips",kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasacrew4-00318-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-nasacrew4-00372-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew4-00372-2,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew4-00397-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew4-00528-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 0.999 | now reversed: hard hat 0.998 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew5-00025-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew5-00025-2,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew5-00025-3,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew5-00036-1,vest,ambiguous,neighbour; only head visible,kept,body not clear,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: body not clear 0.000
+ppe-nasacrew5-00102-1,vest,false,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasacrew5-00131-1,vest,false,dark vest with reflective strips,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-nasacrew5-00157-1,hard_hat,ambiguous,legs only,kept,bare head,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: bare head 0.000
+ppe-nasacrew5-00224-1,vest,ambiguous,two people,kept,clothes without vest,True,now given: hi-vis vest 0.952 | now reversed: clothes without vest 0.269
+ppe-nasacrew6-00025-1,vest,false,neighbour; dark vest with reflective strips,kept,clothes without vest,True,now given: clothes without vest 0.011
+ppe-nasacrew6-00025-2,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew6-00185-1,vest,ambiguous,two people,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew6-00185-2,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 0.984 | now reversed: hard hat 0.996 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew6-00209-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew6-00269-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew6-00314-1,vest,false,neighbour; dark vest with reflective strips,kept,not sure: hi-vis vest,True,now given: hi-vis vest 0.998 | now reversed: hi-vis vest 0.679
+ppe-nasacrew6-00335-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew7-00025-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew7-00265-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew7-00265-2,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew7-00412-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 0.999 | now reversed: hi-vis vest 0.996 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew7-00421-1,vest,ambiguous,neighbour; dark jacket with reflective strips or straps,kept,not sure: hi-vis vest,True,now given: hi-vis vest 0.494
+ppe-nasacrew7-00462-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew7-00462-2,vest,ambiguous,neighbour; dark vest or harness with lime stripes,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew7-00462-3,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew8-00025-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasacrew8-00057-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew8-00057-2,vest,false,neighbour; dark vest with reflective strips,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew8-00116-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-nasacrew8-00126-1,vest,false,neighbour,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000 | alone given: hi-vis vest 1.000 | alone reversed: hi-vis vest 1.000
+ppe-nasacrew8-00235-1,vest,ambiguous,neighbour; dark jacket with reflective strips or straps,kept,clothes without vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 0.999 | alone given: clothes without vest 0.002
+ppe-nasacrew8-00250-1,vest,false,neighbour,kept,not sure: hi-vis vest,True,now given: hi-vis vest 0.562
+ppe-nasacrew8-00381-1,hard_hat,false,neighbour,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasaengine1-00025-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine1-00215-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine1-00215-2,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine1-00215-3,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine1-00219-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine1-00322-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine1-00504-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine1-00531-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine2-00025-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine2-00097-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine2-00157-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine2-00184-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine2-00262-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 1.000 | alone reversed: hard hat 1.000
+ppe-nasaengine2-00531-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine2-00531-2,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine2-00532-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine3-00025-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine3-00227-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine3-00575-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine3-00575-2,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine3-00575-3,hard_hat,real,neighbour,kept,bare head,True,now given: bare head 0.000
+ppe-nasaengine3-00575-4,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaengine3-00706-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.001
+ppe-nasaengine3-00732-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps1-00025-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps1-00620-1,hard_hat,false,neighbour,kept,soft headwear,True,now given: hard hat 0.997 | now reversed: hard hat 0.999 | alone given: soft headwear 0.269
+ppe-nasaicps1-00620-2,hard_hat,false,,kept,soft headwear,True,now given: hard hat 0.939 | now reversed: hard hat 0.997 | alone given: soft headwear 0.009
+ppe-nasaicps1-00773-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps1-00785-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps1-00803-1,vest,ambiguous,neighbour; backlit and blurred,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps1-00821-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-nasaicps1-00892-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps2-00025-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps2-00025-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps2-00027-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps2-00131-1,vest,real,neighbour; harness only,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps2-00157-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps2-00198-1,hard_hat,false,,set aside,hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000
+ppe-nasaicps2-00550-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaicps2-00661-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaring1-00121-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasaring1-00124-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasastage1-00068-1,vest,real,harness only,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasastage1-00085-1,vest,real,neighbour; harness only,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasastage2-00098-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasastage2-00098-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasastage2-00208-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasastage2-00226-1,hard_hat,false,neighbour,kept,not sure: hard hat,True,now given: hard hat 0.881
+ppe-nasastage2-00233-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasastage2-00257-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasastage2-00556-1,hard_hat,false,,kept,not sure: hard hat,True,now given: hard hat 1.000 | now reversed: hard hat 1.000 | alone given: hard hat 0.899
+ppe-nasastage2-00631-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasasurvey2-00096-1,hard_hat,real,soft cap,kept,soft headwear,True,now given: soft headwear 0.000
+ppe-nasasurvey2-00096-2,vest,false,,set aside,hi-vis vest,True,now given: hi-vis vest 1.000 | now reversed: hi-vis vest 1.000
+ppe-nasasurvey2-00096-3,hard_hat,real,neighbour,kept,bare head,True,now given: bare head 0.000
+ppe-nasatour1-00025-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour1-00092-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour1-00114-1,hard_hat,real,,kept,bare head,True,now given: bare head 0.000
+ppe-nasatour1-00142-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour1-00156-1,hard_hat,ambiguous,blurred dark cap,kept,soft headwear,True,now given: soft headwear 0.000
+ppe-nasatour1-00158-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour1-00170-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour1-00405-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour2-00025-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour2-00050-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour2-00091-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour2-00298-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour2-00327-1,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour2-00327-2,hard_hat,real,,kept,bare head,True,now given: bare head 0.000
+ppe-nasatour2-00327-3,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour2-00463-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour3-00041-1,hard_hat,real,,kept,bare head,True,now given: bare head 0.000
+ppe-nasatour3-00041-2,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour3-00041-3,hard_hat,real,,kept,bare head,True,now given: bare head 0.000
+ppe-nasatour3-00041-4,vest,real,,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour3-00041-5,hard_hat,real,neighbour,kept,bare head,True,now given: bare head 0.000
+ppe-nasatour3-00041-6,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour3-00169-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000
+ppe-nasatour3-00263-1,vest,real,neighbour,kept,clothes without vest,True,now given: clothes without vest 0.000

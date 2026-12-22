@@ -25,6 +25,7 @@ dependencies = [
     "Pillow>=10.1",  # solar-event-review uses ImageFont.load_default(size=...)
     "requests",  # seed-germination fetches the published model by HTTP range
     "scipy>=1.10",  # already required by supervision; reid-linking imports it directly
+    "transformers>=5.2",  # alert-review runs Qwen3-VL with it
     "torchvision",  # already required by ultralytics; defect-inspection imports it directly
 ]
 

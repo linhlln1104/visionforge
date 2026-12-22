@@ -1,0 +1,13 @@
+id,variant,style,order,choice,probabilities,letter_mass,seconds,description
+ppe-mix1436-00021-1,full,direct,given,a hard hat (hard plastic safety helmet),1.0000 0.0000 0.0000 0.0000,1.0,77.092,
+ppe-mix1436-00021-1,full,direct,reversed,a hard hat (hard plastic safety helmet),0.0000 0.0000 0.0000 1.0000,1.0,72.425,
+ppe-mix23238-00021-1,full,direct,given,"a jacket, suit, shirt or overalls, without a high-visibility vest",0.0000 1.0000 0.0000,1.0,75.96,
+ppe-mix23238-00021-1,full,direct,reversed,"a jacket, suit, shirt or overalls, without a high-visibility vest",0.0000 1.0000 0.0000,1.0,61.597,
+ppe-mix24127-00090-1,full,direct,given,a hard hat (hard plastic safety helmet),1.0000 0.0000 0.0000 0.0000,1.0,66.887,
+ppe-mix24127-00090-1,full,direct,reversed,a hard hat (hard plastic safety helmet),0.0000 0.0000 0.0000 1.0000,1.0,68.597,
+ppe-zen6-00025-3,full,direct,given,"a high-visibility safety vest (bright yellow, lime or orange)",0.9999 0.0001 0.0000,1.0,64.041,
+ppe-zen6-00025-3,full,direct,reversed,"a high-visibility safety vest (bright yellow, lime or orange)",0.0000 0.0000 1.0000,1.0,64.824,
+fall-gm3x17-00279-1,full,direct,given,lying on the floor or ground,1.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000,1.0,55.014,
+fall-gm3x17-00279-1,full,direct,reversed,lying on the floor or ground,0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 1.0000,1.0,52.598,
+fall-gm3x17-00279-1,late,direct,given,lying on the floor or ground,1.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000,1.0,52.037,
+fall-gm3x17-00279-1,late,direct,reversed,lying on the floor or ground,0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 1.0000,1.0,45.672,

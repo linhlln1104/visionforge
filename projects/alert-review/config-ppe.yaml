@@ -1,0 +1,46 @@
+# Alert review - a second look at missing hard hats and safety vests (see config.yaml).
+# Relative paths are resolved against this file's folder, so the demo runs from anywhere.
+
+source: ../../assets/alert-review/sample-ppe.mp4
+output_dir: ../../outputs/alert-review
+
+check: ppe                       # falls (projects/fall-detection) or ppe (projects/ppe-compliance)
+
+# Overrides of the detector's own config.yaml. These make it jumpier than its defaults: more
+# colour is needed to count as a vest, and a surer "helmet" to count as a hard hat.
+detector:
+  vest.min_share: 0.2
+  hat.min_confidence: 0.5
+
+review:
+  enabled: true                  # false: every alert is passed on (to compare)
+  device: auto                   # GPU with 10 GB free, else an error; "cpu" works but is slow
+  later_s: 2.0                   # a fall that does not look like one yet is looked at again
+  neighbour_share: 0.02          # others cover > 2 % of the box: also show the person alone
+  min_own_iou: 0.5               # nobody fits the box: keep the alert without asking
+  min_certainty: 0.9             # an answer against the alert must be this sure
+  min_letter_mass: 0.5           # the model answered something else than an option: keep
+  max_waiting: 8                 # more alerts at once than this are kept without a look
+  timeout_s: 30                  # live source: no answer in this time = kept
+
+# Finds the people in the frame, to paint out those standing in front of the marked one.
+model:
+  backend: yolo-seg
+  weights: yolo26n-seg.pt
+  classes: [person]
+  confidence: 0.25
+  imgsz: 960
+  device: auto                   # also the device of the detector
+
+panel: top-right
+show_s: 2.5
+
+# core.events: kept alerts keep their type and severity; the others become "alert_set_aside"
+# (info: logged with a snapshot, not POSTed).
+events:
+  evidence:
+    min_severity: warning
+    before_s: 5
+    after_s: 3
+  webhook:
+    min_severity: warning        # POSTed when VISIONFORGE_WEBHOOK_URL is set; never otherwise

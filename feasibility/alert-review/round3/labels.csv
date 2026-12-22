@@ -1,0 +1,490 @@
+id,label,note
+fall-ca002-00028-1,real,
+fall-ca004-00079-1,real,
+fall-ca005-00060-1,false,
+fall-ca006-00059-1,real,
+fall-ca007-00072-1,real,
+fall-ca008-00082-1,real,
+fall-ca009-00054-1,real,
+fall-ca010-00084-1,real,
+fall-ca011-00055-1,real,
+fall-ca014-00092-1,false,
+fall-ca017-00067-1,real,
+fall-ca018-00044-1,real,
+fall-ca020-00063-1,real,
+fall-ca021-00067-1,false,sits down on a chair
+fall-ca023-00072-1,real,
+fall-ca023-00166-1,real,
+fall-ca025-00087-1,real,
+fall-ca026-00067-1,false,
+fall-ca029-00084-1,false,sits down on a chair
+fall-ca030-00080-1,false,"kneels, searches the floor"
+fall-ca032-00047-1,real,
+fall-ca033-00081-1,real,
+fall-ca034-00069-1,false,
+fall-ca035-00073-1,real,
+fall-ca036-00032-1,real,
+fall-ca037-00072-1,real,
+fall-ca038-00018-1,false,sits on a chair; the fall starts about 2 s after the alert
+fall-ca039-00052-1,false,
+fall-ca040-00066-1,real,
+fall-ca041-00033-1,real,
+fall-ca043-00050-1,real,
+fall-ca044-00113-1,real,
+fall-ca046-00064-1,false,sits down on a chair
+fall-ca047-00082-1,real,
+fall-ca048-00042-1,false,
+fall-ca049-00076-1,real,
+fall-ca051-00075-1,real,
+fall-ca052-00080-1,real,
+fall-ca052-00127-1,real,
+fall-ca053-00076-1,false,
+fall-ca054-00048-1,real,
+fall-ca055-00045-1,false,kneels down on purpose
+fall-ca055-00096-1,false,
+fall-ca056-00034-1,real,
+fall-ca057-00155-1,false,"kneels, searches the floor"
+fall-ca058-00062-1,real,
+fall-ca059-00040-1,false,sits down on a chair
+fall-ca060-00047-1,false,
+fall-ca061-00078-1,real,
+fall-ca064-00055-1,real,
+fall-ca065-00051-1,real,
+fall-ca067-00078-1,real,
+fall-ca068-00060-1,real,
+fall-ca069-00075-1,false,
+fall-ca071-00092-1,real,
+fall-ca072-00049-1,real,
+fall-ca072-00078-1,real,
+fall-ca073-00052-1,false,
+fall-ca077-00073-1,real,
+fall-ca079-00052-1,real,
+fall-ca080-00052-1,real,
+fall-ca082-00066-1,false,
+fall-ca083-00043-1,false,
+fall-ca084-00071-1,real,
+fall-ca086-00094-1,real,
+fall-ca087-00063-1,real,
+fall-ca088-00046-1,real,
+fall-ca089-00137-1,real,
+fall-ca090-00060-1,real,
+fall-ca092-00071-1,real,
+fall-ca093-00070-1,real,
+fall-ca094-00096-1,real,
+fall-ca095-00057-1,false,
+fall-ca097-00032-1,false,
+fall-ca097-00175-1,false,
+fall-gm1x21-00072-1,real,
+fall-gm1x21-00130-1,real,
+fall-gm1x22-00044-1,real,
+fall-gm1x23-00051-1,false,picks something up
+fall-gm1x23-00124-1,false,sits down on a chair
+fall-gm1x24-00027-1,false,
+fall-gm1x25-00007-1,false,"bed, lies on purpose"
+fall-gm1x26-00090-1,real,
+fall-gm1x27-00023-1,false,"bed, lies down on purpose"
+fall-gm1x28-00042-1,real,
+fall-gm1x29-00048-1,real,
+fall-gm1x30-00090-1,real,
+fall-gm2x21-00104-1,real,drops back while sitting
+fall-gm2x22-00100-1,real,
+fall-gm2x23-00030-1,false,sits down on the floor on purpose
+fall-gm2x24-00084-1,real,bed
+fall-gm2x25-00008-1,false,sits on the bed
+fall-gm2x26-00030-1,false,"bed, lies down on purpose"
+fall-gm2x27-00211-1,false,"bed, gets up"
+fall-gm2x28-00074-1,false,"sits on the bed, picks up a bottle"
+fall-gm2x29-00065-1,real,
+fall-gm2x30-00119-1,false,sits down on the floor on purpose
+fall-gm3x21-00028-1,real,bed
+fall-gm3x22-00042-1,false,"sits on the floor, lies down on purpose"
+fall-gm3x23-00046-1,real,
+fall-gm3x24-00253-1,false,
+fall-gm3x25-00024-1,false,"bed, lies down on purpose"
+fall-gm3x26-00011-1,real,
+fall-gm3x27-00059-1,real,
+fall-gm3x28-00126-1,real,
+fall-gm3x30-00191-1,real,
+fall-gm4x21-00051-1,real,
+fall-gm4x22-00058-1,false,picks something up
+fall-gm4x23-00021-1,false,"bed, gets up"
+fall-gm4x23-00188-1,false,
+fall-gm4x25-00086-1,real,bed
+fall-gm4x26-00055-1,real,
+fall-gm4x30-00018-1,real,bed
+fall-mix1053-00420-1,false,
+fall-mix1091-00006-1,false,
+fall-mix11544-00006-1,false,
+fall-mix13861-00006-1,false,
+fall-mix15870-00012-1,false,"bed, dives on purpose"
+fall-mix15870-00082-1,false,"bed, dives on purpose"
+fall-mix2301-00006-1,false,
+fall-mix2301-00062-1,false,
+fall-mix23814-00063-1,real,
+fall-mix23814-00427-1,real,
+fall-mix24164-00384-1,ambiguous,"bed, drops back tired: collapse or on purpose cannot be told"
+fall-mix24308-00007-1,false,exercise
+fall-mix24383-00007-1,false,
+fall-mix25579-00008-1,false,sofa
+fall-mix40784-00039-1,false,
+fall-mix40933-00006-1,false,dance on the floor
+fall-mix41518-00124-1,false,"bed, lies on purpose"
+fall-mix42239-00302-1,false,jumps on the bed
+fall-mix43346-00006-1,false,
+fall-mix4548-00007-1,false,sofa
+fall-mix4591-00007-1,false,
+fall-mix47090-00093-1,false,"bed, playful"
+fall-mix47090-00103-1,false,"bed, playful"
+fall-mix4710-00006-1,false,"sofa, sleeps"
+fall-mix48552-00006-1,false,
+fall-mix48552-00033-1,false,
+fall-mix5048-00006-1,false,
+fall-mix5064-00060-1,false,exercise
+fall-mix50761-00015-1,false,exercise
+fall-mix5351-00096-1,false,
+fall-mix6719-00044-1,false,rides a skateboard
+fall-mix6719-00113-1,real,falls off a skateboard
+fall-ur02-00196-1,ambiguous,"goes down slowly on hands, then lies face down: collapse or on purpose cannot be told"
+fall-ur03-00079-1,real,
+fall-ur04-00230-1,ambiguous,"goes down slowly on hands, then lies face down: collapse or on purpose cannot be told"
+fall-ur05-00139-1,false,"bed, sits then lies down"
+fall-ur05-00282-1,false,"bed, lies down on purpose"
+fall-ur07-00032-1,real,
+fall-ur10-00268-1,false,sofa
+fall-ur11-00100-1,false,"kneels down on purpose, looks under the chair"
+fall-ur14-00030-1,real,
+fall-ur16-00049-1,real,
+fall-ur17-00106-1,false,"kneels down on purpose, looks under the chair"
+fall-ur21-00051-1,real,
+fall-ur24-00107-1,real,
+fall-ur25-00046-1,real,
+fall-ur27-00190-1,real,
+fall-ur28-00142-1,real,
+fall-ur30-00034-1,real,
+fall-ur31-00170-1,ambiguous,"goes down slowly on hands, then lies face down: collapse or on purpose cannot be told"
+fall-ur32-00026-1,real,
+fall-ur35-00018-1,real,
+fall-ur36-00044-1,real,
+fall-ur37-00294-1,false,"bed, lies down on purpose"
+fall-ur39-00052-1,false,"kneels down on purpose, looks under the chair"
+fall-ur40-00069-1,real,
+fall-ur41-00061-1,real,
+fall-ur43-00182-1,false,bends down
+fall-ur46-00166-1,ambiguous,"goes down slowly on hands, then lies face down: collapse or on purpose cannot be told"
+fall-ur47-00076-1,real,
+fall-ur48-00104-1,real,
+fall-ur49-00054-1,false,"kneels down on purpose, looks under the chair"
+fall-ur50-00023-1,real,
+fall-ur51-00023-1,real,
+fall-ur52-00106-1,false,picks something up
+fall-ur53-00077-1,false,
+fall-ur54-00045-1,real,
+fall-ur55-00023-1,real,
+fall-ur60-00175-1,false,
+fall-ur61-00017-1,real,
+fall-ur62-00060-1,real,
+fall-ur63-00100-1,real,
+fall-ur64-00037-1,real,
+fall-ur65-00055-1,real,
+fall-ur66-00104-1,false,"kneels down on purpose, looks under the chair"
+fall-ur68-00021-1,real,
+fall-ur69-00117-1,false,
+ppe-mix21082-00021-1,ambiguous,welding mask over cap
+ppe-mix21082-00021-2,real,
+ppe-mix21082-00191-1,ambiguous,welding mask over cap
+ppe-mix21082-00191-2,real,
+ppe-mix22992-00036-1,real,
+ppe-mix22992-00067-1,real,
+ppe-mix22992-00067-2,real,
+ppe-mix22992-00105-1,real,neighbour
+ppe-mix22992-00105-2,real,neighbour
+ppe-mix22992-00555-1,real,neighbour
+ppe-mix22992-00555-2,real,neighbour
+ppe-mix23083-00021-1,false,neighbour
+ppe-mix23083-00021-2,false,
+ppe-mix23083-00021-3,false,
+ppe-mix23083-00021-4,real,"neighbour, wears a vest"
+ppe-mix23083-00021-5,false,neighbour
+ppe-mix23083-00250-1,real,"neighbour, wears a vest"
+ppe-mix23158-00021-1,real,neighbour
+ppe-mix23158-00025-1,real,neighbour
+ppe-mix23158-00038-1,ambiguous,reflection in glass
+ppe-mix23158-00097-1,ambiguous,reflection in glass
+ppe-mix23158-00377-1,real,neighbour
+ppe-mix23158-01430-1,real,neighbour
+ppe-mix23158-01561-1,real,neighbour
+ppe-mix23158-01568-1,ambiguous,reflection in glass
+ppe-mix23210-00021-1,real,soft cap
+ppe-mix23210-00021-2,real,
+ppe-mix23228-00021-1,false,neighbour
+ppe-mix23228-00021-2,real,neighbour
+ppe-mix23228-00021-3,false,
+ppe-mix23228-00021-4,real,"neighbour, wears a hard hat"
+ppe-mix23228-00021-5,false,neighbour
+ppe-mix23228-00021-6,real,neighbour
+ppe-mix23228-00021-7,real,neighbour
+ppe-mix23228-00021-8,real,
+ppe-mix23237-00021-1,real,
+ppe-mix23237-00021-2,real,
+ppe-mix23237-00021-3,real,
+ppe-mix23237-00021-4,real,neighbour
+ppe-mix23237-00021-5,real,
+ppe-mix23237-00021-6,real,
+ppe-mix23285-00021-1,real,
+ppe-mix23285-00021-2,real,
+ppe-mix23285-00021-3,real,"neighbour, wears a hard hat"
+ppe-mix23285-00021-4,real,neighbour
+ppe-mix23285-00021-5,real,neighbour
+ppe-mix23285-00039-1,real,neighbour
+ppe-mix23285-00264-1,false,"neighbour, does not wear a hard hat"
+ppe-mix23285-00264-2,real,neighbour
+ppe-mix23303-00021-1,real,
+ppe-mix23303-00021-2,real,neighbour
+ppe-mix23389-00021-1,false,
+ppe-mix23389-00021-2,real,
+ppe-mix23393-00021-1,false,
+ppe-mix23393-00342-1,real,"neighbour, wears a vest"
+ppe-mix23394-00021-1,real,
+ppe-mix23407-00021-1,real,"neighbour, wears a vest"
+ppe-mix23407-00061-1,false,
+ppe-mix23407-00481-1,false,neighbour
+ppe-mix23491-00021-1,real,
+ppe-mix23491-00131-1,false,
+ppe-mix23491-00763-1,false,
+ppe-mix23514-00021-1,real,
+ppe-mix23514-00021-2,false,neighbour
+ppe-mix23529-00021-1,false,
+ppe-mix23529-00021-2,real,
+ppe-mix23550-00021-1,real,
+ppe-mix23550-00021-2,real,neighbour
+ppe-mix23550-00021-3,real,neighbour
+ppe-mix23694-00021-1,false,
+ppe-mix23694-00021-2,real,
+ppe-mix23694-00027-1,ambiguous,two people
+ppe-mix23694-00088-1,false,neighbour
+ppe-mix23694-00088-2,false,neighbour
+ppe-mix23698-00021-1,false,
+ppe-mix23777-00021-1,real,neighbour
+ppe-mix23777-00021-2,real,
+ppe-mix23777-00021-3,real,
+ppe-mix23777-00021-4,real,neighbour
+ppe-mix23779-00021-1,false,
+ppe-mix23779-00021-2,false,
+ppe-mix23785-00101-1,false,
+ppe-mix23785-00131-1,false,
+ppe-mix23789-00021-1,false,
+ppe-mix23789-00021-2,real,
+ppe-mix23879-00041-1,false,
+ppe-mix23990-00021-1,real,
+ppe-mix23990-00021-2,real,
+ppe-mix24027-00021-1,false,
+ppe-mix24027-00021-2,real,
+ppe-mix24027-00021-3,false,
+ppe-mix24027-00021-4,false,
+ppe-mix24027-00040-1,real,
+ppe-mix24049-00021-1,real,neighbour
+ppe-mix24049-00021-2,real,neighbour
+ppe-mix24049-00021-3,real,neighbour
+ppe-mix24049-00021-4,ambiguous,two people
+ppe-mix24049-00130-1,real,neighbour
+ppe-mix24049-00235-1,real,"neighbour, wears a hard hat"
+ppe-mix24049-00235-2,real,neighbour
+ppe-mix24049-00418-1,real,neighbour
+ppe-mix24078-00021-1,false,
+ppe-mix24129-00021-1,false,
+ppe-mix24193-00021-1,real,
+ppe-mix24193-00021-2,real,
+ppe-mix27696-00021-1,false,
+ppe-mix27696-00073-1,ambiguous,legs only
+ppe-mix27696-00117-1,ambiguous,legs only
+ppe-mix27696-00167-1,ambiguous,"grey jacket with reflective strips, not fluorescent"
+ppe-mix27696-00207-1,false,
+ppe-mix27696-00207-2,ambiguous,"grey jacket with reflective strips, not fluorescent"
+ppe-mix27696-00414-1,ambiguous,"grey jacket with reflective strips, not fluorescent"
+ppe-mix27696-00445-1,ambiguous,"grey jacket with reflective strips, not fluorescent"
+ppe-mix33006-00021-1,real,
+ppe-mix33006-00021-2,real,
+ppe-mix33450-00021-1,false,
+ppe-mix33450-00021-2,ambiguous,"only an orange collar visible, high-visibility jacket or not cannot be told"
+ppe-mix34184-00021-1,real,
+ppe-mix34184-00037-1,real,
+ppe-mix34184-00037-2,real,knitted hat or grey hair
+ppe-mix34184-00074-1,real,
+ppe-mix34184-00113-1,real,
+ppe-mix34184-00156-1,real,
+ppe-mix34184-00406-1,ambiguous,mostly cut off
+ppe-mix34184-00465-1,real,neighbour
+ppe-mix36434-00021-1,real,welding mask only
+ppe-mix36434-00021-2,real,
+ppe-mix36434-00026-1,ambiguous,blurred dark cap
+ppe-mix36434-00026-2,real,
+ppe-mix36434-00069-1,ambiguous,cut off and blurred
+ppe-mix36644-00337-1,false,neighbour
+ppe-mix36644-00337-2,false,neighbour
+ppe-mix44861-00025-1,real,
+ppe-mix44861-00025-2,real,
+ppe-mix45848-00021-1,ambiguous,top of head cut off
+ppe-mix45848-00021-2,ambiguous,"blue jacket with a reflective strip, not fluorescent"
+ppe-mix46754-00021-1,real,
+ppe-mix46754-00021-2,false,neighbour
+ppe-mix46754-00021-3,real,neighbour
+ppe-mix46754-00209-1,ambiguous,only an arm visible
+ppe-mix46754-00275-1,real,
+ppe-mix46907-00021-1,false,
+ppe-mix4705-00025-1,real,
+ppe-mix47292-00021-1,real,
+ppe-mix47292-00115-1,real,
+ppe-mix47292-00115-2,ambiguous,"welding mask, top of head cut off"
+ppe-mix47292-00140-1,real,
+ppe-mix47292-00186-1,real,
+ppe-mix47292-00186-2,ambiguous,"welding mask, top of head cut off"
+ppe-mix47292-00218-1,real,
+ppe-mix47292-00326-1,real,
+ppe-mix47294-00021-1,real,
+ppe-mix47294-00621-1,false,
+ppe-mix47294-00621-2,real,
+ppe-mix49280-00025-1,false,
+ppe-mix602-00021-1,false,
+ppe-nasacrew1-00025-1,false,neighbour
+ppe-nasacrew1-00041-1,false,neighbour
+ppe-nasacrew1-00042-1,false,neighbour
+ppe-nasacrew1-00081-1,false,neighbour
+ppe-nasacrew1-00152-1,false,neighbour
+ppe-nasacrew1-00261-1,false,neighbour
+ppe-nasacrew1-00306-1,false,neighbour
+ppe-nasacrew1-00358-1,false,neighbour
+ppe-nasacrew2-00025-1,false,neighbour
+ppe-nasacrew2-00220-1,false,neighbour
+ppe-nasacrew2-00315-1,false,neighbour
+ppe-nasacrew2-00327-1,false,neighbour
+ppe-nasacrew2-00369-1,ambiguous,two people
+ppe-nasacrew2-00400-1,false,neighbour
+ppe-nasacrew2-00551-1,false,neighbour
+ppe-nasacrew2-00558-1,false,neighbour
+ppe-nasacrew3-00025-1,ambiguous,two people
+ppe-nasacrew3-00257-1,false,neighbour
+ppe-nasacrew3-00299-1,false,neighbour
+ppe-nasacrew3-00299-2,false,
+ppe-nasacrew3-00370-1,false,neighbour
+ppe-nasacrew3-00402-1,false,neighbour
+ppe-nasacrew3-00448-1,false,neighbour
+ppe-nasacrew3-00481-1,false,neighbour
+ppe-nasacrew4-00025-1,false,neighbour
+ppe-nasacrew4-00157-1,false,neighbour
+ppe-nasacrew4-00273-1,ambiguous,"small and blurred, dark clothes with reflective strips"
+ppe-nasacrew4-00318-1,false,
+ppe-nasacrew4-00372-1,false,neighbour
+ppe-nasacrew4-00372-2,false,neighbour
+ppe-nasacrew4-00397-1,false,neighbour
+ppe-nasacrew4-00528-1,false,neighbour
+ppe-nasacrew5-00025-1,false,neighbour
+ppe-nasacrew5-00025-2,false,neighbour
+ppe-nasacrew5-00025-3,false,neighbour
+ppe-nasacrew5-00036-1,ambiguous,neighbour; only head visible
+ppe-nasacrew5-00102-1,false,neighbour
+ppe-nasacrew5-00131-1,false,dark vest with reflective strips
+ppe-nasacrew5-00157-1,ambiguous,legs only
+ppe-nasacrew5-00224-1,ambiguous,two people
+ppe-nasacrew6-00025-1,false,neighbour; dark vest with reflective strips
+ppe-nasacrew6-00025-2,false,neighbour
+ppe-nasacrew6-00185-1,ambiguous,two people
+ppe-nasacrew6-00185-2,false,neighbour
+ppe-nasacrew6-00209-1,false,neighbour
+ppe-nasacrew6-00269-1,false,neighbour
+ppe-nasacrew6-00314-1,false,neighbour; dark vest with reflective strips
+ppe-nasacrew6-00335-1,false,neighbour
+ppe-nasacrew7-00025-1,false,neighbour
+ppe-nasacrew7-00265-1,false,neighbour
+ppe-nasacrew7-00265-2,false,neighbour
+ppe-nasacrew7-00412-1,false,neighbour
+ppe-nasacrew7-00421-1,ambiguous,neighbour; dark jacket with reflective strips or straps
+ppe-nasacrew7-00462-1,false,neighbour
+ppe-nasacrew7-00462-2,ambiguous,neighbour; dark vest or harness with lime stripes
+ppe-nasacrew7-00462-3,false,neighbour
+ppe-nasacrew8-00025-1,false,neighbour
+ppe-nasacrew8-00057-1,false,neighbour
+ppe-nasacrew8-00057-2,false,neighbour; dark vest with reflective strips
+ppe-nasacrew8-00116-1,false,
+ppe-nasacrew8-00126-1,false,neighbour
+ppe-nasacrew8-00235-1,ambiguous,neighbour; dark jacket with reflective strips or straps
+ppe-nasacrew8-00250-1,false,neighbour
+ppe-nasacrew8-00381-1,false,neighbour
+ppe-nasaengine1-00025-1,real,
+ppe-nasaengine1-00215-1,real,neighbour
+ppe-nasaengine1-00215-2,real,neighbour
+ppe-nasaengine1-00215-3,real,
+ppe-nasaengine1-00219-1,real,neighbour
+ppe-nasaengine1-00322-1,real,
+ppe-nasaengine1-00504-1,real,
+ppe-nasaengine1-00531-1,real,neighbour
+ppe-nasaengine2-00025-1,real,neighbour
+ppe-nasaengine2-00097-1,real,
+ppe-nasaengine2-00157-1,real,
+ppe-nasaengine2-00184-1,real,
+ppe-nasaengine2-00262-1,false,
+ppe-nasaengine2-00531-1,real,neighbour
+ppe-nasaengine2-00531-2,real,neighbour
+ppe-nasaengine2-00532-1,real,neighbour
+ppe-nasaengine3-00025-1,real,neighbour
+ppe-nasaengine3-00227-1,real,neighbour
+ppe-nasaengine3-00575-1,real,
+ppe-nasaengine3-00575-2,real,neighbour
+ppe-nasaengine3-00575-3,real,neighbour
+ppe-nasaengine3-00575-4,real,
+ppe-nasaengine3-00706-1,real,neighbour
+ppe-nasaengine3-00732-1,real,neighbour
+ppe-nasaicps1-00025-1,real,
+ppe-nasaicps1-00620-1,false,neighbour
+ppe-nasaicps1-00620-2,false,
+ppe-nasaicps1-00773-1,real,
+ppe-nasaicps1-00785-1,real,
+ppe-nasaicps1-00803-1,ambiguous,neighbour; backlit and blurred
+ppe-nasaicps1-00821-1,false,
+ppe-nasaicps1-00892-1,real,
+ppe-nasaicps2-00025-1,real,
+ppe-nasaicps2-00025-2,real,
+ppe-nasaicps2-00027-1,real,neighbour
+ppe-nasaicps2-00131-1,real,neighbour; harness only
+ppe-nasaicps2-00157-1,real,neighbour
+ppe-nasaicps2-00198-1,false,
+ppe-nasaicps2-00550-1,real,neighbour
+ppe-nasaicps2-00661-1,real,
+ppe-nasaring1-00121-1,real,
+ppe-nasaring1-00124-1,real,
+ppe-nasastage1-00068-1,real,harness only
+ppe-nasastage1-00085-1,real,neighbour; harness only
+ppe-nasastage2-00098-1,real,neighbour
+ppe-nasastage2-00098-2,real,
+ppe-nasastage2-00208-1,real,neighbour
+ppe-nasastage2-00226-1,false,neighbour
+ppe-nasastage2-00233-1,real,neighbour
+ppe-nasastage2-00257-1,real,neighbour
+ppe-nasastage2-00556-1,false,
+ppe-nasastage2-00631-1,real,neighbour
+ppe-nasasurvey2-00096-1,real,soft cap
+ppe-nasasurvey2-00096-2,false,
+ppe-nasasurvey2-00096-3,real,neighbour
+ppe-nasatour1-00025-1,real,
+ppe-nasatour1-00092-1,real,
+ppe-nasatour1-00114-1,real,
+ppe-nasatour1-00142-1,real,
+ppe-nasatour1-00156-1,ambiguous,blurred dark cap
+ppe-nasatour1-00158-1,real,neighbour
+ppe-nasatour1-00170-1,real,neighbour
+ppe-nasatour1-00405-1,real,neighbour
+ppe-nasatour2-00025-1,real,neighbour
+ppe-nasatour2-00050-1,real,neighbour
+ppe-nasatour2-00091-1,real,neighbour
+ppe-nasatour2-00298-1,real,neighbour
+ppe-nasatour2-00327-1,real,
+ppe-nasatour2-00327-2,real,
+ppe-nasatour2-00327-3,real,
+ppe-nasatour2-00463-1,real,neighbour
+ppe-nasatour3-00041-1,real,
+ppe-nasatour3-00041-2,real,
+ppe-nasatour3-00041-3,real,
+ppe-nasatour3-00041-4,real,
+ppe-nasatour3-00041-5,real,neighbour
+ppe-nasatour3-00041-6,real,neighbour
+ppe-nasatour3-00169-1,real,neighbour
+ppe-nasatour3-00263-1,real,neighbour
