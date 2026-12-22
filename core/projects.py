@@ -42,7 +42,8 @@ def load_project_module(project: str, module: str = "pipeline") -> ModuleType:
     While the module executes, its folder is on ``sys.path`` so that its sibling imports
     (``from pipeline import ...``) work. Afterwards the siblings are removed from
     ``sys.modules`` again: they were imported under generic names, and the next project's
-    ``pipeline`` must not find them. Objects already imported keep working.
+    ``pipeline`` must not find them. Objects already imported keep working. A project may load
+    another one the same way: its own ``logic`` and ``pipeline`` are put aside meanwhile.
     """
     folder = PROJECTS_DIR / project
     path = folder / f"{module}.py"
@@ -56,6 +57,8 @@ def load_project_module(project: str, module: str = "pipeline") -> ModuleType:
         raise ImportError(f"Cannot load {path}")
     loaded = importlib.util.module_from_spec(spec)
     sys.modules[name] = loaded
+    siblings = {file.stem for file in folder.glob("*.py")}
+    held = {key: sys.modules.pop(key) for key in siblings if key in sys.modules}
     sys.path.insert(0, str(folder))
     before = set(sys.modules)
     try:
@@ -69,4 +72,5 @@ def load_project_module(project: str, module: str = "pipeline") -> ModuleType:
             origin = getattr(sys.modules[added], "__file__", None)
             if origin and Path(origin).parent == folder:
                 del sys.modules[added]
+        sys.modules.update(held)
     return loaded
