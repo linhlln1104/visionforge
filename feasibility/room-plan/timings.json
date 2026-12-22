@@ -1,0 +1,112 @@
+{
+ "466803x2_n25_cuda": {
+  "views": 25,
+  "seconds": 15.5,
+  "input_hw": [
+   518,
+   392
+  ],
+  "peak_vram_gb": 6.92,
+  "peak_reserved_gb": 8.31,
+  "load_seconds": 68.3
+ },
+ "466803x2_n50_cuda": {
+  "views": 50,
+  "seconds": 29.0,
+  "input_hw": [
+   518,
+   392
+  ],
+  "peak_vram_gb": 9.03,
+  "peak_reserved_gb": 11.54,
+  "load_seconds": 64.9
+ },
+ "466803_n50_cuda": {
+  "views": 50,
+  "seconds": 18.7,
+  "input_hw": [
+   518,
+   392
+  ],
+  "peak_vram_gb": 9.03,
+  "peak_reserved_gb": 11.54,
+  "load_seconds": 23.2
+ },
+ "422813_n50_cuda": {
+  "views": 33,
+  "seconds": 10.6,
+  "input_hw": [
+   392,
+   518
+  ],
+  "peak_vram_gb": 7.55,
+  "peak_reserved_gb": 10.22,
+  "load_seconds": 23.2
+ },
+ "466803_n25_cuda": {
+  "views": 25,
+  "seconds": 10.6,
+  "input_hw": [
+   518,
+   392
+  ],
+  "peak_vram_gb": 6.92,
+  "peak_reserved_gb": 8.31,
+  "load_seconds": 23.2
+ },
+ "422813_n25_cuda": {
+  "views": 25,
+  "seconds": 10.0,
+  "input_hw": [
+   392,
+   518
+  ],
+  "peak_vram_gb": 6.92,
+  "peak_reserved_gb": 8.33,
+  "load_seconds": 23.2
+ },
+ "466192_n50_cuda": {
+  "views": 34,
+  "seconds": 12.6,
+  "input_hw": [
+   392,
+   518
+  ],
+  "peak_vram_gb": 7.63,
+  "peak_reserved_gb": 9.71,
+  "load_seconds": 24.1
+ },
+ "422014_n50_cuda": {
+  "views": 50,
+  "seconds": 36.5,
+  "input_hw": [
+   392,
+   518
+  ],
+  "peak_vram_gb": 9.03,
+  "peak_reserved_gb": 13.03,
+  "load_seconds": 24.1
+ },
+ "422018_n50_cuda": {
+  "views": 50,
+  "seconds": 25.8,
+  "input_hw": [
+   518,
+   392
+  ],
+  "peak_vram_gb": 9.03,
+  "peak_reserved_gb": 12.33,
+  "load_seconds": 24.1
+ },
+ "466183_n50_cuda": {
+  "views": 50,
+  "seconds": 16.2,
+  "input_hw": [
+   392,
+   518
+  ],
+  "peak_vram_gb": 9.03,
+  "peak_reserved_gb": 12.33,
+  "load_seconds": 24.1
+ }
+}

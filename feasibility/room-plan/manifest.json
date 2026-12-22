@@ -1,0 +1,164 @@
+{
+ "466803": {
+  "mesh_bytes": 32084695,
+  "mesh_sha256": "7b4c5a171542917288fe4da1b1f576a2b91aaf35366396afdf764f9ee38eb8fa",
+  "scans": [
+   {
+    "scan": "177488",
+    "points_in_file": 41628138,
+    "points_fetched": 920000,
+    "sha256_fetched": "3ea2e1e8c1f42ced2d6cf45b7c20601e35b02758da9190c21c9276a1f4a6c776"
+   },
+   {
+    "scan": "177489",
+    "points_in_file": 42836070,
+    "points_fetched": 920000,
+    "sha256_fetched": "4f3a1d44f8eed66308702ee38b4c1a6eea37f1c055b34364218d8be935e2669d"
+   },
+   {
+    "scan": "177493",
+    "points_in_file": 43054071,
+    "points_fetched": 920000,
+    "sha256_fetched": "ce3935a65c04ee5f6961b13dc7570b22a94f84fe6537ce0e3c21a11a092b6d76"
+   }
+  ],
+  "video_url": "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Validation/45261142/45261142.mov",
+  "video_file_bytes": 436830368,
+  "video_bytes_fetched": 124204520,
+  "video_fetched_sha256": "54cfe7def103a85acd42640575fa1bd0486bcafac63a3b7f4d5a940d2d5673b8",
+  "frames": 50,
+  "seconds": 49.8
+ },
+ "422813": {
+  "video_url": "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Validation/42897549/42897549.mov",
+  "video_file_bytes": 287245668,
+  "video_bytes_fetched": 80489645,
+  "video_fetched_sha256": "79e85c1bc6edd965e15263c49523a4e116aa1b25e83be971c5b396e549e0399d",
+  "frames": 33,
+  "seconds": 32.7,
+  "mesh_bytes": 10058269,
+  "mesh_sha256": "0f36289239faee270f9ac74f9a602813abdee1e93569111e5a5da83065671d23",
+  "scans": [
+   {
+    "scan": "179480",
+    "points_in_file": 42049162,
+    "points_fetched": 920000,
+    "sha256_fetched": "f1b5e8a5d05fafa5a157f86a461f9679bdefb56e1ac8bffb2876cf851a00105e"
+   },
+   {
+    "scan": "179481",
+    "points_in_file": 42816803,
+    "points_fetched": 920000,
+    "sha256_fetched": "5afc6652f987cb76f13f44d3f82785f1fab66fea529d8a31f67a1cb1cdf1c999"
+   }
+  ]
+ },
+ "466192": {
+  "video_url": "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Validation/45260898/45260898.mov",
+  "video_file_bytes": 290733100,
+  "video_bytes_fetched": 84168343,
+  "video_fetched_sha256": "cfb894dbcfa6d64faf8e85cf268ffd13375ffe43082a42be56847dc5ffb62749",
+  "frames": 34,
+  "seconds": 33.1,
+  "mesh_bytes": 16061890,
+  "mesh_sha256": "26f08ff4d5984825433fa4be18b65813a2c53ae657498e3edfb5faf9f220b285",
+  "scans": [
+   {
+    "scan": "177255",
+    "points_in_file": 43294366,
+    "points_fetched": 920000,
+    "sha256_fetched": "413e781742788cae89b7e6963a618a17f870224a225aeddfb330aa5db4d188d0"
+   },
+   {
+    "scan": "177256",
+    "points_in_file": 42314069,
+    "points_fetched": 920000,
+    "sha256_fetched": "24519c74048640abd13bc50899a89b00e207d4d203573ae2933322147f8143a4"
+   }
+  ]
+ },
+ "422014": {
+  "video_url": "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Validation/42446167/42446167.mov",
+  "video_file_bytes": 590875126,
+  "video_bytes_fetched": 169000091,
+  "video_fetched_sha256": "b6df8814ca1aee67e161dddef9e86c2e88eef1abfa2cd906a68021e6a3505a76",
+  "frames": 68,
+  "seconds": 67.3,
+  "mesh_bytes": 30920829,
+  "mesh_sha256": "796f98faf32cce19486295c5c6339ff0b4a78faf4e04496dab273231c0904048",
+  "scans": [
+   {
+    "scan": "172820",
+    "points_in_file": 42914574,
+    "points_fetched": 920000,
+    "sha256_fetched": "fb8802751e87849068fbe8ac01c45003854181790a1c46e9819f932be6e17888"
+   },
+   {
+    "scan": "172821",
+    "points_in_file": 42908635,
+    "points_fetched": 920000,
+    "sha256_fetched": "041b9d7b077ceba0040edfcd09b11de0413fefbbb57a68b40f7c6de83551b16f"
+   },
+   {
+    "scan": "172824",
+    "points_in_file": 43249948,
+    "points_fetched": 920000,
+    "sha256_fetched": "1e3dd2a859c18cbab1efe4de5e9e909ac5629c0e0502220693212c1c894a64a8"
+   }
+  ]
+ },
+ "422018": {
+  "video_url": "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Validation/42446137/42446137.mov",
+  "video_file_bytes": 566250446,
+  "video_bytes_fetched": 161959062,
+  "video_fetched_sha256": "380f6963ad9d98b248e1d33227e605e4f3dd7fcce63a044c61d524d40a92429d",
+  "frames": 65,
+  "seconds": 64.5,
+  "mesh_bytes": 39187061,
+  "mesh_sha256": "103006a08c51ab35e317ad1f49ee4b1e40b759db9285907289e7124f2538eac0",
+  "scans": [
+   {
+    "scan": "172825",
+    "points_in_file": 42685567,
+    "points_fetched": 920000,
+    "sha256_fetched": "400723f7aa09368b338ca7964c451140059e218d268ec434a7052ac2672e4e9b"
+   },
+   {
+    "scan": "172828",
+    "points_in_file": 42586626,
+    "points_fetched": 920000,
+    "sha256_fetched": "cd985b69ea9627f91d3ae9430dbd20cb38665c97f9e8b27df8081f6fbf23513d"
+   },
+   {
+    "scan": "172830",
+    "points_in_file": 42096413,
+    "points_fetched": 920000,
+    "sha256_fetched": "a491414e7f420bdac25c6b43671e51de5f9a17706bd6613573efc6a130a83566"
+   }
+  ]
+ },
+ "466183": {
+  "video_url": "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/v1/raw/Validation/45260928/45260928.mov",
+  "video_file_bytes": 438831943,
+  "video_bytes_fetched": 125737813,
+  "video_fetched_sha256": "bbca6507a2f9d406bff0d87bdef0fdba415ba138d1062654ae54461a46d0ebc6",
+  "frames": 51,
+  "seconds": 50.0,
+  "mesh_bytes": 46186802,
+  "mesh_sha256": "0e4c3d2f61cec4d18c9c94683d9cc059879794dc330060a2dc08ec2238853a59",
+  "scans": [
+   {
+    "scan": "177235",
+    "points_in_file": 42421271,
+    "points_fetched": 920000,
+    "sha256_fetched": "038352f8dc23eaab462a8e35d8e96afa0bc21999ebd08d088acb2833e30cefc0"
+   },
+   {
+    "scan": "177240",
+    "points_in_file": 41345001,
+    "points_fetched": 920000,
+    "sha256_fetched": "3c149734b30829b3cfb807df2abf09fcf04edb3ef86f4f6f7af0081cff1d92b6"
+   }
+  ]
+ }
+}
