@@ -140,7 +140,8 @@ def fetch_video(room: Room) -> dict:
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     for index, key in enumerate(keys):
         # Without accurate seek, ffmpeg emits the keyframe at or before the requested time.
-        command = [ffmpeg, "-v", "fatal", "-max_error_rate", "1", "-threads", "1", "-noaccurate_seek"]
+        command = [ffmpeg, "-v", "fatal", "-max_error_rate", "1", "-threads", "1",
+                   "-noaccurate_seek"]
         command += ["-ss", f"{(key + 3) / fps:.4f}"]
         command += ["-i", str(movie), "-frames:v", "1"]
         command += ["-vf", "scale='if(gt(iw,ih),1036,-2)':'if(gt(iw,ih),-2,1036)'", "-q:v", "2"]
@@ -189,7 +190,8 @@ def fetch_scan(room: Room, scan: str) -> dict:
     points = np.frombuffer(raw, SCAN_RECORD)
     xyz = np.stack([points["x"], points["y"], points["z"]], 1)
     rgb = np.stack([points["r"], points["g"], points["b"]], 1)
-    np.savez_compressed(DATA / room.visit / f"scan_{scan}.npz", xyz=xyz, rgb=rgb, origin=pose[3, :3])
+    np.savez_compressed(DATA / room.visit / f"scan_{scan}.npz", xyz=xyz, rgb=rgb,
+                        origin=pose[3, :3])
     return {
         "scan": scan,
         "points_in_file": count,

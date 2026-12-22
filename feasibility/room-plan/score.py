@@ -200,7 +200,8 @@ def main() -> None:
         scored = [results[r.visit][method] for r in ROOMS if r.split == "score"]
         found, main_walls = (sum(len(r["pairs"]) for r in scored), sum(r["main"] for r in scored))
         print(f"\n{method}, scoring rooms: walls found {found}/{main_walls}")
-        for key, area_key in (("raw", "area_raw"), ("shape", "area_shape"), ("known", "area_known")):
+        for key, area_key in (("raw", "area_raw"), ("shape", "area_shape"),
+                              ("known", "area_known")):
             pooled = np.concatenate([r[key] for r in scored])
             good = sum(r[area_key] <= 0.15 for r in scored)
             print(

@@ -30,7 +30,8 @@ def wall_yaw(points: np.ndarray) -> float:
     def sharpness(angle: float) -> float:
         turned = xy @ turn(angle)
         return sum(
-            float((np.histogram(turned[:, a], np.arange(-15, 15, 0.02))[0].astype(float) ** 2).sum())
+            float((np.histogram(turned[:, a],
+                                np.arange(-15, 15, 0.02))[0].astype(float) ** 2).sum())
             for a in (0, 1)
         )
 
@@ -171,7 +172,8 @@ def main() -> None:
             pixels = to_pixels(ref["corners"], low)
             for i, length in enumerate(ref["lengths"]):
                 middle = (pixels[i] + pixels[(i + 1) % len(pixels)]) // 2
-                cv2.putText(image, f"{length:.2f}", tuple(map(int, middle)), 0, 0.45, (180, 0, 0), 1)
+                cv2.putText(image, f"{length:.2f}", tuple(map(int, middle)), 0, 0.45,
+                            (180, 0, 0), 1)
             print(" lengths", np.round(ref["lengths"], 2).tolist(), f"area {ref['area']:.2f} m2")
         cv2.imwrite(str(SHEETS / f"{visit}_{command}.png"), image)
 
