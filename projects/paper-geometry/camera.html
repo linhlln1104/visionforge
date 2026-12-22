@@ -1,0 +1,16 @@
+<div class="desk">
+  <div id="paper-camera">
+    <div class="actions">
+      <button type="button" class="start">Start camera</button>
+      <button type="button" class="stop" disabled>Stop camera</button>
+    </div>
+    <video playsinline muted aria-label="Webcam"></video>
+  </div>
+  <div id="paper-live-view">
+    <label>Live plane position d <output>1.50</output>
+      <input type="range" min="0.45" max="2.55" step="0.01" value="1.5">
+    </label>
+    <p id="paper-live-status" role="status">Camera off. Show one complete marker.</p>
+    <img alt="Live section of the cube" hidden>
+  </div>
+</div>

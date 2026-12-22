@@ -1,0 +1,6 @@
+source: ../../assets/paper-geometry/sample.mp4
+output_dir: ../../outputs/paper-geometry
+device: cpu  # Only grayscale conversion supports CUDA.
+marker_id: 37  # DICT_5X5_50
+focal_widths: 1.0  # Full field of view. The sample assumes a 2560 px focal length.
+period_s: 6.4  # Full round trip of the cutting plane
