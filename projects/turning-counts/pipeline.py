@@ -1,7 +1,7 @@
 """Turning counts: segment vehicles -> track -> which arm of the junction each one came in by
 and which arm it left by -> origin-destination matrix.
 
-Everything heavy lives in ``core``; the numbers are decided in ``logic.py``. This file wires the
+Everything heavy lives in ``core``; the shared rules live in ``core.turning``. This file wires the
 blocks together and decides what the outputs look like.
 """
 
@@ -9,31 +9,37 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
 
 import cv2
 import numpy as np
 import supervision as sv
-import yaml
-from logic import (
+from pydantic import Field, field_validator
+
+from core.annotate import BLACK, PanelAnchor, SceneAnnotator, draw_panel, draw_polygons, draw_tag
+from core.config import PolygonConfig, ProjectConfig
+from core.models import Segmenter, build_segmenter
+from core.runner import write_table
+from core.tracking import Tracker
+from core.turning import (
     INCOMPLETE_REASONS,
     REASON_TEXT,
     Gates,
     Movement,
-    TurningCounter,
+    TurningConfig,
     Vehicle,
     arm_totals,
     incomplete_counts,
     od_matrix,
     od_rows,
+    unique_gate_names,
+    vehicle_rows,
 )
-from pydantic import Field, TypeAdapter, field_validator
-
-from core.annotate import BLACK, PanelAnchor, SceneAnnotator, draw_panel, draw_polygons, draw_tag
-from core.config import AnchorName, PolygonConfig, ProjectConfig, StrictModel
-from core.models import Segmenter, build_segmenter
-from core.runner import write_table
-from core.tracking import Tracker
+from core.turning import (
+    gates_to_yaml as gates_to_yaml,
+)
+from core.turning import (
+    parse_gates as parse_gates,
+)
 from core.video import VideoInfo
 
 DEFAULT_PALETTE = ["#9e9e9e", "#2e86de", "#20bf6b", "#eb3b5a", "#f7b731", "#8854d0",
@@ -42,29 +48,6 @@ DEFAULT_PALETTE = ["#9e9e9e", "#2e86de", "#20bf6b", "#eb3b5a", "#f7b731", "#8854
 VEHICLE_COLUMNS = ("vehicle", "tracker_ids", "class", "origin", "entry_time_s", "destination",
                    "exit_time_s", "seconds_inside", "status", "first_seen_s", "last_seen_s")
 ANCHORS = {position.value.lower(): position for position in sv.Position}
-
-
-class TurningConfig(StrictModel):
-    """How gate visits become movements (see ``logic.py``)."""
-
-    anchor: AnchorName = "bottom_center"
-    """Box point tested against the gates: where the vehicle touches the road."""
-    min_frames: int = Field(3, ge=1)
-    """Frames in a gate before a visit counts."""
-    merge_seconds: float = Field(1.0, ge=0.0)
-    """A gate re-entered within this long continues the same visit (a wobble on its edge)."""
-    uturn_distance: float = Field(0.08, gt=0.0)
-    """Fraction of the frame width a vehicle must get away from a gate before coming back to
-    it counts as a U-turn."""
-    link_seconds: float = Field(1.5, ge=0.0)
-    """A vehicle lost inside the junction may be continued by a new track id appearing within
-    this long (0 = never)."""
-    link_distance: float = Field(0.1, ge=0.0)
-    """... and within this fraction of the frame width of where it would be by then."""
-    min_track_seconds: float = Field(0.3, ge=0.0)
-    """Vehicles seen for less time are detector noise and are not reported."""
-    end_seconds: float = Field(0.5, ge=0.0)
-    """A vehicle seen this close to the end of the video is still in view (in progress)."""
 
 
 class TurningCountsConfig(ProjectConfig):
@@ -79,43 +62,7 @@ class TurningCountsConfig(ProjectConfig):
     @field_validator("gates")
     @classmethod
     def _unique_names(cls, gates: list[PolygonConfig]) -> list[PolygonConfig]:
-        names = [gate.name for gate in gates]
-        duplicates = sorted({name for name in names if names.count(name) > 1})
-        if duplicates:
-            raise ValueError(f"gate names must be unique; repeated: {duplicates}")
-        return gates
-
-
-_GATES = TypeAdapter(list[PolygonConfig])
-
-
-def parse_gates(text: str) -> list[PolygonConfig]:
-    """Read gates from YAML or JSON text: a list of gates, or a mapping with a ``gates`` key.
-
-    Raises ``ValueError`` (pydantic's ``ValidationError`` is one) with a readable message.
-    """
-    try:
-        data: Any = yaml.safe_load(text)  # JSON is valid YAML
-    except yaml.YAMLError as error:
-        raise ValueError(f"not valid YAML/JSON: {error}") from None
-    if isinstance(data, dict) and "gates" in data:
-        data = data["gates"]
-    if not isinstance(data, list) or len(data) < 2:
-        raise ValueError("expected a list of at least two gates (each with a name and points)")
-    gates = _GATES.validate_python(data)
-    TurningCountsConfig._unique_names(gates)
-    return gates
-
-
-def gates_to_yaml(gates: Sequence[PolygonConfig]) -> str:
-    """Inverse of :func:`parse_gates`: one gate per block, its points on one line."""
-    lines = []
-    for gate in gates:
-        points = ", ".join(f"[{x:g}, {y:g}]" for x, y in gate.points)
-        lines.append(f"- name: {gate.name}\n  points: [{points}]")
-        if gate.units != "relative":
-            lines.append(f"  units: {gate.units}")
-    return "\n".join(lines) + "\n"
+        return unique_gate_names(gates)
 
 
 def gate_colours(count: int, palette: Sequence[str] | None = None) -> list[tuple[int, int, int]]:
@@ -152,13 +99,7 @@ class TurningCountsPipeline:
         self.fps = info.fps
         self.polygons = [gate.to_pixels(info.width, info.height) for gate in self.config.gates]
         turning = self.config.turning
-        self.counter = TurningCounter(
-            Gates(self.names, self.polygons), info.fps, min_frames=turning.min_frames,
-            merge_seconds=turning.merge_seconds,
-            uturn_distance=turning.uturn_distance * info.width,
-            link_seconds=turning.link_seconds, link_distance=turning.link_distance * info.width,
-            min_track_frames=max(1, round(turning.min_track_seconds * info.fps)),
-        )
+        self.counter = turning.build_counter(Gates(self.names, self.polygons), info)
         self.tracker = Tracker(info.fps, self.config.tracker)
         annotation = self.config.annotation.model_copy(update={"palette": self.palette})
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, annotation)
@@ -260,31 +201,9 @@ class TurningCountsPipeline:
     def _class_name(self, class_id: int) -> str:
         return self.class_names.get(int(class_id), str(class_id))
 
-    def _name(self, gate: int | None) -> str:
-        return "" if gate is None else self.names[gate]
-
-    def _time(self, frame: int | None) -> float | str:
-        return "" if frame is None else round(frame / self.fps, 2)
-
     def vehicle_rows(self) -> list[dict]:
-        rows = []
-        for vehicle, movement in self._results(final=True):
-            inside = ("" if movement.entry_frame is None or movement.exit_frame is None
-                      else round((movement.exit_frame - movement.entry_frame) / self.fps, 2))
-            rows.append({
-                "vehicle": vehicle.vehicle_id,
-                "tracker_ids": "+".join(str(t) for t in vehicle.tracker_ids),
-                "class": self._class_name(vehicle.class_id),
-                "origin": self._name(movement.origin),
-                "entry_time_s": self._time(movement.entry_frame),
-                "destination": self._name(movement.destination),
-                "exit_time_s": self._time(movement.exit_frame),
-                "seconds_inside": inside,
-                "status": movement.status,
-                "first_seen_s": self._time(vehicle.first_frame),
-                "last_seen_s": self._time(vehicle.last_frame),
-            })
-        return rows
+        return vehicle_rows(self.counter, self.last_index,
+                            round(self.config.turning.end_seconds * self.fps), self.class_names)
 
     def summary(self) -> dict:
         results = self._results(final=True)

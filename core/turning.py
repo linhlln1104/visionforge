@@ -1,9 +1,4 @@
-"""Turning movements at a junction - copied unchanged from ``projects/turning-counts/logic.py``
-(this repository), so that "counted" on the junction clip means exactly what it means there:
-a complete origin -> destination movement. Projects do not import each other's folders, so the
-file is copied; keep it in step with the original. Its own docstring follows.
-
-Turning movements at a junction - the model-free part that decides the numbers.
+"""Turning movements at a junction - the model-free part that decides the numbers.
 
 Vocabulary:
 
@@ -33,7 +28,7 @@ Vocabulary:
   a gate is always a new vehicle.
 
 Everything here is plain numpy/OpenCV and is unit-tested without a model
-(``tests/test_turning_counts.py``, on the original).
+(``tests/test_turning_counts.py``).
 """
 
 from __future__ import annotations
@@ -44,6 +39,11 @@ from dataclasses import dataclass, field
 
 import cv2
 import numpy as np
+import yaml
+from pydantic import Field, TypeAdapter
+
+from core.config import AnchorName, PolygonConfig, StrictModel
+from core.video import VideoInfo
 
 COMPLETE = "complete"
 IN_PROGRESS = "in_progress"
@@ -415,4 +415,104 @@ def od_rows(matrix: np.ndarray, names: Sequence[str]) -> list[dict]:
                 "count": count,
                 "share_pct": round(100.0 * count / total, 1) if total else 0.0,
             })
+    return rows
+
+
+class TurningConfig(StrictModel):
+    """How gate visits become movements."""
+
+    anchor: AnchorName = "bottom_center"
+    """Box point tested against the gates: where the vehicle touches the road."""
+    min_frames: int = Field(3, ge=1)
+    """Frames in a gate before a visit counts."""
+    merge_seconds: float = Field(1.0, ge=0.0)
+    """A gate re-entered within this long continues the same visit (a wobble on its edge)."""
+    uturn_distance: float = Field(0.08, gt=0.0)
+    """Fraction of the frame width a vehicle must get away from a gate before coming back to
+    it counts as a U-turn."""
+    link_seconds: float = Field(1.5, ge=0.0)
+    """A vehicle lost inside the junction may be continued by a new track id appearing within
+    this long (0 = never)."""
+    link_distance: float = Field(0.1, ge=0.0)
+    """... and within this fraction of the frame width of where it would be by then."""
+    min_track_seconds: float = Field(0.3, ge=0.0)
+    """Vehicles seen for less time are detector noise and are not reported."""
+    end_seconds: float = Field(0.5, ge=0.0)
+    """A vehicle seen this close to the end of the video is still in view (in progress)."""
+
+    def build_counter(self, gates: Gates, info: VideoInfo) -> TurningCounter:
+        """Apply pixel and time scales for this camera once per run."""
+        return TurningCounter(
+            gates, info.fps, min_frames=self.min_frames, merge_seconds=self.merge_seconds,
+            uturn_distance=self.uturn_distance * info.width, link_seconds=self.link_seconds,
+            link_distance=self.link_distance * info.width,
+            min_track_frames=max(1, round(self.min_track_seconds * info.fps)),
+        )
+
+
+def unique_gate_names(gates: list[PolygonConfig]) -> list[PolygonConfig]:
+    names = [gate.name for gate in gates]
+    duplicates = sorted({name for name in names if names.count(name) > 1})
+    if duplicates:
+        raise ValueError(f"gate names must be unique; repeated: {duplicates}")
+    return gates
+
+
+_GATES = TypeAdapter(list[PolygonConfig])
+
+
+def parse_gates(text: str) -> list[PolygonConfig]:
+    """Read gates from YAML or JSON text: a list of gates, or a mapping with a ``gates`` key.
+
+    Raises ``ValueError`` (pydantic's ``ValidationError`` is one) with a readable message.
+    """
+    try:
+        data = yaml.safe_load(text)  # JSON is valid YAML
+    except yaml.YAMLError as error:
+        raise ValueError(f"not valid YAML/JSON: {error}") from None
+    if isinstance(data, dict) and "gates" in data:
+        data = data["gates"]
+    if not isinstance(data, list) or len(data) < 2:
+        raise ValueError("expected a list of at least two gates (each with a name and points)")
+    gates = _GATES.validate_python(data)
+    return unique_gate_names(gates)
+
+
+def gates_to_yaml(gates: Sequence[PolygonConfig]) -> str:
+    """Inverse of :func:`parse_gates`: one gate per block, its points on one line."""
+    lines = []
+    for gate in gates:
+        points = ", ".join(f"[{x:g}, {y:g}]" for x, y in gate.points)
+        lines.append(f"- name: {gate.name}\n  points: [{points}]")
+        if gate.units != "relative":
+            lines.append(f"  units: {gate.units}")
+    return "\n".join(lines) + "\n"
+
+
+def vehicle_rows(counter: TurningCounter, last_index: int, end_frames: int,
+                 class_names: dict[int, str]) -> list[dict]:
+    """Export one row per vehicle, including incomplete tracks and original tracker ids."""
+    def gate_name(gate: int | None) -> str:
+        return "" if gate is None else counter.gates.names[gate]
+
+    def stamp(frame: int | None) -> float | str:
+        return "" if frame is None else round(frame / counter.fps, 2)
+
+    rows = []
+    for vehicle, movement in counter.results(last_index, end_frames):
+        inside = ("" if movement.entry_frame is None or movement.exit_frame is None
+                  else round((movement.exit_frame - movement.entry_frame) / counter.fps, 2))
+        rows.append({
+            "vehicle": vehicle.vehicle_id,
+            "tracker_ids": "+".join(str(t) for t in vehicle.tracker_ids),
+            "class": class_names.get(vehicle.class_id, str(vehicle.class_id)),
+            "origin": gate_name(movement.origin),
+            "entry_time_s": stamp(movement.entry_frame),
+            "destination": gate_name(movement.destination),
+            "exit_time_s": stamp(movement.exit_frame),
+            "seconds_inside": inside,
+            "status": movement.status,
+            "first_seen_s": stamp(vehicle.first_frame),
+            "last_seen_s": stamp(vehicle.last_frame),
+        })
     return rows

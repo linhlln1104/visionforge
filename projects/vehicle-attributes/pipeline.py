@@ -3,7 +3,7 @@ as in vehicle-counting, or junction gates, as in turning-counts) -> give every c
 a colour measured from its mask pixels -> searchable log.
 
 Everything heavy lives in ``core``; the colour decisions and the search are in ``logic.py``,
-the junction counting in ``turning.py`` (a copy of turning-counts' logic). This file wires the
+the junction counting in ``core.turning``. This file wires the
 blocks together and decides what the outputs look like.
 """
 
@@ -29,7 +29,6 @@ from logic import (
     vehicle_label,
 )
 from pydantic import Field, field_validator, model_validator
-from turning import Gates, TurningCounter
 
 from core.annotate import (
     YELLOW,
@@ -40,11 +39,12 @@ from core.annotate import (
     draw_tag,
     text_scale,
 )
-from core.config import AnchorName, LineConfig, PolygonConfig, ProjectConfig, StrictModel
+from core.config import LineConfig, PolygonConfig, ProjectConfig, StrictModel
 from core.counting import LineCounter
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
+from core.turning import Gates, TurningConfig
 from core.video import VideoInfo
 
 VEHICLE_COLUMNS = ("time_s", "id", "tracker_ids", "direction", "class", "colour",
@@ -90,19 +90,6 @@ class ColourConfig(StrictModel):
 
     def rules(self) -> ColourRules:
         return ColourRules(**self.model_dump(exclude={"frames", "max_occlusion"}))
-
-
-class TurningConfig(StrictModel):
-    """Junction counting settings, copied from turning-counts' ``TurningConfig``."""
-
-    anchor: AnchorName = "bottom_center"
-    min_frames: int = Field(3, ge=1)
-    merge_seconds: float = Field(1.0, ge=0.0)
-    uturn_distance: float = Field(0.08, gt=0.0)
-    link_seconds: float = Field(1.5, ge=0.0)
-    link_distance: float = Field(0.1, ge=0.0)
-    min_track_seconds: float = Field(0.3, ge=0.0)
-    end_seconds: float = Field(0.5, ge=0.0)
 
 
 class VehicleAttributesConfig(ProjectConfig):
@@ -186,14 +173,7 @@ class VehicleAttributesPipeline:
             turning = self.config.turning
             self.gate_names = [gate.name for gate in self.config.gates]
             self.polygons = [gate.to_pixels(info.width, info.height) for gate in self.config.gates]
-            self.counter = TurningCounter(
-                Gates(self.gate_names, self.polygons), info.fps,
-                min_frames=turning.min_frames, merge_seconds=turning.merge_seconds,
-                uturn_distance=turning.uturn_distance * info.width,
-                link_seconds=turning.link_seconds,
-                link_distance=turning.link_distance * info.width,
-                min_track_frames=max(1, round(turning.min_track_seconds * info.fps)),
-            )
+            self.counter = turning.build_counter(Gates(self.gate_names, self.polygons), info)
 
     # ------------------------------------------------------------------ per frame
 
@@ -384,6 +364,7 @@ class VehicleAttributesPipeline:
                      "line": {"start": list(self.counter.start), "end": list(self.counter.end),
                               "anchor": self.config.line.anchor}}
         else:
+            # Keep the original rule label in exported JSON for existing report consumers.
             count = {"rule": ("complete origin -> destination movement through junction gates "
                               "(turning-counts' TurningCounter, copied)"),
                      "gates": [{"name": n, "points_px": p.tolist()}

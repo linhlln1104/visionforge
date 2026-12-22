@@ -98,8 +98,8 @@ python projects/vehicle-attributes/run.py --config projects/vehicle-attributes/j
 [`junction.yaml`](junction.yaml) uses turning-counts' sample with turning-counts' settings
 (gates `left`, `far`, `side`, `imgsz` 960, `lost_track_buffer` 60, the `turning:` block):
 "counted" means a complete origin → destination movement, and the direction is that movement.
-The counting code is [`turning.py`](turning.py), a copy of turning-counts' `logic.py` (projects
-never import from each other). Output in `outputs/vehicle-attributes-junction/`:
+Both projects use [the same junction counter](../../core/turning.py).
+Output in `outputs/vehicle-attributes-junction/`:
 
 ```
 colour       far->left  left->far  far->side  left->side  side->far  total
