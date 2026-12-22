@@ -271,9 +271,16 @@ class FrameStream(Iterator[np.ndarray]):
     """The frame iterator of :func:`open_frames`; ``outages`` lists the reconnections of a
     live source (empty for a file)."""
 
-    def __init__(self, frames: Iterator[np.ndarray], outages: list[dict] | None = None) -> None:
+    def __init__(self, frames: Iterator[np.ndarray], outages: list[dict] | None = None,
+                 *, timestamp: Callable[[], float] | None = None) -> None:
         self._frames = frames
+        self._timestamp = timestamp
         self.outages: list[dict] = [] if outages is None else outages
+
+    @property
+    def presentation_s(self) -> float | None:
+        """Decoder time of the last frame. Queried only for offline analysis."""
+        return self._timestamp() if self._timestamp is not None else None
 
     def __next__(self) -> np.ndarray:
         return next(self._frames)
@@ -314,7 +321,7 @@ def open_frames(
         finally:
             capture.release()
 
-    return info, FrameStream(frames())
+    return info, FrameStream(frames(), timestamp=lambda: capture.get(cv2.CAP_PROP_POS_MSEC) / 1000)
 
 
 def read_frames(path: Source, max_frames: int | None = None) -> Iterator[np.ndarray]:

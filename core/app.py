@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from core.config import ModelConfig
+from core.offline import OfflinePipeline
 from core.paths import ASSETS_DIR
 from core.runner import FramePipeline, RunResult, run_pipeline
 from core.video import read_frame, video_info
@@ -34,7 +35,7 @@ def to_rgb(frame_bgr: np.ndarray) -> np.ndarray:
 
 
 def run_upload(
-    pipeline: FramePipeline,
+    pipeline: FramePipeline | OfflinePipeline,
     video: str | Path,
     *,
     max_seconds: float | None = None,
@@ -46,8 +47,6 @@ def run_upload(
     keep a CPU-only demo busy for minutes.
     """
     _report_model_in_use(pipeline)
-    info = video_info(video)
-    max_frames = max(1, round(max_seconds * info.fps)) if max_seconds else None
     _remove_old_runs()
     output_dir = Path(tempfile.mkdtemp(prefix=RUN_PREFIX))
 
@@ -55,6 +54,10 @@ def run_upload(
         if progress is not None and (done % 5 == 0 or done == total):
             progress((done, total), desc="Processing frames")
 
+    if isinstance(pipeline, OfflinePipeline):
+        return run_pipeline(pipeline, video, output_dir, max_seconds=max_seconds or None,
+                            progress=report)
+    max_frames = max(1, round(max_seconds * video_info(video).fps)) if max_seconds else None
     return run_pipeline(pipeline, video, output_dir, max_frames=max_frames, progress=report)
 
 
@@ -74,7 +77,7 @@ def _remove_old_runs(hours: float = KEEP_RUNS_HOURS) -> None:
             pass
 
 
-def _report_model_in_use(pipeline: FramePipeline) -> None:
+def _report_model_in_use(pipeline: FramePipeline | OfflinePipeline) -> None:
     """Make the pipeline's ``config.model`` the settings of the model it actually runs.
 
     Apps build the model from their own controls (weights, confidence, backend) and pass it

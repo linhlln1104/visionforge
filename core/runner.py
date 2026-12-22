@@ -1,4 +1,4 @@
-"""Run a per-frame pipeline over a video and write the standard outputs.
+"""Run a frame or offline pipeline over a video and write the standard outputs.
 
 A project implements :class:`FramePipeline`; :func:`run_pipeline` does the rest:
 
@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -28,7 +29,8 @@ import numpy as np
 
 from core.config import EventsConfig
 from core.events import NULL_HUB, open_hub
-from core.video import LiveSource, Source, VideoInfo, VideoWriter, open_frames
+from core.offline import OfflinePipeline
+from core.video import FrameStream, LiveSource, Source, VideoInfo, VideoWriter, open_frames
 
 ProgressCallback = Callable[[int, int | None], None]
 """Called as ``progress(frames_done, frames_total)`` after every frame."""
@@ -128,7 +130,7 @@ def _close_window() -> None:
 
 
 def run_pipeline(
-    pipeline: FramePipeline,
+    pipeline: FramePipeline | OfflinePipeline,
     source: Source,
     output_dir: str | Path,
     *,
@@ -138,8 +140,13 @@ def run_pipeline(
     show: bool = False,
     events: EventsConfig | None = None,
     reconnect_s: float | None = None,
+    max_seconds: float | None = None,
 ) -> RunResult:
-    """Process ``source`` frame by frame and write the video, JSON and CSV outputs.
+    """Process ``source`` and write the video, JSON and CSV outputs.
+
+    An OfflinePipeline needs a recording. It observes the input with timestamps and
+    renders a new timeline after analysis. Its optional max_seconds is measured from the
+    first presentation timestamp. Pressing q closes this preview but leaves the edit intact.
 
     ``source`` is a video file or a :class:`~core.video.LiveSource` (webcam, stream). A live
     source has no end: it is processed until ``max_frames``, until the stream stops, or
@@ -156,6 +163,11 @@ def run_pipeline(
     pipeline that emits them: the runner owns the run's hub, gives it each annotated frame
     and closes it at the end; ``RunResult.events_path`` / ``evidence_dir`` point at the files.
     """
+    offline = isinstance(pipeline, OfflinePipeline)
+    if offline and isinstance(source, LiveSource):
+        raise ValueError("This project needs a recorded video file for offline analysis")
+    if max_seconds is not None and (not offline or not 0 < max_seconds < math.inf):
+        raise ValueError("max_seconds requires an offline pipeline and a positive duration")
     if not isinstance(source, LiveSource):
         source = Path(source)
     output_dir = Path(output_dir)
@@ -167,6 +179,8 @@ def run_pipeline(
             else 0.0
     if events is None:
         events = getattr(getattr(pipeline, "config", None), "events", None)
+    if offline and events and events.enabled:
+        raise ValueError("Event clips require a frame pipeline with the original timeline")
     started_at = datetime.now(UTC)
     info, stream = open_frames(source, max_frames, reconnect_seconds=reconnect_s)
     total = info.total_frames
@@ -175,6 +189,10 @@ def run_pipeline(
     elif total is None:
         total = max_frames
 
+    if isinstance(pipeline, OfflinePipeline):
+        assert isinstance(source, Path)
+        return _offline(pipeline, source, output_dir, stem, info, stream, total, progress,
+                        show, started_at, max_seconds)
     hub = open_hub(events, pipeline, output_dir, stem, fps=info.fps,
                    frame_size=info.resolution_wh, camera=source.stem, live=info.realtime,
                    started=started_at)
@@ -228,6 +246,71 @@ def _run(pipeline: FramePipeline, source: Source, output_dir: Path, stem: str, i
     if frames == 0:
         raise RuntimeError(f"No frames could be read from {source}")
 
+    return _save(pipeline, source, output_dir, stem, info, stream, hub, started_at, frames,
+                 seconds, video_path, index)
+
+
+def _offline(pipeline: OfflinePipeline, source: Path, output_dir: Path, stem: str,
+             info: VideoInfo, stream: FrameStream, total: int | None,
+             progress: ProgressCallback | None, show: bool, started_at: datetime,
+             max_seconds: float | None) -> RunResult:
+    """Measure on input time and encode the new timeline only after analysis."""
+    started = time.perf_counter()
+    frames = repaired = 0
+    previous = 0.0
+    origin = None
+    try:
+        pipeline.start(info)
+        for frame in stream:
+            pts = stream.presentation_s
+            valid = pts is not None and math.isfinite(pts)
+            if origin is None and valid:
+                # Missing leading timestamps have already consumed nominal intervals.
+                origin = pts - frames / info.fps
+            timestamp = pts - origin if valid else None
+            repair = timestamp is None or (frames > 0 and timestamp <= previous)
+            t = (previous + 1 / info.fps if frames else 0.0) if repair else timestamp
+            if max_seconds is not None and t >= max_seconds:
+                break
+            repaired += int(repair)
+            pipeline.observe(frame, frames, t)
+            frames += 1
+            previous = t
+            if progress:
+                progress(frames, total)
+    finally:
+        stream.close()
+    if not frames:
+        raise RuntimeError(f"No frames could be read from {source}")
+    fps = pipeline.render_fps(info)
+    if not 0 < fps < math.inf:
+        raise ValueError("The output frame rate must be finite and positive")
+    video_path = output_dir / f"{stem}_annotated.mp4"
+    if show:
+        _open_window()
+    try:
+        with VideoWriter(video_path, fps=fps) as writer:
+            for edited in pipeline.render(source):
+                writer.write(edited)
+                if show and not _show(edited):
+                    # A shortened render would invalidate the source-frame index.
+                    _close_window()
+                    show = False
+    finally:
+        if show:
+            _close_window()
+    if not writer.frames_written:
+        raise RuntimeError("The offline pipeline produced no output frames")
+    render = {"frames": writer.frames_written, "fps": fps,
+              "duration_s": round(writer.frames_written / fps, 6),
+              "last_input_s": round(previous, 6), "timestamps_repaired": repaired}
+    return _save(pipeline, source, output_dir, stem, info, stream, NULL_HUB, started_at,
+                 frames, time.perf_counter() - started, video_path, frames - 1, render)
+
+
+def _save(pipeline: FramePipeline | OfflinePipeline, source: Source, output_dir: Path,
+          stem: str, info: VideoInfo, stream, hub, started_at: datetime, frames: int,
+          seconds: float, video_path: Path, index: int, render: dict | None = None) -> RunResult:
     table = pipeline.table()
     outages = getattr(stream, "outages", [])
     summary = {
@@ -238,6 +321,7 @@ def _run(pipeline: FramePipeline, source: Source, output_dir: Path, stem: str, i
         **({"outages": outages} if outages else {}),
         "frames_processed": frames,
         "processing_fps": round(frames / seconds, 2),
+        **({"render": render} if render else {}),
         **pipeline.summary(),
     }
     summary_path = output_dir / f"{stem}_summary.json"

@@ -220,7 +220,10 @@ def test_ctrl_c_stops_a_run_and_still_writes_the_results(camera, tmp_path):
         run_pipeline(Recorder(interrupt_at=0), LiveSource(0), tmp_path)
 
 
-def test_preview_window_shows_every_frame_and_q_stops_the_run(camera, tmp_path, monkeypatch):
+def test_preview_window_shows_every_frame_and_q_stops_the_run(tmp_path, monkeypatch):
+    # Allow slow encoder startup. The test should end on q, even on a busy CPU.
+    camera = FakeCamera(0, count=1000)
+    monkeypatch.setattr(core.video.cv2, "VideoCapture", lambda target: camera)
     shown = []
 
     def fake_show(frame: np.ndarray) -> bool:
@@ -234,4 +237,5 @@ def test_preview_window_shows_every_frame_and_q_stops_the_run(camera, tmp_path, 
 
     result = run_pipeline(Recorder(), LiveSource(0), tmp_path, show=True)
     assert result.frames == 4 and shown == [(48, 64, 3)] * 4
+    assert camera.released and camera.produced < camera.count
     assert closed == [True] and result.summary_path.is_file()
