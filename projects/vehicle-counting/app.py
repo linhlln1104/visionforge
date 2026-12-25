@@ -1,11 +1,12 @@
-"""Gradio demo: upload a traffic video, place the counting line, get the annotated video
-and the per-class in/out counts.
+"""Gradio demo: upload a traffic video, place the counting line, get the annotated video,
+the per-class in/out counts and the count sheet.
 
     python projects/vehicle-counting/app.py
 """
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import gradio as gr
 from pipeline import VehicleCountingConfig, VehicleCountingPipeline
 
 from core.annotate import draw_line
-from core.app import launch, preview_frame, result_outputs, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, result_outputs, run_upload, to_rgb
 from core.config import LineConfig, load_config
 from core.models import Segmenter, build_segmenter
 
@@ -51,11 +52,17 @@ def analyse(video: str | None, x1: float, y1: float, x2: float, y2: float, confi
             weights: str, max_seconds: float, progress=gr.Progress()):
     if not video:
         raise gr.Error("Upload a video (or click the example) first.")
-    config = DEFAULTS.model_copy(update={"line": make_line(x1, y1, x2, y2)})
+    line = make_line(x1, y1, x2, y2)
+    page = DEFAULTS.page
+    if page is not None:  # its note and way names are about the sample
+        own = not filecmp.cmp(video, DEFAULTS.source, shallow=False)
+        page = page.elsewhere(video=own, line=line != DEFAULTS.line)
+    config = DEFAULTS.model_copy(update={"line": line, "page": page})
     progress(0, desc="Loading model")
     pipeline = VehicleCountingPipeline(config, segmenter=get_segmenter(weights, confidence))
-    return result_outputs(run_upload(pipeline, video, max_seconds=max_seconds,
-                                     progress=progress))
+    result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
+    sheet = result.extras.get("count sheet")
+    return *result_outputs(result), page_frame(sheet, "Count sheet") if sheet else ""
 
 
 def build_demo() -> gr.Blocks:
@@ -88,7 +95,12 @@ def build_demo() -> gr.Blocks:
             with gr.Column():
                 result_video = gr.Video(label="Annotated result", interactive=False)
                 counts = gr.Dataframe(label="Counts by class and direction", interactive=False)
-                files = gr.File(label="Summary files (JSON, CSV)", interactive=False)
+                files = gr.File(label="Files (JSON, CSV, count sheet)", interactive=False)
+
+        gr.Markdown("## The count sheet\nEvery vehicle that was counted, to be checked. The same "
+                    "page is in the files as `..._sheet.html`: there it also keeps the "
+                    "corrections.")
+        sheet = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
 
@@ -97,7 +109,7 @@ def build_demo() -> gr.Blocks:
             component.change(preview, inputs=line_inputs, outputs=line_preview,
                              show_progress="hidden")
         run.click(analyse, inputs=[*line_inputs, confidence, weights, max_seconds],
-                  outputs=[result_video, counts, files])
+                  outputs=[result_video, counts, files, sheet])
     return demo
 
 

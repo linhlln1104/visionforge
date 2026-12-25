@@ -28,6 +28,18 @@ line:
   anchor: center               # box point that must cross the line
   min_frames: 1
 
+# The count sheet, <name>_sheet.html (sheet_page.py). Delete this section to skip it.
+page:
+  title: Vehicle count sheet
+  note: >-
+    Video: "Motorway A40 - on bridge above the traffic" by Kathinka Engels / Sounds of Changes,
+    Wikimedia Commons, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/, first 20 seconds.
+    The classes are those of a model for everyday photos: vans count as cars.
+  ways:                        # what the two directions are called on the page
+    in: towards us
+    out: away
+  kinds: [van, pickup]         # more classes a person can choose on the page
+
 annotation:
   color_by: track
   show_masks: true

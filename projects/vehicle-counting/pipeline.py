@@ -6,20 +6,26 @@ what the result looks like.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
+from sheet_page import make_recorder, write_page
 
 from core.annotate import SceneAnnotator, draw_line, draw_panel, track_labels
 from core.config import LineConfig, ProjectConfig
 from core.counting import LineCounter
 from core.models import Segmenter, build_segmenter
+from core.tally import TallyPage, remember_class
 from core.tracking import Tracker
 from core.video import VideoInfo
 
 
 class VehicleCountingConfig(ProjectConfig):
-    """``config.yaml`` schema: the shared project fields plus the counting line."""
+    """``config.yaml`` schema: the shared project fields, the counting line, the count sheet."""
 
     line: LineConfig
+    page: TallyPage | None = None
+    """Also write the count sheet, ``<stem>_sheet.html`` (``sheet_page.py``)."""
 
 
 class VehicleCountingPipeline:
@@ -36,11 +42,17 @@ class VehicleCountingPipeline:
         self.tracker = Tracker(info.fps, self.config.tracker)
         self.counter = LineCounter(start, end, anchor=line.anchor, min_frames=line.min_frames)
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, self.config.annotation)
+        self.recorder = None if self.config.page is None else make_recorder(
+            info, self.config.page, self.class_names, self.counter)
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         detections = self.segmenter.predict(frame)
+        if self.recorder is not None:
+            remember_class(detections)
         tracked = self.tracker.update(detections)
-        self.counter.update(tracked, frame_index=index)
+        crossings = self.counter.update(tracked, frame_index=index)
+        if self.recorder is not None:
+            self.recorder.add(frame, index, tracked, crossings)
 
         # Line first, so masks and id labels are drawn on top of it and stay readable.
         scene = draw_line(frame.copy(), self.counter.start, self.counter.end)
@@ -71,3 +83,11 @@ class VehicleCountingPipeline:
             },
             **self.counter.summary(self.class_names),
         }
+
+    def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
+        """Write the count sheet."""
+        if self.recorder is None:
+            return {}
+        files = write_page(output_dir / f"{stem}_sheet.html", self.recorder)
+        return {"count sheet" if name == "page" else "count sheet video": path
+                for name, path in files.items()}

@@ -29,6 +29,8 @@ def main() -> None:
         overrides["line.start"] = args.line[:2]
         overrides["line.end"] = args.line[2:]
     config = load_config(args.config, VehicleCountingConfig, overrides)
+    if config.page is not None:  # its note and way names are about the sample
+        config.page = config.page.elsewhere(bool(args.source), bool(args.line), overrides)
 
     print(f"source  {config.source}")
     pipeline = VehicleCountingPipeline(config)
@@ -36,6 +38,8 @@ def main() -> None:
     result = run_pipeline(pipeline, config.source, config.output_dir, max_frames=config.max_frames,
                           show=config.show, progress=print_progress)
     print_result(result)
+    if "count sheet" in result.extras:
+        print(f"open    {result.extras['count sheet']}")
 
 
 if __name__ == "__main__":

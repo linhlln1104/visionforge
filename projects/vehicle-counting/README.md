@@ -13,7 +13,7 @@ Count vehicles crossing a line in a traffic video, split by direction and by cla
 **Pipeline:** instance segmentation (YOLO-seg) → multi-object tracking (ByteTrack) → line-crossing
 count (`supervision.LineZone`). Every vehicle is counted **once**, when its centre crosses the line.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The count sheet](#the-count-sheet) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -31,6 +31,7 @@ and writes to `outputs/vehicle-counting/`:
 | `sample_annotated.mp4` | the video with masks, track ids, the counting line and a live count panel |
 | `sample_summary.json` | totals, per-class in/out counts, every crossing event (frame, id, class, direction) |
 | `sample_summary.csv` | one row per class: `class,in,out,total` |
+| `sample_sheet.html` | [the count sheet](#the-count-sheet): every counted vehicle, to be checked by a person |
 
 Expected result on the sample (identical on CPU and GPU):
 
@@ -53,7 +54,40 @@ python projects/vehicle-counting/app.py
 
 Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another port): upload a video or click the sample, drag the sliders
 to place the line (a preview shows it on the first frame), then get the annotated video, the count
-table and the JSON/CSV files.
+table, the JSON/CSV files and the count sheet.
+
+## The count sheet
+
+<p align="center"><img src="../../assets/vehicle-counting/count-sheet.jpg" alt="The count sheet: the video with the counting line, the line over time with a number at every vehicle, and one small picture of each of the 21 vehicles"></p>
+
+Every run also writes `sample_sheet.html`, for whoever has to stand by the number: one file with the
+video inside, opened with a double click. On the sample it says:
+
+- **21 vehicles, 13 towards us and 8 away**, with a small picture of every one of them, in order.
+  Click one to see it in the video at the moment it was counted.
+- **The line over time**, under the video: the pixels on the counting line, side by side for every
+  frame. Whatever crossed left its picture there, so a vehicle without a number was missed. On the
+  sample all 21 have one.
+- **One to check**: No. 17 crossed right beside No. 18, and one partly hides the other. Both are
+  there.
+
+**Correcting it.** Leave one out, join two that are the same vehicle, change the class or the
+direction, or click a missed one in the strip or the picture to add it. The class can be one the
+model does not know: *van* and *pickup* are there, others can be typed. The total follows at once and
+the page keeps both numbers ("Program 21, after checking 20"). `Y` and `N` answer for the chosen one.
+
+**Spot check** says how far the number can be trusted. The page picks a random stretch, hides its own
+marks, and you tap each time a vehicle crosses. What does not agree is shown to you, and then the
+page gives a range for the true number (95 %). It is wide when little was checked: 8 of the 21
+checked and all of them right still means 15 to 31.
+
+*Report* has bars over time, the table by class and direction, what was changed by hand, two CSV
+files and a print view. Corrections stay in that browser.
+
+**Limits.** The page asks about what the program itself noticed: a low score, a short track, a class
+that changed on the way, two that hide each other, a vehicle lost at the line. One that was never
+seen at all shows only in the strip. The sheet holds the video, with every car in it, so treat it
+like the video.
 
 ## Configuration
 
@@ -74,6 +108,11 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `line.min_frames` | `1` | consecutive frames a vehicle must be seen on the far side before its crossing counts (raise it to ignore jitter on the line) |
 | `tracker.*` | | ByteTrack settings |
 | `annotation.*` | | toggle masks / boxes / traces / labels |
+| `page.title`, `page.note` | see the file | words of the [count sheet](#the-count-sheet); the note about the sample is dropped with `--source`. Without the `page` section (`--set page=null`) no sheet is written |
+| `page.kinds` | `[van, pickup]` | more classes a person can choose on the sheet |
+| `page.ways` | `towards us`, `away` | what "in" and "out" are called on the sheet; dropped with `--source` or `--line` |
+| `page.clock` | `0:00` | the time of day at the start, such as `[{time: "07:30:00"}]` |
+| `page.embed_mb` | `40` | a larger video is not put into the sheet but played from the folder next to it |
 
 **Direction.** Stand at `start` and look towards `end`: vehicles moving to your left are counted
 "in", vehicles moving to your right "out". The arrow drawn on the line points in the "in"
@@ -133,6 +172,46 @@ the same counts on this clip.
 - An id switch in the tracker (long occlusion, crowded scene) can count a vehicle twice or not at all.
 - COCO has no "van" or "pickup" class: vans are usually reported as cars, large ones as trucks.
 - Speed is bounded by full-resolution mask handling and video encoding, not only by the network.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Road offices of towns | a week of counts from a camera, without rubber tubes on the road |
+| Petrol stations, drive-ins, shops | how many cars pass and how many turn in, by hour |
+| Building sites, depots | lorries in and out, and how many are on the site now |
+
+**Features a product needs**
+
+1. **A calendar of counts**: per 15 minutes, direction and class, with weekday averages and holidays
+   marked. A run gives one total per file.
+2. **Several lines per site**, with entries minus exits as "vehicles inside".
+3. **Gaps shown as gaps**: two hours without a picture are not two hours without cars.
+4. **A spot check every day**, with its error in the report beside the count. The
+   [count sheet](#the-count-sheet) has the first version, for one recording and without a server.
+5. **Alerts on the number**: far more than usual for this hour, or none at all for 30 minutes, with
+   the answer (roadworks, accident, camera) kept.
+6. **The customer's classes**: vans and pickups in a group of their own, which the model lacks. On
+   the count sheet a person sets them by hand; a model has to learn them.
+
+**Before it can be trusted**
+
+- 21 crossings in 20 s were checked, all of them right. That proves the method, not a week of rain,
+  night and headlights.
+- The place of the line decides: further up the same road, a car hidden behind another was missed.
+- After a long occlusion one vehicle can count twice or not at all, and nothing in the files shows
+  that it happened.
+
+**First pilot.** One road with a tube or loop counter, seven days round the clock. Count 28 quarter
+hours by hand, spread over day, night and rain. Go on if each direction is within 3 % by day and 5 %
+by night; stop if any of these conditions is worse than 10 %.
+
+**Check first.** Do not use it for tolls or payments per vehicle. The class `truck` is what a model
+trained on everyday photos calls a truck, not an official class by weight or axles. A count needs no
+stored picture: keep time, direction and class, and drop the video.
 
 ## Sample video
 
