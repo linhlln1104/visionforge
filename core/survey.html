@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survey sheet</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.count{margin-left:auto;display:flex;gap:9px;align-items:center} .count b{color:var(--ink);font-variant-numeric:tabular-nums} .now{margin-left:0;min-width:62px;text-align:right}
+.dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--pink)} .dot.done{background:var(--violet)}
+.under{position:relative} .hint{position:absolute;inset:0;display:flex;gap:8px;align-items:center;background:var(--ink);color:#0b0814;padding:0 8px 0 14px;font-weight:600} .hint[hidden]{display:none} .hint span{margin-right:auto} .hint button{padding:2px 12px;background:#0b0814;color:var(--ink)}
+.leds{display:flex;gap:8px} .leds>*{flex:1;text-align:left;border-radius:12px;padding:9px 12px 10px;white-space:normal;background:none;border:1px solid transparent;color:var(--soft);line-height:1.35} .leds button{border-color:var(--edge)} .leds button[aria-pressed=true]{background:var(--raise);border-color:var(--lit);color:var(--text)} .leds div{padding-left:0} .leds b{display:block;font:680 34px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums} .leds small{font-size:13px}
+.facet{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;text-align:left;border-radius:9px;border-color:transparent;background:none;padding:5px 9px;white-space:normal} .facet:hover{background:var(--raise)!important} .facet[aria-pressed=true]{background:var(--raise);border-color:var(--accent);color:var(--ink)} .facet i{width:12px;height:12px;border-radius:3px} .facet i.ring{border:2px solid var(--soft)} .facet i.fast{border:2px solid var(--soft);border-radius:50%} .facet .t{color:var(--ink);font-variant-numeric:tabular-nums} .facet small,.area small{color:var(--soft)}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px} .charts>div{position:relative;min-width:0} .charts svg{display:block;width:100%} .charts h2{font-size:13px;margin:0 0 6px} [data-i]{cursor:pointer}
+.on{display:flex;align-items:center;gap:10px;height:27px;margin:9px 0 -5px;color:var(--soft);font-size:13px} .on button{padding:2px 11px;margin-left:auto}
+.row{display:flex;align-items:center;gap:10px} .row .x{margin-left:auto} .row h2{margin:0}
+.area{display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--edge);border-radius:0;background:none;padding:9px 0;white-space:normal} .area:first-of-type{margin-top:10px} .area:last-child{padding-bottom:0} .area b{font-weight:600;color:var(--ink)} .area .t{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:10px} .head b{font-size:19px;color:var(--ink)} .head .x{margin-left:auto} .head button{padding:4px 11px}
+.shot{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;background:var(--well)} .why{color:var(--pink);margin:10px 0 0}
+.verdict{border:1px solid var(--edge);background:var(--raise);border-radius:12px;padding:11px 13px;margin:12px 0 14px;display:grid;gap:9px} .verdict h3{margin:0;font-size:14px;font-weight:600;color:var(--ink)} .verdict div{display:flex;gap:7px;flex-wrap:wrap;align-items:center} .verdict span{color:var(--soft);min-width:42px} .verdict kbd{font:inherit;font-size:13px;color:var(--soft);margin-left:6px} .verdict button{padding:5px 13px} .verdict button[aria-pressed=true] kbd{color:#4b4467}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right} dd small{color:var(--soft)} dd svg{vertical-align:-3px;margin-right:6px}
+.seen{display:block;width:100%;height:22px;margin:4px 0 0;cursor:pointer} .stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px} label.f{display:grid;grid-template-columns:42px 1fr;align-items:center;gap:8px;margin-top:12px;color:var(--soft)}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px} .chips button{padding:2px 9px}
+#sheet{display:flex;flex-direction:column;min-height:0;min-width:0} #sheet .filters{padding:14px 16px 12px;margin:0;border-bottom:1px solid var(--edge)} #sheet .filters input{flex:1 1 90px;max-width:220px} #tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;padding:14px 16px 20px;align-content:start}
+#side{display:none;border-left:1px solid var(--edge);min-height:0;overflow-y:auto;background:var(--ground)} #side .filters{position:sticky;top:0;background:rgba(6,6,8,.95);z-index:2}
+.beside #map{grid-template-columns:minmax(0,1fr) 384px 384px} .beside #side{display:block} .beside [data-go=list]{display:none} #list{padding:0}
+.tile{padding:0;border-radius:11px;overflow:hidden;text-align:left;white-space:normal;background:var(--panel);display:flex;flex-direction:column} .tile img,.tile .none{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--well)} .tile[aria-current=true]{border-color:var(--ink)} .tile span{display:block;padding:7px 10px 9px} .tile .line{display:flex;gap:7px;align-items:center;padding:0} .tile .line b{color:var(--ink);font-weight:600} .tile .line em{margin-left:auto;font-style:normal;color:var(--soft);font-variant-numeric:tabular-nums} .tile .line i{width:10px;height:10px;border-radius:3px;flex:none} .tile small{display:block;color:var(--soft);font-size:13px;line-height:1.35;margin-top:2px} .tile small.why{color:var(--pink);margin-top:2px} .tile.gone img{filter:grayscale(1) brightness(.55)} .tile.gone b{text-decoration:line-through;color:var(--soft)!important}
+#past .wrap+.wrap,#past .plot+.wrap,#past .wrap+.plot{margin-top:18px} td i.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:9px;vertical-align:-1px}
+@media (max-width:960px){ .chart-mode .stage{height:105vw;max-height:74vh} .count{margin-left:0} #tiles{grid-template-columns:repeat(2,minmax(0,1fr))} .now{margin-left:auto} }
+@media (max-width:560px){ .chart-mode .layers{bottom:52px!important} }
+@media print{ body{background:#fff;color:#000;height:auto} header,.source,#map,#list,.bar,.filters{display:none!important} }
+</style>
+</head>
+<body>
+<header><h1><span id="name"></span><i>.</i></h1>
+  <nav aria-label="Views"><button data-go="map" id="to-map">Picture</button><button data-go="list">List</button><button data-go="past">Report</button></nav>
+  <button class="count" id="to-check"></button><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="map" class="split">
+    <div class="view"><div class="stage" id="stage">
+        <div class="float" style="left:12px;top:12px" role="group" aria-label="Tools"><button data-tool="add" id="t-add"></button><button data-tool="area">Draw an area</button><button data-tool="measure">Measure</button></div>
+        <div class="float layers" style="left:12px;bottom:12px" role="group" aria-label="What is drawn"><button id="m-video">Video</button><button id="m-route">Flight path</button><button id="m-names">Numbers</button><button id="m-areas">Areas</button></div></div>
+      <div class="under"><div class="key" id="key"></div><div class="hint" id="hint" role="status" hidden><span></span><button data-hint="done">Done</button><button data-hint="stop">Cancel</button></div></div></div>
+    <div id="side"></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="list" class="page" hidden><div id="sheet">
+    <div class="filters"><input id="q" type="search" placeholder="Search" aria-label="Number or note"><select id="f-scope" aria-label="From where"><option value="now">In this picture</option><option value="all">Whole clip</option></select><select id="f-show" aria-label="Which ones"><option value="">All</option><option value="open">To check</option><option value="done">Checked</option><option value="out">Taken out</option></select><select id="f-sort" aria-label="Order"><option value="doubt">Doubtful first</option><option value="first">First seen first</option></select><button id="csv" class="x">Save as CSV</button></div>
+    <div id="tiles"></div></div></div>
+  <div id="past" class="page" hidden></div>
+</main>
+<div class="bar" id="bar"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by core/survey.py
+/*PLAYER.JS*/
+const MAP=Boolean(DATA.picture), W=DATA.width, H=DATA.height, [FW,FH]=DATA.frame, FPS=DATA.fps, [ONE,MANY]=DATA.noun, CLASSES=DATA.classes, STATES=DATA.states, ROUTE=DATA.route, NS=Math.max(1,Math.round(DATA.parts[0][1]*FPS));
+const INK="#f1eefb", SOFT="#9890b4", PINK="#f8608d", MUTE="#6d6880", COLOURS=["#45a5e0","#a58ef9",INK,SOFT], colour=label=>COLOURS[Math.min(3,Math.max(0,CLASSES.indexOf(label)))];
+const bytes=code=>Uint8Array.from(atob(code),c=>c.charCodeAt(0)).buffer, STAMPS=new Int32Array(bytes(DATA.stamps)), BOXES=new Int16Array(bytes(DATA.boxes)), PLACES=DATA.places?new Float32Array(bytes(DATA.places)):null;
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s, many=n=>`${n} ${n===1?ONE:MANY}`, clock=t=>{ const s=Math.max(0,Math.round(t*10)/10), m=Math.floor(s/60); return `${m}:${two(Math.floor(s-m*60+1e-6))}.${Math.round(s*10)%10}`; }, median=l=>{ if(!l.length) return null; const s=[...l].sort((a,b)=>a-b), n=s.length; return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2; };
+const within=(q,[x,y])=>{ let r=false; for(let i=0,j=q.length-1;i<q.length;j=i++){ const [a,b]=q[i],[c,d]=q[j]; if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a) r=!r; } return r; }, middle=q=>[mean(q.map(c=>c[0])),mean(q.map(c=>c[1]))], far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+
+/* ---- what a person did stays in this browser: said {id: v ok|no, label, state, note}, added, areas, scale ---- */
+const store=memory("survey-sheet:"+DATA.key), K=store.all, OWN=/^A\d+$/, num=Number.isFinite, ring=(q,n)=>Array.isArray(q)&&q.length>=n&&q.every(c=>Array.isArray(c)&&c.length===2&&c.every(num));
+function take(from,all=true){   // from this browser or from a file: only what the page itself would have written
+  const known=new Set(DATA.items.map(r=>r.id)), names=new Set(DATA.areas.map(a=>a.name)), old=K.areas||[];
+  K.areas=(Array.isArray(from.areas)?from.areas:[]).filter(a=>typeof a?.name==="string"&&a.name&&ring(a.area,3)&&!names.has(a.name)&&names.add(a.name)).map(a=>({name:a.name.slice(0,40),area:a.area}));
+  if(!all){ K.areas=[...old.filter(a=>!K.areas.some(b=>b.name===a.name)),...K.areas]; return; }
+  K.added=(Array.isArray(from.added)?from.added:[]).filter(a=>OWN.test(a?.id)&&ring(a.outline,4)&&num(a.at)&&!known.has(a.id)&&known.add(a.id)).map(a=>({id:a.id,at:a.at,outline:a.outline,photo:/^[\w+/=]*$/.test(a.photo||"")?a.photo||"":""}));
+  const said={}; for(const [id,a] of Object.entries(from.said&&typeof from.said==="object"?from.said:{})){ if(!known.has(id)||!a) continue; const b={}; if(a.v==="ok"||a.v==="no") b.v=a.v; if(CLASSES.includes(a.label)) b.label=a.label; if(STATES.includes(a.state)) b.state=a.state; if(typeof a.note==="string"&&a.note) b.note=a.note.slice(0,200); said[id]=b; } K.said=said;
+  K.scale=num(from.scale)&&from.scale>0?from.scale:null; }
+take({...K});
+const metre=()=>K.scale||DATA.scale, photos=new Map(DATA.items.map(r=>[r.id,pictureUrl(r.photo)]));
+const length=(px,both=true)=>{ const m=metre(); return m?`${(px*m).toFixed(1)} m`:`${Math.round(px)} px${both&&DATA.unit?` <small>${(px/DATA.unit[1]).toFixed(1)} ${esc(DATA.unit[0])}</small>`:""}`; };
+const show=(m,v,both)=>v===null||v===undefined?"":m.kind==="length"?length(v,both):m.kind==="angle"?`${Math.round(v)%180}°`:`${v.toFixed(m.digits)}${m.unit?" "+esc(m.unit):""}`;
+
+/* ---- one record per object, the program's and the ones added here ---- */
+let things=[], byId=new Map(), AT=[];
+function sides(q){ const a=far(q[0],q[1]), b=far(q[1],q[2]), [p,r]=a>=b?[q[0],q[1]]:[q[1],q[2]]; return {length:Math.max(a,b),width:Math.min(a,b),heading:(Math.atan2(p[1]-r[1],r[0]-p[0])*180/Math.PI+360)%180}; }
+function build(){ const made=(r,own)=>{ const a=K.said[r.id]||{}, label=a.label||r.label, state=a.state||r.state, out=a.v==="no"; return {...r,own,label,state,was:r.label,wasState:r.state,v:a.v,note:a.note||"",out,counts:!out&&(own||r.counted||a.v==="ok"),open:Boolean(r.doubt)&&!a.v,changed:!own&&(label!==r.label||state!==r.state)}; };
+  things=[...DATA.items.map(r=>made(r,false)),...K.added.map(a=>made({id:a.id,label:CLASSES[0],state:STATES[0]||"",from:0,n:0,at:a.at,first:a.at,last:a.at,seen:0,numbers:sides(a.outline),sure:null,doubt:"",counted:false,outline:a.outline,trail:null,photo:a.photo,facts:{}},true))];
+  byId=new Map(things.map(t=>[t.id,t])); for(const t of things) if(t.own&&!photos.has(t.id)) photos.set(t.id,pictureUrl(t.photo));
+  AT=Array.from({length:NS},()=>[]); for(const t of things) for(let r=t.from;r<t.from+t.n;r++) if(STAMPS[r]<NS) AT[STAMPS[r]].push([t,r]); }
+build();
+const tell=(id,what)=>{ const next={...K.said[id],...what}; for(const k in next) if(!next[k]) delete next[k]; if(Object.keys(next).length) K.said[id]=next; else delete K.said[id]; store.keep(); build(); };
+const status=t=>t.out?"taken out":t.own?"added by hand":t.open?"to check":t.changed?"corrected":t.v==="ok"?"checked":"";
+
+/* ---- where an object is: on a map where its outline is, on a video where its box is in that frame ---- */
+let k=0; const corners=r=>[0,2,4,6].map(i=>[BOXES[8*r+i],BOXES[8*r+i+1]]);
+const rowAt=(t,f)=>{ let a=t.from, b=t.from+t.n-1; while(a<=b){ const m=a+b>>1; if(STAMPS[m]===f) return m; STAMPS[m]<f?a=m+1:b=m-1; } return -1; };
+const stays=t=>t.state===STATES[0], ownHere=(t,f)=>stays(t)||Math.abs(f-t.at*FPS)<=FPS*.2;
+function shape(t,f=k){ if(MAP) return t.outline; if(t.own) return ownHere(t,f)?t.outline:null; const r=rowAt(t,f); return r<0?null:corners(r); }
+/* scope: "now" the objects in this picture, "all" those of the whole clip; a map has only the second */
+let scope=MAP?"all":"now"; const inScope=t=>scope==="all"?t.counts:!t.out&&Boolean(shape(t)), wasInScope=t=>!t.own&&(scope==="all"?t.counted:Boolean(shape(t)));
+const perFrame=()=>{ const own=things.filter(t=>t.own&&!t.out); return AT.map((l,f)=>CLASSES.map(c=>l.filter(([t])=>!t.out&&t.label===c).length+own.filter(t=>t.label===c&&ownHere(t,f)).length)); };
+let COUNTS=MAP?[]:perFrame(); const EACH=Math.ceil(NS/900);   // a long video is drawn from every n-th frame
+
+/* ---- filters: clicking a class, a state or a bar of a chart ---- */
+const F={label:new Set(),state:new Set(),bins:{}}; let bars={};
+const binOf=(m,v)=>{ const b=bars[m.key]; return v===null||v===undefined||!b?-1:m.kind==="angle"?Math.min(DATA.bins-1,Math.floor((v%180)/(180/DATA.bins))):Math.min(b.n-1,Math.floor((v-b.from)/b.step)); };
+const passes=(t,but)=>(but==="label"||!F.label.size||F.label.has(t.label))&&(but==="state"||!F.state.size||F.state.has(t.state))&&DATA.measures.every(m=>but===m.key||!F.bins[m.key]?.size||F.bins[m.key].has(binOf(m,t.numbers[m.key]))), filtered=()=>F.label.size+F.state.size+sum(Object.values(F.bins).map(s=>s.size));
+const flip=(set,v)=>{ set.has(v)?set.delete(v):set.add(v); };
+function measureBars(){ for(const m of DATA.measures.filter(m=>m.chart&&m.kind!=="angle")){ const v=things.filter(t=>t.counts||t.open).map(t=>t.numbers[m.key]).filter(num); if(!v.length){ bars[m.key]=null; continue; } const f=m.kind==="length"&&metre()||1, lo=Math.min(...v)*f, hi=Math.max(...v)*f, step=[.1,.2,.25,.5,1,2,2.5,5,10,20,25,50,100,200,500,1000].find(s=>(hi-lo)/s<=16)||(hi-lo)/16, from=Math.floor(lo/step)*step; bars[m.key]={from:from/f,step:step/f,n:Math.max(1,Math.floor((hi-from)/step+1e-9)+1),factor:f}; }
+  for(const m of DATA.measures.filter(m=>m.kind==="angle")) bars[m.key]={n:DATA.bins}; }
+measureBars();
+
+/* ---- areas ---- */
+let areas=[]; const everIn=new Map(), known=new Map(), forget=()=>{ known.clear(); everIn.clear(); };   // numbers of areas, until something changes
+const buildAreas=()=>{ forget(); areas=[...DATA.areas.map(a=>({...a})),...K.areas.map((a,i)=>({...a,own:i}))]; }; buildAreas();
+function ever(a,t){ const key=a.name+"\n"+t.id; if(!everIn.has(key)){ let r=false; for(let i=t.from;i<t.from+t.n&&!r;i++) r=within(a.area,middle(corners(i))); everIn.set(key,r); } return everIn.get(key); }
+const inArea=(a,t)=>MAP||t.own?Boolean(t.outline)&&within(a.area,middle(t.outline)):scope==="all"?ever(a,t):(q=>Boolean(q)&&within(a.area,middle(q)))(shape(t));
+function covered(a){ const xs=a.area.map(c=>c[0]), ys=a.area.map(c=>c[1]), x0=Math.min(...xs), y0=Math.min(...ys), f=Math.min(4,360/Math.max(1,Math.max(...xs)-x0,Math.max(...ys)-y0)), c=document.createElement("canvas"); c.width=Math.max(1,Math.ceil((Math.max(...xs)-x0)*f)); c.height=Math.max(1,Math.ceil((Math.max(...ys)-y0)*f)); const x=c.getContext("2d",{willReadFrequently:true}), path=q=>{ x.beginPath(); q.forEach((p,i)=>x[i?"lineTo":"moveTo"]((p[0]-x0)*f,(p[1]-y0)*f)); x.closePath(); }, ink=()=>{ const d=x.getImageData(0,0,c.width,c.height).data; let n=0; for(let i=3;i<d.length;i+=4) n+=d[i]; return n; };
+  path(a.area); x.fill(); const whole=ink(); x.clearRect(0,0,c.width,c.height); path(a.area); x.clip(); for(const t of things){ const q=MAP?t.counts&&t.outline:!t.out&&shape(t); if(q){ path(q); x.fill(); } } return whole?ink()/whole:0; }
+function areaNumbers(a){ const key=[a.name,scope,MAP?0:k].join("\n"); if(known.size>900) known.clear(); if(!known.has(key)) known.set(key,countArea(a)); return known.get(key); }
+const countArea=a=>{ const inside=things.filter(t=>inArea(a,t)), now=inside.filter(inScope); return {now,was:inside.filter(wasInScope).length,share:covered(a)}; };
+
+/* ---- the picture ---- */
+let sel=null, page="map", tool=null, pts=[], cursor=null, line=null, showVideo=true, showRoute=true, showNames=false, showAreas=true, still=null;
+if(MAP){ const image=new Image(); image.onload=()=>{ still=image; P.draw(); }; image.src=pictureUrl(DATA.picture); }
+const stopNear=(at)=>{ let best=0; ROUTE.stops.forEach((s,i)=>{ if(Math.abs(s.at-at)<Math.abs(ROUTE.stops[best].at-at)) best=i; }); return best; };
+/* where the middle of the video lies on the map at frame f */
+const footprint=f=>{ const o=6*Math.min(f,PLACES.length/6-1), m=PLACES.subarray(o,o+6); return {m,at:(x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]]}; };
+function hit(q){ let best=null, size=1e18; for(const t of things){ const s=shape(t); if(!s) continue; if(within(s,q)||far(middle(s),q)<7/P.view.k){ const a=Math.max(...s.map(p=>p[0]))-Math.min(...s.map(p=>p[0])); if(a<size){ size=a; best="t:"+t.id; } } }
+  if(best) return best; if(ROUTE&&showRoute){ let near=9/P.view.k, found=null; ROUTE.stops.forEach((s,i)=>{ const d=far([s.x,s.y],q); if(d<near){ near=d; found="s:"+i; } }); if(found) return found; }
+  const a=showAreas?[...areas].reverse().find(a=>within(a.area,q)):null; return a?"a:"+a.name:null; }
+const P=player({data:{...DATA,title:"",start:DATA.start},clip:CLIP,label:`The place from above. Click ${/^[aeiou]/.test(ONE)?"an":"a"} ${ONE} to open it.`,leap:NS/FPS<120?1:10,speeds:[.25,1,2,4],speed:1,
+  jump:DATA.best?[DATA.best,()=>DATA.start]:null, still:MAP?()=>still||undefined:null, tick(){},
+  pick(q){ if(tool){ cursor=[Math.min(W,Math.max(0,q[0])),Math.min(H,Math.max(0,q[1]))]; P.draw(); return null; } return hit(q); },
+  name(h){ const id=h.slice(2); if(h[0]==="t"){ const t=byId.get(id), m=DATA.measures[0]; return `${id}, ${t.label}${m&&num(t.numbers[m.key])?", "+show(m,t.numbers[m.key],false):""}${status(t)?", "+status(t):""}`; } if(h[0]==="s"){ const s=ROUTE.stops[+id]; return `${clock(s.at)}${s.value===null?"":`, ${s.value} ${ROUTE.label}`}`; } const a=areas.find(a=>a.name===id); return `${id}: ${many(areaNumbers(a).now.length)}`; },
+  choose(h,q){ if(tool){ toolClick([Math.min(W,Math.max(0,q[0])),Math.min(H,Math.max(0,q[1]))]); return; } if(h?.[0]==="s") P.seek(ROUTE.stops[+h.slice(2)].at); choose(h); },
+  paint, strip });
+P.R.axis=(X,y,a,b,n)=>{ const step=[1,2,5,10,15,30,60,120,300,600].find(s=>(b-a)/s<=n)||1200; let g=""; for(let t=0;t<=b+1e-6;t+=step) g+=`<text x="${X(t)}" y="${y}" text-anchor="${t<step*.3?"start":b-t<step*.3?"end":"middle"}">${Math.floor(t/60)}:${two(t%60)}</text>`; return g; };   // short clips: core/player.js labels every 10 s at most
+let lastK=-1;
+function paint(p){ const c=p.ctx, f=Math.min(NS-1,Math.max(0,Math.floor(p.v*FPS+1e-3))); k=f; const now=clock(p.v); if($("now").textContent!==now) $("now").textContent=now; if(k!==lastK){ lastK=k; refresh(); }
+  const stroke=(col,w,halo=true,dash)=>{ c.lineJoin="round"; if(dash) c.setLineDash(dash); if(halo){ c.lineWidth=w+2.6; c.strokeStyle="rgba(4,3,8,.6)"; c.stroke(); } c.lineWidth=w; c.strokeStyle=col; c.stroke(); c.setLineDash([]); };
+  const path=q=>{ c.beginPath(); q.forEach((v,i)=>i?c.lineTo(...p.scr(v)):c.moveTo(...p.scr(v))); };
+  if(MAP&&PLACES&&showVideo&&still){ const {m,at}=footprint(f), q=[[0,0],[FW,0],[FW,FH],[0,FH]].map(v=>at(...v)); if(p.video.readyState>=2){ c.save(); c.translate(p.view.x,p.view.y); c.scale(p.view.k,p.view.k); c.fillStyle="rgba(3,2,6,.38)"; c.fillRect(0,0,W,H); c.transform(...m); c.drawImage(p.video,0,0,FW,FH); c.restore(); } p.outline(q); stroke(INK,1.6); }
+  if(showAreas) for(const a of areas){ const on=sel==="a:"+a.name||p.hover==="a:"+a.name; p.outline(a.area); c.fillStyle=on?"rgba(165,142,249,.24)":"rgba(165,142,249,.1)"; c.fill(); stroke(on?INK:"rgba(241,238,251,.75)",on?2.4:1.3,false,on?null:[7,5]); }
+  if(ROUTE&&showRoute&&ROUTE.stops.length){ const s=ROUTE.stops; path(s.map(q=>[q.x,q.y])); stroke(INK,2.4); for(let i=1;i<s.length;i++) if(s[i].weak){ path([[s[i-1].x,s[i-1].y],[s[i].x,s[i].y]]); stroke(PINK,3.4); }
+    s.forEach((q,i)=>{ const [x,y]=p.scr([q.x,q.y]), on=sel==="s:"+i||p.hover==="s:"+i; c.beginPath(); c.arc(x,y,on?6:2.6,0,7); c.fillStyle=q.weak?PINK:INK; c.fill(); if(on){ c.lineWidth=2; c.strokeStyle="#060606"; c.stroke(); } });
+    for(const i of new Set([0,s.length-1])){ const [x,y]=p.scr([s[i].x,s[i].y]); if(x>0&&y>0&&x<p.cw&&y<p.ch) p.pill(clock(s[i].at),x+38,y+9,"rgba(203,199,223,.92)"); }
+    if(PLACES){ const [x,y]=p.scr(footprint(f).at(FW/2,FH/2)); c.beginPath(); c.arc(x,y,6.5,0,7); c.fillStyle="#6f45f2"; c.fill(); c.lineWidth=2.4; c.strokeStyle=INK; c.stroke(); } }
+  const group=sel?.[0]==="a"?areas.find(a=>"a:"+a.name===sel):null, drawn=things.map(t=>[t,shape(t)]).filter(([,q])=>q), top=t=>sel==="t:"+t.id||p.hover==="t:"+t.id, rank=t=>top(t)?3:t.open?2:t.out?0:1;
+  for(const [t,q] of drawn.sort((a,b)=>rank(a[0])-rank(b[0]))){ const on=top(t), dim=!passes(t)||group&&!inArea(group,t), col=t.out?MUTE:t.open?PINK:colour(t.label); if(t.trail&&!dim){ path(t.trail); stroke(col,1.6,true,[2,4]); }
+    c.globalAlpha=dim&&!on?.32:t.out&&!on?.75:1; p.outline(q); stroke(on?INK:dim?SOFT:col,on?3.2:dim?1.2:2.2,!dim,t.out||t.open&&!t.counted?[5,4]:null); c.globalAlpha=1; }
+  const inView=q=>{ const a=q.map(v=>p.scr(v)), x=a.map(v=>v[0]), y=a.map(v=>v[1]); return Math.max(...x)>0&&Math.min(...x)<p.cw&&Math.max(...y)>0&&Math.min(...y)<p.ch; };
+  for(const [t,q] of drawn) if(inView(q)&&(top(t)||!t.out&&passes(t)&&(showNames||t.open)&&(!group||inArea(group,t)))){ const [x]=p.scr(middle(q)), y=Math.min(...q.map(v=>p.scr(v)[1])); p.pill(t.id,x,y-4,top(t)?INK:t.open?PINK:colour(t.label)); }
+  if(showAreas) for(const a of areas){ const on=sel==="a:"+a.name||p.hover==="a:"+a.name; if(p.cw<520&&!on||!inView(a.area)) continue; const t=a.area.reduce((m,q)=>q[1]<m[1]?q:m), [x,y]=p.scr([middle(a.area)[0],t[1]]); p.pill(`${a.name}  ${areaNumbers(a).now.length}`,x,y+10,on?INK:"rgba(203,199,223,.92)"); }
+  const live=tool&&pts.length&&cursor?[...pts,cursor]:pts; if(tool&&live.length){ path(live); stroke(INK,2.2,true,[6,4]); for(const q of pts){ c.beginPath(); c.arc(...p.scr(q),5,0,7); c.fillStyle=INK; c.fill(); c.lineWidth=2; c.strokeStyle="#060606"; c.stroke(); } if(tool==="measure"&&live.length===2) label(live); }
+  if(line&&sel==="l:"){ path(line); stroke(INK,2.6); for(const q of line){ c.beginPath(); c.arc(...p.scr(q),4.5,0,7); c.fillStyle=INK; c.fill(); } label(line); }
+  function label(l){ const [x,y]=p.scr(middle(l)); p.pill(length(far(...l),false),x,y-9,INK,"#0b0814",true); } }
+function strip(X){ const sees=sel?.[0]==="t"?byId.get(sel.slice(2)):null, cell=X(EACH/FPS)-X(0)+.3; let g="";
+  if(MAP&&ROUTE){ const v=ROUTE.stops.filter(s=>s.value!==null), most=Math.max(1,...v.map(s=>s.value)), w=Math.max(1.5,(X(DATA.parts[0][1])-X(0))/ROUTE.stops.length-1); g=v.map(s=>`<rect x="${(X(s.at)-w).toFixed(1)}" y="${(28-25*s.value/most).toFixed(1)}" width="${w.toFixed(1)}" height="${(25*s.value/most).toFixed(1)}" fill="${s.weak?PINK:"#6f45f2"}"/>`).join(""); }
+  else if(COUNTS.length){ const most=Math.max(1,...COUNTS.map(sum)), base=COUNTS.map(()=>0); CLASSES.forEach((c,i)=>{ let d=""; COUNTS.forEach((n,f)=>{ if(n[i]&&f%EACH===0){ const h=n[i]/most*26; d+=`M${X(f/FPS).toFixed(1)} ${(28-base[f]).toFixed(1)}v${(-h).toFixed(1)}h${cell.toFixed(2)}v${h.toFixed(1)}z`; base[f]+=h; } }); g+=`<path d="${d}" fill="${colour(c)}"/>`; }); }
+  if(sees) g+=`<path d="${spans(sees).map(([a,b])=>`M${X(a).toFixed(1)} 25.5H${Math.max(X(a)+2,X(b)).toFixed(1)}`).join("")}" stroke="#060606" stroke-width="7"/><path d="${spans(sees).map(([a,b])=>`M${X(a).toFixed(1)} 25.5H${Math.max(X(a)+2,X(b)).toFixed(1)}`).join("")}" stroke="${INK}" stroke-width="4"/>`; return g; }
+/* the stretches of the video an object was found in */
+function spans(t){ const r=[]; for(let i=t.from;i<t.from+t.n;i++){ const f=STAMPS[i], l=r[r.length-1]; if(l&&f-l[1]<=2) l[1]=f; else r.push([f,f]); } return r.map(([a,b])=>[a/FPS,(b+1)/FPS]); }
+
+/* ---- tools ---- */
+const HINTS={add:`Click one end of the missed ${ONE}, then the other end`,area:"Click the corners of the area",measure:"Click the two ends of what you want to measure"};
+function setTool(t){ if(t&&page!=="map") go("map"); tool=tool===t?null:t; pts=[]; cursor=null; P.hover=null; if(tool) P.video.pause(); $("stage").classList.toggle("pick",Boolean(tool)); document.querySelectorAll("[data-tool]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.tool===tool)); hint(); P.draw(); }
+function hint(){ $("hint").hidden=!tool; if(!tool) return; $("hint").firstElementChild.textContent=tool==="area"&&pts.length>2?"Click the first corner again to close it":HINTS[tool]; $("hint").querySelector("[data-hint=done]").hidden=!(tool==="area"&&pts.length>2); }
+function toolClick(q){ const near=9/P.view.k; if(tool==="area"){ if(pts.length>2&&far(q,pts[0])<1.5*near) return finishArea(); if(!pts.length||far(q,pts[pts.length-1])>near/2) pts.push(q); hint(); P.draw(); return; }
+  pts.push(q); if(pts.length<2){ hint(); P.draw(); return; } const [a,b]=pts, what=tool; setTool(null); if(what==="measure"){ if(far(a,b)<near) return; line=[a,b]; choose("l:"); return; } addThing(a,b,far(a,b)<near); }
+function addThing(a,b,spot){ const like=things.filter(t=>!t.own&&t.counts&&num(t.numbers.length)), usual=median(like.map(t=>t.numbers.length))||40, wide=median(like.map(t=>t.numbers.width))||usual*.42;
+  let c=middle([a,b]), l=far(a,b), dir=Math.atan2(b[1]-a[1],b[0]-a[0]); if(spot){ const near=like.map(t=>[t,shape(t)||t.outline]).filter(([t,q])=>q&&num(t.numbers.heading)).sort((x,y)=>far(middle(x[1]),c)-far(middle(y[1]),c))[0]; l=usual; dir=near?-near[0].numbers.heading*Math.PI/180:0; }
+  const w=Math.min(wide,l), u=[Math.cos(dir)*l/2,Math.sin(dir)*l/2], v=[-Math.sin(dir)*w/2,Math.cos(dir)*w/2], outline=[[1,1],[-1,1],[-1,-1],[1,-1]].map(([i,j])=>[c[0]+i*u[0]+j*v[0],c[1]+i*u[1]+j*v[1]].map(n=>Math.round(n*10)/10));
+  const n=Math.max(0,...K.added.map(t=>+t.id.slice(1)))+1; K.added.push({id:"A"+n,at:Math.round(1e3*k/FPS)/1e3,outline,photo:snap(outline)}); const common=CLASSES.map(c=>[like.filter(t=>t.label===c).length,c]).sort((x,y)=>y[0]-x[0])[0][1]; if(common!==CLASSES[0]) K.said["A"+n]={label:common}; store.keep(); changed(); choose("t:A"+n); }
+/* a close-up from what the page has: the map, or the video frame that is shown */
+function snap(q){ const [x,y]=middle(q), w=Math.min(W,H*1.6,Math.max(96,2.6*Math.max(...q.map(c=>Math.abs(c[0]-x)*2)),2.6*1.6*Math.max(...q.map(c=>Math.abs(c[1]-y)*2)))), h=w/1.6, x0=Math.min(W-w,Math.max(0,x-w/2)), y0=Math.min(H-h,Math.max(0,y-h/2)), c=document.createElement("canvas"); c.width=320; c.height=200; const s=MAP?still:P.video, sw=s?.naturalWidth||s?.videoWidth, sh=s?.naturalHeight||s?.videoHeight; if(!sw) return ""; try{ c.getContext("2d").drawImage(s,x0*sw/W,y0*sh/H,w*sw/W,h*sh/H,0,0,320,200); return c.toDataURL("image/jpeg",.82).split(",")[1]; }catch{ return ""; } }
+let drawing=null; function finishArea(){ drawing=pts.map(q=>q.map(v=>Math.round(v*10)/10)); setTool(null); sel="n:"; lastHtml=""; panel(); P.draw(); $("new-name").focus(); }
+
+/* ---- the panel ---- */
+let lastHtml=""; const swatch=c=>`<i style="background:${c}"></i>`;
+function panel(){ if(page!=="map") return; const html=sel?.[0]==="t"&&byId.has(sel.slice(2))?thingHtml(byId.get(sel.slice(2))):sel?.[0]==="a"&&areas.some(a=>"a:"+a.name===sel)?areaHtml(areas.find(a=>"a:"+a.name===sel)):sel?.[0]==="s"?stopHtml(+sel.slice(2)):sel==="l:"&&line?lineHtml():sel==="n:"&&drawing?newHtml():wholeHtml(); if(html===lastHtml) return; lastHtml=html; $("panel").innerHTML=html; charts(); }
+function wholeHtml(){ const n=things.filter(inScope).length, was=things.filter(wasInScope).length, led=(s,now,was,text)=>`<b>${now}</b><small>${text}${now!==was?`<br>program: ${was}`:""}</small>`; let h="";
+  if(MAP) h+=`<div class="leds"><div>${led("all",n,was,`${n===1?ONE:MANY} on the map`)}</div>${(o=>o?`<div><b>${o}</b><small>more to check, not counted yet</small></div>`:"")(things.filter(t=>t.open&&!t.counted).length)}</div>`;
+  else { const here=things.filter(t=>!t.out&&shape(t)).length, hereWas=things.filter(t=>!t.own&&shape(t)).length, all=things.filter(t=>t.counts).length, allWas=things.filter(t=>t.counted&&!t.own).length; h+=`<div class="leds"><button data-scope="now" aria-pressed="${scope==="now"}">${led("now",here,hereWas,"in this picture")}</button><button data-scope="all" aria-pressed="${scope==="all"}">${led("all",all,allWas,"in the whole clip")}</button></div>`; }
+  h+=`<p class="on">${filtered()?`<span>${things.filter(t=>inScope(t)&&passes(t)).length} of ${n} chosen</span><button data-clear>Show all</button>`:"<span>Click a row or a bar to pick out what is in it.</span>"}</p>`;
+  const row=(kind,v,mark)=>{ const now=things.filter(t=>inScope(t)&&t[kind]===v).length, was=things.filter(t=>wasInScope(t)&&t[kind==="label"?"was":"wasState"]===v).length; return `<button class="facet" data-${kind}="${esc(v)}" aria-pressed="${F[kind].has(v)}">${mark}<span>${esc(cap(v))}</span><span class="t">${now!==was?`<small>program ${was}</small> `:""}${now}</span></button>`; };
+  h=`<section>${h}</section><section style="padding:10px 7px">${CLASSES.map(c=>row("label",c,swatch(colour(c)))).join("")}${STATES.map((s,i)=>row("state",s,`<i class="${i?"fast":"ring"}"></i>`)).join("")}</section>`;
+  const l=DATA.measures.filter(m=>m.chart&&bars[m.key]); if(l.length&&n) h+=`<section class="charts">${l.map(m=>`<div><h2>${esc(m.label)}${m.kind==="length"?`, ${metre()?"m":"px"}`:""}</h2><svg data-chart="${m.key}" role="img" aria-label="${esc(m.label)} of the ${esc(MANY)}" data-sig="${chartSig(m)}"></svg></div>`).join("")}</section>`;
+  h+=`<section><div class="row"><h2>Areas</h2><button class="x" data-tool="area" aria-pressed="false">Draw an area</button></div>${areas.map(a=>{ const q=areaNumbers(a); return `<button class="area" data-area="${esc(a.name)}"><b>${esc(a.name)}</b><small>${Math.round(100*q.share)}% covered</small><span class="t">${q.now.length!==q.was?`<small>program ${q.was}</small> `:""}${q.now.length}</span></button>`; }).join("")||`<p class="cap">Draw one and name it to count what is in it.</p>`}</section>`; return h; }
+const chartSig=m=>{ const b=bars[m.key], l=things.filter(inScope); return Array.from({length:b.n},(_,i)=>l.filter(t=>binOf(m,t.numbers[m.key])===i&&passes(t,m.key)).length).join(" ")+"|"+[...(F.bins[m.key]||[])].join(); };
+function charts(){ for(const v of $("panel").querySelectorAll("[data-chart]")) { const m=DATA.measures.find(m=>m.key===v.dataset.chart), b=bars[m.key], l=things.filter(inScope), all=Array.from({length:b.n},(_,i)=>l.filter(t=>binOf(m,t.numbers[m.key])===i).length), some=all.map((_,i)=>l.filter(t=>binOf(m,t.numbers[m.key])===i&&passes(t,m.key)).length), on=F.bins[m.key]||new Set(), most=Math.max(1,...all), fill=i=>!on.size||on.has(i)?"#8a63f8":"#3a2a78", h=132, w=svgBox(v,h); let text;
+    if(m.kind==="angle"){ const r=Math.min(w/2,h/2)-13, cx=w/2, cy=h/2, a=Math.PI/b.n, pt=(d,q)=>[cx+d*Math.cos(q),cy-d*Math.sin(q)].map(n=>n.toFixed(1)).join(" "), wedge=(i,d,turn)=>`M${cx} ${cy}L${pt(d,i*a+turn)}A${d} ${d} 0 0 0 ${pt(d,(i+1)*a+turn)}Z`;
+      v.innerHTML=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#2a2340"/><g ${FONT}><text x="${cx+r+4}" y="${cy+4}" font-size="11">0°</text><text x="${cx}" y="${cy-r-4}" text-anchor="middle" font-size="11">90°</text></g>`+all.map((n,i)=>`<g data-i="${i}">${[0,Math.PI].map(t=>`<path d="${wedge(i,r,t)}" fill="transparent"/>${n?`<path d="${wedge(i,Math.max(5,r*Math.sqrt(n/most)),t)}" fill="#2a2340"/>`:""}${some[i]?`<path d="${wedge(i,Math.max(5,r*Math.sqrt(some[i]/most)),t)}" fill="${fill(i)}" stroke="#0e0a1a"/>`:""}`).join("")}</g>`).join("");
+      text=i=>`${Math.round(i*180/b.n)}° to ${Math.round((+i+1)*180/b.n)}°: ${many(all[i])}`; }
+    else { const x=i=>4+(w-8)*i/b.n, y=n=>(h-24)*n/most, f=b.factor, at=i=>+((b.from+i*b.step)*f).toFixed(2), tick=b.step*f*([1,2,4,5,10].find(e=>b.n/e<=5)||20); v.innerHTML=all.map((n,i)=>`<g data-i="${i}"><rect x="${x(i)}" y="0" width="${x(1)-x(0)}" height="${h-20}" fill="transparent"/><rect x="${x(i)}" y="${h-20-y(n)}" width="${Math.max(1,x(1)-x(0)-1.5)}" height="${y(n)}" fill="#2a2340"/><rect x="${x(i)}" y="${h-20-y(some[i])}" width="${Math.max(1,x(1)-x(0)-1.5)}" height="${y(some[i])}" fill="${fill(i)}"/></g>`).join("")+`<line x1="4" x2="${w-4}" y1="${h-19.5}" y2="${h-19.5}" stroke="#54468a"/><g ${FONT}>`+Array.from({length:b.n+1},(_,i)=>Math.abs(at(i)/tick-Math.round(at(i)/tick))>1e-6?"":`<text x="${x(i)}" y="${h-4}" font-size="11" text-anchor="${i===0?"start":i===b.n?"end":"middle"}">${at(i)}</text>`).join("")+"</g>";
+      text=i=>`${at(+i)} to ${at(+i+1)}${m.kind==="length"?(metre()?" m":" px"):m.unit?" "+m.unit:""}: ${many(all[i])}`; }
+    hoverable(v,text,i=>{ flip(F.bins[m.key]||(F.bins[m.key]=new Set()),+i); changedFilter(); }); } }
+const axisMark=v=>`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="none" stroke="#54468a"/><path d="M2 9H16" stroke="${INK}" stroke-width="2.4" transform="rotate(${-v} 9 9)"/></svg>`;
+function thingHtml(t){ const list=steps(t), i=list.indexOf(t), src=photos.get(t.id), pressed=(a,b)=>`aria-pressed="${a===b}"`, s=spans(t), len=NS/FPS;
+  return `<section><div class="head"><b>${t.id}</b><span class="${t.open?"why":"muted"}" style="margin:0">${status(t)}${t.open?`, ${i+1} of ${list.length}`:""}</span><button class="x" data-step="-1" aria-label="The one before"${i>0?"":" disabled"}>◀</button><button data-step="1" aria-label="The next one"${i>=0&&i<list.length-1?"":" disabled"}>▶</button><button data-close aria-label="Close">✕</button></div>
+  ${src?`<img class="shot" src="${src}" alt="${t.id} close up">`:'<div class="shot"></div>'}${t.doubt?`<p class="why">${esc(t.doubt)}</p>`:""}
+  <div class="verdict">${t.own?"":`<h3>${esc(DATA.question)}</h3><div><button data-say="ok" ${pressed(t.v,"ok")}>${t.counted?"Yes":"Yes, count it"}<kbd>Y</kbd></button><button data-say="no" ${pressed(t.v,"no")}>${t.counted?"No, take it out":"No, leave it out"}<kbd>N</kbd></button></div>`}
+  ${CLASSES.length>1?`<div><span>Class</span>${CLASSES.length>4?`<select data-set="label">${CLASSES.map(c=>`<option${c===t.label?" selected":""}>${esc(c)}</option>`).join("")}</select>`:CLASSES.map(c=>`<button data-set="label" value="${esc(c)}" ${pressed(t.label,c)}>${esc(cap(c))}</button>`).join("")}</div>`:""}${STATES.length>1?`<div><span>It is</span>${STATES.map(c=>`<button data-set="state" value="${esc(c)}" ${pressed(t.state,c)}>${esc(c)}</button>`).join("")}</div>`:""}</div>
+  <dl>${DATA.measures.map(m=>num(t.numbers[m.key])?`<dt>${esc(m.label)}</dt><dd>${m.kind==="angle"?axisMark(t.numbers[m.key]):""}${show(m,t.numbers[m.key])}</dd>`:"").join("")}${t.n?`<dt>Seen</dt><dd>${clock(t.first)} to ${clock(t.last)}, ${t.seen} frames</dd>`:`<dt>Added at</dt><dd>${clock(t.at)}</dd>`}${t.sure!==null?`<dt>Model was sure</dt><dd>${Math.round(100*t.sure)}%</dd>`:""}${Object.entries(t.facts).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>
+  ${s.length?`<svg class="seen" viewBox="0 0 400 22" preserveAspectRatio="none" role="img" aria-label="When it was seen"><rect y="4" width="400" height="14" fill="#181229"/>${s.map(([a,b])=>`<rect x="${400*a/len}" y="4" width="${Math.max(2,400*(b-a)/len)}" height="14" fill="${t.open?PINK:colour(t.label)}"/>`).join("")}</svg>`:""}
+  <label class="f">Note <input data-note maxlength="200" value="${esc(t.note)}" placeholder="Anything worth keeping"></label>
+  <div class="stack"><button data-look>Show it close up</button>${t.n?`<button data-at="${t.at}">Best moment, ${clock(t.at)}</button>`:""}${t.own?"<button data-drop>Delete it</button>":t.v||t.changed?"<button data-say=\"\">Take my answer back</button>":""}</div></section>`; }
+function areaHtml(a){ const q=areaNumbers(a), l=q.now; return `<section><div class="head"><b>${esc(a.name)}</b><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="leds"><div><b>${l.length}</b><small>${l.length===1?ONE:MANY}${MAP?"":scope==="now"?" in this picture":" were in it at some time"}${l.length!==q.was?`<br>program: ${q.was}`:""}</small></div><div><b>${Math.round(100*q.share)}%</b><small>of it is covered${MAP?"":" in this picture"}</small></div></div>
+  <dl style="margin-top:10px">${CLASSES.map(c=>[c,l.filter(t=>t.label===c).length]).concat(STATES.map(s=>[s,l.filter(t=>t.state===s).length])).filter(r=>r[1]).map(([c,n])=>`<dt>${esc(cap(c))}</dt><dd>${n}</dd>`).join("")}${metre()?`<dt>Size</dt><dd>${Math.round(Math.abs(sum(a.area.map((c,i)=>(d=>c[0]*d[1]-d[0]*c[1])(a.area[(i+1)%a.area.length]))))/2*metre()**2)} m²</dd>`:""}</dl>
+  <div class="chips">${l.map(t=>`<button data-open="${t.id}">${t.id}</button>`).join("")}</div>${a.own!==undefined?`<div class="stack"><button data-unarea="${a.own}">Delete this area</button></div>`:""}</section>`; }
+const newHtml=()=>`<section><div class="head"><b>New area</b></div><div class="row"><input id="new-name" maxlength="40" placeholder="Name it, for example Car park" aria-label="Name of the new area" style="flex:1"><button class="go" data-keep>Keep</button><button data-close>Drop</button></div><p class="cap" id="name-warn" role="status"></p></section>`;
+function stopHtml(i){ const s=ROUTE.stops[i]; return `<section><div class="head"><b>${clock(s.at)}</b><span class="muted">frame ${i+1} of ${ROUTE.stops.length}</span><button class="x" data-stop="${i-1}" aria-label="The frame before"${i?"":" disabled"}>◀</button><button data-stop="${i+1}" aria-label="The next frame"${i<ROUTE.stops.length-1?"":" disabled"}>▶</button><button data-close aria-label="Close">✕</button></div>${s.weak?'<p class="why">It does not fit to the frame before. Its place is a guess.</p>':""}
+  <dl>${s.value===null?"":`<dt>${esc(cap(ROUTE.label))}</dt><dd>${s.value}</dd>`}${Object.entries(s.facts).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl><p class="cap" style="margin-top:12px">Where edges in the video and on the map do not meet, the map is off there.</p></section>`; }
+function lineHtml(){ const d=far(...line), m=metre(); return `<section><div class="head"><b>Distance</b><button class="x" data-close aria-label="Close">✕</button></div><div class="leds"><div><b>${m?(d*m).toFixed(1)+" m":Math.round(d)+" px"}</b><small>${m?`${Math.round(d)} px`:DATA.unit?`${(d/DATA.unit[1]).toFixed(1)} ${esc(DATA.unit[0])}`:""}</small></div></div>
+  <div class="verdict"><h3>Do you know its real length?</h3><div><input type="number" id="real" min="0.1" step="0.1" style="width:90px" aria-label="Real length in metres"> m <button data-scale>Use it as the scale</button></div></div>${scaleText()}</section>`; }
+const scaleText=()=>metre()?`<p class="cap">Scale: ${(metre()*100).toFixed(1)} cm per pixel, ${K.scale?'set by hand. <button data-unscale style="padding:1px 9px">Remove</button>':"from the settings."}</p>`:"<p class=\"cap\">All lengths then change to metres.</p>";
+
+/* ---- opening things ---- */
+function choose(h){ sel=h||null; if(sel!=="n:") drawing=null; panel(); mark(); P.strip(); P.draw(); }
+function mark(){ for(const b of $("tiles").querySelectorAll("[data-open]")) b.setAttribute("aria-current","t:"+b.dataset.open===sel); }
+function look(q,times=5.5){ if(!q||!P.cw) return; const fit=Math.min(P.cw/W,P.ch/H), size=Math.max(...q.map(a=>Math.max(...q.map(b=>far(a,b))))), z=Math.min(fit*6,Math.max(fit,Math.min(P.cw,P.ch)/(times*size))), [x,y]=middle(q), hold=(at,all,room)=>all<=room?(room-all)/2:Math.min(0,Math.max(room-all,room/2-at)); P.view={k:z,x:hold(x*z,W*z,P.cw),y:hold(y*z,H*z,P.ch)}; P.draw(); }
+/* open an object from a list: the picture goes to it, and to a moment that shows it */
+function visit(t){ if(!t) return choose(null); if(page!=="map") go("map"); if(MAP||!shape(t)) P.seek(t.at); choose("t:"+t.id); const place=()=>look(shape(t)||t.outline); if(P.cw) place(); else setTimeout(place,60); }
+const opens=()=>things.filter(t=>t.open).sort(doubtful), steps=t=>t.open?opens():listed();   // the arrows lead through all that is to check, otherwise through the list
+const doubtful=(a,b)=>b.open-a.open||(a.open?(a.sure??1)-(b.sure??1):0)||a.i-b.i;
+function say(t,v){ const open=t.open, l=opens(), after=l[l.indexOf(t)+1]?.id; tell(t.id,v?{v}:{v:"",label:"",state:""}); changed(); if(v&&open){ const next=byId.get(after)||opens()[0]; if(next) return visit(next); } choose("t:"+t.id); }
+function changed(){ build(); known.clear(); measureBars(); if(!MAP) COUNTS=perFrame(); refresh(); P.strip(); P.draw(); }
+function changedFilter(){ refresh(); P.draw(); }
+function refresh(){ things.forEach((t,i)=>t.i=i); const n=things.filter(t=>t.open).length; const h=`<i class="dot${n?"":" done"}"></i>${n?`To check <b>${n}</b>`:"All checked"}`; if($("to-check").innerHTML!==h) $("to-check").innerHTML=h; panel(); if(page==="list"||document.body.classList.contains("beside")) tiles(); if(page==="past") past(); }
+$("to-check").onclick=()=>{ const l=opens(); if(l.length) visit(l[0]); };
+
+/* ---- the list: every object close up ---- */
+let lastTiles="";
+function listed(){ const q=$("q").value.trim().toLowerCase(), w=$("f-show").value, s=$("f-sort").value, m=DATA.measures.find(m=>m.key===s.slice(1)), dir=s[0]==="-"?-1:1;
+  return things.filter(t=>(scope==="all"||shape(t))&&passes(t)&&(!q||t.id.toLowerCase()===q||t.note.toLowerCase().includes(q)||t.id.toLowerCase().startsWith(q))&&(!w||(w==="open"?t.open:w==="out"?t.out:t.v||t.own))).sort((a,b)=>s==="doubt"?doubtful(a,b):s==="first"?a.first-b.first||a.i-b.i:dir*((a.numbers[m.key]??1e9)-(b.numbers[m.key]??1e9))); }
+function tiles(){ $("f-scope").value=scope; const l=listed(), m=DATA.measures[0]; $("csv").textContent=`Save as CSV (${l.length})`; const h=l.map(t=>`<button class="tile${t.out?" gone":""}" data-open="${t.id}">${photos.get(t.id)?`<img src="${photos.get(t.id)}" alt="" loading="lazy">`:'<i class="none"></i>'}<span><span class="line"><i style="background:${colour(t.label)}"></i><b>${t.id}</b><em>${m&&num(t.numbers[m.key])?show(m,t.numbers[m.key],false):""}</em></span><small>${esc(cap(t.label))}${t.state?", "+esc(t.state):""}</small>${t.open?`<small class="why">${esc(t.doubt)}</small>`:status(t)?`<small>${cap(status(t))}</small>`:""}${t.note?`<small>${esc(t.note)}</small>`:""}</span></button>`).join("")||'<p class="muted">None.</p>'; if(h!==lastTiles){ lastTiles=h; $("tiles").innerHTML=h; } mark(); }
+$("tiles").onclick=e=>{ const b=e.target.closest("[data-open]"); if(b) visit(byId.get(b.dataset.open)); }; $("tiles").onpointerover=e=>{ const b=e.target.closest("[data-open]"), h=b?"t:"+b.dataset.open:null; if(P.hover!==h){ P.hover=h; P.draw(); } }; $("tiles").onpointerleave=()=>{ P.hover=null; P.draw(); };
+for(const m of DATA.measures.filter(m=>m.kind!=="angle"&&m.chart)) $("f-sort").insertAdjacentHTML("beforeend",`<option value="-${m.key}">${m.kind==="length"?"Longest":"Highest"} first</option><option value="+${m.key}">${m.kind==="length"?"Shortest":"Lowest"} first</option>`);
+$("f-scope").hidden=MAP; $("f-scope").onchange=e=>{ scope=e.target.value; refresh(); };
+$("q").oninput=$("f-show").onchange=$("f-sort").onchange=()=>{ tiles(); panel(); };
+$("csv").onclick=()=>{ const s=metre(); saveCsv("survey-objects.csv",[["id","class","class_by_program",...(STATES.length?["state"]:[]),"counted","checked","doubt",...DATA.measures.flatMap(m=>m.kind==="length"?[m.key+"_px",...(s?[m.key+"_m"]:[])]:[m.key+(m.kind==="angle"?"_deg":"")]),"first_seen_s","last_seen_s","frames","confidence",...(MAP?[]:["place_at_s"]),"x_px","y_px","corners_px","areas","note"],...listed().map(t=>{ const f=MAP?0:shape(t)?k:Math.round(t.at*FPS), q=shape(t,f)||t.outline||[], c=q.length?middle(q):["",""]; return [t.id,t.label,t.own?"":t.was,...(STATES.length?[t.state]:[]),t.counts?1:0,status(t),t.doubt,...DATA.measures.flatMap(m=>{ const v=t.numbers[m.key]; return m.kind==="length"?[num(v)?v.toFixed(1):"",...(s?[num(v)?(v*s).toFixed(2):""]:[])]:[num(v)?v.toFixed(m.kind==="angle"?1:m.digits):""]; }),t.first,t.last,t.seen,t.sure??"",...(MAP?[]:[(f/FPS).toFixed(2)]),...c.map(v=>num(v)?v.toFixed(1):""),q.map(p=>p.map(v=>Math.round(v)).join(" ")).join("; "),areas.filter(a=>inArea(a,t)).map(a=>a.name).join("; "),t.note]; })]); };
+
+/* ---- the report ---- */
+let lastPast="";
+function past(){ const f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`, all=things.filter(t=>t.counts), was=things.filter(t=>t.counted&&!t.own), out=things.filter(t=>t.out&&t.counted).length, extra=things.filter(t=>t.counts&&!t.counted).length, fixed=things.filter(t=>t.changed&&!t.out).length, open=things.filter(t=>t.open).length, view=COUNTS.map(sum), here=t=>!t.out&&shape(t), mid=(l,key)=>{ const v=median(l.map(t=>t.numbers[key]).filter(num)); return v===null?"":metre()?`${(v*metre()).toFixed(2)} m`:`${v.toFixed(1)} px`; }, sizes=DATA.measures.filter(m=>m.kind==="length"&&m.chart||m.key==="width");
+  const line=(name,mark,p,l)=>`<tr><td>${mark}<b>${esc(name)}</b></td><td>${p}</td><td>${l.length}</td>${MAP?"":`<td>${l.here}</td>`}${sizes.map(m=>`<td>${mid(l,m.key)}</td>`).join("")}</tr>`, group=(l,keep)=>{ const r=l.filter(keep); r.here=things.filter(t=>here(t)&&keep(t)).length; return r; };
+  let h=`<div class="filters"><span class="muted">${filtered()?"All objects, whatever is chosen on the picture":""}</span><button class="x" data-save="areas">Save the areas as CSV</button><button data-save="picture">Save the picture</button><button data-save="work">Save my work</button><button data-save="open">Open saved work</button></div>
+  <div class="facts">${f(all.length,`${MANY} after checking`)}${f(was.length,"counted by the program")}${f(`${out} / ${extra} / ${fixed}`,"taken out / added / corrected")}${f(open,"still to check")}${MAP?"":f(+median(view).toFixed(1),"in view at a time (middle value)")+f(Math.max(...view),"most in view at once")}</div>
+  <div class="wrap"><table><thead><tr><th>Class</th><th>Program</th><th>After checking</th>${MAP?"":`<th>In the picture at ${clock(P.v)}</th>`}${sizes.map(m=>`<th>Middle ${esc(m.label.toLowerCase())}</th>`).join("")}</tr></thead><tbody>${CLASSES.map(c=>line(cap(c),`<i class="sw" style="background:${colour(c)}"></i>`,was.filter(t=>t.was===c).length,group(all,t=>t.label===c))).join("")}${STATES.map(s=>line(cap(s),"",was.filter(t=>t.wasState===s).length,group(all,t=>t.state===s))).join("")}${line("All","",was.length,group(all,()=>true))}</tbody></table></div>`;
+  if(areas.length) h+=`<div class="wrap"><table><thead><tr><th>Area${MAP?"":scope==="now"?` in the picture at ${clock(P.v)}`:", over the whole clip"}</th><th>Program</th><th>After checking</th>${CLASSES.map(c=>`<th>${esc(cap(c))}</th>`).join("")}<th>Covered</th></tr></thead><tbody>${areas.map(a=>{ const q=areaNumbers(a); return `<tr><td><b>${esc(a.name)}</b></td><td>${q.was}</td><td>${q.now.length}</td>${CLASSES.map(c=>`<td>${q.now.filter(t=>t.label===c).length}</td>`).join("")}<td>${Math.round(100*q.share)}%</td></tr>`; }).join("")}</tbody></table></div>`;
+  h+=MAP&&!ROUTE?"":`<div class="plot"><h2>${MAP?`How well the map fits together: ${esc(ROUTE.label)} from one frame to the next`:`${cap(MANY)} in view`}</h2><svg id="flow" role="img" aria-label="Over the time of the video"></svg><p class="cap">${MAP?`${ROUTE.stops.filter(s=>s.weak).length||"None"} of ${ROUTE.stops.length-1} joins ${ROUTE.stops.filter(s=>s.weak).length===1?"is":"are"} weak. Click a bar to see that frame on the map.`:"Click to survey that moment."}</p></div>`;
+  if(h!==lastPast){ lastPast=h; $("past").innerHTML=h; } if($("flow")) flow(); }
+function flow(){ const v=$("flow"), h=190, w=svgBox(v,h), l=38, r=10, tp=10, b=24, len=NS/FPS, X=t=>l+(w-l-r)*t/len, rows=MAP?ROUTE.stops.filter(s=>s.value!==null).map(s=>[s.at,[s.value],s.weak]):COUNTS.map((n,f)=>[f/FPS,n]).filter((_,f)=>f%EACH===0), most=Math.max(1,...rows.map(q=>sum(q[1]))), step=[1,2,5,10,20,50,100,200,250,500,1000,2000].find(s=>most/s<=5)||most, top=Math.ceil(most/step)*step, Y=n=>tp+(h-tp-b)*(1-n/top); let g=P.R.axis(X,h-5,0,len,w<560?4:9); for(let n=0;n<=top;n+=step) g+=`<line x1="${l}" x2="${w-r}" y1="${Y(n)}" y2="${Y(n)}" stroke="#2a2340"/><text x="${l-7}" y="${Y(n)+4}" text-anchor="end">${n}</text>`;
+  const bw=MAP?Math.max(2,(w-l-r)/ROUTE.stops.length-2):X(EACH/FPS)-X(0)+.3; if(MAP) g+=rows.map(([t,[n],weak],i)=>`<g data-i="${i}"><rect x="${X(t)-bw}" y="${tp}" width="${bw+2}" height="${h-tp-b}" fill="transparent"/><rect x="${X(t)-bw}" width="${bw}" y="${Y(n)}" height="${Y(0)-Y(n)}" fill="${weak?PINK:"#6f45f2"}"/></g>`).join("")+(ROUTE.limit?`<line x1="${l}" x2="${w-r}" y1="${Y(ROUTE.limit)}" y2="${Y(ROUTE.limit)}" stroke="${INK}" stroke-dasharray="4 4"/><text x="${w-r}" y="${Y(ROUTE.limit)-5}" text-anchor="end" fill="${INK}">weak under ${ROUTE.limit}</text>`:"");
+  else { const base=rows.map(()=>0); CLASSES.forEach((c,i)=>{ g+=`<path d="${rows.map(([t,n],f)=>{ if(!n[i]) return ""; const y=Y(base[f]+n[i]), d=Y(base[f])-y; base[f]+=n[i]; return `M${X(t).toFixed(1)} ${y.toFixed(1)}h${bw.toFixed(2)}v${d.toFixed(1)}h${(-bw).toFixed(2)}z`; }).join("")}" fill="${colour(c)}"/>`; }); g+=`<line x1="${X(P.v)}" x2="${X(P.v)}" y1="0" y2="${h-b}" stroke="${INK}" stroke-width="2"/>`+rows.map(([t],i)=>`<rect data-i="${i}" x="${X(t)}" y="${tp}" width="${bw}" height="${h-tp-b}" fill="transparent"/>`).join(""); }
+  v.innerHTML=`<g ${FONT}>${g}</g>`; hoverable(v,i=>MAP?`${clock(rows[i][0])}: ${rows[i][1][0]} ${ROUTE.label}`:`${clock(rows[i][0])}: ${many(sum(rows[i][1]))}`,i=>{ go("map"); P.seek(rows[i][0]+.1/FPS); if(MAP) choose("s:"+stopNear(rows[i][0])); }); }
+const file=(name,blob)=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click(); };
+$("past").onclick=e=>{ const what=e.target.closest("[data-save]")?.dataset.save; if(!what) return;
+  if(what==="areas") saveCsv("survey-areas.csv",[["area",...(MAP?[]:["counted_in"]),"program","after_checking",...CLASSES,"covered_pct"],...areas.map(a=>{ const q=areaNumbers(a); return [a.name,...(MAP?[]:[scope==="now"?`picture at ${clock(P.v)}`:"whole clip"]),q.was,q.now.length,...CLASSES.map(c=>q.now.filter(t=>t.label===c).length),(100*q.share).toFixed(1)]; })]);
+  if(what==="work") file("survey.json",new Blob([JSON.stringify({format:"survey-sheet",key:DATA.key,title:DATA.title,areas:areas.map(a=>({name:a.name,points:a.area.map(([x,y])=>[x/(W-1),y/(H-1)].map(v=>+Math.min(1,Math.max(0,v)).toFixed(4)))})),said:K.said,added:K.added,scale:K.scale},null,1)],{type:"application/json"}));
+  if(what==="open") $("file").click();
+  if(what==="picture") savePicture(); };
+/* the whole picture with everything that is drawn on it, in its own size and not that of the window */
+function savePicture(){ const c=P.ctx.canvas, was={cw:P.cw,ch:P.ch,view:P.view,hover:null}, size=[c.width,c.height], s=Math.max(1,1600/Math.max(W,H)), d=devicePixelRatio||1, open=[sel,showVideo]; sel=null; showVideo=false; c.width=Math.round(W*s); c.height=Math.round(H*s); Object.assign(P,{cw:W*s/d,ch:H*s/d,view:{k:s/d,x:0,y:0},hover:null}); P.draw(); c.toBlob(b=>b&&file("survey.png",b)); [sel,showVideo]=open; [c.width,c.height]=size; Object.assign(P,was); P.draw(); }
+$("file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; let d=null; try{ d=JSON.parse(await f.text()); }catch{} if(d?.format!=="survey-sheet"||!Array.isArray(d.areas)){ alert("This file was not saved from a survey sheet."); return; }
+  const from={...d,areas:d.areas.filter(a=>ring(a?.points,3)).map(a=>({name:a.name,area:a.points.map(([x,y])=>[x*(W-1),y*(H-1)])}))}; if(d.key===DATA.key) take(from); else { take(from,false); alert("It was saved from another run. Only its areas were added."); } store.keep(); buildAreas(); changed(); };
+
+/* ---- clicks in the panel ---- */
+$("panel").addEventListener("pointerdown",()=>P.video.pause());   // what is being used must not move
+$("panel").onclick=e=>{ const q=k=>e.target.closest(`[data-${k}]`), t=sel?.[0]==="t"?byId.get(sel.slice(2)):null; let b;
+  if(b=q("scope")){ scope=b.dataset.scope; refresh(); P.draw(); return; } if(q("clear")){ F.label.clear(); F.state.clear(); F.bins={}; changedFilter(); return; }
+  if(b=q("label")){ flip(F.label,b.dataset.label); changedFilter(); return; } if(b=q("state")){ flip(F.state,b.dataset.state); changedFilter(); return; }
+  if(b=q("tool")){ setTool(b.dataset.tool); return; } if(b=q("area")){ choose("a:"+b.dataset.area); look(areas.find(a=>a.name===b.dataset.area).area,1.15); return; } if(b=q("open")){ visit(byId.get(b.dataset.open)); return; } if(q("close")){ choose(null); return; }
+  if(b=q("say")){ say(t,b.dataset.say); return; } if((b=q("set"))&&b.tagName==="BUTTON"){ setTo(t,b.dataset.set,b.value); return; }
+  if(b=q("step")){ const l=steps(t); visit(l[l.indexOf(t)+ +b.dataset.step]); return; } if(q("look")){ if(!shape(t)) P.seek(t.at); look(shape(t)||t.outline); return; } if(b=q("at")){ P.seek(+b.dataset.at); choose(sel); return; }
+  if(b=q("stop")){ const i=+b.dataset.stop; P.seek(ROUTE.stops[i].at); choose("s:"+i); return; }
+  if(q("drop")){ K.added=K.added.filter(a=>a.id!==t.id); delete K.said[t.id]; photos.delete(t.id); store.keep(); sel=null; changed(); return; }
+  if(b=q("unarea")){ K.areas.splice(+b.dataset.unarea,1); store.keep(); buildAreas(); choose(null); refresh(); return; } if(q("keep")){ keepArea(); return; }
+  if(q("scale")){ const v=+$("real").value; if(v>0){ K.scale=v/far(...line); store.keep(); F.bins={}; changed(); } return; } if(q("unscale")){ K.scale=null; store.keep(); F.bins={}; changed(); return; }
+  const s=e.target.closest(".seen"); if(s&&t){ const r=s.getBoundingClientRect(), v=(e.clientX-r.left)/r.width*NS/FPS, near=spans(t).map(([a,b])=>v<a?a:v>b?b-1/FPS:v).sort((a,b)=>Math.abs(a-v)-Math.abs(b-v))[0]; P.seek(near+.2/FPS); choose(sel); } };
+function setTo(t,what,v){ tell(t.id,{[what]:v===(what==="label"?t.was:t.wasState)&&!t.own?"":v,...(t.own?{}:{v:"ok"})}); changed(); }
+$("panel").addEventListener("change",e=>{ if(e.target.dataset.set) setTo(byId.get(sel.slice(2)),e.target.dataset.set,e.target.value); });
+$("panel").addEventListener("input",e=>{ if(e.target.dataset.note===undefined) return; const id=sel.slice(2); tell(id,{note:e.target.value}); known.clear(); lastHtml=thingHtml(byId.get(id)); tiles(); });
+$("panel").addEventListener("keydown",e=>{ if(e.key!=="Enter") return; if(e.target.id==="new-name") keepArea(); if(e.target.id==="real") $("panel").querySelector("[data-scale]").click(); });
+function keepArea(){ const name=$("new-name").value.trim(); if(!name||areas.some(a=>a.name===name)){ $("name-warn").textContent=name?"There is an area with this name.":"It needs a name."; return; } K.areas.push({name,area:drawing}); store.keep(); buildAreas(); showAreas=true; pressed(); choose("a:"+name); refresh(); }
+
+/* ---- shell ---- */
+const pressed=()=>{ for(const [id,on] of [["m-video",showVideo],["m-route",showRoute],["m-names",showNames],["m-areas",showAreas]]) $(id).setAttribute("aria-pressed",on); };
+$("m-video").onclick=()=>{ showVideo=!showVideo; pressed(); P.draw(); }; $("m-route").onclick=()=>{ showRoute=!showRoute; pressed(); P.draw(); }; $("m-names").onclick=()=>{ showNames=!showNames; pressed(); P.draw(); }; $("m-areas").onclick=()=>{ showAreas=!showAreas; pressed(); P.draw(); };
+$("stage").addEventListener("click",e=>{ const b=e.target.closest("[data-tool]"); if(b) setTool(b.dataset.tool); }); $("hint").addEventListener("click",e=>{ const h=e.target.closest("[data-hint]")?.dataset.hint; if(h==="stop") setTool(null); if(h==="done") finishArea(); });
+const go=pages(["map","list","past"],id=>{ page=id; lastHtml=lastPast=""; refresh(); if(id==="map") P.draw(); });
+/* a tall picture leaves room beside it: the list goes there */
+function place(){ const beside=innerWidth>=1240&&W/H<1.2; document.body.classList.toggle("beside",beside); (beside?$("side"):$("list")).append($("sheet")); if(beside&&page==="list") go("map"); lastHtml=lastPast=""; refresh(); }
+addEventListener("resize",place);
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&page==="map"){ tool?setTool(null):choose(null); return; } if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||page!=="map") return; if(e.key==="Enter"&&tool==="area"&&pts.length>2){ e.preventDefault(); finishArea(); } const t=sel?.[0]==="t"?byId.get(sel.slice(2)):null; if(t&&!t.own&&/^[yn]$/i.test(e.key)) say(t,/y/i.test(e.key)?"ok":"no"); });
+$("name").textContent=document.title=DATA.title; $("to-map").textContent=MAP?"Map":"Picture"; $("t-add").textContent=`Add a missed ${ONE}`; document.body.classList.toggle("chart-mode",MAP); $("m-video").hidden=!(MAP&&PLACES); $("m-route").hidden=!ROUTE;
+$("key").innerHTML=CLASSES.map(c=>`<span>${swatch(colour(c))}${esc(c)}</span>`).join("")+`<span><i style="border:2px solid ${PINK};background:none"></i>to check</span><span><i style="border:2px dashed ${PINK};background:none"></i>found, not counted</span>`+(ROUTE?`<span><i style="background:${INK};height:3px;vertical-align:4px"></i>flight path</span>`:"");
+pressed(); $("to-map").setAttribute("aria-current","page"); place(); P.start();
+</script>
+</body>
+</html>
