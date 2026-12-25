@@ -12,7 +12,7 @@ import gradio as gr
 import pandas as pd
 from pipeline import WildlifeMonitorConfig, WildlifeMonitorPipeline
 
-from core.app import launch, run_upload
+from core.app import launch, page_frame, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 from core.models.yoloe_seg import parse_prompts
@@ -39,6 +39,13 @@ def status_bar_default(video: str | None) -> bool:
     return bool(DEFAULTS.ignore) and is_sample(video)
 
 
+def logbook_settings(video: str):
+    """The page's note describes the sample: leave it out for any other footage."""
+    if DEFAULTS.page is None or is_sample(video):
+        return DEFAULTS.page
+    return DEFAULTS.page.model_copy(update={"note": ""})
+
+
 @lru_cache(maxsize=2)
 def get_segmenter(weights: str, names: tuple[str, ...], confidence: float) -> Segmenter:
     """Build (and keep) the model so repeated runs do not reload the weights."""
@@ -62,6 +69,7 @@ def analyse(video: str | None, species: str, generic: str, confidence: float, ga
         "gap_seconds": gap, "min_seconds": min_visit, "generic": generic_names,
         "cut_threshold": DEFAULTS.visits.cut_threshold if cuts else None})
     config = DEFAULTS.model_copy(update={
+        "source": Path(video), "page": logbook_settings(video),
         "visits": visits, "ignore": DEFAULTS.ignore if ignore_status_bar else []})
     pipeline = WildlifeMonitorPipeline(config, segmenter=segmenter)
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
@@ -72,9 +80,13 @@ def analyse(video: str | None, species: str, generic: str, confidence: float, ga
     snapshots = sorted(Path(result.extras["snapshots"]).glob("visit_*.jpg"))
     files = [result.summary_path, result.table_path, result.extras["sheet"],
              result.extras["timeline"], *snapshots]
+    logbook = result.extras.get("logbook")
+    if logbook:
+        files.append(logbook)
     return (str(result.video_path), headline, pd.DataFrame(result.table),
             str(result.extras["sheet"]), str(result.extras["timeline"]),
-            [str(path) for path in files])
+            [str(path) for path in files],
+            page_frame(logbook, "Wildlife logbook") if logbook else "")
 
 
 def build_demo() -> gr.Blocks:
@@ -126,12 +138,16 @@ def build_demo() -> gr.Blocks:
                 strip = gr.Image(label="Timeline", interactive=False)
                 files = gr.File(label="Files (JSON, CSV, images)", interactive=False)
 
+        gr.Markdown("## The logbook\nThe same page is in the files as `..._logbook.html`: there "
+                    "it also keeps the answers.")
+        page = gr.HTML()
+
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
         video.change(status_bar_default, inputs=[video], outputs=[ignore])
         run.click(analyse,
                   inputs=[video, species, generic, confidence, gap, min_visit, cuts, ignore,
                           weights, max_seconds],
-                  outputs=[result_video, headline, table, sheet, strip, files])
+                  outputs=[result_video, headline, table, sheet, strip, files, page])
     return demo
 
 

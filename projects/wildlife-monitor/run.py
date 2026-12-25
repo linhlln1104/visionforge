@@ -43,6 +43,8 @@ def main() -> None:
         config.visits.cut_threshold = None
     if args.no_ignore:
         config.ignore = []
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
 
     print(f"source  {config.source}")
     pipeline = WildlifeMonitorPipeline(config)
@@ -51,6 +53,8 @@ def main() -> None:
     result = run_pipeline(pipeline, config.source, config.output_dir, max_frames=config.max_frames,
                           show=config.show, progress=print_progress)
     print_result(result)
+    if "logbook" in result.extras:
+        print(f"open     {result.extras['logbook']}")
     footage = result.summary["footage"]
     print(f"\n{footage['visits']} visits in {footage['seconds']:.1f} s of footage "
           f"({len(footage['clips'])} clips); {footage['empty_pct']:.1f} % without an animal; "

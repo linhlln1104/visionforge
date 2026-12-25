@@ -5,7 +5,8 @@ open-vocabulary ``yoloe-seg`` model looks for the configured animal names, and t
 animals go to :class:`logic.VisitLog`, which groups them into visits (species by vote, most
 animals at once, best snapshot). Cuts between the clips of a memory card are found by
 :class:`logic.CutDetector` and end a visit. At the end the visits are written as a table, one
-captioned snapshot per visit, a contact sheet and a timeline (:mod:`report`).
+captioned snapshot per visit, a contact sheet, a timeline (:mod:`report`) and the logbook page
+(:mod:`logbook_page`).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import supervision as sv
+from logbook_page import write_page
 from logic import (
     VISIT_COLUMNS,
     CutDetector,
@@ -39,6 +41,7 @@ from report import box_animal, caption_snapshot, contact_sheet, timeline
 
 from core.annotate import SceneAnnotator, draw_panel, draw_polygons, draw_tag
 from core.config import PolygonConfig, ProjectConfig, StrictModel
+from core.logbook import LogbookPage
 from core.models import Segmenter, build_segmenter
 from core.video import VideoInfo
 
@@ -84,6 +87,8 @@ class WildlifeMonitorConfig(ProjectConfig):
     """Regions blanked before the model sees the frame (the camera's status bar)."""
     visits: VisitConfig = Field(default_factory=VisitConfig)
     snapshots: SnapshotConfig = Field(default_factory=SnapshotConfig)
+    page: LogbookPage | None = None
+    """Also write the logbook, ``<stem>_logbook.html`` (``logbook_page.py``)."""
 
 
 def file_part(text: str) -> str:
@@ -213,7 +218,7 @@ class WildlifeMonitorPipeline:
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """Write the snapshots, the contact sheet and the timeline."""
+        """Write the snapshots, the contact sheet, the timeline and the logbook page."""
         self._finalize()
         folder = output_dir / f"{stem}_snapshots"
         folder.mkdir(parents=True, exist_ok=True)
@@ -249,7 +254,14 @@ class WildlifeMonitorPipeline:
             with (output_dir / f"{stem}_summary.csv").open("w", newline="",
                                                            encoding="utf-8") as handle:
                 csv.writer(handle).writerow(VISIT_COLUMNS)
-        return {"sheet": sheet_path, "timeline": timeline_path, "snapshots": folder}
+        extras = {"sheet": sheet_path, "timeline": timeline_path, "snapshots": folder}
+        if self.config.page:
+            source = self.config.source
+            video = Path(source) if isinstance(source, Path) and source.is_file() else None
+            extras["logbook"] = write_page(output_dir / f"{stem}_logbook.html", self.config.page,
+                                           log, self.snapshots, list(self.class_names.values()),
+                                           video, stem)
+        return extras
 
     # --- helpers ---------------------------------------------------------------------------
 

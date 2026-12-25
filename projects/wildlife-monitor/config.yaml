@@ -40,6 +40,17 @@ snapshots:
   edge_margin: 0.01
   columns: 3                    # tiles per row of the contact sheet
 
+# The logbook of the visits, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Wildlife logbook
+  note: >-
+    Five trail-camera clips of 8 to 10 seconds from the National Elk Refuge in Wyoming, joined into
+    one video. Times are seconds in that video, not times of day: the camera's own date is in the
+    bar at the bottom of the picture. The species names are only a hint and often wrong. Video:
+    Kari Cieszkiewicz / USFWS, public domain, https://www.flickr.com/photos/usfwsmtnprairie/
+  question: Are the animal and the number right?
+  embed_mb: 40                  # a video up to this size is put into the page itself
+
 annotation:
   color_by: class
   show_masks: true

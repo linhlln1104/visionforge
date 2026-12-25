@@ -25,7 +25,7 @@ the right start and end, but only two of the five are given the right species (s
 [Measured on the sample video](#measured-on-the-sample-video)). Read the species column as a hint
 and the snapshot as the answer.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The logbook](#the-logbook) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -48,6 +48,7 @@ the contents of a memory card, and writes these files to `outputs/wildlife-monit
 | `sample_snapshots/visit_NN_<species>.jpg` | the best frame of each visit, the animal boxed, with a caption |
 | `sample_contact_sheet.png` | the best frame of every visit on one page |
 | `sample_timeline.png` | the footage on one strip: clips, visits coloured by species, animals in view per frame, rejected false triggers |
+| `sample_logbook.html` | the page to go through the visits and name the animals, see [The logbook](#the-logbook) |
 
 Expected output (a GPU run; the table is identical on CPU and GPU, the timing line is not):
 
@@ -95,8 +96,37 @@ Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another 
 look for and the generic names, the confidence, the gap that ends a visit and the shortest visit,
 and choose whether the footage is several clips in a row and whether to ignore the status bar
 (ticked for the sample, unticked for an upload: the bar's position is the sample camera's).
-You get the annotated video, the visit table, the contact sheet, the timeline, and the JSON, CSV
-and snapshot files. The **Model** menu offers the nano and small prompt-free checkpoints.
+You get the annotated video, the visit table, the contact sheet, the timeline, the
+[logbook](#the-logbook), and the JSON, CSV and snapshot files. The **Model** menu offers the nano and small prompt-free checkpoints.
+
+## The logbook
+
+<p align="center"><img src="../../assets/wildlife-monitor/logbook.jpg" alt="The logbook page: the number of animals along the reel, the list of five visits, and the clip of a black wolf that the model called a moose, marked as a weak vote"></p>
+
+Every run also writes `sample_logbook.html`, a page for the person who goes through the card and
+names the animals: one file with the video inside, opened with a double click. On the sample it
+holds the 5 visits: 1 goose, 1 moose, 1 deer and 2 not named, with 6 animals at once at most.
+
+- **One record per visit**: its part of the video, a close-up and the best picture, the votes,
+  how many of its frames showed an animal, and why it ended. The curve above counts the animals in
+  view; every second clip of the reel is shaded.
+- **To check** holds 4 of the 5: two for which the model only said "animal", and two whose name got
+  less than half of the votes. The wolf in the picture is one of them (moose 48 %, animal 43 %).
+- **Correct it**: choose the species under **Species**, type the number of animals, add a note. `Y`
+  says it is right, `N` takes the visit out, `J` and `K` go down and up. The numbers at the top
+  follow. The choices are the names in `model.classes`, *other species* (an elk is not on the
+  list: write it in the note) and *nothing there*, which the numbers leave out.
+- **Add a missed visit** puts a record at the place of the video, for an animal the program did not
+  find.
+- **Table**: visits per species and all visits, to save as CSV. Answers stay in that browser; *Save answers* writes them
+  to a file.
+
+Times are seconds in the video, not times of day. The camera's own date can be read in the bar at
+the bottom of the picture, but the program does not read it. A visit with a clear vote can still be
+wrong in its number: the 6 geese are 8, and that record is not marked. Too short triggers are no
+records; they are shaded on the curve and counted at the top (none on the sample). A species that
+only a person named, such as the wolf, has no number of its own at the top: the filter and
+the table show it.
 
 ## Configuration
 
@@ -120,6 +150,8 @@ Everything lives in [`config.yaml`](config.yaml). The main keys:
 | `visits.cut_threshold` | `0.05` | frame change that marks a cut between clips; `null` for one continuous recording |
 | `visits.min_box_area`, `visits.max_box_area` | `0`, `null` | ignore detections outside this size range (fractions of the frame) |
 | `snapshots.*` | | weights of the best-frame score (see "How it works") and the contact sheet's columns |
+| `page.title`, `page.note`, `page.question` | about the sample | the words of the [logbook](#the-logbook); `--source` leaves the note out. `--set page=null` writes no page |
+| `page.embed_mb` | `40` | a video up to this size is put into the page; a larger one is played from where it is |
 | `annotation.*` | | masks / labels; animals are always coloured by name |
 
 Command-line flags override the file:
@@ -162,9 +194,11 @@ event. For one long recording from a single camera, turn the cut detection off (
 | At once | [`logic.py`](logic.py) `peak_count` | the largest number of animals held for `hold_seconds` (frames with that many or more, uninterrupted by a frame with fewer), so one frame with a double detection does not count; frames inside a visit where the model found no animal are dropouts and neither count nor break the run, so an animal found only on every other frame is still 1 |
 | Snapshot | [`logic.py`](logic.py) `snapshot_score` | per animal: size (√(area / 10 % of the picture), capped at 1) × confidence × sharpness (variance of the Laplacian of the box, s / (s + 100)) × 0.4 if the box touches the picture's edge, a black bar or the status bar. The black bars of a 4:3 clip in a 16:9 frame are found per frame (`content_bounds`). The visit's snapshot is its frame with the best-scoring animal |
 | Report | [`report.py`](report.py) | captioned snapshots, contact sheet and timeline, drawn with OpenCV |
+| Logbook | [`logbook_page.py`](logbook_page.py) | one record per visit for [`core/logbook.py`](../../core/logbook.py); a visit is marked when no species was named or the named one has less than half of the votes |
 
 [`pipeline.py`](pipeline.py) wires these together. All of `logic.py` and `report.py` works without
 a model and is unit-tested in [`tests/test_wildlife_monitor.py`](../../tests/test_wildlife_monitor.py),
+the logbook in [`tests/test_wildlife_monitor_logbook.py`](../../tests/test_wildlife_monitor_logbook.py),
 together with an end-to-end run on a synthetic two-clip video with a fake model. Nothing is
 tracked: a visit needs to know that animals are there and how many, not which one is which.
 
@@ -267,6 +301,47 @@ on this reel; the species results are what to expect.
   in half a second is lost.
 - The reel has little empty footage (11.9 %), unlike a real card; it was not padded with
   invented empty footage.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Parks and reserves | a card with days of footage becomes a list of visits to look at |
+| Research groups | visits are separated by the same rule at every camera |
+| Farmers, foresters, road planners | which animals come to the field or the crossing, and at what hour |
+
+**Features a product needs**
+
+1. **Load a card, choose the camera.** Every clip keeps its own date and time. The demo does not
+   read the clock in the picture.
+2. **Name the visit.** The [logbook](#the-logbook) has the first version, without a server. Missing:
+   one key per common species, and a second person for unclear visits.
+3. **Cameras on a map** with the days each was running: ten visits in a week and ten in a month are
+   not the same.
+4. **When they come**: species by hour, month and place, before and after a fence was built.
+5. **Export as [Camtrap DP](https://camtrap-dp.tdwg.org/)**, an exchange format for camera-trap
+   data.
+6. **Hidden places**: where a protected animal was seen is shown to named people only.
+
+**Before it can be trusted**
+
+- All 5 visits were found, but only 2 got the right name. The wolf was called "moose", and elk,
+  boar, lynx and hare are not in the vocabulary.
+- Groups come out too small: 6 of 8 geese, 2 of 4 foxes.
+- Only 11.9 % of the reel is empty, unlike a real card. How many false visits grass and shadows
+  cause in a month is unknown.
+
+**First pilot.** Ten cameras in one reserve, four weeks. A ranger looks at every clip, also those
+the program calls empty. Go on if at least 98 % of the clips with animals are kept; stop if fewer
+than half of the empty ones are removed, because then nobody saves time.
+
+**Check first.** Part of the checkpoint's training data is for academic or non-commercial use only
+(see [Licence notes](#licence-notes)). Cameras on paths film walkers too: delete those clips first.
+"Most at once" is no population size, and the species column is no record until a person has named
+it.
 
 ## Sample video
 
