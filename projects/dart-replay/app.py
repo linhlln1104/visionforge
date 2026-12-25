@@ -9,10 +9,11 @@ import numpy as np
 import pandas as pd
 from engine import Engine
 from logic import MARKS, REASONS, choose
-from pipeline import DartConfig, DartPipeline, split_views
+from pipeline import DIGEST, DartConfig, DartPipeline, split_views
 
-from core.app import RUN_PREFIX, launch, preview_frame, run_upload, to_rgb
+from core.app import RUN_PREFIX, launch, page_frame, preview_frame, run_upload, to_rgb
 from core.config import load_config
+from core.review import matches_sample
 from core.runner import write_table
 
 DEFAULTS = load_config(Path(__file__).with_name("config.yaml"), DartConfig)
@@ -70,11 +71,21 @@ def save_call(state, index, choice):
     )
 
 
+def page_for(video):
+    """The dart log of the config. Its note is about the sample, so other videos go without."""
+    page = DEFAULTS.page
+    if page is None or matches_sample(Path(video), DIGEST):
+        return page
+    return page.model_copy(update={"note": ""})
+
+
 def analyse(video, limit, camera, progress=gr.Progress()):
     if not video:
         raise gr.Error("Choose the sample or a three-view replay.")
     try:
-        config = DartConfig(source=Path(video), output_dir=DEFAULTS.output_dir)
+        config = DartConfig(
+            source=Path(video), output_dir=DEFAULTS.output_dir, page=page_for(video)
+        )
         progress(0, desc="Loading three Dartscribe models")
         pipeline = DartPipeline(config, Engine("cpu"))
         result = run_upload(pipeline, video, max_seconds=limit, progress=progress)
@@ -103,12 +114,13 @@ def analyse(video, limit, camera, progress=gr.Progress()):
         state,
         str(result.video_path),
         note,
-        [str(result.table_path), str(result.summary_path)],
+        [str(result.table_path), str(result.summary_path), *map(str, result.extras.values())],
         gr.Dropdown(choices=choices, value=index, interactive=True),
         *inspect(state, index, camera),
         sheet(rows),
         None,
         "",
+        page_frame(result.extras["logbook"], "Dart log") if "logbook" in result.extras else "",
     )
 
 
@@ -124,6 +136,7 @@ def clear():
         "Pending",
         None,
         None,
+        "",
         "",
     )
 
@@ -328,6 +341,11 @@ def build_demo():
             grid = gr.Dataframe(
                 interactive=False, label="Individual cameras, suggestions and your calls"
             )
+            gr.Markdown(
+                "## The dart log\nThe same page is in the result files as `..._logbook.html`. "
+                "There it also keeps the points you type."
+            )
+            logbook = gr.HTML()
             outputs = [
                 state,
                 result,
@@ -340,6 +358,7 @@ def build_demo():
                 grid,
                 calls,
                 outcome,
+                logbook,
             ]
             jobs = [
                 run.click(analyse, [video, limit, camera], outputs, api_name="review_darts"),

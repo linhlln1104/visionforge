@@ -4,11 +4,13 @@ from typing import Literal
 
 import cv2
 import display
+import logbook_page
 import numpy as np
 from logic import decide, new_tip, score
 from pydantic import Field
 
 from core.config import ConfigPath, StrictModel
+from core.logbook import LogbookPage
 from core.offline import OfflinePipeline, replay_frames
 from core.review import matches_sample
 
@@ -21,6 +23,8 @@ class DartConfig(StrictModel):
     device: Literal["cpu", "auto", "cuda:0"] = "cpu"
     max_frames: int | None = Field(None, ge=1)
     show: bool = False
+    page: LogbookPage | None = None
+    """Also write the dart log, ``<stem>_logbook.html`` (``logbook_page.py``)."""
 
 
 def split_views(frame):
@@ -54,6 +58,9 @@ class DartPipeline(OfflinePipeline):
             raise ValueError("Use a 16:9 video with a 2 by 2 grid and three synchronised views.")
         self.rows = []
         self.targets = []
+        self.tips = []
+        self.shots = {}
+        self.interval = 1 / info.fps
         self.sample = matches_sample(self.config.source, DIGEST, size=9104716)
 
     def observe(self, frame, index, time_s):
@@ -68,6 +75,7 @@ class DartPipeline(OfflinePipeline):
             else [None] * 3
         )
         self.last = current
+        self.tips.append(tips)
         reading = decide(tips)
         baseline = decide(tips[:1])
         throw = step in (1, 2, 3)
@@ -104,6 +112,10 @@ class DartPipeline(OfflinePipeline):
             self.rows, self.targets, replay_frames(source, len(self.rows)), strict=True
         ):
             views = split_views(frame)
+            if self.config.page is not None and row["step"] in (1, 2, 3):
+                self.shots[row["frame"]] = logbook_page.pictures(
+                    last, views, row, focus, self.tips[row["frame"]]
+                )
             yield display.view(last if row["step"] else None, views, row, focus)
             last = views
 
@@ -124,3 +136,14 @@ class DartPipeline(OfflinePipeline):
 
     def table(self):
         return self.rows
+
+    def finish(self, output_dir, stem):
+        if self.config.page is None:
+            return {}
+        path = output_dir / f"{stem}_logbook.html"
+        length = self.rows[-1]["video_s"] + self.interval
+        return {
+            "logbook": logbook_page.write_page(
+                path, self.config.page, self.rows, self.tips, self.shots, length
+            )
+        }

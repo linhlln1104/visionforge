@@ -5,6 +5,8 @@
 Two cameras see **11**, one sees **14**. Which side of the wire caught the dart?
 Inspect three pairs of images from a fixed board and record your own call for each throw.
 The app leaves every dart pending, including the ones with a suggestion. It never totals points.
+Points have their own page: the [logbook](#the-logbook) adds up the suggested beds and the points you
+type for the held darts.
 
 <p align="center"><img src="../../assets/dart-replay/demo.gif" alt="Before and after crops from three cameras show a disputed throw, an outer bull, a tip near a wire, overlapping darts, a two-camera suggestion and a hand removing darts."></p>
 
@@ -84,6 +86,46 @@ The CLI writes one row per frame in `sample_summary.csv`. It includes the three 
 beds, reason for holding, proposed bed if available, initial reviewer state, camera 0
 baseline and removal checks. The distance in `wire_mm` uses idealised board dimensions.
 The JSON reports the provider, model revision, number of calibrated views and partial groups.
+`sample_logbook.html` is the page described next.
+
+## The logbook
+
+<p align="center"><img src="../../assets/dart-replay/logbook.jpg" alt="The dart log: points and darts at the top, the list of darts to check with the reason, and one disputed dart with a close-up from each camera and the three measured tips on a drawn board"></p>
+
+Every run also writes `sample_logbook.html`, one file that opens with a double click. The app shows
+the same page under *Assisted review*. On the sample it holds 27 darts in 9 turns: 19 have a suggested
+bed and add up to 278 points, 8 wait in *To check*. Four of those are within 2 mm of a wire, two have
+a new tip in one camera only, one has cameras that disagree and one has tips 7.4 mm apart.
+
+- **A dart**: a close-up from every camera with the tip ringed and the state before the throw in the
+  corner. *On the board* draws the three measured tips on a nominal board, in the colours of the
+  rings, so you see how far apart they are and which wire is near.
+- **Points**: a held dart has none until you type them. A wrong number can be typed over, and a dart
+  that does not count can be left out. The sum follows at once. The bed in the title stays what the
+  cameras suggested.
+- **By turn**: points, darts, the highest dart and the darts still to check of every turn, then all
+  darts as a table to save as CSV. A turn with a held dart shows the points of its other darts only.
+- **Add a missed dart** makes a record for a throw without a picture of its own.
+- **Players**: type who threw a turn, in the record or in *By turn*. With the first turns named,
+  *Repeat this order for the rest* fills in the others. Every player then has a row: points, darts,
+  highest dart, best and average turn.
+- **History**: give the session a name and a date and add it to the history. *Save history* writes
+  one small file, *Load history* opens it in the page of the next session, and all of them stand in
+  one table with a line for the total you choose.
+
+<p align="center"><img src="../../assets/dart-replay/players.jpg" alt="The turns of the sample with a player typed for each, and the points, darts, best and average turn per player above"></p>
+
+The two names in this picture are examples typed for it.
+
+*Best turn with all its points* and the average leave out turns with a dart that has no points yet, so on the sample
+it starts with 3 of the 9 turns and follows your answers. The nine turns come from three sessions, so their sum
+is not a match score. Times are places in the clip of stills. The program does not know who threw: names are
+only what a person types. A dart that bounced out looks like any other throw without a new tip. For a blind review use the blind
+sheet: this page shows the suggestions.
+
+Answers stay in that browser; *Save answers* writes them to a file. The texts are in
+[config.yaml](config.yaml): `page.title`, `page.note` (left out for `--source` and uploads) and
+`page.question`. `--set page=null` leaves the page out.
 
 ## What to inspect
 
@@ -221,6 +263,48 @@ within 6 mm of each other, and the coordinate-wise median must lie more than 2 m
 a wire. The camera 0 baseline applies the same wire rule to its own tip.
 These nominal distances provide a way to defer uncertain calls. The physical tip
 locations have not been verified with a measuring instrument.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Leagues, tournament organisers | a disputed dart is seen from three sides before it is pulled |
+| Clubs with a match board | a record of every throw, with the calls people made |
+| Makers of camera scoring | a blind test of their system against people, throw by throw |
+
+**Features a product needs**
+
+1. **Automatic pictures** when a new dart or a hand appears. Today a file must hold exactly five
+   frames per group in a fixed order.
+2. **A dispute button** that opens the last throw in three enlarged views, before and after. The
+   caller decides, and the decision is stored. The [logbook](#the-logbook) shows these views after the
+   recording, not during the match.
+3. **A match file**: players, legs, every throw with the suggested bed, the called bed and who
+   called it. Points come from calls only. The [logbook](#the-logbook) has the first version,
+   without a server: darts, turns, typed players and earlier sessions, but no legs and no calls.
+4. **A log per board**: when it was turned or a camera moved, and how many throws were held.
+5. **Two reviewers on the same throws**, blind, with a table of where they differ.
+6. **A grouping chart per player** over the season, from confirmed calls.
+
+**Before it can be trusted**
+
+- On the sample 19 of 27 throws got a suggestion and all agree with the source's labels, but those
+  labels are automatic and the pictures come from the model's training data.
+- On 40 photos of other boards, one camera gave 5 matching beds, 7 different ones and 28 holds. In
+  one photo a logo was taken for the tip.
+- Compression alone moved a dart from 2.03 to 1.98 mm from the wire, across the 2 mm limit. Decide
+  on the original stills, not on video.
+
+**First pilot.** One league board with three fixed cameras, four evenings, 500 throws. A referee
+reads each dart at the board without seeing the suggestions. Go on if at least 400 throws get a
+suggestion and at most 2 of those are wrong; stop at 10 wrong ones.
+
+**Check first.** The Dartscribe pictures are CC BY-SA 4.0, so edited versions must be shared alike;
+the weights are AGPL-3.0 and come from their own author, not from Ultralytics. Film the board, not
+the players. Do not call it a referee: the league's official decides.
 
 ## Sources and licences
 

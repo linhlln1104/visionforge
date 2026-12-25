@@ -27,6 +27,8 @@ def main():
     changes.pop("model.device", None)
     changes["device"] = args.device
     config = load_config(args.config, DartConfig, changes)
+    if args.source and config.page and "page.note" not in changes:
+        config.page.note = ""  # the note is about the sample
     if args.calls:
         if args.prepare_only or config.max_frames or config.show:
             parser.error("--calls requires an uninterrupted full recording.")
@@ -60,6 +62,8 @@ def main():
     )
     for path in (result.video_path, result.table_path, result.summary_path):
         print(path)
+    if "logbook" in result.extras:
+        print(f"open    {result.extras['logbook']}")
 
 
 if __name__ == "__main__":

@@ -3,3 +3,11 @@ output_dir: ../../outputs/dart-replay
 device: cpu
 # First frame of a group calibrates the three camera views. Keep all five steps.
 show: false
+# The dart log, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Dart log
+  note: >-
+    Nine turns from three sessions of the Dartscribe pictures by Ercan Akyürek (CC BY-SA 4.0,
+    https://huggingface.co/datasets/geforcefan/dartscribe), one still per second. The sum is not a
+    match score, and the models were trained on these pictures.
+  question: Are the points right? If they are missing or wrong, type them.
