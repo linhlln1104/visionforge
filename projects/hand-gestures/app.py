@@ -6,6 +6,7 @@ hand and the commands the held gestures fired.
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from gesture_model import HandGestureModel
 from logic import COMMAND_COLUMNS, GESTURES, SEGMENT_COLUMNS
 from pipeline import HandGesturesConfig, HandGesturesPipeline
 
-from core.app import launch, result_outputs, run_upload
+from core.app import launch, page_frame, result_outputs, run_upload
 from core.config import load_config
 
 HERE = Path(__file__).resolve().parent
@@ -64,13 +65,17 @@ def analyse(video: str | None, mode: str, tiles: bool, mirrored: bool, thumb_rul
             "hold_seconds": hold, "cooldown_seconds": cooldown,
             "map": parse_map(command_map)}),
     })
+    if config.page and not filecmp.cmp(video, DEFAULTS.source, shallow=False):
+        config = config.model_copy(  # both are about the sample
+            update={"page": config.page.model_copy(update={"title": "", "note": ""})})
     progress(0, desc="Loading the networks")
     pipeline = HandGesturesPipeline(config, model=get_model(palm_score, landmark_score))
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     result_video, table, files = result_outputs(result)
     commands = pd.DataFrame(pipeline.analytics.command_rows(), columns=list(COMMAND_COLUMNS))
     segments = pd.DataFrame(pipeline.analytics.segment_rows(), columns=list(SEGMENT_COLUMNS))
-    return result_video, table, commands, segments, files
+    page = page_frame(result.extras["page"], "Hand remote") if "page" in result.extras else ""
+    return result_video, table, commands, segments, files, page
 
 
 def build_demo() -> gr.Blocks:
@@ -122,10 +127,16 @@ def build_demo() -> gr.Blocks:
                 files = gr.File(label="Files (JSON, CSVs)", interactive=False)
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
+        gr.Markdown(
+            "### Hand remote\n"
+            "Nothing you enter here is kept. Open `..._remote.html` from the result files "
+            "to keep it."
+        )
+        page = gr.HTML()
         run.click(analyse,
                   inputs=[video, mode, tiles, mirrored, thumb_rule, palm_score, landmark_score,
                           hold, cooldown, command_map, max_seconds],
-                  outputs=[result_video, table, fired, segments, files])
+                  outputs=[result_video, table, fired, segments, files, page])
     return demo
 
 

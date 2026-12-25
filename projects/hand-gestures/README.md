@@ -21,7 +21,7 @@ gesture timeline per hand → a gesture held for 0.5 s fires its command once. T
 are Google's MediaPipe models as exported to ONNX by Qualcomm AI Hub, run on the CPU; the thumb
 rule is this demo's own, not part of MediaPipe.
 
-**Contents:** [Quickstart](#quickstart) · [Commands](#commands) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Commands](#commands) · [The hand remote](#the-hand-remote) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -46,6 +46,7 @@ whether or not there is a GPU. Results go to `outputs/hand-gestures/`:
 | `sample_summary.csv` | one row per gesture: `gesture,hands,hand_seconds,by_rule_s,commands,command` |
 | `sample_gestures.csv` | the timeline: one row per hand and stretch of one gesture from one source, `hand,side,gesture,source,start_s,end_s,duration_s,mean_score,fingers,start_frame,end_frame`; `source` is `classifier` or `rule` |
 | `sample_commands.csv` | one row per command fired: `time_s,frame,hand,side,gesture,command,source` |
+| `sample_remote.html` | the hand remote, a page to open in the browser: see [The hand remote](#the-hand-remote) |
 | `sample_counts.csv` | one row per frame: `time_s`, hands seen, how many make each gesture and how many of those labels came from the rule (`by_rule`), for the report's charts |
 
 Expected result (`.venv` run; the CPU-only environment printed the same table and the same
@@ -117,7 +118,41 @@ commands:
   passes from the classifier to the rule and back is one hold: one command.
 
 Change it on the command line, for example `--set commands.hold_seconds=1.0` or
-`--set commands.map.Open_Palm=play`.
+`--set commands.map.Open_Palm=play`, or try it on [the hand remote](#the-hand-remote) and hand the
+file it saves to the next run with `--commands hand-commands.yaml`.
+
+## The hand remote
+
+<p align="center"><img src="../../assets/hand-gestures/remote.jpg" alt="A thumbs up in the film just gave the command like, the player beside it counts two likes and a dislike, and the commands are listed below"></p>
+
+Every run also writes `sample_remote.html`: the film with a player beside it that does what the
+hands say. It is one file with the video inside and works offline. On the sample it carries out the
+16 commands of `sample_commands.csv`: two likes and a dislike for item 1, the victory sign goes on
+to item 2, which gets 11 likes and a dislike.
+
+- **Remote.** A ring fills at the hand while a gesture is held, and the command is given when it is
+  full. The player shows item, playing or paused, volume, likes and favourites at every moment of
+  the film. **Missed one here** notes a command the program did not see.
+- **Log** has every command with a picture, the hand, left or right and how long the gesture was
+  held. **To check** holds 11 of the 16: ten were given within a second of commands from other
+  hands, and for one the model gives its gesture only 48 %. Answer *Right* or *Not meant*. Two hands
+  that were held up and gave no command are listed as well.
+- **Settings** changes hold time, waiting time and the command of each gesture, by the same rules as
+  the program. A chart shows how many commands each hold time would have given: 17 at 0 to 0.1 s, 16
+  up to 1.85 s and 15 from 1.9 s. **Save the settings** writes `hand-commands.yaml`, which the next run
+  reads:
+
+```bash
+python projects/hand-gestures/run.py --commands hand-commands.yaml
+```
+
+**Limits.** No device is driven, and nobody in the clips meant to give a command, so the answers
+show how the page works and not how good the remote is. A command counted as *Not meant* still
+stands: only other settings take it away. The gestures are smoothed over 0.3 s before the page sees
+them, so a hand shown for 0.36 s can still fill a hold of 0.5 s. The default map has `pause` and
+`stop` but no `play`; on the page a second `pause` plays on. Answers stay in that browser. The page
+holds the video, so the licence of the [sample](#sample-video) applies to it too;
+`--set page=null` leaves it out.
 
 ## Interactive app
 
@@ -129,7 +164,8 @@ This opens a Gradio app at http://127.0.0.1:7860. Set `GRADIO_SERVER_PORT` to us
 Upload a video (or click the sample), choose the mode, side tiles, mirrored view and the thumb
 rule (on or off), the two thresholds, the hold and cooldown times and the command map
 (`Gesture=command, ...`). It returns the annotated video, the per-gesture table, the commands
-fired (with their source), the gesture timeline and the files.
+fired (with their source), the gesture timeline, the files and the
+[hand remote](#the-hand-remote) below them.
 
 ## Configuration
 
@@ -161,6 +197,9 @@ Everything lives in [`config.yaml`](config.yaml).
 | `gestures.thumb_rule.min_reach` | `0.5` | the thumb tip must be this many hand lengths from the index and middle fingers' bases and middle joints, where a fist's thumb rests |
 | `gestures.thumb_rule.max_fold` | `1.2` | a long finger is folded if its tip is at most this many times as far from the wrist as its middle joint (an open finger is about 1.4) |
 | `commands.*` | see [Commands](#commands) | hold, cooldown and the gesture → command map |
+| `page.title`, `page.note` | see the file | words above [the hand remote](#the-hand-remote); left out with `--source`. Without the `page` section no page is written |
+| `page.width`, `page.fps`, `page.crf` | `960`, `25`, `30` | size and quality of the video in the page |
+| `page.embed_mb` | `20` | a larger video is not put into the page but played from the folder next to it |
 | `display.timeline_seconds`, `max_timeline_rows` | `8`, `6` | the per-hand timeline at the bottom left |
 
 </details>
@@ -316,7 +355,7 @@ rule above is the only hand-written label.
 - **Fists facing the camera are called None** (1 of 9 right in the feasibility check; the thumb
   rule does not touch fists). A `Closed_Fist: stop` command is unreliable from the front.
 - **Partly hidden hands are missed.** Hands cut by the frame edge, or behind another hand,
-  are often not found (all 25 misses above); `--tiles` helps with small hands in a wide frame at about twice the CPU
+  are often not found (24 of the 25 misses above); `--tiles` helps with small hands in a wide frame at about twice the CPU
   time, and `--landmark-score 0.8` keeps more hands but also some faces.
 - **Seven gestures only.** The canned classifier knows None plus seven static gestures; no
   waving, swiping, two-handed or sign-language gestures (MediaPipe's model card lists these as
@@ -327,6 +366,46 @@ rule above is the only hand-written label.
   with a new number; nothing links a hand to a body.
 - **CPU only.** With the CPU-only ONNX Runtime the speed depends on the number of hands: each
   hand costs two landmark runs in track mode. Expect a few frames per second in a crowd.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Kitchens, workshops, laboratories | turn the page or start a timer with wet or dirty hands |
+| Lecturers, museum exhibits | next picture without a remote or a touch screen |
+| Classes and meetings | a show of thumbs is counted and kept with the question |
+
+**Features a product needs**
+
+1. **Something at the other end**: commands drive a slide program, a player or a timer. The
+   [hand remote](#the-hand-remote) has a player, but only on the page and after the recording.
+2. **One person in control**: hold an open hand to take over, and everybody else is ignored. On the
+   sample a group and a crowd fire eleven `like`s.
+3. **An answer the user can see**: the ring that fills while a gesture is held is on the page. It
+   belongs on a screen in the room, with a gesture that undoes the command.
+4. **Voting**: a question, ten seconds, one vote per hand, thumbs up and down saved together.
+5. **"That was not me"** on each past command: the page has the first version, without a server.
+   Hold and waiting time are still chosen by a person.
+
+**Before it can be trusted**
+
+- Only thumbs and the victory sign are on the sample; the other four gestures are untested on video.
+  On still images 1 of 9 fists facing the camera was recognised, so `Closed_Fist: stop` must not be
+  relied on.
+- 25 of 156 visible hands were missed, most of them behind another hand or cut by the frame edge.
+- 13 of the 131 right labels come from a thumb rule tuned on this same clip.
+
+**First pilot.** One kitchen or lecture room, ten people, two weeks. Each gives 100 commands from a
+printed list; the camera also runs for ten hours in which nobody means to give one. Go on with 95 of
+100 carried out and at most one unwanted command an hour; stop if anybody stays below 80.
+
+**Check first.** Google's model card rules out surveillance, identity recognition and life-critical
+decisions: no emergency stop, no dangerous machine. It does not read sign language. The training
+pictures are not published, so test different skin tones, hand sizes and gloves yourself. The sample
+is for personal use only (see [Licence notes](#licence-notes)).
 
 ## Sample video
 

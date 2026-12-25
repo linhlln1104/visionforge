@@ -3,13 +3,16 @@
     python projects/hand-gestures/run.py                         # sample video, default config
     python projects/hand-gestures/run.py --source 0 --mirrored --show     # webcam, selfie view
     python projects/hand-gestures/run.py --tiles --landmark-score 0.8     # crowds of small hands
+    python projects/hand-gestures/run.py --commands hand-commands.yaml    # saved from the page
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import yaml
 from pipeline import HandGesturesConfig, HandGesturesPipeline
+from remote_page import read_commands
 
 from core.cli import base_parser, format_table, overrides_from_args, print_progress, print_result
 from core.config import load_config
@@ -29,6 +32,8 @@ def main() -> None:
                         help="drop crops whose hand-presence score is below S (default 0.9)")
     parser.add_argument("--mirrored", action="store_true", default=None,
                         help="the video is a mirrored / selfie view (swaps left and right)")
+    parser.add_argument("--commands", type=Path, metavar="FILE",
+                        help="hold time, wait and commands as saved from the page")
     args = parser.parse_args()
     if args.weights or args.device:
         parser.error("--weights and --device do not apply: hand-gestures runs the three "
@@ -43,7 +48,15 @@ def main() -> None:
     overrides["hands.tiles"] = args.tiles
     overrides["hands.landmark_score"] = args.landmark_score
     overrides["hands.mirrored"] = args.mirrored
+    if args.commands:
+        try:
+            overrides.update(read_commands(args.commands))
+        except (OSError, ValueError, yaml.YAMLError) as error:
+            parser.error(str(error))
     config = load_config(args.config, HandGesturesConfig, overrides)
+    if args.source and config.page:
+        for name in {"title", "note"} - {key.removeprefix("page.") for key in overrides}:
+            setattr(config.page, name, "")  # both are about the sample
 
     hands = config.hands
     print(f"source    {config.source}")
@@ -62,6 +75,8 @@ def main() -> None:
         print(format_table(shown))
         if len(commands) > len(shown):
             print(f"... {len(commands) - len(shown)} more in {result.extras['commands']}")
+    if "page" in result.extras:
+        print(f"open      {result.extras['page']}")
 
 
 if __name__ == "__main__":

@@ -26,6 +26,7 @@ from logic import (
     count_fingers,
 )
 from pydantic import Field, model_validator
+from remote_page import RemotePage, RemoteRecorder
 
 from core.annotate import BLACK, FONT, WHITE, PanelAnchor, draw_panel, text_scale
 from core.config import ProjectConfig, StrictModel
@@ -142,6 +143,8 @@ class HandGesturesConfig(ProjectConfig):
     gestures: GesturesConfig = Field(default_factory=GesturesConfig)
     commands: CommandsConfig = Field(default_factory=CommandsConfig)
     display: DisplayConfig = Field(default_factory=DisplayConfig)
+    page: RemotePage | None = None
+    """Also write the remote control page, ``<stem>_remote.html`` (``remote_page.py``)."""
 
 
 class HandGesturesPipeline:
@@ -170,6 +173,7 @@ class HandGesturesPipeline:
         self.count_rows: list[dict] = []
         self.last_seen: dict[int, int] = {}
         self.frames = 0
+        self.remote = RemoteRecorder(self.config.page, info) if self.config.page else None
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -190,6 +194,9 @@ class HandGesturesPipeline:
             self.last_seen[state.hand] = index
         self.frames += 1
         self._count(states, index)
+        if self.remote is not None:
+            self.remote.add(frame, index, [hand.landmarks for hand in hands], states,
+                            self.analytics.commands.hold_frames)
 
         scene = frame.copy()
         for hand, state in zip(hands, states, strict=True):
@@ -351,7 +358,12 @@ class HandGesturesPipeline:
             else:  # still write the header, so the file always has the same shape
                 with open(path, "w", encoding="utf-8", newline="\n") as handle:
                     handle.write(",".join(columns) + "\n")
-        return {label: path for label, (path, _, _) in files.items()}
+        paths = {label: path for label, (path, _, _) in files.items()}
+        if self.remote is not None:
+            paths |= self.remote.write(
+                output_dir / f"{stem}_remote.html", self.config.commands,
+                self.analytics.scene_cuts, self.analytics.commands.events)
+        return paths
 
 
 def _text_colour(colour: tuple[int, int, int]) -> tuple[int, int, int]:

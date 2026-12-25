@@ -68,3 +68,10 @@ display:
   max_timeline_rows: 6         # at most this many hands in it (the most recently seen)
   panel: top-left
   command_banner_seconds: 1.5  # how long a fired command stays on screen (top right)
+
+# The remote control page, <name>_remote.html (remote_page.py). Delete this section to skip it.
+page:
+  title: Four short clips
+  note: >-
+    Stock clips by Mixkit, mixkit.co, Mixkit Restricted License: personal use only. Nobody in them
+    gave a command to a device, the player on this page only shows what the gestures would do.

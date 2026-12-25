@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hand remote</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.pill{margin-left:auto;border:1px solid var(--lit);border-radius:999px;padding:5px 14px;color:var(--ink)} .pill b{margin-left:6px}
+.set{padding:16px;position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--edge);z-index:2} .screen{position:relative;border:1px solid var(--lit);border-radius:14px;background:var(--well);padding:14px 16px;transition:border-color .2s} .screen.hit{border-color:var(--violet)}
+.screen .top{display:flex;align-items:center;gap:14px} .no{font:700 62px/1 var(--sans);letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums} .screen.off .no{color:var(--mute)}
+.state{color:var(--soft)} .state b{display:block;font-size:18px;color:var(--ink)} .sign{margin-left:auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--lit);display:grid;place-content:center}
+.vol{display:flex;gap:3px;margin-top:14px;align-items:flex-end} .vol i{flex:1;height:10px;border-radius:2px;background:var(--edge)} .vol i.on{background:var(--violet)} .vol span{color:var(--soft);font-size:13px;margin-right:8px}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px;margin-top:12px} .items div{border:1px solid var(--edge);border-radius:8px;padding:6px 8px;font-size:12.5px;line-height:1.35;color:var(--soft)} .items div.at{border-color:var(--violet)} .items b{color:var(--ink);display:block;font-size:13px}
+.did{min-height:22px;margin:10px 0 0;color:var(--soft)} .did b{color:var(--violet)}
+.log{padding:0 8px 10px} .line{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;border-radius:10px;padding:6px 8px;color:var(--soft);line-height:1.3} .line:hover,.line.at{background:var(--raise)} .line.past b{color:var(--ink)} .line img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none} .line.later img{opacity:.4} .line span{flex:1;min-width:0} .line b{display:block;font-weight:600} .line em{font-style:normal;font-size:12.5px} .line em.no{color:var(--pink);font:inherit;font-size:12.5px;letter-spacing:0}
+.rows{display:grid;gap:8px} .rec{display:grid;grid-template-columns:76px minmax(130px,1.1fr) minmax(150px,1.3fr) minmax(150px,1.3fr) 290px;gap:6px 16px;align-items:center;border:1px solid var(--edge);border-radius:12px;background:var(--panel);padding:8px 12px 8px 8px} .rec>button{padding:0;border:0;background:none;border-radius:8px} .rec img,.rec .blank{display:block;width:76px;height:76px;border-radius:8px;object-fit:cover;background:var(--well)} .rec b{color:var(--ink);display:block} .rec small{color:var(--soft);display:block;font-size:13px} .rec .why{color:var(--pink);font-size:13px} .ans{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.two{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:20px;align-items:start} .slide{display:grid;grid-template-columns:170px 1fr 56px;gap:10px;align-items:center;margin:8px 0;color:var(--soft)} .slide b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums} input[type=range]{padding:0;width:100%}
+.map{display:grid;grid-template-columns:44px 1fr minmax(120px,170px);gap:6px 10px;align-items:center;margin-top:6px} .map svg{width:40px;height:40px} .map input{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px} .bad{color:var(--pink)} pre{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:var(--well);color:var(--soft);font-size:12.5px;white-space:pre-wrap}
+.score{display:flex;gap:4px 22px;flex-wrap:wrap;margin:0 0 6px} .score b{color:var(--ink);font-size:20px;margin-right:5px}
+@media (max-width:960px){ .set{position:static} .two{grid-template-columns:minmax(0,1fr)} .rec{grid-template-columns:76px 1fr} .rec>div:nth-child(n+3){grid-column:1/-1} .ans{justify-content:flex-start} .slide{grid-template-columns:130px 1fr 48px} }
+</style>
+</head>
+<body>
+<header><h1>Hand remote<i>.</i></h1>
+  <nav><button data-go="play-view" aria-current="page">Remote</button><button data-go="log">Log</button><button data-go="settings">Settings</button></nav>
+  <span class="pill" id="pill"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="play-view" class="split">
+    <div class="view"><div class="stage" id="stage"></div><div class="key" id="key"></div><div class="bar" id="bar"></div></div>
+    <aside><div class="set"><div class="screen" id="screen"></div></div><section style="border-bottom:0;padding-bottom:6px;display:flex;align-items:center"><h2 style="margin:0">Commands</h2><button class="x" id="missed">Missed one here</button></section><div class="log" id="lines"></div></aside>
+  </div>
+  <div id="log" class="page" hidden>
+    <div class="filters"><label>Show <select id="f-show"></select></label><label>Hand <select id="f-hand"></select></label><span class="muted" id="count"></span><button id="csv" class="x">Save as CSV</button></div>
+    <div class="rows" id="rows"></div>
+  </div>
+  <div id="settings" class="page" hidden>
+    <div class="two"><div class="plot"><h2>When a gesture counts</h2><label class="slide">Hold it for <input type="range" id="s-hold" min="0" max="2" step="0.05"><b></b></label><label class="slide">Wait between two <input type="range" id="s-wait" min="0" max="5" step="0.1"><b></b></label><h2 style="margin-top:18px">What it does</h2><div class="map" id="map"></div><datalist id="known"></datalist><div class="row"><button class="go" id="save">Save the settings</button><button id="reset">Back to the program's</button></div></div>
+      <div style="display:grid;gap:20px"><div class="plot"><h2>What comes of it</h2><div class="score" id="score"></div><div class="leg" id="leg"></div><svg id="curve" role="img" aria-label="Commands for each hold time"></svg><p class="cap" id="cap"></p></div><div class="plot"><h2>For the program</h2><p class="cap">Give the saved file to the program: <code>run.py --commands hand-commands.yaml</code></p><pre id="yaml"></pre></div></div></div>
+  </div>
+</main>
+<span id="now" hidden></span>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by remote_page.py
+/*PLAYER.JS*/
+/* rule of logic.CommandMapper. frames: the hands of each frame in order, [hand, gesture, by rule, side, score] */
+const pyRound=x=>{ const f=Math.floor(x), d=x-f; return d<.5?f:d>.5?f+1:f%2?f+1:f; };
+function commandsOf(frames,names,map,hold,wait,rate){ const H=Math.max(0,pyRound(hold*rate)), W=Math.max(0,pyRound(wait*rate)), state=new Map(), out=[];
+  frames.forEach((hands,i)=>{ for(const [hand,g,rule,side,score] of hands){ let s=state.get(hand); if(!s||s.g!==g){ s={g,since:i,fired:false,last:s?s.last:null}; state.set(hand,s); } const command=map[names[g]]; if(command===undefined||s.fired||i-s.since<H) continue; if(s.last!==null&&i-s.last<W) continue; s.fired=true; s.last=i; out.push({frame:i,hand,g,rule,side,score,command,since:s.since,id:`${hand}:${s.since}`}); } }); return out; }
+/* end of the rule */
+const VIOLET="#a58ef9", SKY="#41a3e0", PINK="#f8608d", MUTE="#8d88a3", INK="#f1eefb", RATE=DATA.rate, N=DATA.frames.length, NAMES=DATA.gestures, SAID={None:"no gesture",Closed_Fist:"fist",Open_Palm:"open palm",Pointing_Up:"pointing up",Thumb_Down:"thumb down",Thumb_Up:"thumb up",Victory:"V sign",ILoveYou:"I love you sign"};
+const KNOWN=["like","dislike","favourite","next","previous","play","pause","stop","volume_up","volume_down"], said=g=>SAID[NAMES[g]]||NAMES[g], word=c=>String(c).replace(/_/g," "), cap=s=>s[0].toUpperCase()+s.slice(1), secs=n=>`${n.toFixed(1)} s`, at=f=>secs(f/RATE), side=s=>s==="L"?"left":s==="R"?"right":"", many=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+const store=memory("hand-remote:"+DATA.key), all=store.all; all.set=all.set||{hold:DATA.commands.hold,wait:DATA.commands.wait,map:{...DATA.commands.map}}; all.said=all.said||{}; all.missed=all.missed||[];
+/* every held gesture: one hand, one gesture, without a break in between */
+const holds=(()=>{ const open=new Map(), out=[]; DATA.frames.forEach((hands,i)=>{ for(const [hand,g,rule,sd,score] of hands){ let h=open.get(hand); if(!h||h.g!==g){ h={hand,g,since:i,end:i,id:`${hand}:${i}`,rule:0,n:0,score:0}; open.set(hand,h); out.push(h); } h.end=i; h.n++; h.rule+=rule; h.score+=score; h.side=sd; } }); return out.filter(h=>h.g!==DATA.none||h.end-h.since+1>=RATE); })(), HOLD=new Map(holds.map(h=>[h.id,h])), held=h=>(h.end+1-h.since)/RATE;
+const seen=DATA.frames.map(f=>f.length), offsets=(()=>{ let n=0; return seen.map(k=>{ const o=n; n+=k; return o; }); })(), POINTS=new Int16Array(Uint8Array.from(atob(DATA.points),c=>c.charCodeAt(0)).buffer), pictures=new Map(Object.entries(DATA.pictures).map(([k,v])=>[k,pictureUrl(v)]));
+let given=[], byId=new Map(), page="play-view", P;
+const compute=(hold=all.set.hold)=>commandsOf(DATA.frames,NAMES,all.set.map,hold,all.set.wait,RATE), same=()=>JSON.stringify([all.set.hold,all.set.wait,Object.entries(all.set.map).sort()])===JSON.stringify([DATA.commands.hold,DATA.commands.wait,Object.entries(DATA.commands.map).sort()]);
+/* why a command is worth a look, and why a held gesture gave none */
+function doubts(c){ const l=[]; const near=given.filter(o=>o.hand!==c.hand&&Math.abs(o.frame-c.frame)<=RATE*all.set.wait); if(near.length) l.push(`${near.length===1?"Another hand":`${near.length} other hands`} gave a command within ${secs(all.set.wait)}`); if(c.rule) l.push("Read by the thumb rule, not by the model"); else if(c.score<.5) l.push(`The model gives it only ${Math.round(c.score*100)}%`); return l; }
+function silent(h){ if(h.g===DATA.none) return `A hand for ${secs(held(h))} without a gesture`; if(all.set.map[NAMES[h.g]]===undefined) return "This gesture has no command"; if(h.end-h.since<pyRound(all.set.hold*RATE)) return `Held for ${held(h).toFixed(2)} s, needs ${all.set.hold.toFixed(2)} s`; return "Too soon after this hand's last command"; }
+const open=c=>doubts(c).length&&!all.said[c.id];
+
+/* ---- the player that obeys: what it shows is worked out from the commands up to this moment ---- */
+function device(v){ const d={at:1,run:"playing",volume:5,items:{1:{like:0,dislike:0,favourite:false}},other:{},last:null}; for(const c of given){ if(c.frame/RATE>v+1e-6) break; const it=d.items[d.at]; d.last=c; switch(c.command){ case "like": it.like++; break; case "dislike": it.dislike++; break; case "favourite": it.favourite=!it.favourite; break; case "next": d.at++; break; case "previous": d.at=Math.max(1,d.at-1); break; case "play": d.run="playing"; break; case "pause": d.run=d.run==="playing"?"paused":"playing"; break; case "stop": d.run="stopped"; break; case "volume_up": d.volume=Math.min(10,d.volume+1); break; case "volume_down": d.volume=Math.max(0,d.volume-1); break; default: d.other[c.command]=(d.other[c.command]||0)+1; } d.items[d.at]=d.items[d.at]||{like:0,dislike:0,favourite:false}; } return d; }
+const SIGN={playing:'<path d="M2 1l13 8-13 8z"/>',paused:'<path d="M2 1h5v16H2zM10 1h5v16h-5z"/>',stopped:'<path d="M2 2h13v14H2z"/>'};
+function screen(){ const d=device(P.v), hit=d.last&&P.v-d.last.frame/RATE<1.2, el=$("screen"), top=Math.max(3,...Object.keys(d.items).map(Number)); el.className=`screen${hit?" hit":""}${d.run==="stopped"?" off":""}`; el.innerHTML=`<div class="top"><span class="no">${d.at}</span><span class="state"><b>${cap(d.run)}</b>item ${d.at}</span><span class="sign" aria-hidden="true"><svg width="17" height="18" fill="${INK}">${SIGN[d.run]}</svg></span></div><div class="vol"><span>Volume ${d.volume}</span>${Array.from({length:10},(_,i)=>`<i class="${i<d.volume?"on":""}"></i>`).join("")}</div><div class="items">${Array.from({length:top},(_,i)=>{ const it=d.items[i+1]||{like:0,dislike:0}; return `<div class="${i+1===d.at?"at":""}"><b>Item ${i+1}${it.favourite?", favourite":""}</b>${many(it.like,"like")}<br>${many(it.dislike,"dislike")}</div>`; }).join("")}</div>${Object.entries(d.other).map(([k,n])=>`<p class="did">${esc(cap(word(k)))}: ${n}</p>`).join("")}<p class="did">${hit?`<b>${esc(cap(word(d.last.command)))}</b> from hand ${d.last.hand}, ${said(d.last.g)}`:d.last?`Last: ${esc(word(d.last.command))} at ${at(d.last.frame)}`:"No command yet"}</p>`; }
+const verdict=id=>all.said[id]==="no"?'<em class="no">not meant</em>':all.said[id]==="yes"?"<em>right</em>":"";
+const picture=id=>pictures.has(id)?`<img src="${pictures.get(id)}" alt="">`:'<span class="blank"></span>';
+let marked="";
+function lines(){ const now=given.filter(c=>c.frame/RATE<=P.v+1e-6).length, key=now+"|"+given.length; if(marked===key) return; marked=key; $("lines").innerHTML=given.map((c,i)=>`<button class="line ${i<now?"past":"later"} ${i===now-1?"at":""}" data-c="${c.id}">${picture(c.id)}<span><b>${esc(cap(word(c.command)))}</b>${at(c.frame)}, hand ${c.hand}, ${said(c.g)}</span>${verdict(c.id)}</button>`).join("")||'<p class="muted" style="padding:0 8px">No gesture was held long enough.</p>'; const a=$("lines").querySelector(".at"), box=a&&a.closest("aside"); if(a&&box.scrollHeight>box.clientHeight&&getComputedStyle(box).overflowY==="auto"){ const r=a.getBoundingClientRect(), b=box.getBoundingClientRect(); const from=$("screen").parentElement.offsetHeight; if(r.bottom>b.bottom||r.top<b.top+from) box.scrollTop+=r.top-b.top-(b.height+from)/2; } }
+$("lines").onclick=e=>{ const b=e.target.closest("[data-c]"); if(b) P.seek(byId.get(b.dataset.c).frame/RATE); };
+
+/* ---- the picture: the hand's joints, its gesture, and a ring that fills while the gesture is held ---- */
+const frameAt=v=>Math.min(N-1,Math.max(0,Math.round(v*RATE)));
+const since=(hand,i)=>{ for(let k=holds.length-1;k>=0;k--){ const h=holds[k]; if(h.hand===hand&&h.since<=i&&h.end>=i) return h; } return null; };
+let drawn=-1;
+P=player({data:DATA,clip:CLIP,label:"The recording with the hands that were found",leap:2,speeds:[.5,1,2],speed:1,
+  jump:["Next command",()=>{ const c=given.find(c=>c.frame/RATE>P.v+.02); return c?P.R.day(c.frame/RATE+1e-3):null; }], tick(){}, pick:null, choose:null,
+  paint(p){ const i=frameAt(p.v), hands=DATA.frames[i], x=p.ctx, need=Math.max(1,pyRound(all.set.hold*RATE)), many=hands.length>3;
+    hands.forEach(([hand,g,rule],k)=>{ const o=(offsets[i]+k)*42, pts=Array.from({length:21},(_,j)=>p.scr([POINTS[o+2*j]/DATA.fine,POINTS[o+2*j+1]/DATA.fine])), h=since(hand,i), c=h&&byId.get(h.id), done=c&&c.frame<=i, command=all.set.map[NAMES[g]], colour=g===DATA.none||command===undefined?MUTE:done?VIOLET:INK; x.lineCap="round"; for(const [w,s] of [[4.5,"rgba(0,0,0,.5)"],[2.2,colour]]){ x.lineWidth=w; x.strokeStyle=s; x.beginPath(); for(const [a,b] of DATA.bones){ x.moveTo(...pts[a]); x.lineTo(...pts[b]); } x.stroke(); }
+      const xs=pts.map(q=>q[0]), top=Math.min(...pts.map(q=>q[1])), cx=(Math.min(...xs)+Math.max(...xs))/2, just=done&&i-c.frame<RATE*1.2; if(command!==undefined&&!done&&h){ const r=11, y=pts[0][1]+20, part=Math.min(1,(i-h.since)/need); x.lineWidth=5; x.strokeStyle="rgba(3,2,6,.75)"; x.beginPath(); x.arc(pts[0][0],y,r,0,7); x.stroke(); x.strokeStyle=VIOLET; x.lineWidth=3.5; x.beginPath(); x.arc(pts[0][0],y,r,-Math.PI/2,-Math.PI/2+part*2*Math.PI); x.stroke(); }
+      p.pill(just?`${hand}  ${cap(word(c.command))}`:many?`${hand}`:`${hand}  ${said(g)}`,cx,top-8,just?VIOLET:g===DATA.none?"#4a4563":INK,g===DATA.none?INK:undefined,just); });
+    if(drawn!==i){ drawn=i; screen(); lines(); } },
+  strip(X){ let g=""; for(const c of given) g+=`<rect x="${X(c.frame/RATE)-1.5}" y="4" width="3" height="20" rx="1" fill="${all.said[c.id]==="no"?PINK:VIOLET}"/>`; for(const m of all.missed) g+=`<rect x="${X(m.t)-1.5}" y="4" width="3" height="20" rx="1" fill="none" stroke="${PINK}"/>`; for(const c of DATA.cuts) g+=`<line x1="${X(c/RATE)}" x2="${X(c/RATE)}" y1="0" y2="28" stroke="#6d6880" stroke-dasharray="3 3"/>`; const by=[1,2,5,10,30,60,120,300,600].find(b=>P.R.len/b<=9)||1800; for(let s=0;s<P.R.len;s+=by) g+=`<text x="${X(s)}" y="42" text-anchor="${s?"middle":"start"}">${s} s</text>`; return `<g font-size="11" fill="#9890b4" font-family="Inter,Segoe UI,sans-serif">${g}</g>`; }});
+P.R.axis=()=>"";   // a short clip needs no time of day
+$("missed").onclick=()=>{ all.missed.push({t:Math.round(P.v*100)/100,command:""}); keep(); $("f-show").value="missed"; go("log"); };
+
+/* ---- the log ---- */
+const SHOW={given:"commands",check:"to check",silent:"held without a command",missed:"missed",no:"not meant",all:"everything"};
+$("f-show").innerHTML=Object.entries(SHOW).map(([k,t])=>`<option value="${k}">${t}</option>`).join(""); $("f-hand").innerHTML='<option value="">all</option>'+[...new Set(holds.map(h=>h.hand))].sort((a,b)=>a-b).map(h=>`<option>${h}</option>`).join("");
+const isMissed=id=>String(all.said[id]||"").startsWith("missed"), wanted=id=>String(all.said[id]||"").slice(7), missedAll=()=>[...holds.filter(h=>isMissed(h.id)&&!byId.has(h.id)),...all.missed];
+function records(){ const l=[...given.map(c=>({t:c.frame/RATE,c,h:HOLD.get(c.id)})),...holds.filter(h=>!byId.has(h.id)).map(h=>({t:h.since/RATE,h})),...all.missed.map((m,i)=>({t:m.t,m,i}))].sort((a,b)=>a.t-b.t), hand=$("f-hand").value, s=$("f-show").value; return l.filter(r=>(!hand||r.h&&r.h.hand===+hand)&&(s==="all"||(s==="given"?r.c:s==="check"?r.c&&open(r.c):s==="silent"?!r.c&&r.h:s==="no"?r.c&&all.said[r.c.id]==="no":r.m||r.h&&!r.c&&isMissed(r.h.id)))); }
+const cards=(value,list)=>`<option value="">which command?</option>${[...new Set([...Object.values(all.set.map),...KNOWN,...(value?[value]:[])])].map(k=>`<option value="${esc(k)}" ${k===value?"selected":""}>${esc(word(k))}</option>`).join("")}`;
+function log(){ const l=records(); $("count").textContent=`${l.length} shown`; $("rows").innerHTML=l.map(({t,c,h,m,i})=>{ if(m) return `<div class="rec"><button data-t="${m.t}" aria-label="Show it"><span class="blank"></span></button><div><b>Missed</b><small>${secs(m.t)}</small></div><div><small>marked by you</small></div><div></div><div class="ans"><select data-free="${i}" aria-label="Command">${cards(m.command)}</select><button data-drop="${i}">Remove</button></div></div>`;
+    const a=all.said[h.id], q=c?doubts(c):[]; return `<div class="rec"><button data-t="${(c?c.frame:h.since)/RATE}" aria-label="Show it">${picture(h.id)}</button><div><b>${c?esc(cap(word(c.command))):"No command"}</b><small>${secs(t)}${c?"":`, for ${secs(held(h))}`}</small></div><div>${cap(said(h.g))}<small>hand ${h.hand}${h.side?`, ${side(h.side)}`:""}${c?`, held for ${secs(held(h))}`:""}</small></div><div>${c?(a?"":q.map(d=>`<span class="why">${esc(d)}</span><br>`).join("")):`<small>${esc(silent(h))}</small>`}</div><div class="ans">${c?`<button data-say="yes" data-id="${h.id}" aria-pressed="${a==="yes"}">Right</button><button data-say="no" data-id="${h.id}" aria-pressed="${a==="no"}">Not meant</button>`:`<button data-say="missed" data-id="${h.id}" aria-pressed="${isMissed(h.id)}">Missed one</button>${isMissed(h.id)?`<select data-want="${h.id}" aria-label="Command">${cards(wanted(h.id))}</select>`:""}`}</div></div>`; }).join("")||'<p class="muted">Nothing here.</p>'; }
+$("f-show").onchange=$("f-hand").onchange=log;
+$("rows").onclick=e=>{ const g=e.target.closest("[data-t]"), b=e.target.closest("[data-say]"), d=e.target.closest("[data-drop]"); if(g){ go("play-view"); P.seek(+g.dataset.t); return; } if(d){ all.missed.splice(+d.dataset.drop,1); keep(); return; } if(!b) return; const id=b.dataset.id, h=HOLD.get(id), s=b.dataset.say; if(s==="missed"){ if(isMissed(id)) delete all.said[id]; else all.said[id]="missed:"+(all.set.map[NAMES[h.g]]||""); } else if(all.said[id]===s) delete all.said[id]; else all.said[id]=s; keep(); };
+$("rows").onchange=e=>{ const w=e.target.dataset.want, f=e.target.dataset.free; if(w!==undefined) all.said[w]="missed:"+e.target.value; else if(f!==undefined) all.missed[+f].command=e.target.value; else return; keep(); };
+$("csv").onclick=()=>saveCsv("hand-commands-log.csv",[["time_s","command","gesture","hand","side","held_s","read_by","score","remark","answer"],...records().map(({t,c,h,m})=>m?[m.t,"","","","","","","","marked by a person",`missed ${m.command}`.trim()]:[t.toFixed(2),c?c.command:"",NAMES[h.g],h.hand,h.side,held(h).toFixed(2),c?(c.rule?"rule":"classifier"):"",c?c.score:"",c?doubts(c).join(". "):silent(h),isMissed(h.id)?`missed ${wanted(h.id)}`.trim():{yes:"right",no:"not meant"}[all.said[h.id]]||""])]);
+
+/* ---- settings ---- */
+const total=l=>{ const by={}; for(const c of l) by[c.command]=(by[c.command]||0)+1; return Object.entries(by).sort((a,b)=>b[1]-a[1]); };
+/* the seven gestures as small drawings: which fingers are stretched */
+const FINGERS={Closed_Fist:[0,0,0,0,0],Open_Palm:[1,1,1,1,1],Pointing_Up:[0,1,0,0,0],Thumb_Up:[1,0,0,0,0],Thumb_Down:[1,0,0,0,0],Victory:[0,1,1,0,0],ILoveYou:[1,1,0,0,1]};
+function glyph(name){ const f=FINGERS[name], thumb=name.startsWith("Thumb"); let g; if(thumb) g=`<g transform="${name==="Thumb_Down"?"rotate(180 20 20)":""}"><rect x="8" y="17" width="24" height="17" rx="6"/><path d="M14 18V8" stroke-width="6"/></g>`; else g=`<rect x="10" y="20" width="21" height="15" rx="5"/>${f.slice(1).map((on,i)=>`<path d="M${13+i*5} 22V${on?7+Math.abs(i-1)*1.5:17}" stroke-width="4"/>`).join("")}<path d="${f[0]?"M12 29L4 20":"M12 29h7"}" stroke-width="4"/>`; return `<svg viewBox="0 0 40 40" aria-hidden="true" fill="${VIOLET}" stroke="${VIOLET}" stroke-linecap="round" stroke-width="0">${g}</svg>`; }
+const yaml=()=>`# Commands for hand-gestures, saved from its page.\ncommands:\n  hold_seconds: ${all.set.hold}\n  cooldown_seconds: ${all.set.wait}\n  map:${Object.keys(all.set.map).length?"\n"+NAMES.filter(n=>all.set.map[n]!==undefined).map(n=>`    ${n}: ${JSON.stringify(all.set.map[n])}`).join("\n"):" {}"}\n`;
+function settings(){ for(const [id,k] of [["s-hold","hold"],["s-wait","wait"]]){ $(id).value=all.set[k]; $(id).nextElementSibling.textContent=`${all.set[k].toFixed(k==="hold"?2:1)} s`; }
+  $("map").innerHTML=NAMES.filter((n,i)=>i!==DATA.none).map(n=>`${glyph(n)}<span>${cap(SAID[n]||n)}</span><input data-g="${n}" list="known" value="${esc(all.set.map[n]??"")}" placeholder="nothing" aria-label="Command for ${SAID[n]||n}" maxlength="40">`).join(""); outcome(); }
+$("known").innerHTML=KNOWN.map(k=>`<option value="${k}">`).join("");
+function outcome(){ $("yaml").textContent=yaml(); $("reset").disabled=same(); const right=given.filter(c=>all.said[c.id]==="yes").length, no=given.filter(c=>all.said[c.id]==="no").length, wrong=holds.filter(h=>all.said[h.id]==="no").length, good=holds.filter(h=>all.said[h.id]==="yes").length, miss=missedAll().length, was=DATA.given.length;
+  $("score").innerHTML=`<span><b>${given.length}</b>${given.length===1?"command":"commands"}${same()?"":` <span class="muted">(${was} with the program's settings)</span>`}</span>${total(given).map(([k,n])=>`<span class="muted">${n} ${esc(word(k))}</span>`).join("")}${good||wrong||miss?`<span><b>${right}</b>of ${good} right, still given</span><span><b class="${no?"bad":""}">${no}</b>of ${wrong} not meant, still given</span><span><b class="${miss?"bad":""}">${miss}</b>missed</span>`:""}`;
+  const v=$("curve"), h=210, w=svgBox(v,h), l=30, b=34, steps=Array.from({length:41},(_,i)=>i/20), runs=steps.map(s=>compute(s)), top=Math.max(4,...runs.map(r=>r.length)), X=s=>l+(w-l-8)*(s+.025)/2.05, Y=n=>8+(h-8-b)*(1-n/top), bw=(w-l-8)/41-2, by=top>20?10:top>8?5:2; let g=""; for(let n=0;n<=top;n+=by) g+=`<line x1="${l}" x2="${w}" y1="${Y(n)}" y2="${Y(n)}" stroke="#2a2340"/><text x="${l-7}" y="${Y(n)+4}" text-anchor="end">${n}</text>`;
+  steps.forEach((s,i)=>{ const n=runs[i].length, bad=runs[i].filter(c=>all.said[c.id]==="no").length, on=Math.abs(s-all.set.hold)<.024; g+=`<g data-i="${i}"><rect x="${X(s)-bw/2-1}" y="0" width="${bw+2}" height="${h-b}" fill="transparent"/><rect x="${X(s)-bw/2}" y="${Y(n)}" width="${bw}" height="${h-b-Y(n)}" rx="2" fill="${on?INK:VIOLET}" fill-opacity="${on?1:.62}"/>${bad?`<rect x="${X(s)-bw/2}" y="${Y(bad)}" width="${bw}" height="${h-b-Y(bad)}" rx="2" fill="${PINK}"/>`:""}</g>`; });
+  for(let s=0;s<=2;s+=.5) g+=`<text x="${X(s)}" y="${h-b+17}" text-anchor="middle">${s.toFixed(1)}</text>`; g+=`<text x="${(l+w)/2}" y="${h-2}" text-anchor="middle">hold time in seconds</text>`; v.innerHTML=`<g ${FONT}>${g}</g>`; hoverable(v,i=>`Hold ${steps[i].toFixed(2)} s: ${many(runs[i].length,"command")}`,i=>{ all.set.hold=steps[i]; keep(); });
+  $("leg").innerHTML=`<span><i style="background:${VIOLET}"></i>commands</span><span><i style="background:${INK}"></i>now</span>${wrong?`<span><i style="background:${PINK}"></i>not meant, by your answers</span>`:""}`; $("cap").textContent=good||wrong||miss?"":"Answer in the log which commands were right. Then this shows what another hold time keeps and loses."; }
+for(const [id,k] of [["s-hold","hold"],["s-wait","wait"]]) $(id).oninput=e=>{ all.set[k]=+e.target.value; e.target.nextElementSibling.textContent=`${all.set[k].toFixed(k==="hold"?2:1)} s`; change(); outcome(); };
+$("map").addEventListener("change",e=>{ const g=e.target.dataset.g; if(!g) return; const c=e.target.value.trim(); if(c) all.set.map[g]=c; else delete all.set.map[g]; keep(); });
+$("reset").onclick=()=>{ all.set={hold:DATA.commands.hold,wait:DATA.commands.wait,map:{...DATA.commands.map}}; keep(); };
+$("save").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([yaml()],{type:"text/yaml"})); a.download="hand-commands.yaml"; a.click(); };
+
+/* ---- shell ---- */
+function change(){ given=compute(); byId=new Map(given.map(c=>[c.id,c])); marked=""; drawn=-1; const n=given.filter(open).length; $("pill").innerHTML=n?`To check <b>${n}</b>`:`Commands <b>${given.length}</b>`; store.keep(); P.strip(); P.draw(); }
+function keep(){ change(); render(); }
+function render(){ if(page==="log") log(); if(page==="settings") settings(); if(page==="play-view") P.strip(); }
+const go=pages(["play-view","log","settings"],id=>{ page=id; if(id!=="play-view") P.video.pause(); render(); });
+$("key").innerHTML=`<span><i style="background:none;border:3px solid ${VIOLET};border-radius:50%;width:12px"></i>fills while a gesture is held</span><span><i style="background:${VIOLET}"></i>command given</span><span><i style="background:${MUTE}"></i>no gesture</span>${DATA.cuts.length?'<span><i style="width:0;border-left:2px dashed #6d6880;border-radius:0"></i>cut in the film</span>':""}`;
+addEventListener("resize",()=>{ if(page==="settings") outcome(); });
+$("pill").style.cursor="pointer"; $("pill").onclick=()=>{ $("f-show").value=given.some(open)?"check":"given"; go("log"); };
+change(); P.start();
+</script>
+</body>
+</html>
