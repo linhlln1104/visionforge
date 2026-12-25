@@ -2,6 +2,8 @@
 
     python projects/parking-occupancy/preview_slots.py                  # sample + config slots
     python projects/parking-occupancy/preview_slots.py --source my.mp4 --slots my_slots.yaml
+    python projects/parking-occupancy/preview_slots.py \
+        --config projects/parking-occupancy/config-aerial.yaml
     python projects/parking-occupancy/preview_slots.py --source my.mp4 --grid --no-slots
 
 ``--grid`` overlays a labelled 0.05 grid of relative coordinates - the easiest way to read
@@ -56,8 +58,11 @@ def render_preview(frame: np.ndarray, slots, *, grid: bool = False) -> np.ndarra
         draw_grid(image)
     height, width = image.shape[:2]
     if slots:
-        draw_slots(image, [slot.to_pixels(width, height) for slot in slots],
-                   [slot.name for slot in slots])
+        polygons = [slot.to_pixels(width, height) for slot in slots]
+        # Small slots (a whole car park from above): thin lines and names, to see what is under.
+        small = np.median([np.ptp(polygon[:, 1]) for polygon in polygons]) < 0.05 * height
+        draw_slots(image, polygons, [slot.name for slot in slots],
+                   **({"fill_opacity": 0.0, "line_px": 1, "name_width": 0.4} if small else {}))
     return image
 
 

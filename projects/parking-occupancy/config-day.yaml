@@ -1,0 +1,163 @@
+# Parking manager - a whole day from a camera that takes a picture every five minutes (see
+# config.yaml for a video, and README.md for what every key means).
+#     python projects/parking-occupancy/run.py --config projects/parking-occupancy/config-day.yaml
+
+source: ../../assets/parking-occupancy/sample-day.mp4
+output_dir: ../../outputs/parking-occupancy
+
+model:
+  backend: yolo-seg
+  weights: yolo26s-seg.pt      # cars are only 40 px long here: the small model, enlarged (README)
+  imgsz: 2560
+  confidence: 0.1              # a parked car is found again in the next picture; see history
+  classes: [car, motorcycle, bus, truck]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+# One frame is one picture of the day (4 per second), so nothing can be smoothed over time.
+occupancy:
+  occupied_coverage: 0.25
+  free_coverage: 0.25
+  occupy_seconds: 0
+  release_seconds: 0
+  anchor: center
+  anchor_tolerance: 0.0055     # 4 px
+  exclusive: true
+  timeline_seconds: 1.0
+
+slot_drawing:
+  names: free
+  fill_opacity: 0.25
+
+history:                       # this section turns the parking manager on
+  start: "05:54"               # time of day of the first frame
+  seconds_per_frame: 300       # a time lapse: five minutes from frame to frame
+  every_seconds: 60
+  rules:
+    same_vehicle: 0.45         # two pictures of a bay this much alike show the same vehicle
+    still_there: 0.55          # no vehicle found, but the bay still looks like it: missed
+    bridge_pictures: 24        # look back two hours for it
+    unsure: 0.15               # closer than this to same_vehicle: a person should check
+  road:                        # bare asphalt: colours are measured against the nearest lane
+    - {name: front lane, units: pixel, points: [[0, 371], [1130, 371], [1160, 412], [0, 400]]}
+    - {name: back lane, units: pixel, points: [[0, 246], [1080, 232], [1106, 250], [0, 258]]}
+  page:
+    title: One real day, 20 September 2012
+    note: >-
+      A picture every five minutes, so every time is right to about five minutes. Pictures:
+      PKLot dataset, Almeida et al. 2015, https://web.inf.ufpr.br/vri/databases/parking-lot-database/,
+      CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, joined into a video.
+    limit_hours: 8
+    opens_at: "14:29"
+
+slots:
+  - {name: A2, units: pixel, points: [[47.3, 412.1], [90.8, 412.1], [41.2, 474.7], [-2.3, 474.7]]}
+  - {name: A3, units: pixel, points: [[89.5, 412.7], [131.6, 412.7], [84.5, 475.3], [42.5, 475.3]]}
+  - {name: A4, units: pixel, points: [[130.3, 413.2], [168.8, 413.2], [124.2, 475.8], [85.7, 475.8]]}
+  - {name: A5, units: pixel, points: [[167.7, 413.6], [204.8, 413.6], [162.5, 476.2], [125.3, 476.2]]}
+  - {name: A6, units: pixel, points: [[203.7, 414.1], [241.7, 414.1], [201.7, 476.7], [163.6, 476.7]]}
+  - {name: A7, units: pixel, points: [[240.5, 414.5], [280.8, 414.5], [243.2, 477.2], [202.9, 477.2]]}
+  - {name: A8, units: pixel, points: [[279.5, 415.1], [322.7, 415.1], [287.9, 477.7], [244.6, 477.7]]}
+  - {name: A9, units: pixel, points: [[321.3, 415.6], [370.2, 415.6], [338.3, 478.2], [289.3, 478.2]]}
+  - {name: A10, units: pixel, points: [[372.9, 416.3], [423.5, 416.3], [395.5, 478.9], [344.8, 478.9]]}
+  - {name: A11, units: pixel, points: [[421.9, 416.9], [466.7, 416.9], [441.9, 479.5], [397.1, 479.5]]}
+  - {name: A12, units: pixel, points: [[465.2, 417.4], [507.2, 417.4], [485.4, 480.0], [443.4, 480.0]]}
+  - {name: A13, units: pixel, points: [[505.8, 417.9], [550.1, 417.9], [531.2, 480.6], [486.9, 480.6]]}
+  - {name: A14, units: pixel, points: [[548.4, 418.5], [594.1, 418.5], [578.7, 481.1], [532.9, 481.1]]}
+  - {name: A15, units: pixel, points: [[592.5, 419.1], [637.6, 419.1], [625.3, 481.7], [580.3, 481.7]]}
+  - {name: A16, units: pixel, points: [[635.8, 419.6], [678.3, 419.6], [669.5, 482.2], [627.1, 482.2]]}
+  - {name: A17, units: pixel, points: [[676.8, 420.1], [720.7, 420.1], [714.9, 482.7], [671.0, 482.7]]}
+  - {name: A18, units: pixel, points: [[718.8, 420.7], [766.2, 420.7], [764.2, 483.3], [716.8, 483.3]]}
+  - {name: A19, units: pixel, points: [[764.4, 421.3], [812.4, 421.3], [814.0, 483.9], [766.0, 483.9]]}
+  - {name: A20, units: pixel, points: [[810.4, 421.9], [858.5, 421.9], [864.1, 484.5], [816.0, 484.5]]}
+  - {name: A21, units: pixel, points: [[856.6, 422.5], [902.7, 422.5], [912.0, 485.1], [866.0, 485.1]]}
+  - {name: A22, units: pixel, points: [[900.8, 423.0], [948.7, 423.0], [961.8, 485.6], [913.9, 485.6]]}
+  - {name: A23, units: pixel, points: [[946.5, 423.6], [996.4, 423.6], [1013.8, 486.3], [963.9, 486.3]]}
+  - {name: A24, units: pixel, points: [[994.3, 424.3], [1042.3, 424.3], [1063.9, 486.9], [1015.9, 486.9]]}
+  - {name: A25, units: pixel, points: [[1040.3, 424.8], [1087.0, 424.8], [1112.7, 487.4], [1066.0, 487.4]]}
+  - {name: A26, units: pixel, points: [[1085.0, 425.4], [1132.1, 425.4], [1161.9, 488.0], [1114.8, 488.0]]}
+  - {name: B2, units: pixel, points: [[54.6, 306.8], [88.8, 306.8], [50.1, 360.3], [15.9, 360.3]]}
+  - {name: B3, units: pixel, points: [[88.1, 306.8], [122.9, 306.8], [85.6, 360.3], [50.8, 360.3]]}
+  - {name: B4, units: pixel, points: [[122.2, 306.8], [157.8, 306.8], [121.8, 360.3], [86.3, 360.3]]}
+  - {name: B5, units: pixel, points: [[157.1, 306.8], [191.6, 306.8], [157.1, 360.4], [122.6, 360.4]]}
+  - {name: B6, units: pixel, points: [[190.9, 306.8], [225.4, 306.8], [192.3, 360.4], [157.8, 360.4]]}
+  - {name: B7, units: pixel, points: [[224.6, 306.9], [260.7, 306.9], [229.2, 360.4], [193.0, 360.4]]}
+  - {name: B8, units: pixel, points: [[259.9, 306.9], [296.2, 306.9], [266.2, 360.4], [230.0, 360.4]]}
+  - {name: B9, units: pixel, points: [[295.3, 306.9], [333.0, 306.9], [304.7, 360.4], [267.1, 360.4]]}
+  - {name: B10, units: pixel, points: [[332.1, 306.9], [371.3, 306.9], [344.9, 360.4], [305.6, 360.4]]}
+  - {name: B11, units: pixel, points: [[370.4, 306.9], [413.4, 306.9], [388.9, 360.4], [345.9, 360.4]]}
+  - {name: B12, units: pixel, points: [[422.4, 306.9], [464.1, 306.9], [442.5, 360.5], [400.8, 360.5]]}
+  - {name: B13, units: pixel, points: [[463.1, 306.9], [498.5, 306.9], [478.8, 360.5], [443.4, 360.5]]}
+  - {name: B14, units: pixel, points: [[497.6, 307.0], [535.1, 307.0], [517.3, 360.5], [479.7, 360.5]]}
+  - {name: B15, units: pixel, points: [[534.0, 307.0], [574.2, 307.0], [558.6, 360.5], [518.4, 360.5]]}
+  - {name: B16, units: pixel, points: [[573.1, 307.0], [612.5, 307.0], [599.2, 360.5], [559.7, 360.5]]}
+  - {name: B17, units: pixel, points: [[611.4, 307.0], [651.9, 307.0], [640.8, 360.5], [600.3, 360.5]]}
+  - {name: B18, units: pixel, points: [[650.6, 307.0], [693.7, 307.0], [685.1, 360.6], [642.0, 360.6]]}
+  - {name: B19, units: pixel, points: [[692.3, 307.0], [732.1, 307.0], [726.2, 360.6], [686.5, 360.6]]}
+  - {name: B20, units: pixel, points: [[731.0, 307.0], [768.2, 307.0], [764.5, 360.6], [727.3, 360.6]]}
+  - {name: B21, units: pixel, points: [[766.9, 307.1], [807.7, 307.1], [806.5, 360.6], [765.7, 360.6]]}
+  - {name: B22, units: pixel, points: [[806.3, 307.1], [848.5, 307.1], [850.1, 360.6], [807.9, 360.6]]}
+  - {name: B23, units: pixel, points: [[847.1, 307.1], [890.6, 307.1], [895.0, 360.6], [851.5, 360.6]]}
+  - {name: B24, units: pixel, points: [[889.1, 307.1], [933.3, 307.1], [940.7, 360.6], [896.5, 360.6]]}
+  - {name: B25, units: pixel, points: [[931.7, 307.1], [974.2, 307.1], [984.8, 360.7], [942.3, 360.7]]}
+  - {name: B26, units: pixel, points: [[972.8, 307.1], [1016.6, 307.1], [1030.1, 360.7], [986.3, 360.7]]}
+  - {name: B27, units: pixel, points: [[1014.9, 307.2], [1060.4, 307.2], [1077.3, 360.7], [1031.9, 360.7]]}
+  - {name: B28, units: pixel, points: [[1058.7, 307.2], [1103.0, 307.2], [1123.3, 360.7], [1079.0, 360.7]]}
+  - {name: C3, units: pixel, points: [[62.3, 269.7], [95.0, 269.7], [41.7, 315.4], [9.0, 315.4]]}
+  - {name: C4, units: pixel, points: [[93.6, 269.4], [126.4, 269.4], [75.9, 315.2], [43.1, 315.2]]}
+  - {name: C5, units: pixel, points: [[125.1, 269.2], [157.8, 269.2], [109.9, 315.0], [77.2, 315.0]]}
+  - {name: C6, units: pixel, points: [[156.5, 269.0], [190.4, 269.0], [145.1, 314.7], [111.2, 314.7]]}
+  - {name: C7, units: pixel, points: [[189.0, 268.7], [223.1, 268.7], [180.6, 314.5], [146.5, 314.5]]}
+  - {name: C8, units: pixel, points: [[221.7, 268.5], [254.7, 268.5], [214.9, 314.2], [181.9, 314.2]]}
+  - {name: C9, units: pixel, points: [[253.4, 268.2], [288.1, 268.2], [250.9, 314.0], [216.2, 314.0]]}
+  - {name: C10, units: pixel, points: [[286.6, 268.0], [322.5, 268.0], [288.1, 313.7], [252.3, 313.7]]}
+  - {name: C11, units: pixel, points: [[321.1, 267.7], [357.3, 267.7], [325.7, 313.5], [289.5, 313.5]]}
+  - {name: C12, units: pixel, points: [[355.8, 267.5], [392.6, 267.5], [364.0, 313.2], [327.2, 313.2]]}
+  - {name: C13, units: pixel, points: [[391.2, 267.2], [431.6, 267.2], [405.8, 312.9], [365.4, 312.9]]}
+  - {name: C14, units: pixel, points: [[438.4, 266.8], [479.0, 266.8], [457.3, 312.6], [416.6, 312.6]]}
+  - {name: C15, units: pixel, points: [[477.6, 266.5], [515.2, 266.5], [496.2, 312.3], [458.7, 312.3]]}
+  - {name: C16, units: pixel, points: [[513.8, 266.3], [550.8, 266.3], [534.7, 312.0], [497.7, 312.0]]}
+  - {name: C17, units: pixel, points: [[549.4, 266.0], [585.9, 266.0], [572.6, 311.8], [536.0, 311.8]]}
+  - {name: C18, units: pixel, points: [[584.6, 265.7], [622.1, 265.7], [611.5, 311.5], [573.9, 311.5]]}
+  - {name: C19, units: pixel, points: [[620.7, 265.5], [659.0, 265.5], [651.1, 311.2], [612.9, 311.2]]}
+  - {name: C20, units: pixel, points: [[657.6, 265.2], [695.7, 265.2], [690.6, 311.0], [652.5, 311.0]]}
+  - {name: C21, units: pixel, points: [[694.3, 264.9], [732.6, 264.9], [730.3, 310.7], [692.0, 310.7]]}
+  - {name: C22, units: pixel, points: [[731.2, 264.6], [769.6, 264.6], [770.1, 310.4], [731.7, 310.4]]}
+  - {name: C23, units: pixel, points: [[768.2, 264.4], [806.8, 264.4], [810.0, 310.1], [771.5, 310.1]]}
+  - {name: C24, units: pixel, points: [[805.4, 264.1], [845.4, 264.1], [851.4, 309.9], [811.4, 309.9]]}
+  - {name: C25, units: pixel, points: [[843.9, 263.8], [884.4, 263.8], [893.4, 309.6], [852.9, 309.6]]}
+  - {name: C26, units: pixel, points: [[883.1, 263.5], [924.1, 263.5], [935.9, 309.3], [894.8, 309.3]]}
+  - {name: C27, units: pixel, points: [[922.7, 263.2], [965.8, 263.2], [980.5, 309.0], [937.3, 309.0]]}
+  - {name: C28, units: pixel, points: [[964.3, 262.9], [1004.1, 262.9], [1021.8, 308.6], [982.0, 308.6]]}
+  - {name: C29, units: pixel, points: [[1002.9, 262.6], [1042.2, 262.6], [1062.3, 308.4], [1023.0, 308.4]]}
+  - {name: C30, units: pixel, points: [[1040.8, 262.3], [1083.7, 262.3], [1106.7, 308.1], [1063.8, 308.1]]}
+  - {name: D1, units: pixel, points: [[33.8, 191.5], [64.1, 191.5], [24.6, 236.0], [-5.7, 236.0]]}
+  - {name: D2, units: pixel, points: [[63.6, 191.1], [93.0, 191.1], [54.5, 235.6], [25.1, 235.6]]}
+  - {name: D3, units: pixel, points: [[92.4, 190.7], [121.4, 190.7], [84.0, 235.2], [55.1, 235.2]]}
+  - {name: D4, units: pixel, points: [[120.8, 190.3], [150.2, 190.3], [113.9, 234.8], [84.5, 234.8]]}
+  - {name: D5, units: pixel, points: [[149.6, 189.9], [179.8, 189.9], [144.7, 234.4], [114.5, 234.4]]}
+  - {name: D6, units: pixel, points: [[179.2, 189.5], [210.0, 189.5], [176.2, 234.0], [145.3, 234.0]]}
+  - {name: D7, units: pixel, points: [[209.4, 189.0], [240.8, 189.0], [208.3, 233.6], [176.9, 233.6]]}
+  - {name: D8, units: pixel, points: [[240.1, 188.6], [270.7, 188.6], [239.6, 233.2], [209.0, 233.2]]}
+  - {name: D9, units: pixel, points: [[270.1, 188.2], [301.0, 188.2], [271.1, 232.8], [240.3, 232.8]]}
+  - {name: D10, units: pixel, points: [[300.2, 187.8], [333.0, 187.8], [304.7, 232.3], [271.9, 232.3]]}
+  - {name: D11, units: pixel, points: [[332.2, 187.3], [364.7, 187.3], [338.0, 231.9], [305.5, 231.9]]}
+  - {name: D12, units: pixel, points: [[363.9, 186.9], [396.4, 186.9], [371.3, 231.4], [338.8, 231.4]]}
+  - {name: D13, units: pixel, points: [[395.5, 186.4], [428.5, 186.4], [405.1, 231.0], [372.1, 231.0]]}
+  - {name: D14, units: pixel, points: [[427.7, 186.0], [463.8, 186.0], [442.1, 230.5], [406.0, 230.5]]}
+  - {name: D15, units: pixel, points: [[471.2, 185.3], [508.3, 185.3], [489.2, 229.9], [452.1, 229.9]]}
+  - {name: D16, units: pixel, points: [[507.4, 184.8], [541.2, 184.8], [524.1, 229.4], [490.2, 229.4]]}
+  - {name: D17, units: pixel, points: [[540.3, 184.4], [573.3, 184.4], [558.1, 229.0], [525.0, 229.0]]}
+  - {name: D18, units: pixel, points: [[572.3, 183.9], [605.4, 183.9], [592.1, 228.5], [559.1, 228.5]]}
+  - {name: D19, units: pixel, points: [[604.4, 183.5], [637.9, 183.5], [626.7, 228.1], [593.1, 228.1]]}
+  - {name: D20, units: pixel, points: [[636.8, 183.0], [671.4, 183.0], [662.3, 227.6], [627.8, 227.6]]}
+  - {name: D21, units: pixel, points: [[670.2, 182.6], [704.5, 182.6], [697.7, 227.1], [663.4, 227.1]]}
+  - {name: D22, units: pixel, points: [[703.4, 182.1], [739.0, 182.1], [734.4, 226.7], [698.8, 226.7]]}
+  - {name: D23, units: pixel, points: [[737.7, 181.6], [773.8, 181.6], [771.7, 226.1], [735.6, 226.1]]}
+  - {name: D24, units: pixel, points: [[772.6, 181.1], [807.9, 181.1], [808.2, 225.7], [772.9, 225.7]]}
+  - {name: D25, units: pixel, points: [[806.6, 180.6], [841.3, 180.6], [844.2, 225.2], [809.5, 225.2]]}
+  - {name: D26, units: pixel, points: [[840.1, 180.2], [875.9, 180.2], [881.2, 224.7], [845.4, 224.7]]}
+  - {name: D27, units: pixel, points: [[874.5, 179.7], [911.2, 179.7], [919.3, 224.2], [882.6, 224.2]]}
+  - {name: D28, units: pixel, points: [[909.8, 179.2], [947.2, 179.2], [958.0, 223.7], [920.6, 223.7]]}
+  - {name: D29, units: pixel, points: [[948.0, 178.6], [985.4, 178.6], [999.5, 223.2], [962.1, 223.2]]}
+  - {name: D30, units: pixel, points: [[984.0, 178.1], [1021.1, 178.1], [1037.9, 222.7], [1000.9, 222.7]]}
+  - {name: D31, units: pixel, points: [[1019.5, 177.6], [1058.0, 177.6], [1078.1, 222.2], [1039.5, 222.2]]}

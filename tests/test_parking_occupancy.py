@@ -18,12 +18,14 @@ import supervision as sv
 from conftest import load_project_module
 from pydantic import ValidationError
 
-from core.config import ModelConfig, PolygonConfig
-from core.models import Segmenter, register_backend
+from core.config import ModelConfig, PolygonConfig, load_config
+from core.models import Segmenter, available_backends, register_backend
 from core.runner import run_pipeline
 from core.video import VideoWriter, video_info
 
 logic = load_project_module("parking-occupancy", "logic")
+motion = load_project_module("parking-occupancy", "motion")
+backend = load_project_module("parking-occupancy", "backend")
 project = load_project_module("parking-occupancy", "pipeline")
 
 W, H = 100, 100
@@ -112,6 +114,100 @@ def test_anchor_rule_keeps_a_neighbouring_row_out_of_the_slot():
                                    slots)
     assert logic.slot_scores(logic.coverage_matrix(parked, slots), eligible)[0] == \
         pytest.approx(0.9)
+
+
+def test_rotated_boxes_cover_their_own_outline_not_the_upright_envelope():
+    slots = [square_slot("L", 0, 0, 39, 39)]
+    diamond = np.array([[[20, 0], [40, 20], [20, 40], [0, 20]]], dtype=np.float32)
+    car = sv.Detections(xyxy=np.array([[0, 0, 40, 40]], dtype=np.float32),
+                        class_id=np.array([0]), data={logic.CORNERS: diamond})
+    assert logic.coverage_matrix(car, slots)[0, 0] == pytest.approx(0.5, abs=0.04)
+    upright = sv.Detections(xyxy=car.xyxy, class_id=car.class_id)
+    assert logic.coverage_matrix(upright, slots)[0, 0] == pytest.approx(1.0)
+
+
+def test_anchor_matrix_skips_only_points_that_are_too_far():
+    slots = [square_slot("A", 10, 10, 40, 30), square_slot("B", 45, 50, 80, 90)]
+    points = np.random.default_rng(0).uniform(0, 100, (300, 2)).astype(np.float32)
+    for tolerance in (0.0, 6.0):
+        slow = [[cv2.pointPolygonTest(slot.polygon.reshape(-1, 1, 2).astype(np.float32),
+                                      (float(x), float(y)), True) >= -tolerance
+                 for slot in slots] for x, y in points]
+        np.testing.assert_array_equal(logic.anchor_matrix(points, slots, tolerance), slow)
+
+
+def test_the_same_car_found_under_two_classes_counts_once():
+    box = np.array([[10, 10], [50, 10], [50, 30], [10, 30]], dtype=np.float32)
+    corners = np.stack([box, box + 1, box + [0, 25]])
+    cars = sv.Detections(xyxy=np.hstack([corners.min(axis=1), corners.max(axis=1)]),
+                         confidence=np.array([0.5, 0.9, 0.4]), class_id=np.array([0, 1, 0]),
+                         data={logic.CORNERS: corners})
+    kept = logic.drop_rotated_duplicates(cars, 0.7)
+    assert kept.confidence.tolist() == [0.9, 0.4]
+
+
+# --- a camera that moves ---------------------------------------------------------------------
+
+def test_moved_regions_follow_the_picture_and_leave_out_slots_outside_it():
+    polygons = [np.array([[10, 10], [30, 10], [30, 30], [10, 30]], dtype=float),
+                np.array([[70, 10], [90, 10], [90, 30], [70, 30]], dtype=float)]
+    shift = np.array([[1.0, 0, 20], [0, 1, 5], [0, 0, 1]])
+    regions, seen = logic.moved_regions(["A", "B"], polygons, shift, (W, H))
+    assert seen.tolist() == [True, False]  # B: only 10 of its 20 columns are still inside
+    assert [region.name for region in regions] == ["A"]
+    assert regions[0].polygon.tolist() == [[30, 15], [50, 15], [50, 35], [30, 35]]
+    assert logic.visible_share(polygons[1] + [20, 5], (W, H)) == pytest.approx(0.5)
+    _, seen = logic.moved_regions(["A", "B"], polygons, shift, (W, H), min_visible=0.4)
+    assert seen.tolist() == [True, True]
+
+
+def test_a_slot_out_of_the_picture_keeps_its_state_and_evidence():
+    m = logic.OccupancyMonitor(["A", "B"], fps=10, occupy_frames=2, release_frames=2,
+                               timeline_every=10)
+    m.update(np.array([0.9, 0.9]))
+    m.update(np.array([0.0, 0.0]))
+    for _ in range(5):
+        m.update(np.array([0.0, 0.0]), seen=np.array([True, False]))
+    assert m.state.tolist() == [False, True] and m.evidence.tolist() == [0, 1]
+    m.update(np.array([0.0, 0.0]))
+    assert m.state.tolist() == [False, False]
+
+
+def ground(width: int, height: int) -> np.ndarray:
+    """A grey car park with enough painted marks to register on."""
+    rng = np.random.default_rng(3)
+    image = np.full((height, width, 3), 90, dtype=np.uint8)
+    for _ in range(350):
+        x, y = int(rng.integers(0, width)), int(rng.integers(0, height))
+        size = int(rng.integers(3, 9))
+        grey = int(rng.integers(20, 235))
+        cv2.rectangle(image, (x, y), (x + size, y + size // 2 + 1), (grey,) * 3, -1)
+    return image
+
+
+def tilt(step: float) -> np.ndarray:
+    """A small shift, turn and perspective tilt that grows with ``step`` (0-1)."""
+    angle = 0.02 * step
+    return np.array([[np.cos(angle), -np.sin(angle), 14 * step],
+                     [np.sin(angle), np.cos(angle), -9 * step],
+                     [5e-5 * step, -4e-5 * step, 1.0]])
+
+
+def test_camera_motion_recovers_a_tilt_at_the_corners():
+    scene = ground(640, 480)
+    camera = motion.CameraMotion()
+    corners = np.array([[0, 0], [639, 0], [639, 479], [0, 479]], dtype=float)
+    for step in (0.0, 0.5, 1.0):
+        frame = cv2.warpPerspective(scene, tilt(step), (640, 480), borderMode=cv2.BORDER_REFLECT)
+        found = motion.apply_homography(camera.update(frame), corners)
+        true = motion.apply_homography(tilt(step), corners)
+        assert np.linalg.norm(found - true, axis=1).max() < 1.0
+    centre, corner = camera.shift_px(640, 480)
+    assert corner > centre > 5
+    before = camera.to_frame.copy()
+    camera.update(np.full((480, 640, 3), 90, dtype=np.uint8))  # nothing left to hold on to
+    np.testing.assert_array_equal(camera.to_frame, before)
+    assert camera.failures == 1
 
 
 # --- smoothing -------------------------------------------------------------------------------
@@ -245,6 +341,30 @@ def test_config_validation(tmp_path: Path):
             **base, occupancy={"occupied_coverage": 0.2, "free_coverage": 0.3})
 
 
+def test_the_aerial_config_uses_the_top_down_model_and_follows_the_camera():
+    folder = Path(project.__file__).parent
+    aerial = load_config(folder / "config-aerial.yaml", project.ParkingOccupancyConfig)
+    assert aerial.model.backend == "yolo-obb" in available_backends()
+    assert backend.YoloObb.task == "obb" and aerial.model.weights == "yolo26n-obb.pt"
+    assert aerial.camera.follow and aerial.occupancy.anchor == "center"
+    assert len(aerial.slots) == 208 and aerial.source.exists()
+    fixed = load_config(folder / "config.yaml", project.ParkingOccupancyConfig)
+    assert not fixed.camera.follow and fixed.model.backend == "yolo-seg"
+
+
+def test_only_free_slots_are_named_when_asked():
+    slots = [np.array([[20, 20], [140, 20], [140, 90], [20, 90]]),
+             np.array([[160, 20], [280, 20], [280, 90], [160, 90]])]
+    frame = np.zeros((120, 300, 3), dtype=np.uint8)
+    kwargs = dict(names=["A", "B"], occupied=[True, False], fill_opacity=0.0)
+    none = project.draw_slots(frame.copy(), slots, show_names="none", **kwargs)
+    free = project.draw_slots(frame.copy(), slots, show_names="free", **kwargs)
+    every = project.draw_slots(frame.copy(), slots, show_names="all", **kwargs)
+    assert not np.any(none[30:80, 30:130]) and not np.any(none[30:80, 170:270])
+    assert not np.any(free[30:80, 30:130]) and np.any(free[30:80, 170:270])
+    assert np.any(every[30:80, 30:130]) and np.any(every[30:80, 170:270])
+
+
 # --- end to end ------------------------------------------------------------------------------
 
 VW, VH, FPS, FRAMES = 320, 240, 10, 50
@@ -355,3 +475,30 @@ def test_without_the_anchor_rule_the_next_row_occupies_the_slot(tmp_path: Path):
     result = run_pipeline(project.ParkingOccupancyPipeline(config), source, config.output_dir,
                           max_frames=3)
     assert result.table[1]["initial"] == "occupied"  # wrong: only the next row's car is there
+
+
+@pytest.mark.parametrize("follow", [True, False])
+def test_slots_follow_a_drifting_camera(tmp_path: Path, follow: bool):
+    """One parked car, one free slot beside it; the picture shifts by a whole slot."""
+    source = tmp_path / "drone.mp4"
+    scene = ground(640, 480)
+    cv2.rectangle(scene, (305, 205), (345, 225), (0, 0, 230), -1)
+    drift = [np.array([[1, 0, 0.0], [0, 1, 30 * i / 29], [0, 0, 1]]) for i in range(30)]
+    with VideoWriter(source, fps=FPS, crf=12) as writer:
+        for matrix in drift:
+            writer.write(cv2.warpPerspective(scene, matrix, (640, 480),
+                                             borderMode=cv2.BORDER_REFLECT))
+    config = project.ParkingOccupancyConfig(
+        source=source, output_dir=tmp_path / "out", model=ModelConfig(backend="fake-parking"),
+        slots=[pixel_slot("car", (300, 200, 350, 230)), pixel_slot("free", (300, 230, 350, 260))],
+        occupancy={"anchor": "center", "anchor_tolerance": 0, "occupy_seconds": 0.3,
+                   "release_seconds": 0.3},
+        camera={"follow": follow},
+    )
+    result = run_pipeline(project.ParkingOccupancyPipeline(config), source, config.output_dir)
+    final = {row["slot"]: row["final"] for row in result.table[:2]}
+    if follow:
+        assert final == {"car": "occupied", "free": "free"} and result.summary["events"] == []
+        assert result.summary["camera"]["largest_shift_px"]["corner"] == pytest.approx(30, abs=2)
+    else:  # the car now lies under the outline of the neighbouring slot
+        assert final == {"car": "free", "free": "occupied"} and "camera" not in result.summary

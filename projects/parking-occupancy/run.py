@@ -2,6 +2,8 @@
 
     python projects/parking-occupancy/run.py                        # sample video, default config
     python projects/parking-occupancy/run.py --source my.mp4 --slots my_slots.yaml --device cpu
+    python projects/parking-occupancy/run.py --config projects/parking-occupancy/config-day.yaml
+                                                    # a whole day: who stood where, how long
 """
 
 from __future__ import annotations
@@ -40,6 +42,11 @@ def main() -> None:
     print(f"final   {final['free']} free / {final['occupied']} occupied "
           f"of {result.summary['slots_total']} slots, "
           f"{len(result.summary['events'])} state change(s)")
+    if config.history is not None:
+        day = result.summary["history"]
+        print(f"day     {day['stays']} stays from {day['from']} to {day['to']}, "
+              f"{day['to_check']} for a person to check")
+        print(f"open    {result.extras['manager']}")
 
 
 if __name__ == "__main__":

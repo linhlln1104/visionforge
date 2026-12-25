@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parking manager</title>
+<style>
+/*THEME*/
+:root{ --free:var(--sky); --over:var(--pink); --held:var(--accent) }
+.now{margin-left:auto;font:650 19px/1 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.source{border-bottom:1px solid var(--edge);padding:7px 20px;font-size:13px;color:var(--soft)} .source b{color:var(--ink)}
+main{flex:1;min-height:0}
+#lot{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 372px}
+.view{display:flex;flex-direction:column;min-width:0;min-height:0}
+.stage{position:relative;flex:1;min-height:240px;background:var(--well);overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+.stage.pan canvas{cursor:grabbing}
+.float{position:absolute;display:flex;gap:4px;flex-wrap:wrap}
+.float button{background:rgba(14,10,26,.86)} .float button[aria-pressed=true]{background:var(--ink)}
+.key{position:absolute;left:12px;bottom:12px;background:rgba(14,10,26,.86);border:1px solid var(--edge);border-radius:8px;padding:6px 10px;font-size:13px;display:flex;gap:2px 12px;flex-wrap:wrap;max-width:calc(100% - 226px)}
+.key i,.leg i{display:inline-block;width:14px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.key i.line{border:1px solid rgba(255,255,255,.7)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;color:var(--soft);font-size:13px;margin-bottom:6px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#0b0814;border-radius:6px;padding:4px 8px;font-size:13px;white-space:nowrap;display:none;z-index:3}
+aside{border-left:1px solid var(--edge);background:var(--panel);overflow-y:auto;min-height:0}
+section{padding:14px 16px;border-bottom:1px solid var(--edge)}
+h2{font-size:15px}
+.led{background:var(--well);border:1px solid var(--lit);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:18px}
+.led b{font:680 40px/1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums;background:var(--blend);-webkit-background-clip:text;background-clip:text;color:transparent}
+.led strong{display:block;color:var(--ink);font-weight:600} .led small{font-size:13px;line-height:1.4}
+.muted{margin:0}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.head b{font:600 26px/1 var(--sans);color:var(--ink)} .x{margin-left:auto}
+.tag{font-weight:600} .tag.free{color:var(--free)} .tag.over{color:var(--over)} .tag.held{color:var(--held)}
+.photo{display:block;width:100%;max-width:340px;aspect-ratio:3/2;object-fit:cover;border-radius:8px;background:var(--raise)}
+dl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:6px 10px;margin:10px 0 0;align-items:center;max-width:460px}
+dt{color:var(--soft)} dd{margin:0;font-variant-numeric:tabular-nums} dd input,dd select{width:100%}
+dd strong{font:600 20px/1.1 var(--sans);color:var(--ink)}
+.day{display:block;width:100%;height:38px;margin:2px 0 6px}
+ul{list-style:none;margin:0;padding:0}
+.stays li{border-bottom:1px solid var(--edge)} .stays li:last-child{border:0}
+.stays button{border-radius:0;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:6px 0}
+.stays button:hover{background:var(--raise)}
+.stays img,td img{width:58px;height:39px;border-radius:4px;display:block;object-fit:cover}
+.stays b{color:var(--ink)} .stays small{display:block;color:var(--soft)} .stays .t{font-variant-numeric:tabular-nums;font-weight:600}
+.stays .ev{display:grid;width:44px;text-align:center;font-size:13px;line-height:1.25;font-weight:600;font-variant-numeric:tabular-nums} .in{color:var(--accent)} .out{color:var(--sky)}
+.stays.log button{grid-template-columns:44px 58px minmax(0,1fr) auto}
+.ask{margin-top:12px;padding:12px;border:1px solid var(--lit);border-radius:12px;background:var(--raise)} .ask h2{margin-bottom:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;color:var(--soft)} .pair img{display:block;width:100%;border-radius:6px;margin-bottom:3px}
+.page{height:100%;overflow:auto;padding:16px 20px}
+.filters{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-bottom:12px} .filters label{display:flex;gap:7px;align-items:center}
+tbody tr{cursor:pointer} tbody tr:hover{background:var(--raise)} td b{color:var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 24px;margin-bottom:18px}
+.facts div{border-top:1px solid var(--lit);padding-top:10px} .facts b{display:block;font:680 28px/1.15 var(--sans);letter-spacing:-.02em;color:var(--ink)} .facts span{color:var(--soft)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:20px} .plot{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:14px 16px;position:relative}
+.plot svg{display:block;width:100%} .rows{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px} .rows button{padding:3px 10px}
+.cap{color:var(--soft);font-size:13px;margin:4px 0 0}
+dialog{border:1px solid var(--lit);border-radius:12px;padding:18px;width:min(440px,94vw);max-height:92vh;overflow:auto;background:var(--panel);color:var(--text)} dialog::backdrop{background:rgba(3,2,6,.72)}
+.bar{background:var(--panel);border-top:1px solid var(--edge);padding:8px 14px;display:flex;align-items:center;gap:8px}
+.bar .go{min-width:74px} .bar input{flex:1;padding:0;border:0;background:none}
+@media (max-width:560px){ .float button{padding:2px 7px;font-size:12px} .key{max-width:none} }
+@media (max-width:960px){ body{height:auto} #lot{display:block;height:auto} .stage{flex:none;height:62vw;min-height:230px} aside{border-left:0} .key{position:static;border-radius:0;max-width:none} .page{height:auto} .facts{grid-template-columns:repeat(2,minmax(0,1fr))} .bar{position:sticky;bottom:0;flex-wrap:wrap;z-index:4} .bar input{flex-basis:100%;order:-1} }
+</style>
+</head>
+<body>
+<header><h1>Parking manager<i>.</i></h1>
+  <nav><button data-go="lot" aria-current="page">Lot</button><button data-go="cars">Vehicles</button><button data-go="past">History</button></nav>
+  <span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="lot">
+    <div class="view">
+      <div class="stage" id="stage"><canvas id="canvas" aria-label="Car park seen from above. Click a bay to open its record."></canvas>
+        <div class="float" style="left:12px;top:12px"><button id="m-state" aria-pressed="true">Free or taken</button><button id="m-time" aria-pressed="false">Time parked</button></div>
+        <div class="float" style="right:12px;bottom:12px"><button id="z-out" aria-label="Zoom out">−</button><button id="z-fit">Whole lot</button><button id="z-in" aria-label="Zoom in">+</button></div>
+        <div class="key" id="key"></div><div class="tip" id="tip"></div></div>
+    </div>
+    <aside>
+      <section><div class="led"><b id="led"></b><small><strong>free bays</strong><span id="led-sub"></span></small></div></section>
+      <div id="panel"></div>
+    </aside>
+  </div>
+  <div id="cars" class="page" hidden>
+    <div class="filters"><input id="q" type="search" placeholder="Bay, colour, plate or note" aria-label="Search" style="width:230px">
+      <label>Show <select id="f-when"><option value="here">parked now</option><option value="left">have left</option><option value="all">all so far</option></select></label>
+      <label id="by-colour">Colour <select id="f-colour"></select></label><label><input type="checkbox" id="f-over"> Over the time limit</label><label><input type="checkbox" id="f-check"> To check</label><span class="muted" id="cars-count"></span><button id="csv" style="margin-left:auto">Save as CSV</button></div>
+    <div class="wrap"><table><thead><tr id="cars-head"></tr></thead><tbody id="cars-body"></tbody></table></div>
+  </div>
+  <div id="past" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="cols">
+      <div class="plot"><h2>Vehicles parked through the day</h2><svg id="load" height="170" role="img" aria-label="Vehicles parked through the day" style="cursor:pointer"></svg><div class="tip" id="load-tip"></div><p class="cap">Click the line to go to that time.</p></div>
+      <div class="plot"><h2>How long vehicles stayed</h2><svg id="hist" height="170" role="img" aria-label="Finished stays by length in hours"></svg><p class="cap" id="hist-cap"></p></div>
+      <div class="plot"><h2>Who stood where</h2><div class="rows" id="rows"></div><div class="leg"><span><i style="background:var(--sky)"></i>still here</span><span><i style="background:var(--violet)"></i>has left</span><span><i style="background:var(--pink)"></i>still here, over the time limit</span></div><svg id="gantt" role="img" aria-label="Stays per bay"></svg><div class="tip" id="gantt-tip"></div><p class="cap">Click a stay to open it.</p></div>
+    </div>
+  </div>
+</main>
+<div class="bar"><button id="play" class="go">Play</button><button id="back" aria-label="Previous picture">◀</button><button id="next" aria-label="Next picture">▶</button><input type="range" id="scrub" min="0" step="1" value="0" aria-label="Time of day"><span id="clip-time" class="muted"></span></div>
+<dialog id="card"></dialog>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by history.py
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const {fps,width:W,height:H,slots,times:T}=DATA, F=T.length, B=slots.length, OPEN=T[0], END=F>1?T[F-1]:T[0]+1, HOUR=3600;
+const PAINT=DATA.colours, WORD={free:"free",taken:"taken",held:"reserved",closed:"closed"};
+let frame=-1, sel=-1, hover=-1, limit=DATA.limit, mode="state", sort=["parked",-1], letter="", page="lot", cur=new Array(B).fill(null);
+/* ---- what the operator decided. Kept in this browser, for this day only ---- */
+const KEY="parking-manager:"+DATA.key;
+let mine={notes:{},answers:[],bays:{}};   // notes: what was typed per stay; answers: [stay, answer] in the order given; bays: reserved / closed
+try{ const m=JSON.parse(localStorage.getItem(KEY)); if(m&&typeof m.notes==="object"&&Array.isArray(m.answers)&&typeof m.bays==="object") mine={notes:m.notes||{},answers:m.answers.filter(a=>Array.isArray(a)&&["ok","join","split","gone"].includes(a[1])).map(a=>[String(a[0]),a[1]]),bays:m.bays||{}}; }catch{}
+const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(mine)); }catch{} };   // a private window: this visit only
+const manual=slots.map(s=>["held","closed"].includes(mine.bays[s.name])?mine.bays[s.name]:null);
+
+/* ---- stays: one record per vehicle per bay. first / last = the pictures in which it stands there ---- */
+let stays=[], byBay=[], events=[], load_=[];
+function build(){
+  const said=Object.fromEntries(mine.answers), list=[];
+  DATA.stays.forEach((s,i)=>{ const id=String(i), ticket="V-"+String(i+1).padStart(4,"0"), a=said[id];
+    if(a==="gone") return;
+    if(a==="split"&&s.pair) list.push({...s,id,ticket,last:s.look-1,photo:s.pair[0],at:hm(T[s.look-1]),check:""},{...s,id:id+"b",ticket:ticket+"b",first:s.look,photo:s.pair[1],at:hm(T[s.look]),check:""});
+    else list.push({...s,id,ticket,joins:a==="join",check:a?"":s.check}); });
+  byBay=Array.from({length:B},()=>[]);
+  for(const s of list.sort((a,b)=>a.first-b.first||a.bay-b.bay)){ const l=byBay[s.bay], p=l[l.length-1];
+    if(s.joins&&p&&p.last+1===s.first){ if(s.last-s.first>p.last-p.first) Object.assign(p,{photo:s.photo,at:s.at,colour:s.colour}); p.last=s.last; const n=mine.notes[s.id], q=mine.notes[p.id]; if(n&&!q) mine.notes[p.id]=n; } else l.push(s); }
+  stays=byBay.flat().sort((a,b)=>a.first-b.first||a.bay-b.bay);
+  for(const s of stays){ const n=mine.notes[s.id]||{}; s.in=T[s.first]; s.plate=String(n.plate||""); s.note=String(n.note||""); s.colour=PAINT.includes(n.colour)?n.colour:s.colour; }
+  events=stays.flatMap(s=>[...(s.first?[{f:s.first,s,out:false}]:[]),...(s.last+1<F?[{f:s.last+1,s,out:true}]:[])]).sort((a,b)=>a.f-b.f);
+  load_=T.map((_,f)=>stays.reduce((n,s)=>n+(s.first<=f&&f<=s.last),0)); }
+const typed=(s,k,v)=>{ s[k]=v; (mine.notes[s.id]??={})[k]=v; keep(); };
+const stayById=id=>stays.find(s=>s.id===id);
+
+const now=()=>T[frame], seen=s=>s.first<=frame, outOf=s=>frame>s.last?T[s.last+1]:null, here=s=>seen(s)&&frame<=s.last;
+const parked=s=>(outOf(s)??now())-s.in, long=s=>parked(s)>limit*HOUR, late=s=>here(s)&&long(s);
+const status=b=>manual[b]==="closed"?"closed":cur[b]?"taken":manual[b]||"free";
+function hm(t){ return new Date(t*1000).toISOString().slice(11,16); }
+const span=s=>{const m=Math.round(s/60);return m>=60?`${Math.floor(m/60)} h ${String(m%60).padStart(2,"0")}`:`${m} min`;};
+const arrived=s=>s.first?hm(s.in):`before ${hm(s.in)}`, stayed=s=>!parked(s)?"just in":(s.first?"":"over ")+span(parked(s));
+const tint=s=>s.colour?s.colour[0].toUpperCase()+s.colour.slice(1):"Vehicle", kind=s=>s.colour?`${tint(s)} vehicle`:"Vehicle", jpeg=p=>`data:image/jpeg;base64,${p}`;
+const image=(s,c="")=>`<img ${c} src="${jpeg(s.photo)}" alt="${kind(s)} in ${esc(slots[s.bay].name)}">`;
+
+/* ---- picture ---- */
+const video=document.createElement("video"); video.muted=true; video.playsInline=true; video.preload="auto";
+const canvas=$("canvas"), ctx=canvas.getContext("2d"), stage=$("stage");
+let view={k:1,x:0,y:0}, fit=1, cw=1, ch=1;
+const group=n=>n.replace(/[\d\s_-]+$/,""), rowsOf=[...new Set(slots.map(s=>group(s.name)))], AREA=(()=>{ const p=slots.flatMap(s=>s.points).sort((a,b)=>a[0]-b[0]||a[1]-b[1]), half=l=>{ const h=[]; for(const q of l){ while(h.length>1&&(h[h.length-1][0]-h[h.length-2][0])*(q[1]-h[h.length-2][1])<=(h[h.length-1][1]-h[h.length-2][1])*(q[0]-h[h.length-2][0])) h.pop(); h.push(q); } return h.slice(0,-1); }; return [...half(p),...half([...p].reverse())]; })();   // hull of the bays
+const whole=()=>{ fit=Math.min(cw/W,ch/H); view={k:fit,x:(cw-W*fit)/2,y:(ch-H*fit)/2}; };
+new ResizeObserver(()=>{ const r=stage.getBoundingClientRect(), d=devicePixelRatio||1; if(!r.width) return; const zoomed=view.k/fit>1.01; cw=r.width; ch=r.height; canvas.width=cw*d; canvas.height=ch*d;
+  if(zoomed) fit=Math.min(cw/W,ch/H); else whole(); draw(); }).observe(stage);
+const poly=b=>slots[b].points, scr=([x,y])=>[x*view.k+view.x,y*view.k+view.y];
+const trace=p=>{ p.forEach((q,i)=>{const [x,y]=scr(q); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.closePath(); }, path=p=>{ ctx.beginPath(); trace(p); };
+const LOOK={free:["rgba(69,165,224,.42)","#7cc8f5",1.5],taken:[null,"rgba(255,255,255,.55)",1],held:["rgba(111,69,242,.6)","#b9a6ff",2],closed:["rgba(6,6,6,.7)","#9890b4",2]};
+const HOURS=[[2,"#ddd3ff","under 2 h"],[4,"#a58ef9","2 to 4 h"],[1e9,"#5a2fe0","4 h or more"]];
+const shade=s=>late(s)?"#f8608d":HOURS.find(h=>parked(s)<h[0]*HOUR)[1];
+function draw(){
+  if(frame<0) return; const d=devicePixelRatio||1; ctx.setTransform(d,0,0,d,0,0); ctx.fillStyle="#030206"; ctx.fillRect(0,0,cw,ch);
+  if(video.readyState>=2) ctx.drawImage(video,view.x,view.y,W*view.k,H*view.k);
+  ctx.beginPath(); ctx.rect(0,0,cw,ch); trace(AREA); ctx.fillStyle="rgba(6,4,14,.55)"; ctx.fill("evenodd");
+  ctx.textAlign="center"; ctx.textBaseline="middle"; const big=view.k>1.19;
+  for(const [b,s] of slots.map((_,b)=>[b,status(b)]).sort((a,b)=>(a[1]!=="taken")-(b[1]!=="taken"))){
+    const p=poly(b), c=cur[b]; let [fill,line,w]=LOOK[s]; path(p);
+    if(mode==="time"){ if(s==="taken"){ ctx.globalAlpha=.68; ctx.fillStyle=shade(c); ctx.fill(); ctx.globalAlpha=1; line="rgba(20,22,24,.7)"; } else if(s==="free"){ fill=null; line="rgba(255,255,255,.8)"; w=1; } }
+    if(fill){ctx.fillStyle=fill;ctx.fill();} ctx.strokeStyle=line; ctx.lineWidth=w; ctx.stroke();
+    if(s==="closed"){ const q=p.map(scr); ctx.beginPath(); ctx.moveTo(...q[0]); ctx.lineTo(...q[2]); ctx.moveTo(...q[1]); ctx.lineTo(...q[3]); ctx.stroke(); }
+    if(s==="taken"&&mode==="state"&&(late(c)||manual[b]==="held")){ path(p); ctx.lineWidth=2.5; ctx.strokeStyle="#f8608d"; ctx.stroke(); }
+    if(view.k>.64&&(s==="free"&&mode==="state"||s==="held")||big){ const q=scr([p.reduce((a,v)=>a+v[0],0)/4,p.reduce((a,v)=>a+v[1],0)/4]);
+      const text=big&&s==="taken"&&view.k>2?`${slots[b].name} ${stayed(c)}`:slots[b].name;
+      ctx.font=`600 ${Math.min(15,Math.max(10,13*view.k))}px "Segoe UI",system-ui,sans-serif`; ctx.lineWidth=3; ctx.strokeStyle="rgba(0,0,0,.8)"; ctx.strokeText(text,...q); ctx.fillStyle="#fff"; ctx.fillText(text,...q); }
+  }
+  for(const b of new Set([sel,hover])) if(b>=0){ path(poly(b)); ctx.lineWidth=6; ctx.strokeStyle="rgba(0,0,0,.75)"; ctx.stroke(); ctx.lineWidth=3; ctx.strokeStyle=b===sel?"#db3bf1":"#fff"; ctx.stroke(); }
+}
+const at=e=>{ const r=canvas.getBoundingClientRect(); return [(e.clientX-r.left-view.x)/view.k,(e.clientY-r.top-view.y)/view.k]; };
+function hit([x,y]){ for(let b=0;b<B;b++){ const p=poly(b); let inside=false; for(let i=0,j=3;i<4;j=i++) if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0]) inside=!inside; if(inside) return b; } return -1; }
+function zoom(k,cx=cw/2,cy=ch/2){ const n=Math.min(fit*9,Math.max(fit,view.k*k)), g=n/view.k; if(n===fit) whole(); else view={k:n,x:cx-(cx-view.x)*g,y:cy-(cy-view.y)*g}; draw(); }
+function closeUp(b){ const p=poly(b), x=(p[0][0]+p[2][0])/2, y=(p[0][1]+p[2][1])/2, k=fit*3.2, inside=(v,size,room)=>size*k>room?Math.min(0,Math.max(room-size*k,v)):(room-size*k)/2; view={k,x:inside(cw/2-x*k,W,cw),y:inside(ch/2-y*k,H,ch)}; draw(); }
+let drag=null;
+canvas.onpointerdown=e=>{ canvas.setPointerCapture(e.pointerId); drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false}; };
+canvas.onpointermove=e=>{ if(drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y; if(Math.hypot(dx,dy)>4) drag.moved=true; if(drag.moved){ stage.classList.add("pan"); view.x=drag.vx+dx; view.y=drag.vy+dy; draw(); } return; }
+  const h=hit(at(e)); if(h!==hover){hover=h;draw();} const t=$("tip"); if(h<0){t.style.display="none";return;}
+  const s=status(h); t.textContent=slots[h].name+": "+(s==="taken"?[cur[h].colour,stayed(cur[h])].filter(Boolean).join(", "):WORD[s]); t.style.display="block"; const r=stage.getBoundingClientRect(); t.style.left=Math.min(e.clientX-r.left+14,cw-t.offsetWidth-6)+"px"; t.style.top=Math.max(4,e.clientY-r.top-34)+"px"; };
+canvas.onpointerup=e=>{ stage.classList.remove("pan"); const d=drag; drag=null; if(d&&!d.moved) choose(hit(at(e))); };
+canvas.onpointerleave=()=>{ hover=-1; $("tip").style.display="none"; draw(); };
+canvas.addEventListener("wheel",e=>{ e.preventDefault(); const r=canvas.getBoundingClientRect(); zoom(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top); },{passive:false});
+$("z-in").onclick=()=>zoom(1.5); $("z-out").onclick=()=>zoom(1/1.5); $("z-fit").onclick=()=>{whole();draw();};
+function setMode(m){ mode=m; $("m-state").setAttribute("aria-pressed",m==="state"); $("m-time").setAttribute("aria-pressed",m==="time");
+  const i=(c,t)=>`<span><i ${c?`style="background:${c}"`:'class="line"'}></i>${t}</span>`, over=i("#f8608d",`over the ${limit} h limit`); $("key").innerHTML=(m==="time"?HOURS.map(h=>i(h[1],h[2])).join(""):i("#45a5e0","free")+i("","taken"))+over; draw(); }
+$("m-state").onclick=()=>setMode("state"); $("m-time").onclick=()=>setMode("time");
+
+/* ---- time: one frame of the clip is one picture ---- */
+function setFrame(f){ f=Math.min(F-1,Math.max(0,f)); if(f===frame){draw();return;} frame=f; cur=byBay.map(l=>l.find(here)||null);
+  $("now").textContent=hm(now()); $("scrub").value=f; $("scrub").setAttribute("aria-valuetext",hm(now())); $("clip-time").textContent=`${hm(OPEN)} to ${hm(END)}`; render(); }
+const seek=f=>{ f=Math.min(F-1,Math.max(0,f)); video.pause(); video.currentTime=(f+.5)/fps; setFrame(f); };
+video.addEventListener("seeked",draw); video.addEventListener("ended",()=>setFrame(F-1));
+if(video.requestVideoFrameCallback){ const t=(_,m)=>{ video.paused?draw():setFrame(Math.round(m.mediaTime*fps)); video.requestVideoFrameCallback(t); }; video.requestVideoFrameCallback(t); } else video.addEventListener("timeupdate",()=>video.paused?draw():setFrame(Math.floor(video.currentTime*fps)));
+video.onplay=()=>$("play").textContent="Pause"; video.onpause=()=>{ $("play").textContent="Play"; setFrame(Math.floor(video.currentTime*fps+1e-3)); };
+$("play").onclick=()=>{ if(video.paused){ if(frame>=F-1) video.currentTime=0; video.play(); } else video.pause(); };
+$("scrub").max=F-1; $("scrub").oninput=e=>seek(+e.target.value); $("back").onclick=()=>seek(frame-1); $("next").onclick=()=>seek(frame+1);
+for(const n of [$("panel"),$("cars"),$("past")]) n.addEventListener("pointerdown",()=>video.pause());   // a list that is being used must not move
+
+/* ---- lot panel ---- */
+const ticks=w=>{ const step=[60,120,300,600,900,1800,3600,7200,10800,14400,21600].find(k=>(END-OPEN)/k<=w/52)||43200, l=[]; for(let t=Math.ceil(OPEN/step)*step;t<=END;t+=step) l.push(t); return l; };
+const row=(s,extra="",lead="")=>`<li><button data-stay="${s.id}">${lead}${image(s)}<span>${extra}${tint(s)}<small>${outOf(s)===null?`since ${arrived(s)}`:`${arrived(s)} to ${hm(outOf(s))}`}${s.check?" · to check":""}</small></span><span class="t">${stayed(s)}</span></button></li>`;
+function strip(b){ const w=320,h=38,X=t=>w*(t-OPEN)/(END-OPEN); const g=ticks(w).map(t=>`<text x="${X(t)}" y="${h-1}" text-anchor="${X(t)<14?"start":X(t)>w-14?"end":"middle"}" font-size="11" fill="#9890b4">${hm(t)}</text>`).join("");
+  return `<svg class="day" viewBox="0 0 ${w} ${h}" role="img" aria-label="Stays in this bay through the day"><rect y="4" width="${w}" height="18" rx="2" fill="#181229"/>${byBay[b].filter(seen).map(s=>`<rect x="${X(s.in)+1}" y="4" width="${Math.max(2,X(outOf(s)??now())-X(s.in)-2)}" height="18" rx="2" fill="${here(s)?"#45a5e0":"#6f45f2"}"><title>${s.ticket}, ${arrived(s)} to ${here(s)?"now":hm(outOf(s))}</title></rect>`).join("")}<line x1="${X(now())}" x2="${X(now())}" y1="1" y2="25" stroke="#f1eefb"/>${g}</svg>`; }
+let panelCar=null;
+function panel(){ const box=$("panel"), c=sel>=0?cur[sel]:null, a=document.activeElement;
+  if(c&&c===panelCar&&box.contains(a)&&/INPUT|SELECT/.test(a.tagName)){ $("p-time").textContent=stayed(c); return; } panelCar=c;
+  if(sel<0){ const odd=stays.filter(s=>seen(s)&&s.check), over=cur.filter(s=>s&&late(s)).sort((x,y)=>x.in-y.in), log=events.filter(e=>e.f<=frame).slice(-8).reverse();
+    box.innerHTML=`<section><h2>Click a bay to open its record</h2><p class="muted">You see which vehicle stands there, since when, and who stood there before.</p></section>
+    ${odd.length||mine.answers.length?`<section><h2>To check: ${odd.length}</h2><p class="muted">The program is not sure about these records.</p><div class="stack">${odd.length?'<button class="go" data-check>Check them</button>':""}${mine.answers.length?'<button data-undo>Undo last answer</button>':""}</div></section>`:""}
+    <section><div class="head" style="margin:0 0 6px"><h2 style="margin:0">Over the time limit: ${over.length}</h2><label class="x muted">Limit <input id="limit" type="number" min="0.5" max="12" step="0.5" value="${limit}" style="width:62px"> h</label></div><ul class="stays">${over.slice(0,4).map(s=>row(s,`<b>${esc(slots[s.bay].name)}</b> `)).join("")||'<li class="muted">None.</li>'}</ul>${over.length>4?`<div class="stack"><button data-over>Show all ${over.length}</button></div>`:""}</section>
+    <section><h2>Latest arrivals and departures</h2><ul class="stays log">${log.map(e=>row(e.s,`<b>${esc(slots[e.s.bay].name)}</b> `,`<span class="ev ${e.out?"out":"in"}">${hm(T[e.f])}<br>${e.out?"left":"came"}</span>`)).join("")||'<li class="muted">None yet. Press Play.</li>'}</ul></section>`;
+    $("limit").onchange=e=>{limit=Math.min(24,Math.max(.5,+e.target.value||DATA.limit));e.target.blur();setMode(mode);render();}; return; }
+  const s=status(sel), clash=c&&manual[sel]==="held", before=byBay[sel].filter(x=>x!==c&&seen(x)).reverse(), tag=c&&s==="taken"&&late(c)?`over the ${limit} h limit`:clash?"taken, but reserved":WORD[s];
+  box.innerHTML=`<section><div class="head"><b>${esc(slots[sel].name)}</b><span class="tag ${c&&s==="taken"&&late(c)||clash?"over":s}">${tag}</span><button class="x" id="close" aria-label="Close the record">✕</button></div>`
+  +(c?`${image(c,'class="photo"')}<p class="cap">Photo from ${c.at}.${c.colour?" The colour is read by the program and can be wrong.":""}</p>${ask(c)}<dl><dt>Parked</dt><dd><strong id="p-time">${stayed(c)}</strong></dd><dt>Arrived</dt><dd>${arrived(c)}</dd><dt>Ticket</dt><dd>${c.ticket}</dd>
+   ${PAINT.length?`<dt><label for="p-colour">Colour</label></dt><dd><select id="p-colour">${PAINT.map(k=>`<option ${k===c.colour?"selected":""}>${k}</option>`).join("")}</select></dd>`:""}
+   <dt><label for="p-plate">Plate</label></dt><dd><input id="p-plate" value="${esc(c.plate)}" placeholder="Type it from the ticket" maxlength="16"></dd><dt><label for="p-note">Note</label></dt><dd><input id="p-note" value="${esc(c.note)}" placeholder="Key left at the desk, …" maxlength="80"></dd></dl>`
+   :`<p class="muted">${before.length?`No vehicle since ${hm(outOf(before[0]))}.`:"No vehicle here yet today."}</p>`)
+  +`<div class="stack">${s==="free"?'<button id="b-hold">Reserve</button>':""}${s!=="closed"?'<button id="b-shut">Close bay</button>':""}${manual[sel]?`<button id="b-open">${manual[sel]==="held"?"Cancel reservation":"Reopen"}</button>`:""}${c&&c.first?`<button data-seek="${c.first}">See it arrive</button>`:""}</div></section>
+  <section><h2>Stays in ${esc(slots[sel].name)} so far</h2>${strip(sel)}<ul class="stays">${before.map(x=>row(x)).join("")||'<li class="muted">No earlier vehicle.</li>'}</ul></section>`;
+  $("close").onclick=()=>choose(-1); const on=(id,f)=>{const n=$(id);if(n)n.onclick=()=>{ manual[sel]=f; mine.bays[slots[sel].name]=f; keep(); render(); };}; on("b-hold","held"); on("b-shut","closed"); on("b-open",null);
+  if(c){ $("p-plate").oninput=e=>typed(c,"plate",e.target.value); $("p-note").oninput=e=>typed(c,"note",e.target.value); if($("p-colour")) $("p-colour").onchange=e=>typed(c,"colour",e.target.value); } }
+$("panel").onclick=e=>{ const b=e.target.closest("[data-stay]"), k=e.target.closest("[data-seek]"); if(k) seek(+k.dataset.seek); if(b){ const s=stayById(b.dataset.stay); sel<0&&here(s)?choose(s.bay,true):record(s); } if(e.target.closest("[data-over]")){ $("f-over").checked=true; $("f-check").checked=false; $("f-when").value="here"; go("cars"); } if(e.target.closest("[data-check]")) next(); if(e.target.closest("[data-undo]")){ mine.answers.pop(); keep(); redo(); } };
+/* ---- records the program is not sure about: a person answers, the list is built again ---- */
+const ASK={"same as before":["Is this the vehicle that stood here before?",[["join","The same vehicle"],["ok","Another vehicle"]]],"two vehicles":["Is this one vehicle or two?",[["ok","One vehicle"],["split","Two vehicles"]]],"one picture":["Seen in one picture only. Did a vehicle park here?",[["ok","Yes"],["gone","No, remove it"]]]};
+const ask=s=>s.check?`<div class="ask"><h2>${ASK[s.check][0]}</h2>${s.pair?`<div class="pair">${s.pair.map((p,i)=>`<span><img src="${jpeg(p)}" alt="">${hm(T[s.look-1+i])}</span>`).join("")}</div>`:""}<div class="stack">${ASK[s.check][1].map(([k,t])=>`<button data-answer="${k}" data-of="${s.id}">${t}</button>`).join("")}</div></div>`:"";
+const redo=()=>{ build(); cur=byBay.map(l=>l.find(here)||null); panelCar=null; render(); };
+let queue=false;
+function next(){ const s=stays.find(s=>seen(s)&&s.check); queue=!!s; s?record(s):$("card").close(); }
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-answer]"); if(!b) return; mine.answers.push([b.dataset.of,b.dataset.answer]); keep(); redo(); if($("card").open) queue?next():$("card").close(); });
+function choose(b,near){ sel=b; panelCar=null; if(near&&b>=0) closeUp(b); render(); }
+function record(s){ const d=$("card"), o=outOf(s), between=f=>`between ${hm(T[f-1])} and ${hm(T[f])}`; d.innerHTML=`<div class="head"><b>${esc(slots[s.bay].name)}</b><span class="tag">${s.ticket}</span>${queue&&s.check?`<span class="muted">${stays.filter(x=>seen(x)&&x.check).length} left</span>`:""}<button class="x" id="c-close" aria-label="Close">✕</button></div>${s.check&&s.pair?"":`${image(s,'class="photo"')}<p class="cap">Photo from ${s.at}</p>`}${ask(s)}
+  <dl><dt>Vehicle</dt><dd>${kind(s)}</dd><dt>Arrived</dt><dd>${s.first?between(s.first):arrived(s)}</dd><dt>Left</dt><dd>${o===null?"still here":between(s.last+1)}</dd><dt>Stayed</dt><dd><strong>${stayed(s)}</strong></dd>${s.plate?`<dt>Plate</dt><dd>${esc(s.plate)}</dd>`:""}${s.note?`<dt>Note</dt><dd>${esc(s.note)}</dd>`:""}</dl>
+  <div class="stack"><button class="go" id="c-in">Go to ${hm(s.in)}, first picture</button>${o===null?"":`<button id="c-out">${hm(T[s.last])}, last picture</button>`}</div>`;
+  const show=f=>{queue=false;d.close();go("lot");seek(f);choose(s.bay,true);}; $("c-close").onclick=()=>{ queue=false; d.close(); }; $("c-in").onclick=()=>show(s.first); if(o!==null) $("c-out").onclick=()=>show(s.last); if(!d.open) d.showModal(); }
+
+/* ---- vehicles ---- */
+const COLS=[["",null],["Bay",s=>s.bay],["Ticket",s=>s.ticket],["Vehicle",s=>s.colour],["Plate",s=>s.plate],["Arrived",s=>s.in],["Left",s=>outOf(s)??1e9],["Stayed",parked,"parked"],["Note",s=>s.note]];
+$("by-colour").hidden=!PAINT.length; const colourList=()=>$("f-colour").innerHTML="<option value=''>any</option>"+PAINT.filter(c=>stays.some(s=>s.colour===c)).map(c=>`<option>${c}</option>`).join(""); build(); colourList();
+function listed(){ const q=$("q").value.trim().toLowerCase(), col=$("f-colour").value, when=$("f-when").value, get=COLS.find(c=>(c[2]||c[0])===sort[0])[1];
+  return stays.filter(s=>seen(s)&&(when==="all"||here(s)===(when==="here"))&&(!col||s.colour===col)&&(!$("f-over").checked||long(s))&&(!$("f-check").checked||s.check)&&(!q||[slots[s.bay].name,s.colour,s.ticket,s.plate,s.note].some(v=>v.toLowerCase().includes(q)))).sort((a,b)=>{const x=get(a),y=get(b);return (x<y?-1:x>y?1:a.bay-b.bay)*sort[1];}); }
+function carsPage(){ $("cars-head").innerHTML=COLS.map(([n,f,k])=>f?`<th aria-sort="${sort[0]===(k||n)?(sort[1]>0?"ascending":"descending"):"none"}"><button data-k="${k||n}">${n}${sort[0]===(k||n)?(sort[1]>0?" ▲":" ▼"):""}</button></th>`:"<th></th>").join("");
+  const l=listed(); $("cars-count").textContent=`${l.length} vehicle${l.length===1?"":"s"} at ${hm(now())}`;
+  $("cars-body").innerHTML=l.map(s=>`<tr tabindex="0" data-i="${s.id}"><td>${image(s)}</td><td><b>${esc(slots[s.bay].name)}</b></td><td>${s.ticket}</td><td>${kind(s)}</td><td>${esc(s.plate)||'<span class="muted">none</span>'}</td><td>${arrived(s)}</td><td>${here(s)?'<span class="muted">still here</span>':hm(outOf(s))}</td><td class="${long(s)?"tag over":""}">${stayed(s)}</td><td>${s.check?'<span class="tag held">to check</span> ':""}${esc(s.note)}</td></tr>`).join("")||`<tr><td colspan="9" class="muted">No vehicle matches.</td></tr>`; }
+$("cars-head").onclick=e=>{ const k=e.target.closest("[data-k]")?.dataset.k; if(k){ sort=[k,sort[0]===k?-sort[1]:k==="parked"?-1:1]; carsPage(); } };
+const openRow=e=>{ const r=e.target.closest("[data-i]"); if(!r) return; const s=stayById(r.dataset.i); if(here(s)){ go("lot"); choose(s.bay,true); } else record(s); }; $("cars-body").onclick=openRow; $("cars-body").onkeydown=e=>{if(e.key==="Enter")openRow(e);};
+$("q").oninput=$("f-when").onchange=$("f-colour").onchange=$("f-over").onchange=$("f-check").onchange=carsPage;
+$("csv").onclick=()=>{ const cell=v=>{ v=String(v); if(/^[=+\-@\t\r]/.test(v)) v="'"+v; return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v; };
+  const text=["ticket,bay,colour,arrived,left,stayed_min,plate,note",...listed().map(s=>[s.ticket,slots[s.bay].name,s.colour,arrived(s),here(s)?"":hm(outOf(s)),Math.round(parked(s)/60),s.plate,s.note].map(cell).join(","))].join("\r\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["\ufeff"+text],{type:"text/csv"})); a.download=`parking-${hm(now()).replace(":","")}.csv`; a.click(); };
+
+/* ---- history ---- */
+const FONT='font-size="12" fill="#9890b4" font-family="Segoe UI,system-ui,sans-serif"', GRID="#2a2340";
+function pastPage(){ const all=stays.filter(seen), done=all.filter(s=>!here(s)), mean=done.reduce((a,s)=>a+parked(s),0)/Math.max(1,done.length), top=Math.max(...load_.slice(0,frame+1)), f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
+  $("facts").innerHTML=f(all.length,`vehicles by ${hm(now())}`)+f(load_[frame],"parked now")+f(done.length,"have left")+f(done.length?span(mean):"none yet","average finished stay")+f(`${top} of ${B}`,`most at once, ${hm(T[load_.indexOf(top)])}`)+f((all.length/B).toFixed(1),"vehicles per bay")+f(all.filter(long).length,`stayed over ${limit} h`);
+  load(); hist(done); gantt(); }
+const hours=(X,y1,y2,y)=>ticks(X(END)-X(OPEN)).map(t=>(y2?`<line x1="${X(t)}" x2="${X(t)}" y1="${y1}" y2="${y2}" stroke="${GRID}"/>`:"")+`<text x="${X(t)}" y="${y}" text-anchor="middle">${hm(t)}</text>`).join("");
+function load(){ const v=$("load"), w=v.clientWidth||700, h=170, l=34, r=20, tp=8, b=22, X=t=>l+(w-l-r)*(t-OPEN)/(END-OPEN), Y=n=>tp+(h-tp-b)*(1-n/B), pts=load_.slice(0,frame+1); v.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  let g=hours(X,0,0,h-4); for(const n of [0,Math.round(B/2),B]) g+=`<line x1="${l}" x2="${w-r}" y1="${Y(n)}" y2="${Y(n)}" stroke="${GRID}"/><text x="${l-6}" y="${Y(n)+4}" text-anchor="end">${n}</text>`;
+  v.innerHTML=`<g ${FONT}>${g}</g><path d="M${pts.map((n,f)=>X(T[f]).toFixed(1)+" "+Y(n).toFixed(1)).join("L")}" fill="none" stroke="#a58ef9" stroke-width="2"/><circle cx="${X(now())}" cy="${Y(load_[frame])}" r="4.5" fill="#a58ef9" stroke="#0e0a1a" stroke-width="2"/><line id="lx" y1="${tp}" y2="${h-b}" stroke="#f1eefb" visibility="hidden"/>`;
+  const pick=e=>Math.round(((e.clientX-v.getBoundingClientRect().left)-l)/(w-l-r)*(F-1));
+  v.onpointermove=e=>{ const i=pick(e), t=$("load-tip"); if(i<0||i>=F){v.onpointerleave();return;} const x=X(T[i]); $("lx").setAttribute("x1",x); $("lx").setAttribute("x2",x); $("lx").setAttribute("visibility","visible"); t.textContent=i<=frame?`${hm(T[i])}: ${load_[i]} parked, ${B-load_[i]} empty`:`${hm(T[i])}: later today`; t.style.display="block"; t.style.left=Math.min(x+26,w-t.offsetWidth)+"px"; t.style.top="44px"; };
+  v.onpointerleave=()=>{ $("load-tip").style.display="none"; $("lx").setAttribute("visibility","hidden"); }; v.onclick=e=>{ const i=pick(e); if(i>=0&&i<F) seek(i); }; }
+const UNIT=END-OPEN>3*HOUR?[HOUR,"hours"]:END-OPEN>1800?[600,"steps of 10 minutes"]:[60,"minutes"]; $("hist-cap").textContent=`Finished stays, by full ${UNIT[1]}.`;
+function hist(done){ const v=$("hist"), w=v.clientWidth||700, h=170, l=10, tp=20, b=22, n=new Array(12).fill(0); done.forEach(s=>n[Math.min(11,Math.floor(parked(s)/UNIT[0]))]++); const top=Math.max(1,...n), cell=(w-2*l)/12, bw=Math.min(56,cell-6); v.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  v.innerHTML=`<g ${FONT}>`+n.map((k,i)=>{ const x=l+cell*(i+.5), y=(h-tp-b)*k/top, r=Math.min(4,y); return `<text x="${x}" y="${h-4}" text-anchor="middle">${i?i+(i===11?"+":""):"under 1"}</text>`+(k?`<path d="M${x-bw/2} ${h-b}v${-(y-r)}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}v${y-r}z" fill="#6f45f2"><title>${k} stays</title></path><text x="${x}" y="${h-b-y-5}" text-anchor="middle" fill="#f1eefb">${k}</text>`:""); }).join("")+`<line x1="${l}" x2="${w-l}" y1="${h-b}" y2="${h-b}" stroke="#54468a"/></g>`; }
+letter=rowsOf[0]; $("rows").hidden=rowsOf.length<2; $("rows").innerHTML=rowsOf.map(c=>`<button data-l="${esc(c)}" aria-pressed="${c===letter}">${c?`Row ${esc(c)}`:"Other"}</button>`).join("");
+$("rows").onclick=e=>{ const b=e.target.closest("[data-l]"); if(b){ letter=b.dataset.l; document.querySelectorAll("#rows button").forEach(x=>x.setAttribute("aria-pressed",x===b)); gantt(); } };
+function gantt(){ const v=$("gantt"), bays=slots.map((s,b)=>b).filter(b=>group(slots[b].name)===letter), w=v.clientWidth||700, l=40, r=20, rh=22, h=bays.length*rh+22, X=t=>l+(w-l-r)*(t-OPEN)/(END-OPEN); v.setAttribute("viewBox",`0 0 ${w} ${h}`); v.style.height=h+"px"; let g=hours(X,0,h-20,h-4);
+  bays.forEach((b,i)=>{ g+=`<text x="${l-8}" y="${i*rh+15}" text-anchor="end">${esc(slots[b].name)}</text>`; byBay[b].filter(seen).forEach(s=>{ const a=X(s.in)+1, z=X(outOf(s)??now())-1; g+=`<rect data-i="${s.id}" x="${a}" y="${i*rh+3}" width="${Math.max(3,z-a)}" height="${rh-6}" rx="3" fill="${late(s)?"#f8608d":here(s)?"#45a5e0":"#6f45f2"}" style="cursor:pointer"/>`; }); });
+  v.innerHTML=`<g ${FONT}>${g}</g>`; const t=$("gantt-tip");
+  v.onpointermove=e=>{ const s=stayById(e.target.dataset?.i); if(!s){t.style.display="none";return;} const q=v.parentElement.getBoundingClientRect(); t.textContent=`${slots[s.bay].name}: ${s.colour?s.colour+", ":""}${arrived(s)} to ${here(s)?"now":hm(outOf(s))}, ${stayed(s)}`; t.style.display="block"; t.style.left=Math.min(e.clientX-q.left+12,q.width-t.offsetWidth-6)+"px"; t.style.top=e.clientY-q.top-34+"px"; };
+  v.onpointerleave=()=>t.style.display="none"; v.onclick=e=>{ const i=e.target.dataset?.i; if(i) record(stayById(i)); }; }
+
+/* ---- shell ---- */
+function render(){ const all=slots.map((_,b)=>status(b)), n=k=>all.filter(s=>s===k).length;
+  $("led").textContent=n("free"); $("led-sub").textContent=`of ${B}`+(n("held")?`, ${n("held")} reserved`:"")+(n("closed")?`, ${n("closed")} closed`:"");
+  if(page==="lot"){ panel(); draw(); } if(page==="cars") carsPage(); if(page==="past") pastPage(); }
+function go(p){ page=p; for(const x of ["lot","cars","past"]) $(x).hidden=x!==p; document.querySelectorAll("[data-go]").forEach(b=>b.dataset.go===p?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")); render(); }
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+addEventListener("keydown",e=>{ if(/INPUT|SELECT|BUTTON/.test(e.target.tagName)||$("card").open) return; if(e.key===" "){e.preventDefault();$("play").click();} if(e.key==="Escape"&&page==="lot") choose(-1); if(e.key==="ArrowLeft") seek(frame-1); if(e.key==="ArrowRight") seek(frame+1); });
+addEventListener("resize",()=>{ if(page==="past") pastPage(); });
+$("card").addEventListener("cancel",()=>queue=false);
+$("source").innerHTML=`<b>${esc(DATA.title)}</b> ${esc(DATA.note).replace(/https?:\/\/[^\s,)&]+[^\s,.)&]/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/|\/$/g,"")}</a>`)}`; $("source").hidden=!(DATA.title||DATA.note); if(DATA.title) document.title=`${DATA.title} · Parking manager`;
+video.addEventListener("loadeddata",()=>{ video.currentTime=(frame+.5)/fps; },{once:true});
+video.src=CLIP.startsWith("file:")?CLIP.slice(5):URL.createObjectURL(new Blob([Uint8Array.from(atob(CLIP),c=>c.charCodeAt(0))],{type:"video/mp4"}));
+setFrame(DATA.opens); setMode("state");
+</script>
+</body>
+</html>
