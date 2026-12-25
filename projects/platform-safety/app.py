@@ -1,5 +1,6 @@
 """Gradio demo: a platform video plus its geometry (edge, safety line, track, platform as YAML
-text) -> the annotated video, the event log, the totals per train state and the timeline.
+text) -> the annotated video, the event log, the totals per train state, the timeline and the edge
+log, where a person answers.
 
     python projects/platform-safety/app.py
 
@@ -9,6 +10,7 @@ geometry of ``config.yaml``; upload another video and redraw it to analyse your 
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -23,7 +25,7 @@ from pipeline import (
 )
 from pydantic import ValidationError
 
-from core.app import launch, preview_frame, result_outputs, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, result_outputs, run_upload, to_rgb
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -66,12 +68,16 @@ def analyse(video: str | None, geometry_text: str, follow: bool, enter: float, l
     camera = DEFAULTS.camera.model_copy(update={"follow": follow})
     config = DEFAULTS.model_copy(update={"geometry": geometry, "people": people,
                                          "camera": camera})
+    if config.page and not filecmp.cmp(video, DEFAULTS.source, shallow=False):
+        config = config.model_copy(  # the note is about the sample
+            update={"page": config.page.model_copy(update={"note": ""})})
     progress(0, desc="Loading model")
     pipeline = PlatformSafetyPipeline(config, segmenter=get_segmenter(weights, confidence))
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     states = pd.DataFrame(result.summary["by_train_state"], columns=STATE_COLUMNS)
     chart = result.extras.get("chart")
-    return (*result_outputs(result), states, None if chart is None else str(chart))
+    log = page_frame(result.extras["logbook"], "Platform edge log") if config.page else ""
+    return (*result_outputs(result), states, None if chart is None else str(chart), log)
 
 
 def build_demo() -> gr.Blocks:
@@ -122,7 +128,11 @@ def build_demo() -> gr.Blocks:
                 table = gr.Dataframe(label="Events (times in seconds from the start)",
                                      interactive=False)
                 states = gr.Dataframe(label="Per train state", interactive=False)
-                files = gr.File(label="Summary files (JSON, CSV, PNG)", interactive=False)
+                files = gr.File(label="Summary files (JSON, CSV, PNG, log)", interactive=False)
+
+        gr.Markdown("## The edge log\nThe same page is in the summary files as "
+                    "`..._logbook.html`: there it also keeps the answers.")
+        log = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source), DEFAULT_GEOMETRY]],
                     inputs=[video, geometry_text], label="Sample video and its geometry")
@@ -138,7 +148,7 @@ def build_demo() -> gr.Blocks:
         run.click(analyse,
                   inputs=[video, geometry_text, follow, enter, leave, confidence, weights,
                           max_seconds],
-                  outputs=[result_video, table, files, states, timeline], api_name="analyse")
+                  outputs=[result_video, table, files, states, timeline, log], api_name="analyse")
     return demo
 
 

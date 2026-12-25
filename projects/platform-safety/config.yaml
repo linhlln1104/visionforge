@@ -64,6 +64,17 @@ train:
   diff_threshold: 25
 
 timeline_seconds: 1.0          # one timeline row per second
+
+# The edge log, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Platform edge log
+  note: >-
+    Forty seconds at Shinjuku station, platform 12, on 13 December 2011. Video: "Treinstel E233-0 T6
+    als een sneltrein uit Tokio naar Takao" by E2333333, via Wikimedia Commons, CC BY 3.0,
+    https://creativecommons.org/licenses/by/3.0/, shortened.
+  question: Is this logged right?
+  embed_mb: 40                 # a video up to this size is put into the page itself
+
 panel: top-right
 
 annotation:

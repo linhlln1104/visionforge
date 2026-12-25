@@ -19,6 +19,7 @@ import numpy as np
 import supervision as sv
 import yaml
 from camera import CameraMotion, apply, relative
+from logbook_page import EdgeLog, write_page
 from logic import (
     HIDDEN,
     IGNORED,
@@ -40,6 +41,7 @@ from pydantic import Field, model_validator
 
 from core.annotate import BLACK, FONT, WHITE, PanelAnchor, SceneAnnotator, draw_panel, text_scale
 from core.config import Point2, ProjectConfig, StrictModel, Units, scale_points
+from core.logbook import LogbookPage
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
@@ -149,6 +151,8 @@ class PlatformSafetyConfig(ProjectConfig):
     people: PeopleConfig = Field(default_factory=PeopleConfig)
     train: TrainConfig = Field(default_factory=TrainConfig)
     timeline_seconds: float = Field(1.0, gt=0.0)
+    page: LogbookPage | None = None
+    """Also write the edge log, ``<stem>_logbook.html`` (``logbook_page.py``)."""
     panel: PanelAnchor = "top-right"
 
 
@@ -255,6 +259,7 @@ class PlatformSafetyPipeline:
         self.history: deque[tuple[int, np.ndarray, np.ndarray]] = deque()
         self.signals: list[dict] = []
         self.peak_beyond = 0
+        self.log = None if self.config.page is None else EdgeLog()
         self.dot = max(3, round(min(info.width, info.height) / 180))
 
     def _geometry(self, transform: np.ndarray) -> PlatformGeometry:
@@ -335,6 +340,8 @@ class PlatformSafetyPipeline:
         depths = self.geometry.depth(points)
         ids = tracked.tracker_id if len(tracked) else np.zeros(0, dtype=int)
         beyond = self.watch.update(index, ids, statuses, points, depths)
+        if self.log is not None:
+            self.log.add(index, ids, tracked.xyxy, statuses, depths)
         on_platform = int(np.sum(statuses != IGNORED)) if len(tracked) else 0
         self.peak_beyond = max(self.peak_beyond, int(beyond.sum()))
         self.timeline.add(index, self.fps, state, on_platform, int(beyond.sum()))
@@ -475,6 +482,12 @@ class PlatformSafetyPipeline:
         image = output_dir / f"{stem}_timeline.png"
         cv2.imwrite(str(image), timeline_image(self.train, self.watch.events, self.fps))
         files["chart"] = image
+        if self.log is not None:
+            files["logbook"] = write_page(
+                output_dir / f"{stem}_logbook.html", self.config.page, self.watch.events, events,
+                self.train, self.log, self.fps, self.train.frames[-1] + 1,
+                output_dir / f"{stem}_annotated.mp4",
+                blind=self.config.geometry.track is None or self.warned_no_masks)
         return files
 
 

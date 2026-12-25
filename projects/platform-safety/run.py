@@ -42,6 +42,8 @@ def main() -> None:
         # The file replaces the config's geometry first; --set geometry.<key> applies on top.
         overrides = {"geometry": geometry.model_dump(), **overrides}
     config = load_config(args.config, PlatformSafetyConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
 
     print(f"source  {config.source}")
     pipeline = PlatformSafetyPipeline(config)
@@ -54,6 +56,8 @@ def main() -> None:
           f"{summary['boarding']} boarding/alighting while the train stood)")
     print("train   " + " -> ".join(f"{t['to']}@{t['time_s']:.1f}s"
                                    for t in summary["train_transitions"]))
+    if "logbook" in result.extras:
+        print(f"open    {result.extras['logbook']}")
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ the platform edge, with an enter/leave debounce, into events ([`logic.py`](logic
 they move (`TrainStateMachine`) → the geometry follows a hand-held camera
 ([`camera.py`](camera.py)).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The logbook](#the-logbook) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -47,6 +47,7 @@ passengers board), downloading the model weights (6.7 MB) on first run, and writ
 | `sample_timeline.csv` | one row per second: train state, people on the platform, people beyond the line |
 | `sample_timeline.png` | the train-state band and one bar per event (red: violation, green: boarding) |
 | `sample_train_signals.csv` | per frame: train presence and motion and the back-dated state, to check or re-tune the thresholds without re-running the model |
+| `sample_logbook.html` | the edge log, a page to open in the browser: see [The logbook](#the-logbook) |
 
 In the video, the strip turns red while someone is beyond the line; people are green behind it,
 red beyond it, amber beyond it while the train stands (boarding) and carry `#id 2.4s` timers;
@@ -99,7 +100,40 @@ Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another 
 on the sample with the geometry of `config.yaml`, previewed on the first frame. Upload your own
 video, edit the geometry as YAML or JSON text (*Preview geometry* redraws it), tick or untick
 *Camera moves*, set the enter and leave times, model and confidence, then get the annotated
-video, the timeline, the event log, the totals per train state and the files.
+video, the timeline, the event log, the totals per train state, the files and the edge log below.
+
+## The logbook
+
+<p align="center"><img src="../../assets/platform-safety/logbook.jpg" alt="The edge log: how far past the line somebody was over time with the state of the train behind it, one record per event, and the clip of the chosen one"></p>
+
+Every run also writes `sample_logbook.html`, the edge log: one file with the video inside, opened
+with a double click. It is the demo's own log and no safety system either; the page says so at the
+top. On the sample it shows:
+
+- **0 violations** and, counted apart, **7 boardings**: 24 s in all, the longest 14 s, at most 2
+  people beyond the line at once.
+- **How far past the line** the person nearest to the edge was, over time: 0 % is the line, 100 % the
+  platform edge. The background says what the train was doing.
+- **One record per event**: its part of the video, a picture of the moment closest to the edge and one
+  of the step over the line, how long it took, and how long the train had stood by then.
+
+**To check** holds what the program is unsure about, by its own signals. Every violation waits there
+with its reason, such as "beyond the line for 1.0 s while the train was arriving". A boarding waits
+when it began or ended within 0.3 s of the train stopping or moving off, lasted 10 s or more, went on
+under a new number, was still running at the end, or had the feet out of sight for 1 s or more. On the
+sample that is 3 of the 7: event 1 began less than 0.1 s after the train stopped, event 3 is the queue
+of several people under one number, and in event 6 the feet were hidden for 1.2 s.
+
+Answer with `Y` or `N`, or set the kind to *Violation*, *Boarding* or *No violation* (staff at work,
+say); the totals follow. `J` and `K` go down and up. *Add a missed event* makes a record for somebody
+the program did not see. *By train state* shows the totals per state of the train and all events, to
+save as CSV. Answers stay in that browser; *Save answers* writes them to a file.
+
+**Limits.** The train state written on the video is the live one, about a second late, so event 1 is
+red there and a boarding in the log. `peak_people_beyond` in the JSON is that live count too: it says
+3, on one frame that still holds somebody whose event had ended half a second before; by the events
+it is never more than 2. The numbers on the video only help to find somebody in it. The page holds
+the video, so treat it like the video; `--set page=null` leaves it out.
 
 ## Configuration
 
@@ -124,6 +158,8 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `train.present_coverage` / `absent_coverage` | `0.005` / `0.002` | share of the track zone covered by train masks for a train to be there / gone |
 | `train.moving_threshold` / `still_threshold` | `0.08` / `0.015` | share of the train's pixels in the zone that changed over `motion_gap_seconds` (0.2 s) |
 | `train.present_seconds`, `absent_seconds`, `moving_seconds`, `still_seconds` | `0.3`, `0.5`, `0.5`, `1.0` | how long a signal must hold before the state changes |
+| `page.title`, `page.note`, `page.question` | see the file | words of the [edge log](#the-logbook); the note about the sample is dropped with `--source`, the warning always stays. Without the `page` section no log is written |
+| `page.embed_mb` | `40` | a larger video is not put into the page but played from the folder next to it |
 | `timeline_seconds`, `panel`, `tracker.*`, `annotation.*` | | timeline step, panel corner, other ByteTrack and drawing settings |
 
 **Drawing the geometry for another camera.** Open the first frame (the app's preview, or
@@ -298,8 +334,50 @@ none in the 26 s of departure.
   edge while the train stands is logged as boarding, not as a violation.
 - **Tracks are ids.** An id switch inside the strip is bridged within `rejoin_seconds` and
   `rejoin_distance`; a longer loss splits the event in two.
-- **Not a privacy tool.** It stores no images of people, only ids and times, but the annotated
-  video shows them; follow the rules that apply to camera analytics where you use it.
+- **Not a privacy tool.** The tables hold only ids and times, but the annotated video and the
+  logbook show the people; follow the rules that apply to camera analytics where you use it.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Metro and railway operators | how often people stand beyond the line, by platform and hour |
+| Control rooms | a picture when somebody stays there while a train comes in |
+| Station planners | whether a marking, a barrier or an announcement changed anything |
+
+**Features a product needs**
+
+1. **An announcement on the spot** when somebody stays beyond the line while a train arrives, and
+   none while passengers board.
+2. **The doors, not only the train.** With the door signal, boarding ends when they close. Today
+   somebody walking along a standing train is logged as boarding.
+3. **A map of the edge** in stretches of a few metres, with violations by hour and weekday.
+4. **A record per train**: arrival, stop, departure, and people beyond the line before it stood,
+   next to the timetable.
+5. **Review of each violation** with its clip. The [logbook](#the-logbook) has the first version,
+   without a server. Still missing: a cause to choose, such as crowding, luggage, phone or helping
+   somebody; today it goes into the note.
+
+**Before it can be trusted**
+
+- The sample holds 7 boardings and no violation, so the event it is meant for is untested on real
+  video.
+- In the labelled frames 100 of 101 people were put on the right side of the line, but only 7 were
+  beyond it, all at an open door.
+- Somebody hidden is not watched: in one doorway two people stood and one was tracked.
+- The live train state lags by up to 0.9 s, and a jerk of the hand-held camera came close to a false
+  departure. It needs a fixed camera.
+
+**First pilot.** One platform with a fixed camera along the edge, four weeks in shadow mode, plus 50
+steps across the line acted by staff while the track is closed. Go on if 48 of the 50 are found and
+false alarms stay under two a day; stop if fewer than 45 are found.
+
+**Check first.** The sample is CC BY 3.0: credit its author. Passengers cannot avoid the camera, so
+keep counts and short clips of events, and identify nobody. Do not connect it to brakes or signals,
+and do not offer it instead of platform doors, staff or the driver's own view.
 
 ## Sample video
 
@@ -310,7 +388,8 @@ Commons, licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (lic
 on the file page: confirmed on 7 November 2024; no other warnings on the page). Dated
 13 December 2011, about 15:48, on the file page; the Commons file is 0:15-2:07 of the YouTube
 video. Changes: trimmed to 18-58 s of the Commons file (from its 720p transcode), audio removed,
-re-encoded to H.264. The demo GIF and annotated outputs are derived from it.
+re-encoded to H.264. The demo GIF, the picture of the logbook and the annotated outputs are derived
+from it.
 The clip was filmed hand-held; that is why the project includes camera-motion compensation.
 
 ## Licence notes
