@@ -6,6 +6,7 @@ Model-free: synthetic indexes, a fake segmenter and a tiny synthetic video.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -15,6 +16,7 @@ import numpy as np
 import pytest
 import supervision as sv
 from conftest import PROJECTS_DIR, REPO_ROOT, load_project_module
+from pydantic import ValidationError
 
 from core.config import load_config
 from core.runner import run_pipeline
@@ -23,6 +25,7 @@ from core.video import VideoWriter
 logic = load_project_module("video-search", "logic")
 report = load_project_module("video-search", "report")
 results_module = load_project_module("video-search", "results")
+library = load_project_module("video-search", "library")
 project = load_project_module("video-search", "pipeline")
 
 VOCABULARY = logic.Vocabulary.from_file()
@@ -412,10 +415,73 @@ def test_pipeline_writes_an_index_and_search_answers_from_it(tmp_path: Path):
         (0.6, 1.6), (2.6, 3.6)]
 
 
+# --- many videos in one page ------------------------------------------------------------------
+
+def test_videos_are_found_by_pattern_once_and_named_after_what_tells_them_apart(tmp_path: Path):
+    for name in ("a/sample.mp4", "b/sample.mp4", "b/other.mp4", "b/notes.txt"):
+        (tmp_path / name).parent.mkdir(exist_ok=True)
+        (tmp_path / name).write_bytes(b"x")
+    found = library.find_videos(["*/sample*.mp4", str(tmp_path / "b" / "*.mp4"), "a/sample.mp4"],
+                                tmp_path)
+    assert [path.relative_to(tmp_path.resolve()).as_posix() for path in found] == [
+        "a/sample.mp4", "b/other.mp4", "b/sample.mp4"]
+    assert library.clip_names(found) == ["a-sample", "b-other", "b-sample"]
+    assert library.clip_names(found[:2]) == ["sample", "other"]
+    assert library.find_videos(["none/*.mp4", "missing.mp4"], tmp_path) == []
+
+
+def test_many_videos_are_indexed_once_and_share_a_page(tmp_path: Path):
+    for name in ("one", "two"):
+        write_clip(tmp_path / f"{name}.mp4")
+    config = make_config(tmp_path).model_copy(update={
+        "library": library.LibraryConfig(videos=["*.mp4"], examples=["bus"])})
+    videos = library.find_videos(config.library.videos, tmp_path)
+    names = library.clip_names(videos)
+    segmenter = FakeSegmenter()
+
+    def index(every_s: float = 0.2) -> list[Path]:
+        changed = config.model_copy(update={"index": config.index.model_copy(
+            update={"every_s": every_s})})
+        return library.index_videos(project.VideoSearchPipeline(changed, segmenter=segmenter),
+                                    videos, names, config.output_dir, progress=lambda _: None)
+
+    paths = index()
+    assert segmenter.calls == 40  # two clips, every 2nd of 40 frames
+    index()
+    assert segmenter.calls == 40  # nothing new to look at
+    stamp = videos[0].stat().st_mtime + 100
+    os.utime(videos[0], (stamp, stamp))
+    index()
+    assert segmenter.calls == 60  # one clip changed
+    index(every_s=0.4)
+    assert segmenter.calls == 80  # other settings: both again, every 4th frame
+    index()
+
+    page, facts = library.write_library(config.output_dir / "search.html", config.library, videos,
+                                        names, paths, config.search.moment_settings(), VOCABULARY)
+    assert (facts["videos"], facts["frames_looked_at"], facts["names"]) == (2, 40, 2)
+    text = page.read_text(encoding="utf-8")
+    assert "recreational vehicle" in text and 'id="clip-1"' in text
+    assert facts["seconds"] == pytest.approx(8, abs=0.3)
+
+
+def test_a_library_needs_videos():
+    with pytest.raises(ValidationError):
+        library.LibraryConfig(videos=[])
+
+
+def test_the_shipped_library_names_existing_clips_and_words_of_the_vocabulary():
+    folder = PROJECTS_DIR / "video-search"
+    config = load_config(folder / "library.yaml", project.VideoSearchConfig)
+    assert len(library.find_videos(config.library.videos, folder)) > 40
+    for word in config.library.examples:
+        assert logic.map_query(word, VOCABULARY).status == "ok", word
+
+
 def test_search_does_not_import_torch_or_the_model():
     code = (
         "import sys; sys.path.insert(0, sys.argv[1]);"
-        "import logic, results, report, pipeline;"
+        "import logic, results, report, pipeline, library;"
         "heavy = [m for m in ('torch', 'ultralytics', 'supervision') if m in sys.modules];"
         "print(','.join(heavy))"
     )

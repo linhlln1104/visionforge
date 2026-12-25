@@ -1,0 +1,32 @@
+# Video search over many videos - every sample clip of this repository in one search page.
+#     python projects/video-search/run.py --config projects/video-search/library.yaml
+# The model, sampling and search settings are explained in config.yaml. Relative paths are resolved
+# against this file's folder.
+
+source: ../../assets/queue-monitor/sample.mp4   # not used: library.videos says what to look at
+output_dir: ../../outputs/video-search-library
+
+model:
+  backend: yoloe-seg
+  weights: yoloe-26n-seg-pf.pt
+  classes: []
+  confidence: 0.1
+  device: auto
+
+index:
+  every_s: 0.5                 # twice a second is enough to find something, and half the work
+
+search:
+  confidence: 0.3
+  gap_s: 1.0
+  min_hits: 2
+
+library:                       # this section turns the search over many videos on
+  videos: [../../assets/*/sample*.mp4]
+  examples: [person, car, bus, bag, dog, helmet, ball, trash can]
+  page:
+    title: Video search
+    note: >-
+      The sample clips of this repository. The source and licence of each one is at the end of its
+      project's README.
+    embed_mb: 40               # more than this: the page plays the clips from where they are

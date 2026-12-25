@@ -4,6 +4,8 @@
     python projects/video-search/run.py --search-only --query bus --query "trash can"
     python projects/video-search/run.py --search-only --list     # what is in the index
     python projects/video-search/run.py --source clip.mp4 --index-only
+    python projects/video-search/run.py --config projects/video-search/library.yaml
+                                                 # one search page over many videos
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ import sys
 import time
 from pathlib import Path
 
+from library import clip_names, find_videos, index_videos, write_library
 from logic import VideoIndex, Vocabulary, moment_rows, name_rows, parse_queries
 from pipeline import VideoSearchConfig
 from results import answer, write_outputs
@@ -21,6 +24,31 @@ from core.config import load_config
 from core.runner import run_pipeline
 
 HERE = Path(__file__).resolve().parent
+
+
+def search_library(config: VideoSearchConfig, config_path: Path, search_only: bool) -> None:
+    """Index what is not indexed yet and write the search page."""
+    videos = find_videos(config.library.videos, Path(config_path).resolve().parent)
+    if not videos:
+        sys.exit(f"No video matches {', '.join(config.library.videos)}")
+    names = clip_names(videos)
+    print(f"videos  {len(videos)}")
+    if search_only:
+        indexes = [config.output_dir / f"{name}_index.json" for name in names]
+        missing = [path.name for path in indexes if not path.is_file()]
+        if missing:
+            sys.exit(f"No index yet: {', '.join(missing[:5])}. Run without --search-only first.")
+    else:
+        from pipeline import VideoSearchPipeline  # builds the model: the slow part
+
+        pipeline = VideoSearchPipeline(config)
+        print(f"model   {config.model.weights} on {pipeline.segmenter.device}")
+        indexes = index_videos(pipeline, videos, names, config.output_dir)
+    page, facts = write_library(config.output_dir / "search.html", config.library, videos, names,
+                                indexes, config.search.moment_settings())
+    print(f"index   {facts['frames_looked_at']:,} frames looked at in "
+          f"{facts['seconds'] / 60:.0f} min of video, {facts['names']} names")
+    print(f"open    {page}")
 
 
 def main() -> None:
@@ -44,6 +72,9 @@ def main() -> None:
     parser.add_argument("--follow-tracks", nargs="?", const=0.2, type=float, metavar="SHARE",
                         help="also count a linked object's frames under other names when at "
                              "least SHARE of them carry a searched name (default 0.2)")
+    parser.add_argument("--videos", nargs="+", metavar="PATTERN",
+                        help="with library.yaml: the videos to search together, e.g. "
+                             "\"recordings/*.mp4\" (library.videos)")
     parser.add_argument("--every", type=float, help="seconds between sampled frames "
                         "(index.every_s)")
     args = parser.parse_args()
@@ -53,7 +84,13 @@ def main() -> None:
     overrides["search.video"] = args.video
     overrides["search.follow_tracks"] = args.follow_tracks
     overrides["index.every_s"] = args.every
+    if args.videos:
+        overrides["library.videos"] = [str(Path(p).absolute()) for p in args.videos]
+        overrides.setdefault("library.page.note", "")  # the note is about the samples
     config = load_config(args.config, VideoSearchConfig, overrides)
+    if config.library is not None:
+        search_library(config, args.config, args.search_only)
+        return
     queries = parse_queries(",".join(args.query)) if args.query else list(config.search.queries)
     stem = config.source.stem
     index_path = args.index.resolve() if args.index else config.output_dir / f"{stem}_index.json"

@@ -6,7 +6,8 @@ Ask a video when something is in it: "bus", "trash can", "dog". The video is **i
 an open-vocabulary model that writes down everything it sees, under its own names; after that,
 every question is **answered from the index in milliseconds, without the model**, as a list of
 **moments** - the time segments in which the thing is visible, with the peak confidence, how
-many at once, where in the picture, and the best frame.
+many at once, where in the picture, and the best frame. One video from the command line, or
+[many videos in one search page](#many-videos-one-search-page).
 
 <p align="center"><img src="../../assets/video-search/demo.gif" alt="Video search demo"></p>
 
@@ -18,7 +19,7 @@ many at once, where in the picture, and the best frame.
 → boxes linked to the previous sampled frame → an index file → queries mapped onto vocabulary
 names → moments, found in the index without the model ([`logic.py`](logic.py)).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Many videos](#many-videos-one-search-page) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
 
 **What you can ask for.** The model is the prompt-free YOLOE-26 nano checkpoint, which knows a
 **fixed vocabulary of 4,585 names** (the tag list of Recognize Anything Plus, RAM++:
@@ -145,6 +146,48 @@ Files written to `outputs/video-search/` (`sample` is the video's file name):
 threshold or on a single frame - an answer, not an error), `unknown` (no vocabulary name; the
 message suggests the closest ones), `denied` (a name that describes people) or `empty index`.
 
+## Many videos, one search page
+
+```bash
+python projects/video-search/run.py --config projects/video-search/library.yaml
+```
+
+<p align="center"><img src="../../assets/video-search/search.jpg" alt="The search page: a word typed, the moments found in several videos as pictures, and the video at that moment with the thing boxed"></p>
+
+Looks at every sample clip of this repository (50 clips, 30 minutes of video, a frame every half second)
+and writes `outputs/video-search-library/search.html`: type a word, and the moments from all videos appear
+as pictures. Click one and its video plays from there, with the thing boxed.
+
+- The words work as above, in the page itself: the same names, plurals, synonyms and refused words. No
+  server and no model runs behind it.
+- Filter by video, order by best match or time, save the list as CSV.
+- Judge a moment **right** or **wrong** (`Y`, `N`); the *Checked* tab shows, per word, how often the
+  search was right.
+
+Your own videos: `--videos "recordings/*.mp4"`, or list them in [`library.yaml`](library.yaml). A video
+that has its index already is not looked at again, so adding one costs only that one. Here the first run
+took ten minutes on a busy machine with a GPU, a run with every index in place one minute; the page has
+34 MB, nearly all of it pictures. Videos over `library.page.embed_mb` in all are not copied into the page
+but played from where they are, so keep the page and the videos in place.
+
+**How good is it?** Not good enough to believe without looking. I looked at every moment the page finds
+for eight words:
+
+| Word | Moments | Right | The wrong ones |
+|---|---|---|---|
+| car | 32 | 30 | suitcases on a luggage belt |
+| trash can | 35 | 29 | cars from above, a stack of weights |
+| helmet | 11 | 8 | bare heads far away |
+| suitcase | 11 | 7 | backpacks, a piece of wall |
+| truck | 10 | 4 | vans, cargo tricycles, a container crane |
+| bus | 13 | 3 | lorries, a train, a street from above |
+| bicycle | 3 | 0 | motorcycles |
+| dog | 11 | 0 | foxes, a fawn, people bending down |
+
+There is no dog in these clips, so any answer had to be wrong. What was missed was not counted. The larger
+`yoloe-26s-seg-pf.pt` (40 MB) was no better on the same clips: 26 of 30 for car, 2 of 16 for bus, 6 of 13
+for helmet.
+
 ## Interactive app
 
 ```bash
@@ -155,7 +198,9 @@ Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another 
 upload a video, press **Index** once, then type queries as often as you like: beside the query box
 is the list of what the model saw, most frequent first. Each search gives the moments table, the
 contact sheet, the timeline, a result video (only the moments, the whole video, or none) and the
-files. The **Model** menu offers the nano and small prompt-free checkpoints.
+files. The **Model** menu offers the nano and small prompt-free checkpoints. The second tab, **Many videos,
+one search page**, takes up to 12 videos (15 minutes and 150 MB in all) or six of the samples and builds the
+[search page](#many-videos-one-search-page) from them.
 
 ## Configuration
 
@@ -178,6 +223,9 @@ Everything lives in [`config.yaml`](config.yaml). The main keys:
 | `search.min_hits` | `2` | a moment needs hits on at least 2 sampled frames |
 | `search.follow_tracks` | `null` | opt-in, e.g. `0.2`: see "Following linked objects" below |
 | `search.video` | `moments` | result video: `moments`, `full` or `none` |
+| `library.videos` | none ([`library.yaml`](library.yaml): every sample clip) | files or patterns to search together; turns the [search page](#many-videos-one-search-page) on (`--videos`) |
+| `library.examples` | `[person, car, bus, bag]` | words offered as buttons |
+| `library.page` | | title, note and `embed_mb` (40): videos up to this size in all are put into the page |
 | `search.pad_s`, `search.columns`, `search.list_limit` | `0.5`, `4`, `40` | video kept around each moment; contact-sheet columns; rows of `--list` |
 
 Flags (on top of the shared `--source --output-dir --weights --confidence --device --max-frames
@@ -192,6 +240,7 @@ Flags (on top of the shared `--source --output-dir --weights --confidence --devi
 | `--video {none,moments,full}` | `search.video` |
 | `--follow-tracks [SHARE]` | `search.follow_tracks` (0.2 when given without a value) |
 | `--every` | `index.every_s` |
+| `--videos PATTERN ...` | `library.videos`, with `--config projects/video-search/library.yaml` |
 
 ## How it works
 
@@ -357,9 +406,51 @@ the bus is "bus" on 22 of 118 frames, "recreational vehicle" on 63; vans are "su
   overcounts, and `--follow-tracks` can only follow an object as far as its links hold.
 - **Scene names** (whole-frame boxes) are searched like objects: "harbor" may "find" a car
   park. They are stored because they cannot be told apart from big objects by name alone.
-- **The index is per video**; there is no search across many videos at once.
+- **The page over many videos has been tried with half an hour of video.** It carries every index and a
+  picture per stretch, about 1 MB per minute; hundreds of hours need a server.
 - The synonym table is small and English only; a word it does not know is "unknown" even when
   a near-synonym is in the vocabulary (the suggestions usually show it).
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Broadcasters and film archives | a shot of a train out of hours that nobody has catalogued |
+| Depots, building sites, harbours | the minutes in which the lorry stood at the gate, without watching the day |
+
+**Features a product needs**
+
+1. **One search over an archive**, with place, date and camera. The
+   [search page](#many-videos-one-search-page) does it for half an hour of video, by file name.
+2. **Narrow it down**: left half of the picture, longer than 10 s, two at once, between six and
+   nine. Boxes and times are already in the index.
+3. **Learning from right and wrong.** The page keeps the answers; a product hides what was wrong, and
+   the name the model uses for the customer's thing ("recreational vehicle" for their bus) joins their word list with one click.
+4. **Searches that keep running**: each new recording is checked, and the finds wait in a list.
+5. **Chosen moments to the editor**: one clip each, or a list of time codes with the source file.
+   Today all moments go into one video.
+
+**Before it can be trusted**
+
+- What it finds is mostly right (13 of 14 moments), but it covers only 73 % of the visible seconds,
+  and "van" found nothing although two were there. The next larger checkpoint reached 89 %: try that
+  first.
+- A commuter train was a "bus" for three seconds, and over 50 clips only 3 of 13 finds for "bus" were
+  buses.
+- Nine queries on three clips of 29 to 40 seconds were labelled. Hours of footage and night are
+  unknown.
+
+**First pilot.** One archive, 20 hours of video and 50 words its users asked for last year.
+Catalogue two of the hours by hand, to the second. Go on if a right moment is among the first ten
+results for 40 of the 50 words; stop if more than a third of the hand catalogue is not found.
+
+**Check first.** Part of the training pictures is for research or education only (see [Licence
+notes](#licence-notes)). Keep the list of 87 refused names: free text would open the search to
+descriptions of people. "Not found" does not prove that something was not there, so do not sell it
+as evidence.
 
 ## Sample videos
 
@@ -369,6 +460,15 @@ All clips are other projects' samples, used unchanged; see each project's credit
   Service, public domain per the NPS b-roll page; faces blurred by that project) - the default
   clip; the demo GIF, the contact sheet and the timeline are derived from it. No NPS endorsement
   is implied.
+- `library.yaml` searches the sample clips of all projects; each is credited at the end of its project's
+  README. `search.jpg` shows clips of
+  [traffic-violations](../traffic-violations/README.md#sample-video) (G. Edward Johnson, CC BY 4.0),
+  [vehicle-counting](../vehicle-counting/README.md#sample-video) (Kathinka Engels / Sounds of Changes, CC BY 3.0),
+  [scene-parsing](../scene-parsing/README.md#sample-video) (Renato Lozinšek, CC BY 3.0),
+  [turning-counts](../turning-counts/README.md#sample-video), [parking-occupancy](../parking-occupancy/README.md#sample-video),
+  [lifting-posture](../lifting-posture/README.md#sample-video), [helmet-check](../helmet-check/README.md#sample-video),
+  [near-miss](../near-miss/README.md#sample-video) and
+  [alert-review](../alert-review/README.md).
 - [turning-counts: Sample video](../turning-counts/README.md#sample-video) (CC0 1.0) - gate clip.
 - [platform-safety: Sample video](../platform-safety/README.md#sample-video) (CC BY 3.0) - gate
   clip.

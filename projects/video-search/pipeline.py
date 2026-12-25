@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
+from library import LibraryConfig
 from logic import (
     DENIED,
     Detection,
@@ -89,6 +90,8 @@ class VideoSearchConfig(ProjectConfig):
 
     index: IndexConfig = Field(default_factory=IndexConfig)
     search: SearchConfig = Field(default_factory=SearchConfig)
+    library: LibraryConfig | None = None
+    """Search many videos in one page instead of one video (``library.py``)."""
 
 
 def index_vocabulary(classes: list[str], vocabulary: Vocabulary) -> list[str]:

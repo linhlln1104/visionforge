@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import cv2
+import numpy as np
 from logic import (
     MomentSettings,
     SearchResult,
@@ -49,10 +50,14 @@ def answer(index_path: str | Path, queries: Sequence[str], settings: MomentSetti
 
 def read_frames_at(video: Path, frames: Sequence[int]) -> dict:
     """The frames ``frames`` of ``video`` (BGR), read in one pass, by index."""
+    return dict(iter_frames_at(video, frames))
+
+
+def iter_frames_at(video: Path, frames: Sequence[int]) -> Iterator[tuple[int, np.ndarray]]:
+    """The same one after the other, for many frames of a large video."""
     wanted = sorted(set(frames))
-    pictures = {}
     if not wanted:
-        return pictures
+        return
     capture = cv2.VideoCapture(str(video))
     try:
         position = 0
@@ -67,10 +72,9 @@ def read_frames_at(video: Path, frames: Sequence[int]) -> dict:
                 if not ok:
                     break
             if ok:
-                pictures[frame_index] = picture
+                yield frame_index, picture
     finally:
         capture.release()
-    return pictures
 
 
 def write_outputs(result: Answer, output_dir: str | Path, stem: str, video: Path | None,
