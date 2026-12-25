@@ -43,6 +43,18 @@ max_box_area: 0.25             # ignore "items" bigger than 25% of the frame: th
                                # values start dropping real items
 write_crossings: true          # also write <stem>_crossings.csv, one row per counted item
 
+# The belt log, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Belt log
+  question: Is this right?
+  note: >-
+    Forty seconds of a baggage belt, filmed by hand: "Heathrow Airport Terminal 2 baggage carousel -
+    2017-08-18 - Andy Mabbett.ogv" by Andy Mabbett, on Wikimedia Commons, CC BY-SA 4.0,
+    https://creativecommons.org/licenses/by-sa/4.0/, shortened, with drawings added. The program
+    sees that no item crosses the line, not why.
+  embed_mb: 40                 # a video up to this size is put into the page itself
+page_photos: 200               # at most this many items (and stops) carry a picture there
+
 annotation:
   color_by: track
   show_masks: true

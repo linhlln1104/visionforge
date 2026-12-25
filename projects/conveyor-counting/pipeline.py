@@ -3,7 +3,7 @@
 Each item is counted once when it crosses the line (``core.counting.LineCounter``); the
 crossing times feed the model-free throughput logic in ``logic.py`` (rolling rate, gaps,
 stoppages, time bins). This file wires the blocks together and decides what the result
-looks like.
+looks like. With a ``page:`` section it also writes the belt log (``logbook_page.py``).
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from logbook_page import Watch, write_page
 from logic import (
     ThroughputMeter,
     drop_oversized,
@@ -36,6 +37,7 @@ from core.annotate import (
 )
 from core.config import LineConfig, ProjectConfig, StrictModel
 from core.counting import LineCounter
+from core.logbook import LogbookPage
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
@@ -68,6 +70,10 @@ class ConveyorCountingConfig(ProjectConfig):
     itself segmented as one big item). ``null`` disables."""
     write_crossings: bool = True
     """Also write ``<stem>_crossings.csv``: one row per counted item."""
+    page: LogbookPage | None = None
+    """Also write the belt log, ``<stem>_logbook.html`` (``logbook_page.py``)."""
+    page_photos: int = Field(200, ge=1)
+    """At most this many items (and as many stops) carry a picture there; all are listed."""
 
 
 class ConveyorCountingPipeline:
@@ -96,16 +102,21 @@ class ConveyorCountingPipeline:
             annotation = annotation.model_copy(update={"palette": DEFAULT_PALETTE})
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, annotation)
         self.counted: set[int] = set()
+        self.watch = None if self.config.page is None else Watch(
+            (start, end), info.fps, self.config.page_photos)
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         detections = drop_oversized(self.segmenter.predict(frame), self.resolution_wh,
                                     self.config.max_box_area)
         tracked = self.tracker.update(detections)
-        for crossing in self.counter.update(tracked, frame_index=index):
+        crossings = self.counter.update(tracked, frame_index=index)
+        for crossing in crossings:
             self.counted.add(crossing.tracker_id)
             self.meter.add(crossing.frame_index / self.fps)
         self.frames = index + 1
         state = self.meter.state(index / self.fps)
+        if self.watch is not None:
+            self.watch.add(index, frame, tracked, crossings, state.stopped)
 
         # Line first, so masks and id labels are drawn on top of it and stay readable.
         scene = draw_line(frame.copy(), self.counter.start, self.counter.end,
@@ -168,17 +179,30 @@ class ConveyorCountingPipeline:
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """Write ``<stem>_crossings.csv`` (one row per counted item) if enabled."""
-        if not self.config.write_crossings:
-            return {}
-        path = output_dir / f"{stem}_crossings.csv"
+        """Write ``<stem>_crossings.csv`` (one row per counted item) and the belt log, if
+        enabled."""
+        files = {}
+        if self.config.write_crossings:
+            files["crossings"] = self._write_crossings(output_dir / f"{stem}_crossings.csv")
+        if self.config.page is not None:
+            flow = self.config.throughput
+            files["logbook"] = write_page(
+                output_dir / f"{stem}_logbook.html", self.config.page, self.watch,
+                self.counter.events, stoppages(self.meter.times, self.duration,
+                                               flow.stop_after_seconds),
+                self.class_names, self.fps, self.duration, flow.stop_after_seconds,
+                flow.window_seconds, self.config.tracker.track_activation_threshold,
+                output_dir / f"{stem}_annotated.mp4")
+        return files
+
+    def _write_crossings(self, path: Path) -> Path:
         rows = self.crossings()
         if rows:
             write_table(path, rows)
         else:  # header only, so the file still says what it would contain
             with path.open("w", newline="", encoding="utf-8") as handle:
                 csv.writer(handle).writerow(CROSSING_COLUMNS)
-        return {"crossings": path}
+        return path
 
     # -- results -------------------------------------------------------------------------
 

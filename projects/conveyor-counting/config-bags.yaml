@@ -1,0 +1,42 @@
+# The baggage register: every bag on a carousel seen from the side.
+#   python projects/conveyor-counting/run.py --config projects/conveyor-counting/config-bags.yaml
+# Relative paths are resolved against this file's folder.
+
+source: ../../assets/conveyor-counting/sample-carousel.mp4
+output_dir: ../../outputs/conveyor-counting
+
+model:
+  backend: yolo-seg
+  weights: yolo26s-seg.pt      # yolo26n-seg.pt misses 3 of the 23 bags of the sample
+  imgsz: 960
+  confidence: 0.25
+  # Bags of any kind, and people: whoever stands in front hides a bag, and that has to be known.
+  classes: [suitcase, backpack, handbag, person]
+  device: auto
+
+tracker:
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30
+
+# What makes a bag. The belt has to run from side to side in the picture.
+belt:
+  line: 0.5                    # where a bag gets its time, as a share of the picture's width
+  same_place: 0.5              # two tracks sharing this much of their place on the belt: one bag
+  may_slip: 0.35               # wanders by more than this share of its width: not on the belt
+  least_s: 0.4                 # seen for less than this: not a bag
+  side_by_side: 0.7            # found twice when this share of the smaller box is in the larger
+  max_box_area: 0.25           # a larger share of the picture is not a bag
+  smooth_s: 0.5                # the belt's speed is taken from this long before and after
+
+# The page <name>_bags.html (bag_page.py). Delete this section to skip it.
+page:
+  title: Baggage register
+  note: >-
+    74 seconds at a baggage carousel. Video: "Belt Conveyor at Airport" by Luke Yanko, Pexels,
+    https://www.pexels.com/video/belt-conveyor-at-airport-13876734/, made smaller, 30 pictures a
+    second, without sound.
+  width: 960
+  fps: 30
+  crf: 30
+  belt_height: 140
+  embed_mb: 40

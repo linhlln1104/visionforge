@@ -4,7 +4,8 @@
 
 Count items moving past a fixed camera on a conveyor, production line or carousel, and report
 the line's throughput: items per minute, the gap between consecutive items, and when the line
-stopped or ran starved.
+stopped or ran starved. A second mode writes the [register of a baggage carousel](#the-baggage-register):
+every bag with its picture, colour, size and place on the belt.
 
 <p align="center"><img src="../../assets/conveyor-counting/demo.gif" alt="Conveyor counting demo"></p>
 
@@ -18,7 +19,7 @@ tracking (ByteTrack) → line-crossing count (`core.counting.LineCounter`, each 
 rate, gaps, stoppages, time bins). Items still to come are drawn amber, counted items green; the
 line and a "LINE STOPPED" tag turn red when nothing has crossed for a while.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The logbook](#the-logbook) · [The baggage register](#the-baggage-register) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -38,6 +39,7 @@ baggage carousel), downloading the model weights (6.7 MB) on first run, and writ
 | `sample_summary.json` | total, mean and peak rate, mean and longest gap, every stoppage interval, the per-bin series, every crossing (time, frame, id, class, direction, gap) |
 | `sample_summary.csv` | one row per time bin: `time,items,rate_per_min,stopped_s`, then `TOTAL` (`time` is `m:ss-m:ss`, with tenths when a bound is not a whole second, e.g. `0:02.5-0:05`) |
 | `sample_crossings.csv` | one row per counted item: `item,time_s,frame_index,tracker_id,class,direction,gap_s` |
+| `sample_logbook.html` | the belt log, a page to open in the browser: see [The logbook](#the-logbook) |
 
 Expected result on the sample (identical on CPU and GPU):
 
@@ -71,7 +73,96 @@ Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another 
 video or click the sample, pick the item class (any COCO class: suitcase, bottle, cup, bowl,
 apple, orange, book ...), drag the sliders to place the line (a preview shows it on the first
 frame), set after how many seconds without an item the line counts as stopped, then get the
-annotated video, the per-bin table and the JSON / CSV files.
+annotated video, the per-bin table, the JSON / CSV files and the belt log below. The second tab
+writes the baggage register.
+
+## The logbook
+
+<p align="center"><img src="../../assets/conveyor-counting/logbook.jpg" alt="The belt log: the time since the last item climbing over the limit of six seconds three times, the items and stops below it, and the picture of a stop with a case waiting above the line"></p>
+
+Every run also writes `sample_logbook.html`, the belt log for the shift: one file with the video
+inside, opened with a double click. On the sample it says:
+
+- **6 items**, with a mean gap of 6.5 s and a longest gap of 13.1 s. Each has its picture on the
+  line, its moment in the video, the gap to the item before and how long it was in view before it
+  crossed.
+- **3 stops**, 27 s from item to item and 9.2 s of that over the limit of 6 s. Each has the belt as
+  it looked when the limit was reached, and says how long the next item was already in view. Here
+  that was the whole time, for all three: the belt was not empty.
+- **The time since the last item** climbs until the next one crosses, so a stop is a peak over the
+  dashed line. Below it are the items a minute over the last 10 s, as in the video.
+
+**4 records wait under "To check".** A stop stays there until you give its reason: the belt stood
+still, the belt ran empty, a break or changeover, or a normal wait, which leaves the totals. Stop 3
+says itself that it may be one, as it is only 0.2 s over the limit. The fourth is item 3: the red
+case was not seen for 0.5 s as it met the line, so its time can be that much late. Items are also
+doubted when they turned up just before the line, when the model was never sure of them near it, or
+when they crossed against the others.
+
+Leave out a false count, or use *Add a missed event* for an item or a stop, and the numbers of items
+and stops and the mean and longest gap follow. `Y` and `N` answer, `J` and `K` go down and up. *Table* shows the time per reason
+and all events, to save as CSV. Answers stay in that browser; *Save answers* writes them to a file.
+
+**Limits.** The curves, the time over the limit and the gap written at each item stay as measured. After
+leaving an item out or adding one, type the new gap at the item that follows if you save the table. Delete the `page:` section, or pass `--set page=null`, to skip the page.
+
+## The baggage register
+
+<p align="center"><img src="../../assets/conveyor-counting/register.jpg" alt="The baggage register: the carousel with a number under each bag, the belt unrolled below it, and the card of bag 5, blue and large"></p>
+
+```bash
+python projects/conveyor-counting/run.py --config projects/conveyor-counting/config-bags.yaml
+```
+
+For a camera that stands still and sees the carousel **from the side**. The bundled sample is 74
+seconds long; the run writes `sample-carousel_bags.html` (open it with a double click), an annotated
+video, and a CSV and JSON with one row per bag.
+
+- **Belt.** The recording with a number under each bag, and below it the whole belt unrolled into
+  one long picture. Pull it, or click a bag, to go to that moment. Set a bag to collected or held at
+  the desk, type its tag number, correct its colour, say it is no bag, or add a missed one.
+- **Find a bag.** A passenger says what is missing: colour, size, kind, marks. The bags that fit come
+  first, then the ones close to it. Keep the report, and say which bag it was.
+- **Register.** All bags in a table, with filters and CSV. Type the length of one bag in cm and
+  the others get theirs.
+
+<p align="center"><img src="../../assets/conveyor-counting/register-find.jpg" alt="Looking for a large purple bag: three fit, one comes close"></p>
+
+**How it keeps bags apart.** A belt carries everything at one speed, so a bag has a fixed place on
+it: where it is in the picture, less how far the belt has moved. [`bags.py`](bags.py) reads that
+movement from the bags themselves. Two tracks at the same place are one bag, even when somebody stood
+in front of it in between, and a case that somebody carries off has no fixed place. A bag that was
+hidden at the line, or never seen whole, waits under **To check**.
+
+**Measured** against the 23 bags counted by eye in the
+2216 frames (GPU: NVIDIA RTX 5070 Ti, with other programs running on the machine):
+
+| Model | Bags found | False | Time, GPU |
+|---|---|---|---|
+| `yolo26n-seg.pt` | 20, two beige cases and a blue one missed | 0 | 84 s |
+| `yolo26s-seg.pt` (default) | 23 | 0 | 94 s |
+| `yolo26m-seg.pt` | 23 | 0 | 104 s |
+
+On a CPU (Intel Core i5-14600K) the first ten seconds of the clip took 60 s, or 5 frames a second. The
+whole clip was not run there; at that speed it needs about 7 minutes.
+
+The first word for the colour fits 22 of the 23 bags; the flowered case, no. 7, is called black or
+grey. **The rules for places and colours were tuned on this same clip**, so expect less on another
+belt.
+
+**Limits.** The belt has to run from side to side in the picture. A bag that comes round a second time
+is a new bag until a person joins the two; the page suggests look-alikes. Size is only next to the
+other bags, and a colour under coloured lamps can be wrong. It does not read tags. Reports and
+corrections stay in that browser; *Save my work* writes them to a file.
+
+| Key in [`config-bags.yaml`](config-bags.yaml) | Default | Meaning |
+|---|---|---|
+| `belt.line` | `0.5` | where a bag gets its time, as a share of the picture's width |
+| `belt.same_place` | `0.5` | two tracks that share this much of their place are one bag |
+| `belt.may_slip` | `0.35` | a thing that wanders by more of its width than this is not on the belt |
+| `belt.least_s` | `0.4` | seen for a shorter time: not a bag |
+| `belt.side_by_side` | `0.7` | a box with this share inside another one is a part of that bag |
+| `belt.smooth_s` | `0.5` | the belt's speed is taken from this long before and after |
 
 ## Configuration
 
@@ -82,7 +173,7 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `source` | `../../assets/conveyor-counting/sample.mp4` | input video (relative to the config file) |
 | `output_dir` | `../../outputs/conveyor-counting` | where results are written |
 | `model.weights` | `yolo26n-seg.pt` | checkpoint; `yolo26s-seg.pt` … trade speed for accuracy |
-| `model.imgsz` | `960` | inference size; `640` is faster but misses one case of the sample (see below) |
+| `model.imgsz` | `960` | inference size; `640` asks less of the model but misses one case of the sample (see below) |
 | `model.confidence` | `0.25` | detection threshold |
 | `model.classes` | `[suitcase]` | COCO classes that are items (`--classes bottle cup`) |
 | `model.device` | `auto` | GPU if usable, otherwise CPU |
@@ -93,6 +184,9 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `throughput.bin_seconds` | `5` | length of one row of the CSV |
 | `max_box_area` | `0.25` | ignore "items" larger than this fraction of the frame (the belt segmented as one item) |
 | `write_crossings` | `true` | also write `<stem>_crossings.csv` |
+| `page.title`, `page.note`, `page.question` | see the file | words of the [belt log](#the-logbook); the note about the sample is dropped with `--source`. Without the `page` section no log is written |
+| `page.embed_mb` | `40` | a larger video is not put into the page but played from the folder next to it |
+| `page_photos` | `200` | at most this many items (and stops) carry a picture there; with more, every second one is left out |
 | `annotation.palette` | `["#ffb020", "#30c060"]` | colour of items still to come, colour of counted items |
 
 Every item is counted once, the first time its anchor crosses the line, in either direction;
@@ -155,7 +249,7 @@ what 640 costs. The clip is 40 seconds long, two to three times the length of th
   each within 0.2 s of the time seen by eye, no false count. Three idle periods are longer
   than `stop_after_seconds` and are flagged (9.2 s in all): the two real stalls, and the 6.2 s
   wait between the last two cases, which is only just over the 6 s threshold.
-- **Nano at `imgsz 640`.** Faster (see the table above) but it loses the black case at 29.3 s.
+- **Nano at `imgsz 640`.** Less work for the model, though not shown to be faster above, and it loses the black case at 29.3 s.
   That case is detected with confidence 0.54-0.68 while it waits on the belt; at the moment it
   slides over the line the camera shakes, its box merges with the belt into one box covering
   half the frame (removed by `max_box_area`), and for about a second it is not detected at
@@ -168,6 +262,8 @@ what 640 costs. The clip is 40 seconds long, two to three times the length of th
   A larger model is not automatically better here; a larger input size is.
 
 ## Limitations
+
+*Of the counting line; those of the register are [in its chapter](#the-baggage-register).*
 
 - **A fixed camera is the intended set-up.** The sample is hand-held: over the clip the belt
   moves by tens of pixels against the fixed line. That shake is what costs one case at the
@@ -187,6 +283,50 @@ what 640 costs. The clip is 40 seconds long, two to three times the length of th
   window); `peak_rate_per_min` only uses full windows, except on a video shorter than one
   window, where it is the mean rate over the whole video.
 
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Airports, baggage handling | the control room sees that a feed belt stands still, and for how long |
+| Packaging and bottling lines | items per minute against the plan, and where the lost minutes went |
+| Parcel depots | which belt runs empty at which hour, and which is overrun |
+
+**Features a product needs**
+
+1. **A reason for every stop.** The operator picks jam, no supply, changeover or break. The
+   [logbook](#the-logbook) has the first version, without a server; the demo itself only knows
+   when a stop began and how long it took.
+2. **Stopped or empty.** A belt standing still with items on it calls maintenance, a belt running
+   empty calls whoever feeds it. The demo flags both the same way. The logbook says how long the
+   next item was already in view and leaves the answer to a person.
+3. **Orders**: start one with its quantity, see what is left, close it with count, rate and lost
+   minutes.
+4. **Lost minutes by cause, belt and shift**, before and after a repair.
+5. **Counts and stops per minute** for the production planning system the plant already has.
+6. **Tag numbers read by a scanner** at the [baggage register](#the-baggage-register), so that a
+   lost bag is found by its number. Now a person types them in.
+
+**Before it can be trusted**
+
+- Six suitcases in 40 seconds, filmed by hand, are all that was counted. Touching items, such as a
+  stream of bottles, cannot be separated.
+- One missed item also spoils the stop list: at 640 px the black case is lost, and two idle periods
+  become one of 19.4 s.
+- One of the 3 flagged stops was only a 6.2 s wait between two cases: the limit has to be set per
+  line.
+
+**First pilot.** One belt with a camera bolted above it, two weeks, all shifts. Recount 20 half
+hours from the video and compare the stops with the operators' notes. Go on if 19 of the 20 counts
+are within 1 %; stop if any is more than 5 % off because items touch.
+
+**Check first.** Whether COCO's terms reach weights trained on it is not settled (see
+[Licence notes](#licence-notes)). At a baggage belt, keep passengers and name tags out of the view.
+The count is no basis for an invoice, and the stop list must not become a score for single
+operators.
+
 ## Sample video
 
 ["Heathrow Airport Terminal 2 baggage carousel - 2017-08-18 - Andy Mabbett.ogv"](https://commons.wikimedia.org/wiki/File:Heathrow_Airport_Terminal_2_baggage_carousel_-_2017-08-18_-_Andy_Mabbett.ogv)
@@ -196,6 +336,10 @@ section; it has no separate permission field). Changes: first 40 seconds, audio 
 re-encoded to H.264. The sample, the demo GIF and the annotated outputs are derived from it and
 shared under the same licence. A passer-by's hands and forearm are visible at the lower left;
 the people in the background are cut off at shoulder height, and no face is recognisable.
+
+The register's sample is ["Belt Conveyor at Airport"](https://www.pexels.com/video/belt-conveyor-at-airport-13876734/)
+by Luke Yanko, under the [Pexels licence](https://www.pexels.com/license/). Changes: 1280×720, 30
+pictures a second, audio removed. No face is visible: passengers are cut off above the chest.
 
 ## Licence notes
 

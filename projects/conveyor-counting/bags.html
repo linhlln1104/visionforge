@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baggage register</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.pillnote{display:inline-flex;align-items:center;gap:8px} .pillnote b{color:var(--ink)} .pillnote i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pink)}
+.score{font:650 19px/1 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums} .score small{font-size:14px;font-weight:400;color:var(--soft);margin-left:6px}
+.row,.stack{display:flex;gap:8px;flex-wrap:wrap;align-items:center} .stack button{padding:5px 12px}
+.belt{position:relative;height:148px;flex:none;overflow:hidden;background:var(--well);border-top:1px solid var(--edge);touch-action:none;cursor:grab;user-select:none} .belt.pan{cursor:grabbing}
+.belt>div{position:absolute;left:0;top:0;height:120px;will-change:transform} .belt img{position:absolute;top:0;height:120px;-webkit-user-drag:none;pointer-events:none}
+.belt button{position:absolute;top:0;height:148px;padding:0;border:0;border-radius:0;background:none;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums} .belt button span{position:absolute;left:0;right:0;bottom:4px;text-align:center} .belt button:hover{color:var(--ink)} .belt button[aria-pressed=true]{background:none;color:var(--ink);font-weight:650} .belt button[aria-pressed=true]::before{content:"";position:absolute;left:0;right:0;top:0;height:117px;border:2px solid var(--accent);border-radius:6px} .belt button.off{opacity:.45} .belt button.ask span{color:var(--pink)}
+.belt>i{position:absolute;left:50%;top:0;height:120px;width:2px;margin-left:-1px;background:var(--pink);pointer-events:none}
+.top{display:flex;align-items:flex-end;gap:14px;margin-bottom:12px} .top>b{font:700 46px/.9 var(--sans);letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums} .top span{color:var(--soft)} .top strong{display:block;font-size:17px;color:var(--ink);font-weight:650}
+.big{display:block;width:100%;height:190px;object-fit:contain;background:var(--well);border-radius:10px;margin-bottom:12px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0} .fields label{color:var(--soft);font-size:13px;display:grid;gap:4px} .fields .all{grid-column:1/-1} .fields select,.fields input{width:100%;color:var(--ink);font-size:14px}
+.why{margin:0 0 8px;color:var(--pink)}
+h3{font-size:13px;font-weight:600;color:var(--soft);margin:14px 0 6px}
+.likes{display:grid;gap:8px} .likes div{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center} .likes img{width:84px;height:56px;object-fit:contain;background:var(--well);border-radius:6px;cursor:pointer}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px;border:1px solid rgba(241,238,251,.28)}
+.desk{display:grid;grid-template-columns:360px minmax(0,1fr);gap:20px;align-items:start} .chips{display:flex;gap:6px;flex-wrap:wrap} .chips button{padding:4px 11px} .chips button[aria-pressed=true] .sw{border-color:rgba(11,8,20,.4)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px} .bag{border:1px solid var(--edge);border-radius:12px;background:var(--panel);overflow:hidden;display:flex;flex-direction:column} .bag img{display:block;width:100%;height:132px;object-fit:contain;background:var(--well);cursor:pointer} .bag>div{padding:10px 12px;display:grid;gap:8px;flex:1;align-content:start} .bag b{color:var(--ink)} .bag.is{border-color:var(--accent)} .far{opacity:.62} .far:hover{opacity:1}
+.reports{list-style:none;padding:0;margin:0;display:grid;gap:6px} .reports li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px} .reports button{text-align:left;border-radius:10px;white-space:normal} .reports small{display:block;color:var(--soft)} .reports button[aria-pressed=true] small{color:#4b4360}
+.thumb{width:84px;height:48px;object-fit:contain;background:var(--well);border-radius:6px;display:block} [data-i]{cursor:pointer} tbody tr[data-i]:hover{background:var(--raise)} td{vertical-align:middle} td.n{white-space:normal;min-width:190px;color:var(--pink)}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#0b0814;border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;z-index:9;max-width:94vw} .toast button{background:#0b0814;color:var(--ink);padding:3px 12px} .toast span{padding-right:8px}
+@media (max-width:960px){ .stage{height:56vw} .desk{grid-template-columns:minmax(0,1fr)} }
+</style>
+</head>
+<body>
+<header><h1><span id="name">Baggage register</span><i>.</i></h1>
+  <nav><button data-go="floor" aria-current="page">Belt</button><button data-go="desk">Find a bag</button><button data-go="list">Register</button></nav>
+  <button id="checks" class="pillnote"></button><span class="score" id="score"></span><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="floor" class="split">
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;top:12px"><button id="marks" aria-pressed="true">Numbers</button><button id="add">Add a missed bag</button></div></div>
+      <div class="belt" id="belt" aria-label="The belt, unrolled. Pull it to move in time"><div id="roll"></div><i></i></div></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="desk" class="page" hidden><div class="desk">
+    <div>
+      <div class="plot"><h2 id="form-name">A bag is missing</h2>
+        <h3>Colour</h3><div class="chips" id="f-colour"></div>
+        <h3>Size</h3><div class="chips" id="f-size"></div>
+        <h3>Kind</h3><div class="chips" id="f-kind"></div>
+        <div class="fields"><label>Passenger or report<input id="f-ref" maxlength="60" autocomplete="off"></label><label>Flight<input id="f-flight" maxlength="12" autocomplete="off"></label><label class="all">Marks on it<input id="f-note" maxlength="160" placeholder="ribbon, sticker, name tag" autocomplete="off"></label></div>
+        <div class="stack"><button id="f-save" class="go">Keep this report</button><button id="f-clear">Clear</button></div></div>
+      <div class="plot" style="margin-top:20px"><h2>Reports</h2><ul class="reports" id="reports"></ul></div>
+    </div>
+    <div><h2 id="fits-name"></h2><div class="grid" id="fits"></div><h2 id="near-name" style="margin-top:22px"></h2><div class="grid" id="near"></div></div>
+  </div></div>
+  <div id="list" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="filters"><label>State <select id="only"><option value="">all</option><option value="belt">on the belt</option><option value="taken">collected</option><option value="held">held at the desk</option></select></label><label>Look for <input id="look" placeholder="tag, colour, note" autocomplete="off"></label><span class="x row"><button id="work-save">Save my work</button><button id="work-open">Open saved work</button><button id="csv">Save as CSV</button></span><input id="work-file" type="file" accept=".json" hidden></div>
+    <div class="wrap"><table><thead><tr><th>No.</th><th></th><th>Passed</th><th>Colour</th><th>Size</th><th>Kind</th><th>Tag</th><th>State</th><th>Report</th><th>To check</th></tr></thead><tbody id="t-body"></tbody></table></div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by bag_page.py
+/*PLAYER.JS*/
+const LEN=DATA.parts[0][1], INK="#f1eefb", PINK="#f8608d", SKY="#45a5e0", VIOLET="#a58ef9", GREY="#6d6880";
+const one=(n,w)=>`${n} ${w}${n===1?"":"s"}`, big=s=>s.charAt(0).toUpperCase()+s.slice(1), clock=t=>{ const q=Math.round(t*10); return `${Math.floor(q/600)}:${two(Math.floor(q/10)%60)}.${q%10}`; };
+const COLOURS=DATA.colours, NAMES=Object.keys(COLOURS), SIZES=["small","medium","large"], KINDS=["hard case","soft case","duffel","backpack","box","other"], STATES={belt:"on the belt",taken:"collected",held:"held at the desk"};
+const sw=c=>`<span class="sw" style="background:${c==="mixed"?"linear-gradient(135deg,#c2303a,#e8a92c 40%,#2f62c9)":COLOURS[c].hex}"></span>`, src=b=>b.photo?`data:image/jpeg;base64,${b.photo}`:"";
+
+/* ---- what a person decided ---- by bag: colour, kind, tag, note, state, gone (no bag), sure (answered), again (the same
+   bag as that one, second time round). added: bags by hand. ruler: a bag and its real length. reports ---- */
+const store=memory("bags:"+DATA.key), S=store.all, EMPTY=()=>({colour:{},kind:{},tag:{},note:{},state:{},gone:{},sure:{},again:{},added:[],ruler:null,reports:[]});
+for(const [k,v] of Object.entries(EMPTY())) S[k]??=v;
+let undo=[], sel="", page="floor", T=0, marks=true, form={}, report="";
+function change(f,said){ undo.push(JSON.stringify(S)); if(undo.length>30) undo.shift(); f(); store.keep(); refresh(); if(said) toast(said,true); }
+function restore(text){ const old=JSON.parse(text); for(const k in S) delete S[k]; Object.assign(S,EMPTY(),old); store.keep(); refresh(); }
+function toast(text,back){ document.querySelector(".toast")?.remove(); const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.innerHTML=`<span>${esc(text)}</span>${back?"<button>Undo</button>":""}`; document.body.append(t); t.querySelector("button")?.addEventListener("click",()=>{ if(undo.length) restore(undo.pop()); t.remove(); }); setTimeout(()=>t.remove(),6000); }
+
+/* ---- the belt's own coordinates: a bag stays where it is, the belt moves by travel(t) ---- */
+const travel=t=>{ const l=DATA.travel, q=Math.min(l.length-1,Math.max(0,t/DATA.step)), i=Math.min(l.length-2,Math.floor(q)); return l.length<2?0:l[i]+(l[i+1]-l[i])*(q-i); };
+const when=place=>{ /* the moment at which a place on the belt is at the line */ const l=DATA.travel, s=DATA.right?1:-1, want=(DATA.line-place)*s; if(want<=0) return 0; for(let i=1;i<l.length;i++) if(l[i]*s>=want) return DATA.step*(i-1+(want-l[i-1]*s)/((l[i]-l[i-1])*s||1)); return LEN; };
+let bags=[], byId=new Map();
+function build(){ bags=[...DATA.bags,...S.added].map(d=>{ const colour=S.colour[d.id]||d.colour, or=S.colour[d.id]?"":d.or||"", asks=S.gone[d.id]||S.sure[d.id]?[]:d.asks; return {...d,colour,or,asks,kind:S.kind[d.id]||"",tag:S.tag[d.id]||"",note:S.note[d.id]||"",state:S.state[d.id]||"belt",gone:!!S.gone[d.id],again:S.again[d.id]||"",mid:(d.left+d.right)/2,at:d.t??(d.before?0:LEN),report:S.reports.find(r=>r.bag===d.id)}; }).sort((a,b)=>DATA.right?b.mid-a.mid:a.mid-b.mid);
+  let n=0; for(const b of bags) b.no=b.gone||b.again?0:++n; byId=new Map(bags.map(b=>[b.id,b])); for(const b of bags) if(b.again&&!byId.has(b.again)) b.again=""; }
+const live=()=>bags.filter(b=>b.no), name=b=>b.gone?"Not a bag":b.again?`No. ${byId.get(b.again).no}, second time`:`No. ${b.no}`, label=b=>b.gone?"–":b.again?`${byId.get(b.again).no} again`:String(b.no);
+const cm=()=>{ const r=S.ruler, b=r&&byId.get(r.id); return b&&b.w?r.cm/Math.max(b.w,b.h):0; }, size=b=>{ const k=cm(); return b.mine?"–":k?`${Math.round(b.w*k)} × ${Math.round(b.h*k)} cm`:b.size; };
+const words=b=>`${b.colour}${b.or?` or ${b.or}`:""}`;
+
+/* ---- the picture ---- */
+const boxOf=(b,t)=>{ if(!b.ys.length) return null; const m=travel(t), y=b.ys.reduce((a,q)=>Math.abs(q[0]-t)<Math.abs(a[0]-t)?q:a); return [b.left+m,y[1],b.right+m,y[2]]; }, covered=(b,t)=>b.hidden.some(h=>t>=h[0]&&t<h[1]);
+const inView=t=>bags.map(b=>[b,boxOf(b,t)]).filter(([b,x])=>x&&!b.gone&&x[2]>4&&x[0]<DATA.width-4);
+const P=player({data:DATA,clip:CLIP,label:"The belt",leap:5,speeds:[.25,.5,1,2,4],speed:2,tick(){},
+  jump:["Next bag",()=>{ const b=live().find(b=>b.at>T+.05&&b.t!==null); return b?b.at:null; }],
+  pick:([x,y])=>{ const h=inView(T).find(([,q])=>x>=q[0]&&x<=q[2]&&y>=q[1]&&y<=q[3]); return h?h[0].id:null; }, name:i=>{ const b=byId.get(i); return `${name(b)}, ${words(b)}`; }, choose:i=>{ if(i) open(i,false); },
+  paint(p){ T=p.v; if(marks) for(const [b,q] of inView(T)){ p.ctx.save(); p.ctx.beginPath(); p.ctx.rect(p.view.x,p.view.y,DATA.width*p.view.k,DATA.height*p.view.k); p.ctx.clip(); const on=b.id===sel, hid=covered(b,T), c=on?INK:hid?PINK:VIOLET; if(hid){ const [a,z]=[p.scr([q[0],q[1]]),p.scr([q[2],q[3]])]; p.ctx.setLineDash([6,5]); p.ctx.lineWidth=2; p.ctx.strokeStyle=c; p.ctx.strokeRect(a[0],a[1],z[0]-a[0],z[1]-a[1]); p.ctx.setLineDash([]); } else p.corners(q,c,on); p.ctx.restore(); const [x,y]=p.scr([(Math.max(0,q[0])+Math.min(DATA.width,q[2]))/2,q[3]]); p.pill(label(b),x,y+28,c,"#0b0814",true); } roll(); follow(); },
+  strip(X){ return live().filter(b=>b.t!==null).map(b=>`<g><title>${clock(b.at)} ${esc(name(b))}, ${esc(words(b))}</title><rect x="${X(b.at)-4}" width="8" y="5" height="18" rx="2" fill="${b.colour==="mixed"?VIOLET:COLOURS[b.colour].hex}" stroke="${b.id===sel?INK:"rgba(241,238,251,.4)"}" stroke-width="${b.id===sel?2:1}"/>${b.asks.length?`<circle cx="${X(b.at)}" cy="4" r="4" fill="${PINK}" stroke="#0e0a1a"/>`:""}</g>`).join(""); }});
+P.R.axis=(X,y,a,b,n)=>{ const step=[5,10,15,30,60,120,300,600,1200].find(s=>(b-a)/s<=n)||3600; let g=""; for(let t=0;t<=b+1e-6;t+=step) g+=`<text x="${X(t)}" y="${y}" text-anchor="${t<step*.3?"start":b-t<step*.3?"end":"middle"}">${dur(t)}</text>`; return g; };
+$("marks").onclick=()=>{ marks=!marks; $("marks").setAttribute("aria-pressed",marks); P.draw(); };
+
+/* ---- the unrolled belt under the picture. It moves as the belt does; pulling it moves the time ---- */
+const B=DATA.belt, Z=120/B.height, rx=place=>(place-B.left)*Z;
+function lay(){ $("roll").innerHTML=B.pieces.map((p,i)=>p?`<img alt="" src="data:image/jpeg;base64,${p}" style="left:${i*B.piece*Z}px;width:${Math.min(B.piece,B.width-i*B.piece)*Z+.5}px">`:"").join("")+bags.filter(b=>!b.gone).map(b=>`<button data-open="${b.id}" class="${b.again?"off":""}${b.asks.length?" ask":""}" aria-pressed="${b.id===sel}" aria-label="${esc(name(b))}, ${esc(words(b))}" style="left:${rx(b.left)}px;width:${Math.max(18,(b.right-b.left)*Z)}px"><span>${label(b)}</span></button>`).join(""); roll(); }
+function roll(){ const w=$("belt").clientWidth; $("roll").style.transform=`translateX(${w/2-rx(DATA.line-travel(T))}px)`; }
+let pull=null;
+$("belt").onpointerdown=e=>{ pull={x:e.clientX,place:DATA.line-travel(T),moved:false}; };
+addEventListener("pointermove",e=>{ if(!pull) return; const dx=e.clientX-pull.x; if(Math.abs(dx)>4&&!pull.moved){ pull.moved=true; $("belt").classList.add("pan"); } if(pull.moved) P.seek(when(pull.place-dx/Z)); });
+addEventListener("pointerup",e=>{ const d=pull; pull=null; if(!d) return; $("belt").classList.remove("pan"); if(!d.moved){ const b=e.target.closest?.("#belt [data-open]"); if(b) open(b.dataset.open); } });
+$("belt").onkeydown=e=>{ const b=e.target.closest("[data-open]"); if(b&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); e.stopPropagation(); open(b.dataset.open); } };
+let auto="";
+function follow(){ $("now").textContent=clock(T); if(page!=="floor"||P.video.paused) return; const b=[...live()].reverse().find(b=>b.t!==null&&b.at<=T+.05&&b.at>T-1.5); if(b&&b.id!==auto){ auto=sel=b.id; panel(); lay(); P.strip(); } }
+
+/* ---- one bag ---- */
+const options=(l,now,none)=>`${none?`<option value="">${none}</option>`:""}${l.map(n=>`<option${n===now?" selected":""}>${esc(n)}</option>`).join("")}`;
+function panel(){ const b=byId.get(sel); if(!b){ $("panel").innerHTML='<section class="muted">No bag was found.</section>'; return; } const k=cm(), like=(b.like||[]).map(i=>byId.get(i)).filter(q=>q&&!q.gone&&!q.again&&q.id!==b.id);
+  $("panel").innerHTML=`<section><div class="top"><b>${b.no||"–"}</b><span><strong>${sw(b.colour)}${esc(big(words(b)))}</strong>${b.gone?"not a bag":b.again?`No. ${byId.get(b.again).no} again`:b.mine?`added by hand at ${clock(b.at)}`:`${esc(size(b))}, ${b.stands?"standing":"lying"}, ${b.t===null?"already past the line":`at ${clock(b.at)}`}`}</span></div>
+  ${src(b)?`<img class="big" src="${src(b)}" alt="${esc(name(b))}">`:""}
+  ${b.asks.map(a=>`<p class="why">${esc(a)}</p>`).join("")}${b.asks.length?'<div class="stack"><button class="go" data-sure>It is one bag</button><button data-gone>Not a bag</button></div>':""}
+  <h3>Where it is</h3><div class="stack">${Object.entries(STATES).map(([s,w])=>`<button data-state="${s}" aria-pressed="${b.state===s}">${big(w)}</button>`).join("")}</div>
+  <div class="fields"><label>Colour<select id="e-colour">${options(NAMES,b.colour)}</select></label><label>Kind<select id="e-kind">${options(KINDS,b.kind,"not said")}</select></label><label>Tag number<input id="e-tag" maxlength="20" value="${esc(b.tag)}" autocomplete="off"></label>${b.mine?"":`<label>Longest side, cm<input id="e-cm" type="number" min="10" max="250" value="${k?Math.round(Math.max(b.w,b.h)*k):""}" placeholder="type one, get all"></label>`}<label class="all">Marks on it<input id="e-note" maxlength="160" value="${esc(b.note)}" autocomplete="off"></label></div>
+  ${b.report?`<p class="muted" style="margin:0 0 10px">Reported by ${esc(b.report.ref||"a passenger")}${b.report.flight?`, ${esc(b.report.flight)}`:""}.</p>`:""}
+  <div class="stack"><button data-play>Play it</button>${b.again?'<button data-single>It is another bag</button>':""}${b.asks.length?"":`<button data-gone>${b.gone?"It is a bag":b.mine?"Take it out":"Not a bag"}</button>`}</div></section>
+  ${like.length&&!b.again&&!b.gone?`<section><h2>Looks like</h2><div class="likes">${like.map(q=>`<div><img data-open="${q.id}" src="${src(q)}" alt="${esc(name(q))}"><span>${name(q)}, ${esc(words(q))}<br><button data-same="${q.id}" style="margin-top:4px;padding:3px 11px">Same bag, came round again</button></span></div>`).join("")}</div></section>`:""}`; }
+function open(id,move=true){ const b=byId.get(id); if(!b) return; sel=auto=id; if(move) P.seek(Math.min(b.at,LEN-.1)); panel(); lay(); P.strip(); P.draw(); $("panel").scrollTop=0; }
+$("panel").onclick=e=>{ const g=k=>e.target.closest(`[data-${k}]`), b=byId.get(sel); let q; if(!b) return;
+  if(q=g("open")) open(q.dataset.open);
+  else if(g("sure")) change(()=>S.sure[b.id]=1,`${name(b)} is a bag`);
+  else if(g("gone")) change(()=>{ if(b.mine){ S.added=S.added.filter(a=>a.id!==b.id); for(const r of S.reports) if(r.bag===b.id) r.bag=""; } else if(b.gone) delete S.gone[b.id]; else { S.gone[b.id]=1; for(const r of S.reports) if(r.bag===b.id) r.bag=""; for(const k in S.again) if(S.again[k]===b.id) delete S.again[k]; } },b.gone?"":`${name(b)} taken out`);
+  else if(q=g("state")) change(()=>S.state[b.id]=q.dataset.state);
+  else if(q=g("same")){ const [first,later]=[b,byId.get(q.dataset.same)].sort((x,y)=>x.at-y.at); change(()=>{ S.again[later.id]=first.id; for(const k in S.again) if(S.again[k]===later.id) S.again[k]=first.id; for(const r of S.reports) if(r.bag===later.id) r.bag=first.id; sel=first.id; },`${name(later)} is ${name(first)} again`); }
+  else if(g("single")) change(()=>delete S.again[b.id]);
+  else if(g("play")){ P.seek(Math.max(0,b.at-1.2)); P.video.addEventListener("seeked",()=>{ if(P.video.paused) $("play").click(); },{once:true}); } };
+$("panel").addEventListener("change",e=>{ const b=byId.get(sel), v=e.target.value.trim(), put=k=>change(()=>{ if(v) S[k][b.id]=v; else delete S[k][b.id]; }); if(e.target.id==="e-colour") put("colour"); if(e.target.id==="e-kind") put("kind"); if(e.target.id==="e-tag") put("tag"); if(e.target.id==="e-note") put("note");
+  if(e.target.id==="e-cm"){ const n=Math.min(250,+v||0); change(()=>S.ruler=n>=10?{id:b.id,cm:n}:null,n>=10?"All bags now have a size in cm":"Sizes in words again"); } });
+$("add").onclick=()=>{ P.video.pause(); const c=document.createElement("canvas"), v=P.video; c.width=460; c.height=Math.round(460*DATA.height/DATA.width); if(v.videoWidth) c.getContext("2d").drawImage(v,0,0,c.width,c.height); const id="a"+Date.now().toString(36), place=DATA.line-travel(T), half=DATA.width/16;
+  change(()=>{ S.added=[...S.added,{id,mine:true,t:Math.round(T*100)/100,left:place-half,right:place+half,ys:[],hidden:[],colour:"black",or:"",size:"medium",w:0,h:0,asks:[],like:[],photo:v.videoWidth?c.toDataURL("image/jpeg",.8).split(",")[1]:""}]; sel=id; },`A bag added at ${clock(T)}. Say what it looks like.`); };
+
+/* ---- the desk: a report goes in, the bags that fit come out ---- */
+const blank=()=>({colour:[],size:"",kind:"",ref:"",flight:"",note:""}), lab=c=>COLOURS[c].lab;
+form=blank();
+/* 0 for a bag that fits, more for every answer that does not */
+function off(b,f){ let n=0; if(f.colour.length&&!f.colour.includes(b.colour)&&!f.colour.includes(b.or)) n+=b.lab&&!S.colour[b.id]&&f.colour.some(c=>c!=="mixed"&&Math.hypot(b.lab[1]-lab(c)[1],b.lab[2]-lab(c)[2],(b.lab[0]-lab(c)[0])/3)<20)?1:3;
+  if(f.size&&b.size!==f.size) n+=Math.abs(SIZES.indexOf(b.size)-SIZES.indexOf(f.size)); if(f.kind&&b.kind!==f.kind) n+=b.kind?3:0; return n; }
+const texts=f=>f.note.toLowerCase().split(/[\s,]+/).filter(w=>w.length>2), hits=(b,f)=>texts(f).filter(w=>b.note.toLowerCase().includes(w)).length;
+const chips=(id,l,on,f)=>{ $(id).innerHTML=l.map(v=>`<button data-v="${v}" aria-pressed="${on(v)}">${f?f(v):""}${big(v)}</button>`).join(""); };
+function deskPage(){ const r=S.reports.find(q=>q.id===report); if(report&&!r) report=""; $("form-name").textContent=r?`Report: ${r.ref||"no name"}`:"A bag is missing"; $("f-save").textContent=r?"Save changes":"Keep this report"; $("f-clear").textContent=r?"New report":"Clear";
+  chips("f-colour",NAMES,v=>form.colour.includes(v),sw); chips("f-size",SIZES,v=>form.size===v); chips("f-kind",KINDS,v=>form.kind===v); for(const k of ["ref","flight","note"]) if(document.activeElement!==$("f-"+k)) $("f-"+k).value=form[k];
+  const asked=form.colour.length||form.size||form.kind||texts(form).length, l=live().map(b=>[off(b,form),b]).sort((a,b)=>a[0]-b[0]||hits(b[1],form)-hits(a[1],form)||a[1].at-b[1].at), fit=l.filter(q=>!q[0]), near=l.filter(q=>q[0]>0&&q[0]<3);
+  $("fits-name").textContent=asked?fit.length?`${one(fit.length,"bag")} ${fit.length===1?"fits":"fit"}`:"No bag fits":`All ${live().length} bags`; $("near-name").textContent=asked&&near.length?"Close to it":"";
+  const item=([n,b])=>`<div class="bag${n?" far":""}${r&&r.bag===b.id?" is":""}"><img data-open="${b.id}" src="${src(b)}" alt="${esc(name(b))}, show it on the belt"><div><span><b>${name(b)}</b> <span class="muted">${b.t===null?"start":clock(b.at)}</span><br>${sw(b.colour)}${esc(words(b))}, ${esc(size(b))}${b.kind?`, ${esc(b.kind)}`:""}<br><span class="muted">${STATES[b.state]}${b.tag?`, tag ${esc(b.tag)}`:""}${b.note?`, ${esc(b.note)}`:""}</span></span>${r?r.bag===b.id?`<button data-not="${b.id}">Not this one</button>`:`<button data-it="${b.id}">This is it</button>`:""}</div></div>`;
+  $("fits").innerHTML=fit.map(item).join(""); $("near").innerHTML=asked?near.map(item).join(""):"";
+  $("reports").innerHTML=S.reports.map(q=>{ const b=byId.get(q.bag), n=live().filter(b=>!off(b,q)).length; return `<li><button data-report="${q.id}" aria-pressed="${q.id===report}">${esc(q.ref||"No name")}${q.flight?`, ${esc(q.flight)}`:""}<small>${b?`found: ${name(b)}`:`open, ${one(n,"bag")} ${n===1?"fits":"fit"}`}</small></button><button data-drop="${q.id}" aria-label="Delete this report" title="Delete this report">✕</button></li>`; }).join("")||'<li class="muted">None yet. Say what the bag looks like and keep the report.</li>'; }
+$("f-colour").onclick=e=>{ const v=e.target.closest("[data-v]")?.dataset.v; if(v){ form.colour=form.colour.includes(v)?form.colour.filter(c=>c!==v):[...form.colour,v]; deskPage(); } };
+for(const k of ["size","kind"]) $("f-"+k).onclick=e=>{ const v=e.target.closest("[data-v]")?.dataset.v; if(v){ form[k]=form[k]===v?"":v; deskPage(); } };
+for(const k of ["ref","flight","note"]) $("f-"+k).oninput=e=>{ form[k]=e.target.value; if(k==="note") deskPage(); };
+$("f-clear").onclick=()=>{ form=blank(); report=""; deskPage(); };
+$("f-save").onclick=()=>{ if(report) change(()=>Object.assign(S.reports.find(r=>r.id===report),JSON.parse(JSON.stringify(form))),"Report saved"); else { const id="r"+Date.now().toString(36); report=id; change(()=>S.reports=[...S.reports,{id,bag:"",...JSON.parse(JSON.stringify(form))}],"Report kept. Now say which bag it is."); } };
+$("reports").onclick=e=>{ let b; if(b=e.target.closest("[data-drop]")){ if(report===b.dataset.drop){ report=""; form=blank(); } change(()=>S.reports=S.reports.filter(r=>r.id!==b.dataset.drop),"Report deleted"); } else if(b=e.target.closest("[data-report]")){ report=b.dataset.report; const r=S.reports.find(q=>q.id===report); form={...blank(),...JSON.parse(JSON.stringify(r))}; delete form.id; delete form.bag; deskPage(); } };
+$("desk").addEventListener("click",e=>{ let b; if(b=e.target.closest(".bag [data-open]")){ go("floor"); open(b.dataset.open); } else if(b=e.target.closest("[data-it]")){ const id=b.dataset.it; change(()=>{ for(const r of S.reports) if(r.bag===id) r.bag=""; S.reports.find(r=>r.id===report).bag=id; S.state[id]="held"; },`${name(byId.get(id))} is held at the desk for this report`); } else if(b=e.target.closest("[data-not]")){ const id=b.dataset.not; change(()=>{ S.reports.find(r=>r.id===report).bag=""; S.state[id]="belt"; }); } });
+
+/* ---- the register ---- */
+function listPage(){ const l=live(), t=l.filter(b=>b.t!==null).map(b=>b.at), gaps=t.slice(1).map((v,i)=>v-t[i]), f=(v,s)=>`<div><b>${v}</b><span>${s}</span></div>`, w=$("look").value.trim().toLowerCase(), only=$("only").value;
+  $("facts").innerHTML=f(l.length,"bags on this recording")+f(LEN>=30?(t.length*60/LEN).toFixed(0):"–","past the line in a minute")+f(gaps.length?`${Math.max(...gaps).toFixed(1)} s`:"–","longest gap between two bags")+f(l.filter(b=>b.state==="belt").length,"nobody has taken yet")+f(S.reports.filter(r=>!byId.has(r.bag)).length,"reports still open");
+  const rows=bags.filter(b=>(!only||b.state===only&&b.no)&&(!w||[words(b),b.kind,b.tag,b.note,b.size,b.report?.ref,b.report?.flight].join(" ").toLowerCase().includes(w)));
+  $("t-body").innerHTML=rows.map(b=>`<tr tabindex="0" data-i="${b.id}"${b.no?"":' style="opacity:.5"'}><td><b style="color:var(--ink)">${label(b)}</b></td><td>${src(b)?`<img class="thumb" src="${src(b)}" alt="">`:""}</td><td>${b.t===null?"start":clock(b.at)}</td><td>${sw(b.colour)}${esc(words(b))}</td><td>${esc(size(b))}</td><td>${esc(b.kind)||'<span class="muted">–</span>'}</td><td>${esc(b.tag)||'<span class="muted">–</span>'}</td><td>${b.gone?"not a bag":STATES[b.state]}</td><td>${b.report?esc(b.report.ref||"yes"):'<span class="muted">–</span>'}</td><td class="n">${esc(b.asks.join(" "))}</td></tr>`).join("")||'<tr><td colspan="10" class="muted">No bag fits this.</td></tr>'; }
+$("t-body").onclick=e=>{ const r=e.target.closest("[data-i]"); if(r){ go("floor"); open(r.dataset.i); } }; $("t-body").onkeydown=e=>{ if(e.key==="Enter"&&e.target.matches("tr[data-i]")){ go("floor"); open(e.target.dataset.i); } };
+$("only").onchange=$("look").oninput=listPage;
+$("csv").onclick=()=>saveCsv("bags.csv",[["bag","passed_s","colour","or","size","length_cm","height_cm","position","kind","tag","marks","state","report","flight","added_by_hand","to_check"],...live().map(b=>{ const k=cm(), n=b.w&&k?k:0; return [b.no,b.t===null?"":b.at.toFixed(1),b.colour,b.or,b.mine?"":b.size,n?Math.round(b.w*n):"",n?Math.round(b.h*n):"",b.mine?"":b.stands?"standing":"lying",b.kind,b.tag,b.note,STATES[b.state],b.report?.ref||"",b.report?.flight||"",b.mine?"yes":"",b.asks.join(" ")]; })]);
+$("work-save").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify({recording:DATA.key,work:S})],{type:"application/json"})); a.download="bags-work.json"; a.click(); }; $("work-open").onclick=()=>$("work-file").click();
+$("work-file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; let d=null; try{ d=JSON.parse(await f.text()); }catch{} if(d?.recording!==DATA.key||!d.work){ toast("This file belongs to another recording."); return; } undo.push(JSON.stringify(S)); restore(JSON.stringify(d.work)); toast("Your saved work is back",true); };
+
+/* ---- shell ---- */
+const PAGES={floor(){ panel(); lay(); P.strip(); P.draw(); },desk:deskPage,list:listPage};
+function refresh(){ build(); if(!byId.has(sel)) sel=bags[0]?.id||""; const n=bags.filter(b=>b.asks.length).length, o=S.reports.filter(r=>!byId.has(r.bag)).length; $("checks").innerHTML=`${n?"<i></i>":""}To check <b>${n}</b>`; $("score").innerHTML=`${live().length}<small>bags${o?`, ${one(o,"report")} open`:""}</small>`; PAGES[page](); }
+const go=pages(["floor","desk","list"],id=>{ page=id; scrollTo(0,0); $("bar").hidden=$("now").hidden=id!=="floor"; if(id!=="floor") P.video.pause(); refresh(); });
+$("checks").onclick=()=>{ const l=bags.filter(b=>b.asks.length), b=l[(l.findIndex(q=>q.id===sel)+1)%Math.max(1,l.length)]; go("floor"); if(b) open(b.id); };
+let later=0; addEventListener("resize",()=>{ clearTimeout(later); later=setTimeout(()=>{ if(page==="floor") PAGES.floor(); },120); });
+document.title=$("name").textContent=DATA.title||"Baggage register";
+build(); refresh(); P.start(); const first=live().find(b=>b.t!==null)||bags[0]; if(first) open(first.id);
+</script>
+</body>
+</html>
