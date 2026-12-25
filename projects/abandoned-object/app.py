@@ -16,7 +16,7 @@ import gradio as gr
 import pandas as pd
 from pipeline import EVENT_COLUMNS, AbandonedObjectConfig, AbandonedObjectPipeline
 
-from core.app import launch, result_outputs, run_upload
+from core.app import desk_frame, desk_place, launch, result_outputs, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -48,7 +48,7 @@ def analyse(video: str | None, unattended: float, abandoned: float, radius: floa
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     events = pd.DataFrame(result.summary["events"], columns=EVENT_COLUMNS)
     alarms = [str(path) for label, path in result.extras.items() if label.startswith("alarm")]
-    return (*result_outputs(result), events, alarms)
+    return (*result_outputs(result), events, alarms, desk_frame(result))
 
 
 def build_demo() -> gr.Blocks:
@@ -94,11 +94,13 @@ def build_demo() -> gr.Blocks:
                                     columns=1, height="auto")
                 files = gr.File(label="Summary files (JSON, CSV, PNG)", interactive=False)
 
+        desk = desk_place()
+
         gr.Examples(examples=[[SAMPLE], [SECOND]], inputs=[video],
                     label="Samples: a bag left for 13 s; a bag its owner stays 10 s away from")
         run.click(analyse,
                   inputs=[video, unattended, abandoned, radius, use_floor, weights, max_seconds],
-                  outputs=[result_video, table, files, events, alarms], api_name="analyse")
+                  outputs=[result_video, table, files, events, alarms, desk], api_name="analyse")
     return demo
 
 

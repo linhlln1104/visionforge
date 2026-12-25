@@ -1,0 +1,22 @@
+# Words of the event desk (core.desk): the page guards use to work through this run's alarms.
+title: Left objects
+note: A demo, not a security system. Answer in the room, not only on the screen.
+question: Was this really left behind?
+decisions:
+  - {id: left, label: "Yes, left behind", right: true}
+  - {id: owner_near, label: "No, the owner was near", right: false}
+  - {id: no_object, label: "Not an object", right: false}
+  - {id: unsure, label: "Cannot tell from the clip"}
+steps:                         # an example: write your own procedure here
+  - Look for the owner on the camera
+  - Call it out over the loudspeaker
+  - Send a guard, keep people away
+  - Hand it to lost property
+subject: {one: object, many: objects}
+types:
+  abandoned: Left behind
+  unattended: Nobody near it
+facts:
+  note: {label: Why}
+  owner: {label: Put down by person}
+columns: [note]

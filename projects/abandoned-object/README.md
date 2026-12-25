@@ -21,7 +21,7 @@ the 3 s before it came to rest → **unattended** after 3 s with nobody within t
 **abandoned** (an alarm with a snapshot) after 11 s → **picked up** when it disappears with
 someone at it, compared with the owner ([`logic.py`](logic.py)).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -165,6 +165,26 @@ change either way). The snapshots and clips show the people in the video; they s
 folder (the webhook carries only their file names), each run replaces those of the previous
 run, and nothing else deletes them: delete `outputs/abandoned-object/` when you no longer need them.
 More in [Events](../README.md#events) of the projects guide.
+
+### The event desk
+
+<p align="center"><img src="../../assets/abandoned-object/desk.jpg" alt="The event desk of this project: the list of alarms, the clip of one, and the question to answer"></p>
+
+Every run also writes `sample_desk.html`, a page for a guard to work through the alarms: one
+file with the clips inside, opened with a double click. The app shows the same page below the
+results. On the sample it holds one bag, from the moment it was put down until it was taken.
+
+- **To check**: the clip around the moment, what the camera saw step by step, and one question,
+  "Was this really left behind?", with its answers, a note and who handled it. Keys: `1` to `9`
+  answer, `N` next open one, `J` and `K` down and up.
+- **Records**: the owner and what happened per object, to search, sort and save as CSV.
+- **Report**: the alarms along the recording, and how many of those judged were right. That
+  share is the accuracy at your own site, by your own people.
+
+Answers stay in that browser; *Save answers* writes them to a file for the next shift. The words
+are in [`desk.yaml`](desk.yaml). Several cameras on one desk: `python -m core.desk --project
+abandoned-object outputs/gate-1 outputs/gate-2`. The page holds the same pictures of people as
+the evidence folder, so treat it the same way; `--set events.desk=null` leaves it out.
 
 ## Configuration
 
@@ -385,6 +405,45 @@ Run on whole original clips of the same camera (same floor area and settings), w
 - **Live streams.** The times follow the frame index, which follows the wall clock on a live
   source; a slow CPU then analyses fewer frames, and short events (the 0.4 s debounce) need
   several frames per second.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Railway stations, airports, metro operators | a bag is checked minutes after it was left, with a picture of who put it down |
+| Lost-property offices | place, minute and picture are known when the owner asks |
+
+**Features a product needs**
+
+1. **The owner's picture on the guard's phone** at the *unattended* stage, while that person may
+   still be in the building.
+2. **Limits per area and hour**: a fire exit needs other times than a waiting room. The demo has one
+   floor area and one pair of times.
+3. **A log of every object**, alarm or not, searchable by place and hour, for "who took my bag?"
+4. **Taken by somebody else** as an event of its own, with both pictures side by side. Today it is
+   one line of text about similar clothes.
+5. **Handover to lost property**: picture, place and time go into the list that office already
+   keeps.
+
+**Before it can be trusted**
+
+- The person model finds only 62 % and 75 % of the labelled people on the two clips. An owner it
+  misses counts as gone: on a third clip the alarm came 1.4 s early for that reason.
+- People who stand still can become objects themselves; it happened twice in one 58-second clip.
+  Neither was reported, but a full hall is another matter.
+- All clips are acted, in one lobby, and the thresholds were set on two of them. A crowd is
+  untested.
+
+**First pilot.** One hall camera, four weeks in shadow mode with the alarm at 60 s. Staff leave 50
+test bags at agreed places and hours; ten hours are labelled by hand. Go on with 45 of the 50 found
+and at most five false alarms a day; stop if more than 10 of the 50 get the wrong owner.
+
+**Check first.** It reports that something was left, never what is in it, and must not replace the
+site's procedure for suspicious items. "Similar clothes" is no ground to accuse anybody. Pictures
+made from the CAVIAR clips are share-alike (see [Licence notes](#licence-notes)).
 
 ## Sample videos
 
