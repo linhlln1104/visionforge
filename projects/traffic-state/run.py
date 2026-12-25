@@ -36,6 +36,10 @@ def main() -> None:
     overrides["measure.bin_seconds"] = args.bin
     overrides["measure.tailgating_s"] = args.tailgating
     config = load_config(args.config, TrafficStateConfig, overrides)
+    if args.source and config.page:  # title and note are about the sample
+        for field in ("title", "note"):
+            if f"page.{field}" not in overrides:
+                setattr(config.page, field, "")
 
     print(f"source  {config.source}")
     measure = config.measure
@@ -49,6 +53,8 @@ def main() -> None:
     print_result(result)
     print(f"\nRates are extrapolated from {result.frames / result.info.fps:.0f} s of video; "
           "'vehicles' is the count behind each one.")
+    if "road board" in result.extras:
+        print(f"open  {result.extras['road board']}")
 
 
 if __name__ == "__main__":

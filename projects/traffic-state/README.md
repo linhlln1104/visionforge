@@ -20,7 +20,7 @@ line** (flow, headways, spot speeds) and vehicles on a **stretch** of known leng
 space-mean speed) → a state per carriageway from the last 5 s of density and speed, with
 hysteresis ([`logic.py`](logic.py)).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The road board](#the-road-board) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -41,6 +41,7 @@ first run, and writes to `outputs/traffic-state/`:
 | `sample_summary.csv` | one row per carriageway (`lane` = `all`) and lane: `carriageway,lane,vehicles,seconds,flow_veh_h,density_veh_km,per_lane_veh_km,speed_kmh,k_x_v_veh_h,headways,median_headway_s,below_threshold,state` (`below_threshold`: headways shorter than `measure.tailgating_s`, 2 s by default) |
 | `sample_crossings.csv` | one row per vehicle crossing the line: `time_s,frame,carriageway,lane,tracker_id,class,speed_kmh,headway_s,short_headway,merged_ids` |
 | `sample_chart.png` | flow against density per through lane (with lines of constant speed), the headways of every lane, and the state of each carriageway over the clip |
+| `sample_road.html` | [the road board](#the-road-board): the video with every lane's numbers, the gaps between vehicles to look at, limits that can be moved, and a report |
 
 In the video, each stretch is outlined and lightly filled in the colour of its current state
 (green: free flow, amber: dense, red: queueing), the lane lines and lane names are drawn, and
@@ -109,7 +110,35 @@ geometry belongs to one camera, so the app starts on the sample with the geometr
 `config.yaml` as editable YAML: the calibration rectangle, the carriageways, the lanes, the
 measuring line and the stretch, previewed on the first frame. Upload your own video and edit
 the geometry, set the short-headway threshold, the flow bin, the model and the confidence, then
-get the annotated video, the table, the chart, every crossing and the JSON/CSV/PNG files.
+get the annotated video, the table, the chart, every crossing, the road board and the files.
+
+## The road board
+
+![The road board: the shortest gap of the sample, marked in the video, with its picture and two answers](../../assets/traffic-state/road.jpg)
+
+Open `outputs/traffic-state/sample_road.html` with a double click. It is one file and needs no
+server.
+
+- **Board.** Per carriageway: its state and since when, speed, vehicles per km and lane, and how
+  many have passed, for the last 5 s before the shown moment or for the whole recording. Below it
+  the same for each lane, with the last or the typical gap. On the sample, T2 carries a warning:
+  its density reads too low (see [Limitations](#limitations)).
+- **Gaps.** All 17 headways as records, shortest first, each with a picture of the vehicle and the
+  one before it. Move the limit and the count follows at once: 6 are under 2.0 s, 9 under 2.2 s.
+  Pick one to see the gap in the video, with the distance at the two speeds (0.6 s is about 18 m in
+  A1), and play that part. Then answer "Really this close" or "Measured wrong"; a wrong one leaves
+  every count.
+- **Report.** Speed and density over time, the periods of each state with the lowest speed and the
+  vehicles that passed, every gap by lane, the lanes table and the vehicles table. The four limits
+  of the state can be changed there: the periods are worked out again, and the matching
+  `--set state...` flags for the program are shown. With *queueing below* 41 km/h and *dense from*
+  15 vehicles per km, for example, *towards* becomes a queue from 5.4 s on and *away* is dense for
+  3.8 s, the same as a run with those flags.
+
+Answers, notes and limits stay in the browser; **Save vehicles as CSV** and **Save lanes as CSV**
+take them along. Hourly rates stand next to the count they come from, as in the table above. The
+page needs the recording to be finished: it is not a live board, and its limits do not change the
+annotated video or the chart.
 
 ## Configuration
 
@@ -141,6 +170,9 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `state.warmup_seconds` | `1` | no state is named before the window holds this much video |
 | `annotation.palette` | orange, blue, red | carriageway colours (in the order of `carriageways`), then the colour of a short headway |
 | `tracker.*`, `annotation.*` | | other ByteTrack and drawing settings |
+| `page.title`, `page.note` | the sample | heading and text of the [road board](#the-road-board); left out for another `--source`. Without the `page` section no board is written |
+| `page.width`, `page.fps`, `page.crf` | `960`, `15`, `28` | the video in the board |
+| `page.embed_mb` | `60` | a larger video is written next to the page instead of into it |
 
 Command-line flags override the file:
 
@@ -307,6 +339,49 @@ and the same states; spot speeds differ by up to 0.2 km/h and one space-mean spe
 - **Thresholds.** The state thresholds, the 2 s short-headway rule and the 5 s window are demo
   values, not a standard; the lanes, line and stretch fit only this camera view.
 - COCO has no "van" class: vans are reported as cars or trucks.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Traffic control centres | a queue is known when it forms, not when drivers call |
+| Roadworks contractors | proof of how long traffic queued at the site, and when |
+| Road planners | flow, density and speed per lane without cutting loops into the asphalt |
+
+**Features a product needs**
+
+1. **A board of road sections**, each in the colour of its state and with "since 16:42". The
+   [road board](#the-road-board) has it for one camera and a finished recording.
+2. **A log of queues**: start, end, lowest speed, vehicles that got through. The board's report has
+   the first version, for every state.
+3. **A queue alarm with an answer**: roadworks, accident, normal rush hour. The answers explain next
+   month's report.
+4. **Day curves**: flow and speed in 5-minute steps against the same weekday of other weeks.
+5. **Service levels by road type.** The operator picks the national scheme instead of the demo
+   values. On the board the four limits can be moved by hand; no scheme is built in.
+6. **Headways by lane and hour**: the share under 2 s, to decide where a "keep your distance" sign
+   belongs. The board lists every gap by lane, for one recording.
+7. **A feed for the control centre**, for example as measured data in [DATEX
+   II](https://datex2.eu/specifications/), the European format for traffic data.
+
+**Before it can be trusted**
+
+- Every rate rests on 20 s with 13 and 8 vehicles; one vehicle more moves a lane by 180 veh/h.
+- The middle lane is under-counted behind the queue next to it: in T2, flow is 1.36 times density
+  times speed, where 1.0 is expected.
+- The state never changed in the clip and *queueing* never came up, so no real change of state has
+  been checked.
+
+**First pilot.** One section with working loops or radar, four weeks with rush hours. Compare flow
+and speed every 5 minutes, and mark 20 queues by hand. Go on if 18 are reported within two minutes;
+stop if flow is off by more than 10 % in the hidden lane.
+
+**Check first.** The thresholds are demo values, so do not call the result a level of service. A
+short headway is a statistic, not proof against a driver. Variable speed signs should not follow
+this without an operator in between.
 
 ## Sample video
 

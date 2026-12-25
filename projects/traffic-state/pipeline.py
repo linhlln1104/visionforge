@@ -33,6 +33,7 @@ from logic import (
     touches_border,
 )
 from pydantic import Field, model_validator
+from road_page import RoadPage, RoadRecorder
 
 from core.annotate import (
     BLACK,
@@ -142,6 +143,8 @@ class TrafficStateConfig(ProjectConfig):
     lanes: list[LaneConfig] = Field(min_length=1)
     measure: MeasureConfig = Field(default_factory=MeasureConfig)
     state: StateConfig = Field(default_factory=StateConfig)
+    page: RoadPage | None = None
+    """Also write the road board, ``<stem>_road.html`` (``road_page.py``)."""
 
     @model_validator(mode="after")
     def _validate(self) -> TrafficStateConfig:
@@ -261,6 +264,8 @@ class TrafficStatePipeline:
         self.window_log: list[dict] = []
         self.dot_radius = max(2, round(min(info.width, info.height) / 240))
         self.overlay = RoadOverlay(self.plane, self.lanes, measure.line_y_m, measure.stretch_m)
+        self.recorder = (None if self.config.page is None else
+                         RoadRecorder(self.config.page, info, self.lanes, state.window_seconds))
 
     # ------------------------------------------------------------------ geometry
 
@@ -279,8 +284,11 @@ class TrafficStatePipeline:
             ids, classes = tracked.tracker_id, tracked.class_id
         else:
             points, usable, ids, classes = np.zeros((0, 2)), np.zeros(0, bool), [], []
-        self.monitor.update(index, ids, classes, points, usable)
+        crossed = self.monitor.update(index, ids, classes, points, usable)
         self._update_states(index / self.info.fps)
+        if self.recorder is not None:
+            self.recorder.add(frame, index, ids, tracked.xyxy, points, usable, self.monitor,
+                              self.live, crossed)
 
         scene = self._draw_zones(frame.copy())
         if len(tracked):
@@ -525,7 +533,7 @@ class TrafficStatePipeline:
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """Crossings table and the chart next to the standard outputs."""
+        """Crossings table, the chart and the road board next to the standard outputs."""
         path = output_dir / f"{stem}_crossings.csv"
         rows = self.crossing_rows()
         if rows:
@@ -536,7 +544,18 @@ class TrafficStatePipeline:
         image = draw_chart(self._results(), self.palette, self.config.state.thresholds(),
                            self.config.measure.tailgating_s, self.monitor.duration_s())
         cv2.imwrite(str(chart), image)
-        return {"crossings": path, "chart": chart}
+        extras = {"crossings": path, "chart": chart}
+        if self.recorder is not None:
+            shapes = {"stretch": self.overlay.stretch_px, "line": self.overlay.line_px,
+                      "lanes": self.overlay.lane_lines_px,
+                      "tags": {name: np.array(spot) for name, spot in self.overlay.tags}}
+            data = self.recorder.data(self.monitor, self._results(), self.class_names,
+                                      self.config.state.model_dump(), shapes,
+                                      self.config.measure.tailgating_s)
+            written = self.recorder.write(output_dir / f"{stem}_road.html", data)
+            names = {"page": "road board", "video": "road board video"}
+            extras.update({names[key]: file for key, file in written.items()})
+        return extras
 
 
 def _round(value: float | None, digits: int) -> float | None:

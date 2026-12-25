@@ -9,6 +9,7 @@ upload another video and edit the geometry to measure your own road.
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -24,7 +25,7 @@ from pipeline import (
 from pydantic import ValidationError
 
 from core.annotate import YELLOW, draw_tag
-from core.app import launch, preview_frame, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, run_upload, to_rgb
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -112,6 +113,8 @@ def analyse(video: str | None, geometry_text: str, tailgating: float, bin_second
     if not video:
         raise gr.Error("Upload a video (or click the sample) first.")
     config = make_config(geometry_text, tailgating_s=tailgating, bin_seconds=bin_seconds)
+    if config.page and not filecmp.cmp(video, DEFAULTS.source, shallow=False):
+        config.page = config.page.model_copy(update={"title": "", "note": ""})  # of the sample
     progress(0, desc="Loading model")
     pipeline = TrafficStatePipeline(config, segmenter=get_segmenter(weights, confidence))
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
@@ -119,7 +122,8 @@ def analyse(video: str | None, geometry_text: str, tailgating: float, bin_second
     return (str(result.video_path), frame_table(result.table, TABLE_COLUMNS),
             str(result.extras["chart"]),
             frame_table(result.summary["crossings"], CROSSING_COLUMNS),
-            [str(path) for path in files])
+            [str(path) for path in files],
+            page_frame(result.extras["road board"], "Road board") if config.page else "")
 
 
 def build_demo() -> gr.Blocks:
@@ -168,7 +172,8 @@ def build_demo() -> gr.Blocks:
                 chart = gr.Image(label="Chart", interactive=False)
                 crossings = gr.Dataframe(label="Every crossing of the measuring line",
                                          interactive=False)
-                files = gr.File(label="Result files (JSON, CSV, PNG)", interactive=False)
+                files = gr.File(label="Result files (JSON, CSV, PNG, HTML)", interactive=False)
+        board = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source), DEFAULT_GEOMETRY]],
                     inputs=[video, geometry], label="Sample video and its geometry")
@@ -184,7 +189,8 @@ def build_demo() -> gr.Blocks:
         run.click(analyse,
                   inputs=[video, geometry, tailgating, bin_seconds, confidence, weights,
                           max_seconds],
-                  outputs=[result_video, table, chart, crossings, files], api_name="analyse")
+                  outputs=[result_video, table, chart, crossings, files, board],
+                  api_name="analyse")
     return demo
 
 

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road board</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.led{display:flex;gap:26px} .led b{display:block;font:680 34px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums} .led small{color:var(--soft);font-size:13px} .led .due b{color:var(--pink)}
+.tabs{display:flex;gap:4px;padding:10px 14px;border-bottom:1px solid var(--edge);position:sticky;top:0;background:var(--panel);z-index:2;align-items:center} .tabs button{padding:5px 13px}
+.way .head{display:flex;align-items:center;gap:8px;margin-bottom:8px} .way .head b{font-size:17px;color:var(--ink)} .way .head i{width:12px;height:12px;border-radius:3px} .way .head small{color:var(--soft);font-size:13px}
+.chip{border-radius:999px;padding:1px 10px;font-weight:600;font-size:13px;border:1px solid var(--lit);color:var(--ink);white-space:nowrap} .chip.s1{background:#3b2f6b} .chip.s2{background:var(--pink);border-color:var(--pink);color:#1c030b}
+.way .led{gap:22px} .way .led b{font-size:28px}
+.way table{margin-top:10px} .way th,.way td{padding:5px 0;text-align:right} .way th:first-child,.way td:first-child{text-align:left} .way tbody tr:last-child td{border-bottom:0} .way td{color:var(--ink)} .way tr.none td{color:var(--soft)} .short{color:var(--pink)!important}
+.warn{font-size:13px;color:var(--soft);margin:8px 0 0;border-left:2px solid var(--pink);padding-left:9px}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:none;padding:9px 16px;white-space:normal} .item:hover{background:var(--raise)!important} .item b{color:var(--ink);font-weight:600;display:block} .item small{color:var(--soft);font-size:13px;display:block} .item .grow{flex:1;min-width:0} .item .t{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.item img,.item i.none{width:83px;height:52px;border-radius:6px;object-fit:cover;background:var(--well);flex:none;display:block}
+.name{display:flex;align-items:center;gap:8px} .name b{font-size:19px;color:var(--ink)} .name .x{margin-left:auto}
+.shot{width:100%;aspect-ratio:1.8;object-fit:cover;border-radius:10px;display:block;margin:12px 0 0;background:var(--well)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:12px 0 0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.ask{border:1px solid var(--lit);border-radius:10px;padding:12px;margin-top:14px} .ask p{margin:0;color:var(--ink);font-weight:600}
+.limit{display:flex;gap:10px;align-items:center;margin-top:12px} .limit input{flex:1;padding:0} .limit b{color:var(--ink);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.sub{padding:12px 16px 6px;color:var(--soft);font-size:13px;margin:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px} .form{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:end} .form label{color:var(--soft);font-size:13px} .form input{display:block;width:104px;margin-top:3px;color:var(--ink)}
+code{font:13px ui-monospace,Consolas,monospace;color:var(--ink);background:var(--well);border:1px solid var(--edge);border-radius:6px;padding:3px 8px;display:inline-block;overflow-wrap:anywhere}
+td b{color:var(--ink)} td img{width:70px;height:44px;border-radius:5px;object-fit:cover;display:block} tr[data-n],tr[data-t]{cursor:pointer} tr[data-n]:hover td,tr[data-t]:hover td{background:var(--raise)}
+@media (max-width:460px){ .two{grid-template-columns:minmax(0,1fr)} }
+</style>
+</head>
+<body>
+<header><h1>Road board<i>.</i></h1>
+  <nav><button data-go="road" aria-current="page">Road</button><button data-go="past">Report</button></nav>
+  <span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="road" class="split">
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;bottom:12px"><button id="m-gap">Gaps</button><button id="m-speed">Speeds</button><button id="m-lanes">Lanes</button></div></div>
+      <div class="key" id="key"></div></div>
+    <aside><div class="tabs" id="tabs"></div><div id="panel"></div></aside>
+  </div>
+  <div id="past" class="page" hidden>
+    <div class="filters"><span class="muted" id="past-title"></span><button id="csv-lanes" class="x">Save lanes as CSV</button><button id="csv" class="go">Save vehicles as CSV</button></div>
+    <div class="facts" id="facts"></div>
+    <div class="cols">
+      <div class="two">
+        <div class="plot"><h2>Speed over the last <span class="win"></span> s</h2><div class="leg roads"></div><svg id="c-speed" role="img" aria-label="Speed over time"></svg><p class="cap">Kilometres an hour. Dashed: the limits below. Click to see that moment.</p></div>
+        <div class="plot"><h2>Vehicles per km and lane, last <span class="win"></span> s</h2><div class="leg roads"></div><svg id="c-dense" role="img" aria-label="Density over time"></svg><p class="cap">Dashed: the limits below. Click to see that moment.</p></div>
+      </div>
+      <div class="plot"><h2>State of each road</h2><div class="form" id="form"></div><p style="margin:10px 0 0" id="form-says"></p><div class="wrap" style="margin-top:12px"><table><thead><tr><th>Road</th><th>State</th><th>From</th><th>To</th><th>Lasted</th><th>Lowest speed</th><th>Most vehicles per km and lane</th><th>Vehicles that passed</th></tr></thead><tbody id="states"></tbody></table></div><p class="cap">The limits are values for a demonstration, not from a standard. A new state counts once it has lasted <span id="hold"></span> s, and the first <span id="warm"></span> s have none.</p></div>
+      <div class="plot"><h2>Gaps between vehicles, by lane</h2><svg id="gaps" role="img" aria-label="Every gap by lane"></svg><p class="cap">Seconds from one vehicle to the next one in the same lane, measured at the line. Pink: short. Click one to see it.</p></div>
+      <div class="wrap"><table><thead><tr><th>Lane</th><th>Vehicles</th><th>As an hourly rate</th><th>Vehicles per km</th><th>Average speed</th><th>Gaps</th><th>Typical gap</th><th>Short gaps</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <p class="cap" id="rate" style="margin-top:-12px"></p>
+      <div class="wrap"><table id="cars"><thead><tr><th></th><th>Vehicle</th><th>At the line</th><th>Lane</th><th>Speed</th><th>Gap to the one before</th><th>About</th><th>Answer</th><th>Note</th></tr></thead><tbody id="car-rows"></tbody></table></div>
+    </div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by road_page.py
+/*PLAYER.JS*/
+/* <rule> state_level and StateTracker of logic.py. limits: free_kmh, dense_density, queue_kmh, queue_density */
+function level(speed,density,l,relax=0){ const slow=1+relax, dense=1-relax; if(speed!==null&&speed<l.queue_kmh*slow||density>=l.queue_density*dense) return 2; if(speed!==null&&speed<l.free_kmh*slow||density>=l.dense_density*dense) return 1; return 0; }
+/* live: [km/h, vehicles per km and lane] of every frame; frames: their numbers. Gives [{level, from, to}] in seconds */
+function timeline(live,frames,dt,l){ const line=[]; let now=null, wanted=null, since=0; const adopt=(k,t)=>{ now=k; wanted=null; if(line.length) line[line.length-1].to=t; line.push({level:k,from:t,to:t}); };
+  live.forEach(([speed,density],i)=>{ const t=frames[i]*dt; if(t-Math.max(frames[0]*dt,t-l.window_seconds+dt)+dt<l.warmup_seconds-1e-9) return;
+    let raw=level(speed,density,l); if(now!==null&&raw<now) raw=Math.max(raw,Math.min(now,level(speed,density,l,l.margin)));
+    if(now===null) adopt(raw,t); else if(raw===now) wanted=null; else { if(raw!==wanted){ wanted=raw; since=t; } if(t-since>=l.hold_seconds-1e-9) adopt(raw,since); }
+    line[line.length-1].to=t; }); return line; }
+/* </rule> */
+const LIGHT="#a58ef9", VIOLET="#6f45f2", SKY="#45a5e0", PINK="#f8608d", INK="#f1eefb", MUTE="#6d6880", W=DATA.width, H=DATA.height, CARS=DATA.vehicles, ROADS=DATA.roads, LANES=[]; for(const r of ROADS) for(const l of r.lanes) LANES[l.index]={...l,road:r};
+const PAINT=[LIGHT,SKY,"#e6b84f","#6ad1b5"]; ROADS.forEach((r,i)=>r.colour=PAINT[i%PAINT.length]);
+const store=memory("road-board:"+DATA.key), E=store.all; E.answers??={}; E.notes??={}; E.limits??={}; E.short??=DATA.short_gap_s;
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1), secs=s=>`${s.toFixed(1)} s`, many=(n,a,b)=>`${n} ${n===1?a:b||a+"s"}`, median=l=>{ if(!l.length) return null; l=[...l].sort((a,b)=>a-b); const m=l.length>>1; return l.length%2?l[m]:(l[m-1]+l[m])/2; };
+const STATE=DATA.states.map(cap), limits=()=>({...DATA.state,...E.limits}), byId=new Map(CARS.flatMap(c=>c.ids.map(i=>[i,c])));
+for(const c of CARS){ c.url=pictureUrl(c.picture); c.road=LANES[c.lane].road; c.where=LANES[c.lane].name; c.front=c.leader===null?null:byId.get(c.leader); const v=c.speed!==null&&c.leader_speed!==null?(c.speed+c.leader_speed)/2:c.speed??c.leader_speed; c.metres=c.gap===null||v===null?null:c.gap*v/3.6; }
+/* boxes by picture of the video */
+const AT=[]; for(const [id,l] of Object.entries(DATA.boxes)) for(const b of l) (AT[b[0]]??=[]).push({id:+id,b});
+/* one digit, two where one would put it on the wrong side of the limit */
+const gapText=g=>`${(+g.toFixed(1)<E.short)===(g<E.short)?g.toFixed(1):g.toFixed(2)} s`;
+const title=c=>`${cap(c.kind)} ${c.id}`, ANSWER={right:"Really this close",wrong:"Measured wrong"};
+
+/* ---- counting: a gap a person called wrong is left out ---- */
+const gaps=(who=()=>true)=>CARS.filter(c=>c.gap!==null&&E.answers[c.n]!=="wrong"&&who(c)), isShort=c=>c.gap!==null&&c.gap<E.short&&E.answers[c.n]!=="wrong", shorts=who=>gaps(who).filter(isShort), listed=()=>CARS.filter(c=>c.gap!==null&&c.gap<E.short).sort((a,b)=>a.gap-b.gap), due=()=>listed().filter(c=>!E.answers[c.n]);
+const measured=()=>{ for(const r of ROADS) r.line=timeline(DATA.live[r.name]||[],DATA.frames,DATA.frame_s,limits()); };
+const stateAt=(r,t)=>r.line.findLast(s=>t>=s.from-1e-9);
+const frameAt=t=>{ let a=0, b=DATA.frames.length-1; while(a<b){ const m=(a+b+1)>>1; if(DATA.frames[m]*DATA.frame_s<=t+1e-6) a=m; else b=m-1; } return a; };
+const keep=()=>{ store.keep(); draw(); };
+
+/* ---- the picture ---- */
+let tab="board", whole=false, sel=null, page="road", tag="gap", lanesOn=true, until=null;
+const pic=v=>Math.round(v*DATA.fps), here=()=>AT[pic(P.v)]||[], colour=lane=>lane<0?MUTE:LANES[lane].road.colour;
+const shape=(p,pts,close)=>{ p.ctx.beginPath(); pts.forEach((q,i)=>i?p.ctx.lineTo(...p.scr(q)):p.ctx.moveTo(...p.scr(q))); if(close) p.ctx.closePath(); };
+const P=player({data:DATA,clip:CLIP,label:"The road with its lanes, the measuring line and every vehicle",leap:2,speeds:[.25,.5,1,2],speed:2,
+  jump:["Next short gap",()=>{ const l=listed().filter(c=>E.answers[c.n]!=="wrong").sort((a,b)=>a.at-b.at); if(!l.length) return null; const c=l.find(c=>c.at>P.v+.1)||l[0]; tab="gaps"; open(c); return null; }],
+  tick(){ if(tab==="board"&&!whole&&page==="road") board(); },
+  pick(q){ let best=null, size=1e9; for(const {id,b} of here()){ const a=(b[3]-b[1])*(b[4]-b[2]); if(q[0]>=b[1]-2&&q[0]<=b[3]+2&&q[1]>=b[2]-2&&q[1]<=b[4]+2&&a<size){ best=id; size=a; } } return best; },
+  name(id){ const c=byId.get(id); return c?`${title(c)}, lane ${c.where}${c.at>P.v+.02?"":c.gap===null?", first in its lane":`, ${gapText(c.gap)} behind ${title(c.front)}`}`:`Vehicle ${id}, not counted at the line`; },
+  choose(id){ const c=byId.get(id); if(c?.gap!=null&&c.at<=P.v+.05){ tab="gaps"; open(c,false); } else if(sel){ sel=null; draw(); } },
+  paint(p){ const c=p.ctx, one=sel===null?null:CARS[sel]; c.lineJoin="round";
+    if(lanesOn){ for(const r of ROADS){ const s=stateAt(r,p.v)?.level; shape(p,DATA.shapes.stretch[r.name],true); c.globalAlpha=s===2?.3:.16; c.fillStyle=s===2?PINK:r.colour; c.fill(); c.globalAlpha=1; c.lineWidth=2; c.strokeStyle=r.colour; c.stroke(); }
+      for(const l of DATA.shapes.lanes){ shape(p,l); c.lineWidth=1; c.strokeStyle="rgba(241,238,251,.6)"; c.stroke(); } for(const r of ROADS){ shape(p,DATA.shapes.line[r.name]); c.lineWidth=5; c.strokeStyle="rgba(3,2,6,.7)"; c.stroke(); c.lineWidth=2.5; c.strokeStyle=INK; c.stroke(); } }
+    const now=here(), spot=id=>now.find(q=>q.id===id)?.b;
+    for(const {id,b} of now){ const v=byId.get(id), over=v&&v.at<=p.v+.02, me=one&&(v===one||v===one.front), short=over&&isShort(v), col=me?INK:short?PINK:colour(over?v.lane:b[7]); p.corners(b.slice(1,5),col,me||p.hover===id); if(p.cw<560&&!me&&!short) continue; const text=tag==="speed"?b[8]===null?"":`${b[8]} km/h`:tag==="gap"&&over?v.gap===null?`${v.where} first`:`${v.where} ${gapText(v.gap)}`:""; if(text&&!one){ const [x,y]=p.scr([(b[1]+b[3])/2,b[2]]); p.pill(text,x,y-5,col,"#0b0814",me); } }
+    if(one?.front){ const a=one.ids.map(spot).find(Boolean), f=one.front.ids.map(spot).find(Boolean); if(a&&f){ const [x0,y0]=p.scr([a[5],a[6]]), [x1,y1]=p.scr([f[5],f[6]]); for(const [w,s] of [[7,"rgba(3,2,6,.75)"],[3.5,isShort(one)?PINK:INK]]){ c.lineWidth=w; c.strokeStyle=s; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y1); c.stroke(); } for(const [x,y] of [[x0,y0],[x1,y1]]){ c.beginPath(); c.arc(x,y,5.5,0,7); c.fillStyle=isShort(one)?PINK:INK; c.fill(); c.lineWidth=2; c.strokeStyle="#0b0814"; c.stroke(); } p.pill(`${gapText(one.gap)}${one.metres?`, about ${Math.round(one.metres)} m`:""}`,(x0+x1)/2,(y0+y1)/2+10,isShort(one)?PINK:INK,"#0b0814",true); } }
+    if(lanesOn&&p.cw>=560) for(const [n,q] of Object.entries(DATA.shapes.tags)){ const [x,y]=p.scr(q); p.pill(n,x,y+9,"rgba(24,18,41,.92)",INK); }
+    if(until!==null&&p.v>=until&&!p.video.paused){ until=null; p.video.pause(); } },
+  strip(X){ const h=28/ROADS.length; return ROADS.map((r,i)=>r.line.map(s=>`<rect x="${X(s.from)}" width="${Math.max(1,X(s.to)-X(s.from))}" y="${i*h+1}" height="${h-2}" fill="${["#1f1836","#3b2f6b",PINK][s.level]}" opacity="${s.level===2?.45:1}"/>`).join("")+CARS.filter(c=>c.road===r).map(c=>`<rect x="${X(c.at)-1.5}" width="3" y="${i*h+2}" height="${h-4}" fill="${isShort(c)?PINK:r.colour}"/>`).join("")).join(""); }});
+function playGap(c){ until=null; P.seek(Math.max(0,(c.front?c.front.at:c.at)-.8)); P.video.addEventListener("seeked",()=>{ until=Math.min(P.R.len-.1,c.at+.8); $("play").click(); },{once:true}); }
+function open(c,seek=true){ sel=c.n; until=null; if(seek) P.seek(c.at+.03); draw(); }
+
+/* ---- side panel ---- */
+function draw(){ measured(); const n=due().length; $("tabs").innerHTML=`<button data-tab="board" aria-pressed="${tab==="board"}">Board</button><button data-tab="gaps" aria-pressed="${tab==="gaps"}">Gaps${n?`, ${n} to check`:""}</button>`; tab==="board"?board():sel===null?gapList():gapPanel(CARS[sel]); P.strip(); P.draw(); if(page==="past") past(); }
+const num=(v,d=0)=>v===null||v===undefined?"-":v.toFixed(d);
+function board(){ const t=P.v, i=frameAt(t), k=pic(t);
+  $("panel").innerHTML=`<section style="padding:10px 16px"><button data-whole="" aria-pressed="${!whole}">Now</button> <button data-whole="1" aria-pressed="${whole}">Whole recording</button></section>`+ROADS.map(r=>{ const s=stateAt(r,t), mine=CARS.filter(c=>c.road===r&&(whole||c.at<=t)), [speed,dens]=whole?[r.speed,r.density_veh_km_lane]:DATA.live[r.name][i]||[null,0], main=whole?mostly(r):s, off=r.lanes.filter(l=>l.q_over_kv!==null&&l.q_over_kv>1.25&&l.vehicles_at_line>2);
+    return `<section class="way"><div class="head"><i style="background:${r.colour}"></i><b>${esc(cap(r.name))}</b>${main?`<span class="chip s${main.level}">${STATE[main.level]}</span><small>${whole?`${secs(main.time)} of ${secs(DATA.seconds)}`:`since ${hms(main.from+.5)}`}</small>`:"<small>measuring</small>"}</div>
+      <div class="led"><div><b>${num(speed)}</b><small>km/h</small></div><div><b>${num(dens,dens<10?1:0)}</b><small>per km and lane</small></div><div><b>${mine.length}</b><small>passed</small></div></div>
+      <table><thead><tr><th>Lane</th><th>km/h</th><th>Per km</th><th>Passed</th><th>${whole?"Typical gap":"Last gap"}</th></tr></thead><tbody>${r.lanes.map(l=>{ const cars=mine.filter(c=>c.lane===l.index), live=DATA.lane_live[l.index], [v,d]=whole?[l.speed,l.density_veh_km]:live[Math.min(k,live.length-1)]||[null,0], g=whole?median(gaps(c=>c.lane===l.index).map(c=>c.gap)):cars.findLast(c=>c.gap!==null)?.gap??null; return `<tr class="${cars.length||v!==null?"":"none"}"><td>${esc(l.name)}${l.auxiliary?" (extra lane)":""}</td><td>${num(v)}</td><td>${num(d,d<10&&d>0?1:0)}</td><td>${cars.length}</td><td class="${g!==null&&g<E.short?"short":""}">${g===null?"-":gapText(g)}</td></tr>`; }).join("")}</tbody></table>
+      ${off.map(l=>`<p class="warn">${esc(l.name)}: vehicles per km reads too low. Over the whole recording ${num(l.q_over_kv,2)} times as many passed the line as speed and vehicles per km explain, so some were probably hidden on this stretch.</p>`).join("")}</section>`; }).join("")+`<p class="sub">Now means the last ${DATA.state.window_seconds} s before the shown moment. Speed and vehicles per km are for the coloured stretch, passed and gaps for the white line.</p>`; }
+/* the state a road was in longest */
+function mostly(r){ const t=[0,0,0]; for(const s of r.line) t[s.level]+=s.to-s.from; const k=t.indexOf(Math.max(...t)); return r.line.length?{level:k,time:t[k]}:null; }
+const row=c=>`<button class="item" data-n="${c.n}">${c.url?`<img src="${c.url}" alt="">`:'<i class="none"></i>'}<span class="grow"><b class="${isShort(c)?"short":""}">${gapText(c.gap)} in ${esc(c.where)}</b><small>${esc(title(c))} behind ${esc(title(c.front))}${c.speed===null?"":`, ${Math.round(c.speed)} km/h`}${E.answers[c.n]?`. ${ANSWER[E.answers[c.n]]}`:""}</small></span><span class="t">${hms(c.at)}</span></button>`;
+function gapList(){ const all=gaps(), l=listed(), rest=CARS.filter(c=>c.gap!==null&&c.gap>=E.short).sort((a,b)=>a.gap-b.gap), n=due().length;
+  $("panel").innerHTML=`<section><div class="led"><div><b>${shorts().length}</b><small>short of ${all.length}</small></div><div class="${n?"due":""}"><b>${n}</b><small>to check</small></div></div>
+    <label class="limit"><span>Short below</span><input type="range" id="short" min="0.5" max="5" step="0.1" value="${E.short}"><b>${secs(+E.short)}</b></label></section>${l.map(row).join("")||'<p class="sub">No gap is shorter than this.</p>'}${rest.length?`<p class="sub">Longer gaps</p>${rest.map(row).join("")}`:""}<p class="sub">A gap is the time from one vehicle to the next in the same lane. It is a measurement, not proof against a driver.</p>`; }
+function gapPanel(c){ const l=[...listed(),...CARS.filter(q=>q.gap!==null&&q.gap>=E.short).sort((a,b)=>a.gap-b.gap)], i=l.indexOf(c), a=E.answers[c.n];
+  $("panel").innerHTML=`<section><div class="name"><b class="${isShort(c)?"short":""}">${gapText(c.gap)}</b><span class="muted">in ${esc(c.where)}</span><span class="x muted">${i+1} of ${l.length}</span><button data-n="${l[(i+l.length-1)%l.length].n}" aria-label="The one before">◀</button><button data-n="${l[(i+1)%l.length].n}" aria-label="The next one">▶</button><button data-close aria-label="Back to the list">✕</button></div>
+    ${c.url?`<img class="shot" src="${c.url}" alt="${esc(title(c))} at the line">`:""}<div class="stack"><button class="go" data-play>Play this part</button></div>
+    ${c.gap<E.short||a?`<div class="ask"><p>${a?`You said: ${ANSWER[a].toLowerCase()}`:"Is this right?"}</p><div class="stack" style="margin-top:10px">${a?`<button data-undo>Take it back</button>`:`<button data-answer="right">Really this close</button><button data-answer="wrong">Measured wrong</button>`}</div></div>`:""}
+    <dl><dt>At the line</dt><dd>${hms(c.at)}</dd><dt>Vehicle</dt><dd>${esc(title(c))}${c.speed===null?"":`, ${Math.round(c.speed)} km/h`}</dd><dt>The one before</dt><dd>${esc(title(c.front))}${c.leader_speed===null?"":`, ${Math.round(c.leader_speed)} km/h`}</dd>${c.metres===null?"":`<dt>At these speeds</dt><dd>about ${Math.round(c.metres)} m</dd>`}</dl>
+    <p class="cap">From the same end of one vehicle to the same end of the next, so it includes the length of one vehicle.</p>
+    <div class="stack"><input id="note" style="flex:1" maxlength="120" value="${esc(E.notes[c.n]||"")}" placeholder="Note" aria-label="Note on this gap"></div></section>`; }
+$("tabs").onclick=e=>{ const t=e.target.closest("[data-tab]"); if(t){ tab=t.dataset.tab; sel=null; draw(); } };
+$("panel").onclick=e=>{ const q=k=>e.target.closest(`[data-${k}]`); let b; if(b=q("whole")){ whole=!!b.dataset.whole; board(); } else if(b=q("n")) open(CARS[b.dataset.n]); else if(q("close")){ sel=null; draw(); } else if(q("play")) playGap(CARS[sel]); else if(b=q("answer")){ E.answers[sel]=b.dataset.answer; keep(); } else if(q("undo")){ delete E.answers[sel]; keep(); } };
+$("panel").addEventListener("input",e=>{ if(e.target.id==="short"){ E.short=+e.target.value; store.keep(); draw(); $("short").focus(); } });
+$("panel").addEventListener("change",e=>{ if(e.target.id==="note"){ const v=e.target.value.trim(); if(v) E.notes[sel]=v; else delete E.notes[sel]; store.keep(); } });
+
+/* ---- report ---- */
+const FIELDS=[["free_kmh","Dense below, km/h"],["dense_density","Dense from, per km and lane"],["queue_kmh","Queueing below, km/h"],["queue_density","Queueing from, per km and lane"]];
+function past(){ const f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`, all=gaps(), L=limits();
+  $("past-title").textContent=`The whole recording, ${secs(DATA.seconds)}`;
+  $("facts").innerHTML=ROADS.map(r=>{ const s=mostly(r); return f(r.vehicles_at_line,`vehicles ${esc(r.name)}${s?`, ${STATE[s.level].toLowerCase()}`:""}${r.space_mean_speed_kmh===null?"":` at ${r.speed} km/h`}`); }).join("")+f(all.length,"gaps between vehicles")+f(shorts().length,`gaps under ${secs(+E.short)}`);
+  document.querySelectorAll(".win").forEach(e=>e.textContent=DATA.state.window_seconds); $("hold").textContent=DATA.state.hold_seconds; $("warm").textContent=DATA.state.warmup_seconds; document.querySelectorAll(".roads").forEach(e=>e.innerHTML=ROADS.map(r=>`<span><i style="background:${r.colour}"></i>${esc(r.name)}</span>`).join(""));
+  if(!$("form").children.length) $("form").innerHTML=FIELDS.map(([k,t])=>`<label>${t}<input type="number" min="1" max="250" step="1" data-limit="${k}"></label>`).join("")+`<button id="reset">Back to the program's limits</button>`; document.querySelectorAll("[data-limit]").forEach(e=>{ if(e!==document.activeElement) e.value=L[e.dataset.limit]; }); $("reset").disabled=!Object.keys(E.limits).length&&E.short===DATA.short_gap_s;
+  const flags=[E.short!==DATA.short_gap_s&&`--tailgating ${E.short}`,...FIELDS.filter(([k])=>E.limits[k]!==undefined).map(([k])=>`--set state.${k}=${E.limits[k]}`)].filter(Boolean); $("form-says").innerHTML=flags.length?`Your limits for the program: <code>${esc(flags.join(" "))}</code>`:"";
+  $("states").innerHTML=ROADS.flatMap(r=>r.line.map((s,i)=>{ const last=i===r.line.length-1, on=DATA.live[r.name].filter((_,k)=>{ const t=DATA.frames[k]*DATA.frame_s; return t>=s.from-1e-9&&(last?t<=s.to+1e-9:t<s.to-1e-9); }), v=on.map(q=>q[0]).filter(q=>q!==null); return `<tr data-t="${s.from}"><td><b>${esc(cap(r.name))}</b></td><td><span class="chip s${s.level}">${STATE[s.level]}</span></td><td>${hms(s.from+.5)}</td><td>${hms(s.to+.5)}</td><td>${secs(s.to-s.from)}</td><td>${v.length?`${Math.round(Math.min(...v))} km/h`:"-"}</td><td>${Math.max(0,...on.map(q=>q[1])).toFixed(0)}</td><td>${CARS.filter(c=>c.road===r&&c.at>=s.from&&(last||c.at<s.to)).length}</td></tr>`; })).join("");
+  $("rows").innerHTML=laneTable().map(q=>`<tr><td>${q.lane==="all"?`<b>${esc(cap(q.road))}, all lanes</b>`:esc(q.lane)}</td><td>${q.n}</td><td>${q.rate?`about ${q.rate.toLocaleString("en")}`:"0"}</td><td>${q.density}</td><td>${q.speed===null?"":`${q.speed} km/h`}</td><td>${q.gaps}</td><td>${q.typical===null?"":secs(q.typical)}</td><td class="${q.short?"short":""}">${q.short}</td></tr>`).join("");
+  $("rate").textContent=`The hourly rates are the vehicles of ${secs(DATA.seconds)} multiplied up. One vehicle more or less changes a rate by ${Math.round(3600/DATA.seconds)}.`;
+  $("car-rows").innerHTML=CARS.map(c=>`<tr data-n="${c.n}"><td>${c.url?`<img src="${c.url}" alt="">`:""}</td><td>${esc(title(c))}</td><td>${hms(c.at)}</td><td>${esc(c.where)}</td><td>${c.speed===null?"":`${Math.round(c.speed)} km/h`}</td><td class="${isShort(c)?"short":""}">${c.gap===null?"first in its lane":gapText(c.gap)}</td><td>${c.metres===null?"":`${Math.round(c.metres)} m`}</td><td>${ANSWER[E.answers[c.n]]||""}</td><td>${esc(E.notes[c.n]||"")}</td></tr>`).join("");
+  curve("c-speed",0,[L.free_kmh,L.queue_kmh]); curve("c-dense",1,[L.dense_density,L.queue_density]); dots(); }
+const laneTable=()=>ROADS.flatMap(r=>[[r,"all",c=>c.road===r],...r.lanes.map(l=>[l,l.name,c=>c.lane===l.index])].map(([g,lane,who])=>({road:r.name,lane,n:g.vehicles_at_line,rate:g.flow_veh_h,density:g.density_veh_km,speed:g.speed,gaps:gaps(who).length,typical:median(gaps(who).map(c=>c.gap)),short:shorts(who).length})));
+/* one line per road, the limits dashed */
+function curve(id,k,marks){ const v=$(id), h=190, w=svgBox(v,h), l=34, b=h-22, top=Math.max(...marks,...ROADS.flatMap(r=>DATA.live[r.name].map(q=>q[k]??0)))*1.08||1, X=t=>l+(w-l-10)*t/P.R.len, Y=q=>b-(b-6)*q/top, step=[5,10,20,25,50].find(s=>top/s<=5)||100; let g="";
+  for(let q=0;q<=top;q+=step) g+=`<line x1="${l}" x2="${w-10}" y1="${Y(q)}" y2="${Y(q)}" stroke="#1f1836"/><text x="${l-6}" y="${Y(q)+4}" text-anchor="end">${q}</text>`;
+  for(const q of marks) g+=`<line x1="${l}" x2="${w-10}" y1="${Y(q)}" y2="${Y(q)}" stroke="${PINK}" stroke-dasharray="4 4" opacity=".8"/>`;
+  for(const r of ROADS){ let d="", on=false; DATA.live[r.name].forEach((q,i)=>{ if(q[k]===null){ on=false; return; } d+=`${on?"L":"M"}${X(DATA.frames[i]*DATA.frame_s).toFixed(1)} ${Y(q[k]).toFixed(1)}`; on=true; }); g+=`<path d="${d}" fill="none" stroke="${r.colour}" stroke-width="2.2"/>`; }
+  v.innerHTML=`<g ${FONT}>${g}${P.R.axis(X,h-4,0,P.R.len,w<560?3:6)}<rect x="${l}" y="0" width="${w-l-10}" height="${b}" fill="transparent" data-i="0" style="cursor:pointer"/></g>`; let at=0;
+  hoverable(v,()=>"",()=>{ go("road"); tab="board"; whole=false; sel=null; P.seek(at); draw(); }); const move=v.onpointermove; v.onpointermove=e=>{ const q=v.getBoundingClientRect(); at=Math.min(P.R.len-.05,Math.max(0,(e.clientX-q.left-l)/(w-l-10)*P.R.len)); move(e); const tip=v.parentElement.querySelector(":scope>.tip"); tip.textContent=`${hms(at)}  ${ROADS.map(r=>`${r.name} ${num(DATA.live[r.name][frameAt(at)][k])}`).join(", ")}`; }; }
+/* one dot per gap; dots that would touch step aside */
+function dots(){ const v=$("gaps"), rh=30, l=Math.min(120,(v.clientWidth||700)*.3), rows=LANES.filter(Boolean), h=rows.length*rh+24, w=svgBox(v,h), top=Math.max(4,Math.ceil(Math.max(0,...CARS.map(c=>c.gap||0)))), X=t=>l+(w-l-14)*t/top; let g=""; for(let q=0;q<=top;q++) g+=`<line x1="${X(q)}" x2="${X(q)}" y1="0" y2="${h-22}" stroke="#1f1836"/>${top<=10||q%2===0||q===top?`<text x="${X(q)}" y="${h-5}" text-anchor="middle">${q} s</text>`:""}`;
+  rows.forEach((r,i)=>{ const y=i*rh+rh/2, seen=[]; g+=`<text x="0" y="${y+4}" fill="${INK}">${esc(r.name)}</text><line x1="0" x2="${w}" y1="${(i+1)*rh}" y2="${(i+1)*rh}" stroke="#2a2340"/>`; for(const c of CARS.filter(c=>c.lane===r.index&&c.gap!==null).sort((a,b)=>a.gap-b.gap)){ const x=X(c.gap); let dy=0; for(const s of [0,7,-7]) if(!seen.some(q=>Math.abs(q[0]-x)<10&&q[1]===s)){ dy=s; break; } seen.push([x,dy]); const wrong=E.answers[c.n]==="wrong"; g+=`<circle data-i="${c.n}" cx="${x}" cy="${y+dy}" r="5.5" fill="${wrong?"none":isShort(c)?PINK:r.road.colour}" stroke="${wrong?MUTE:"#0e0a1a"}" stroke-width="${wrong?2:1}" style="cursor:pointer"/>`; } });
+  g+=`<line x1="${X(E.short)}" x2="${X(E.short)}" y1="0" y2="${h-22}" stroke="${PINK}" stroke-dasharray="4 4"/>`; v.innerHTML=`<g ${FONT}>${g}</g>`; hoverable(v,i=>`${title(CARS[i])}, ${gapText(CARS[i].gap)} behind ${title(CARS[i].front)}`,i=>{ go("road"); tab="gaps"; open(CARS[i]); }); }
+$("form").addEventListener("input",e=>{ const k=e.target.dataset.limit, v=+e.target.value; if(!k||!(v>0)) return; if(v===DATA.state[k]) delete E.limits[k]; else E.limits[k]=v; keep(); }); $("form").onclick=e=>{ if(e.target.id==="reset"){ E.limits={}; E.short=DATA.short_gap_s; keep(); } };
+$("cars").onclick=e=>{ const r=e.target.closest("tr[data-n]"); if(!r) return; const c=CARS[r.dataset.n]; go("road"); if(c.gap===null){ tab="board"; whole=false; sel=null; P.seek(c.at+.03); draw(); } else { tab="gaps"; open(c); } }; $("states").onclick=e=>{ const r=e.target.closest("tr[data-t]"); if(r){ go("road"); tab="board"; whole=false; sel=null; P.seek(+r.dataset.t); draw(); } };
+$("csv").onclick=()=>saveCsv("vehicles.csv",carTable()); $("csv-lanes").onclick=()=>saveCsv("lanes.csv",[["road","lane","vehicles","seconds","vehicles_per_hour","vehicles_per_km","speed_kmh","gaps","median_gap_s","gaps_below_s","short_gaps"],...laneTable().map(q=>[q.road,q.lane,q.n,DATA.seconds.toFixed(1),q.rate,q.density,q.speed??"",q.gaps,q.typical===null?"":q.typical.toFixed(1),E.short,q.short])]);
+const carTable=()=>[["vehicle","class","time_s","road","lane","speed_kmh","gap_s","behind","about_m","short","answer","note"],...CARS.map(c=>[c.id,c.kind,c.at.toFixed(3),c.road.name,c.where,c.speed??"",c.gap===null?"":c.gap.toFixed(2),c.leader??"",c.metres===null?"":Math.round(c.metres),isShort(c)?"yes":"",E.answers[c.n]||"",E.notes[c.n]||""])];
+
+/* ---- shell ---- */
+$("key").innerHTML=ROADS.map(r=>`<span><i style="background:${r.colour}"></i>${esc(r.name)}</span>`).join("")+`<span><i style="background:${PINK}"></i>short gap</span><span><i style="background:${INK}"></i>measuring line</span>`;
+const pressed=()=>{ $("m-gap").setAttribute("aria-pressed",tag==="gap"); $("m-speed").setAttribute("aria-pressed",tag==="speed"); $("m-lanes").setAttribute("aria-pressed",lanesOn); P.draw(); };
+$("m-gap").onclick=()=>{ tag=tag==="gap"?"":"gap"; pressed(); }; $("m-speed").onclick=()=>{ tag=tag==="speed"?"":"speed"; pressed(); }; $("m-lanes").onclick=()=>{ lanesOn=!lanesOn; pressed(); };
+const go=pages(["road","past"],id=>{ page=id; if(id==="past"){ P.video.pause(); past(); } $("bar").hidden=id!=="road"; P.draw(); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&sel!==null&&page==="road"){ sel=null; draw(); } }); addEventListener("resize",()=>{ if(page==="past") past(); });
+measured(); P.start(); pressed(); draw();
+</script>
+</body>
+</html>

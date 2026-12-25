@@ -76,3 +76,17 @@ annotation:
   # Carriageway colours (towards, away), then the colour of a headway below tailgating_s;
   # a further colour (grey if not given) marks vehicles outside every lane.
   palette: ["#f47230", "#257de0", "#dc3c3d"]
+
+# The road board, <name>_road.html (road_page.py): state, speed, density and vehicles per lane, the
+# gaps as records, and limits that can be moved. Delete this section to skip it.
+page:
+  title: A40 in Dortmund, 20 seconds
+  note: >-
+    From "Motorway A40 - on bridge above the traffic" by Kathinka Engels / Sounds of Changes,
+    CC BY 3.0, https://commons.wikimedia.org/wiki/File:Motorway_A40_-_on_bridge_above_the_traffic.webm,
+    first 20 seconds. This is too short to describe the traffic of a road: every number here is
+    about these 21 vehicles.
+  width: 960                   # of the video in the page
+  fps: 15
+  crf: 28
+  embed_mb: 60                 # a larger video is written next to the page
