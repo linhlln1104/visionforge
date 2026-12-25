@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page check</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.state{margin-left:auto;border:1px solid var(--lit);border-radius:999px;padding:5px 14px;color:var(--ink)} .state.yes{background:var(--violet);border-color:var(--violet);color:#fff} .state.no{border-color:var(--pink);color:var(--pink)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 14px;border-top:1px solid var(--edge);background:var(--panel)} .tools .x{color:var(--soft);font-size:13px}
+#desk{position:relative;flex:1;min-height:240px;background:var(--well);overflow:hidden} #desk canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab} #desk.black canvas{cursor:crosshair}
+#empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px} #empty b{font-size:20px;color:var(--ink)} #empty p{margin:6px 0 16px;max-width:44ch}
+.check{border:1px solid transparent;border-radius:12px;padding:3px 10px;margin:0 -10px} .check.on{border-color:var(--lit);background:var(--raise);padding:9px 10px;margin-bottom:4px}
+.check>button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:4px 0;text-align:left;border-radius:6px;color:var(--ink)} .check>button span{margin-left:auto;color:var(--soft)} .check>button .bad{color:var(--pink)}
+.dot{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--lit);flex:none;display:grid;place-content:center;font:700 11px/1 var(--sans);color:#fff} .dot.yes{background:var(--violet);border-color:var(--violet)} .dot.no{background:var(--pink);border-color:var(--pink);color:#0b0814}
+.check p{margin:2px 0 8px;color:var(--text)} .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+kbd{font:600 11px/1 var(--sans);color:var(--soft);margin-left:6px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums} dd small{color:var(--soft)}
+label.f{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:8px;margin-top:8px;color:var(--soft)} label.f input{color:var(--ink)}
+label.why{display:flex;gap:8px;align-items:flex-start;margin-top:5px} textarea{width:100%;min-height:96px;margin-top:10px;resize:vertical}
+.warn{color:var(--pink)} .said{margin:8px 0 0;font-size:13px;color:var(--soft)} .said b{color:var(--ink)}
+.others{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .others button{border-radius:10px;padding:5px;white-space:normal;text-align:left;line-height:1.35;font-size:13px} .others button[aria-pressed=true]{background:var(--raise);border-color:var(--ink);color:var(--ink)} .others canvas{width:100%;display:block;border-radius:6px;margin-bottom:4px} .others small{color:var(--soft)}
+#graph{border-top:1px solid var(--edge);background:var(--panel);padding:10px 14px 4px;position:relative} #graph svg{display:block;width:100%;cursor:pointer} #graph h2{margin:0 0 4px} #graph h2 small{font-weight:400;color:var(--soft);margin-left:10px}
+.count{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:5px 0;border-radius:6px;text-align:left;white-space:normal} .count i{height:10px;border-radius:2px;flex:none} .count b{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
+.big{font:650 19px/1.25 var(--sans);color:var(--ink);margin:0 0 4px}
+@media (max-width:960px){ #desk{flex:none;height:118vw} }
+</style>
+</head>
+<body>
+<header><h1>Page check<i>.</i></h1>
+  <nav><button data-go="check" aria-current="page">Check</button><button data-go="film">Recording</button></nav>
+  <span class="state" id="state" role="status"></span><span id="now" hidden></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="check" class="split">
+    <div class="view"><div id="desk"><canvas aria-label="The straightened page"></canvas><div id="empty" hidden></div></div>
+      <div class="tools" id="tools"><button data-t="page">Whole page</button><button data-t="-" aria-label="Zoom out">−</button><button data-t="+" aria-label="Zoom in">+</button><button data-t="turn">Turn 90°</button><button data-t="black" aria-pressed="false">Black out</button><button data-t="undo">Undo</button><span class="x" id="hint"></span></div></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="film" class="split" hidden>
+    <div class="view"><div class="stage" id="stage"></div>
+      <div id="graph"><h2>Sharpness of each frame<small id="graph-key"></small></h2><svg id="curve" role="img" aria-label="Sharpness of each frame. Click to go to it."></svg></div>
+      <div class="bar" id="bar"></div></div>
+    <aside><section id="frame"></section><section id="others"></section><section><h2>All frames</h2><div id="counts"></div></section></aside>
+  </div>
+</main>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by case_page.py
+/*PLAYER.JS*/
+const VIOLET="#6f45f2", LIGHT="#a58ef9", SKY="#45a5e0", PINK="#f8608d", MUTE="#6d6880";
+const [PW,PH]=DATA.size, M=DATA.margin, SW=PW+2*M, SH=PH+2*M, N=DATA.state.length, LIM=DATA.limits;
+const sheets=new Map(DATA.sheets.map(s=>[s.frame,s])), stateOf=i=>DATA.states[DATA.state[i]], good=i=>["candidate","alternate"].includes(stateOf(i));
+const clock=i=>`${Math.floor(DATA.time[i]/60)}:${(DATA.time[i]%60).toFixed(1).padStart(4,"0")}`, share=v=>`${Math.round(v*100)}%`;
+let page="check", P=null;
+
+/* ---- why a frame was taken or left: the checks of logic.py in words ---- */
+const WHY={candidate:["Good enough",i=>"The whole page is sharp enough and all four edges were found."],
+  alternate:["Good enough in parts",i=>`The whole page reaches ${DATA.sharpness[i]}, its sharper parts ${DATA.local[i]}. Look at all the print.`],
+  soft:["Too blurred",i=>`Sharpness ${DATA.sharpness[i]}, it takes ${LIM.sharpness}.`],
+  low_detail:["Hardly any print to see",()=>"The page is empty or very blurred."],
+  clipped:["Glare",()=>"Part of the page is burnt out to white."],
+  weak_edge:["An edge is unclear",i=>`One edge stands out from the table on ${share(DATA.edge[i])} of its length, it takes ${share(LIM.edge)}.`],
+  unstable:["Moved too fast",()=>"The page jumped from one frame to the next."],
+  unconfirmed:["Not confirmed",()=>"The frame before or after does not show the page."],
+  no_outline:["No page found",()=>"All four edges must be in the picture."]};
+/* what a person who films again should be told, for the reason most frames failed */
+const BLUR="The picture is blurred.", GLARE="A shadow or a reflection covers part of the page.", CUT="The page is not completely in the picture.", TABLE="The page can hardly be told from the table.";
+const TELL={soft:BLUR,low_detail:BLUR,clipped:GLARE,no_outline:CUT,weak_edge:TABLE,unstable:BLUR,unconfirmed:CUT};
+
+/* ---- what the clerk decided stays in this browser, one record for each frame that was looked at ---- */
+const store=memory("page-check:"+DATA.key), all=store.all;
+if(!sheets.has(all.frame)) all.frame=DATA.chosen; all.of=all.of||{};
+const rec=()=>all.of[all.frame]=all.of[all.frame]||{said:{},boxes:[],turn:0,decision:"",why:null,other:"",text:null}, file=()=>all.file=all.file||{kind:"",name:"",note:""};
+const CHECKS=[["top","Top edge"],["right","Right edge"],["bottom","Bottom edge"],["left","Left edge"],["print","Smallest print"]];
+const left=()=>CHECKS.filter(([k])=>!rec().said[k]).length, bad=()=>CHECKS.filter(([k])=>rec().said[k]==="no").map(([k])=>k);
+let step=null, spot=0;
+
+/* ---- the page itself. Black areas are painted into these pixels; what is shown is what is saved ---- */
+const pictures=new Map(); let wide=null;
+const decode=code=>new Promise((ok,no)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=no; im.src="data:image/png;base64,"+code; });
+const sheetCanvas=(w,h)=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; return c; };
+function burn(){ const im=pictures.get(all.frame); if(!im) return; wide=sheetCanvas(SW,SH); const c=wide.getContext("2d",{willReadFrequently:true}); c.drawImage(im,0,0); c.fillStyle="#000"; for(const [x,y,w,h] of rec().boxes) c.fillRect(M+x,M+y,w,h); }
+/* the file: the page without the table around it, black areas and turn included */
+function finished(){ const t=rec().turn, side=t%2, out=sheetCanvas(side?PH:PW,side?PW:PH), c=out.getContext("2d"); c.imageSmoothingEnabled=false; c.translate(out.width/2,out.height/2); c.rotate(t*Math.PI/2); c.drawImage(wide,M,M,PW,PH,-PW/2,-PH/2,PW,PH); return out; }
+/* reads the written file back: every pixel of the black areas must be black, every other one as in the page */
+async function readBack(blob){ const im=await createImageBitmap(blob), t=rec().turn, back=sheetCanvas(PW,PH), c=back.getContext("2d",{willReadFrequently:true}); c.imageSmoothingEnabled=false; c.translate(PW/2,PH/2); c.rotate(-t*Math.PI/2); c.drawImage(im,-im.width/2,-im.height/2);
+  const got=c.getImageData(0,0,PW,PH).data, clean=sheetCanvas(PW,PH), q=clean.getContext("2d",{willReadFrequently:true}); q.drawImage(pictures.get(all.frame),-M,-M); const was=q.getImageData(0,0,PW,PH).data, inside=new Uint8Array(PW*PH); for(const [x,y,w,h] of rec().boxes) for(let r=y;r<y+h;r++) inside.fill(1,r*PW+x,r*PW+x+w);
+  let black=0, wrong=0; for(let i=0;i<PW*PH;i++) for(let k=0;k<3;k++){ if(inside[i]){ if(got[4*i+k]) wrong++; else if(!k) black++; } else if(got[4*i+k]!==was[4*i+k]) wrong++; } return {black,wrong}; }
+
+/* ---- the desk: the page with zoom, or an edge cut into pieces that fit the screen ---- */
+const desk=$("desk"), canvas=desk.querySelector("canvas"), ctx=canvas.getContext("2d"); let cw=1, ch=1, view={k:1,x:0,y:0}, fit=1, drag=null, blacking=false;
+const turned=()=>rec().turn%2?[SH,SW]:[SW,SH];
+const whole=()=>{ const [w,h]=turned(); fit=Math.min(cw/w,ch/h); view={k:fit,x:(cw-w*fit)/2,y:(ch-h*fit)/2}; };
+/* the best cut of an edge: in rows for the top and bottom, in columns for the sides */
+function pieces(side){ const flat=side==="top"||side==="bottom", long=flat?SW:SH, deep=100, gap=8; let best=null; for(let n=1;n<=5;n++){ const k=flat?Math.min(cw/(long/n),(ch-gap*(n-1))/n/deep):Math.min(ch/(long/n),(cw-gap*(n-1))/n/deep); if(!best||k>best.k) best={n,k}; }
+  const {n,k}=best, part=long/n, d=(flat?(ch-gap*(n-1)):(cw-gap*(n-1)))/n/k, far=Math.min(d,flat?SH:SW);
+  return Array.from({length:n},(_,i)=>{ const at=side==="bottom"?SH-far:side==="right"?SW-far:0; return flat?{s:[i*part,at,part,far],d:[(cw-part*k)/2,i*(d*k+gap),part*k,far*k]}:{s:[at,i*part,far,part],d:[i*(d*k+gap),(ch-part*k)/2,far*k,part*k]}; }); }
+function draw(){ const d=devicePixelRatio||1; ctx.setTransform(d,0,0,d,0,0); ctx.fillStyle="#030206"; ctx.fillRect(0,0,cw,ch); if(!wide) return; ctx.imageSmoothingQuality="high"; ctx.lineWidth=1.5; ctx.strokeStyle=LIGHT;
+  if(step&&step!=="print"){ for(const {s,d:t} of pieces(step)){ ctx.save(); ctx.beginPath(); ctx.rect(...t); ctx.clip(); ctx.drawImage(wide,...s,...t); const k=t[2]/s[2]; ctx.strokeRect(t[0]+(M-s[0])*k,t[1]+(M-s[1])*k,PW*k,PH*k); ctx.restore(); } return; }
+  const t=rec().turn, [w,h]=turned(); ctx.save(); ctx.translate(view.x+w*view.k/2,view.y+h*view.k/2); ctx.scale(view.k,view.k); ctx.rotate(t*Math.PI/2); ctx.drawImage(wide,-SW/2,-SH/2); ctx.fillStyle="rgba(3,2,6,.45)"; ctx.beginPath(); ctx.rect(-SW/2,-SH/2,SW,SH); ctx.rect(-PW/2,-PH/2,PW,PH); ctx.fill("evenodd"); ctx.lineWidth=1.5/view.k; ctx.strokeRect(-PW/2,-PH/2,PW,PH);
+  if(blacking||drag?.box){ ctx.strokeStyle=PINK; for(const b of rec().boxes) ctx.strokeRect(b[0]-PW/2,b[1]-PH/2,b[2],b[3]); if(drag?.box){ const b=span(drag.from,drag.box); ctx.fillStyle="rgba(0,0,0,.75)"; ctx.fillRect(b[0]-PW/2,b[1]-PH/2,b[2],b[3]); ctx.strokeRect(b[0]-PW/2,b[1]-PH/2,b[2],b[3]); } } ctx.restore(); }
+new ResizeObserver(()=>{ const r=desk.getBoundingClientRect(), d=devicePixelRatio||1; if(!r.width) return; cw=r.width; ch=r.height; canvas.width=cw*d; canvas.height=ch*d; if(step==="print") look("print"); else whole(); draw(); }).observe(desk);
+/* a point on the screen as whole pixels of the saved page */
+function at(e){ const r=canvas.getBoundingClientRect(), [w,h]=turned(), x=(e.clientX-r.left-view.x)/view.k-w/2, y=(e.clientY-r.top-view.y)/view.k-h/2, a=-rec().turn*Math.PI/2, c=Math.round(Math.cos(a)), s=Math.round(Math.sin(a)); return [Math.min(PW,Math.max(0,Math.round(x*c-y*s+PW/2))),Math.min(PH,Math.max(0,Math.round(x*s+y*c+PH/2)))]; }
+const span=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])];
+function zoom(g,x=cw/2,y=ch/2){ if(step&&step!=="print"){ step=null; whole(); panel(); } const k=Math.min(8,Math.max(fit,view.k*g)), f=k/view.k; if(k===fit) whole(); else view={k,x:x-(x-view.x)*f,y:y-(y-view.y)*f}; draw(); }
+canvas.onpointerdown=e=>{ if(!wide||step&&step!=="print") return; canvas.setPointerCapture(e.pointerId); drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,from:at(e)}; };
+canvas.onpointermove=e=>{ if(!drag) return; if(blacking) drag.box=at(e); else { view.x=drag.vx+e.clientX-drag.x; view.y=drag.vy+e.clientY-drag.y; } draw(); };
+canvas.onpointerup=()=>{ const d=drag; drag=null; if(d?.box){ const b=span(d.from,d.box); if(b[2]>2&&b[3]>2){ rec().boxes.push(b); changed(); } else draw(); } };
+canvas.addEventListener("wheel",e=>{ if(!wide) return; e.preventDefault(); const r=canvas.getBoundingClientRect(); zoom(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top); },{passive:false});
+$("tools").onclick=e=>{ const t=e.target.dataset.t; if(!t||!wide) return; if(t==="+"||t==="-"){ zoom(t==="+"?1.5:1/1.5); return; }
+  if(t==="undo"){ rec().boxes.pop(); changed(); return; } if(step) step=null; if(t==="black") blacking=!blacking; if(t==="page") blacking=false; if(t==="turn"){ rec().turn=(rec().turn+1)%4; store.keep(); } whole(); panel(); draw(); };
+/* black areas or the turn have changed: what was saved before is out of date */
+function changed(){ delete rec().saved; store.keep(); burn(); panel(); draw(); }
+function look(k){ step=k; blacking=false; if(k==="print"&&wide){ const l=sheets.get(all.frame).spots, [x,y]=l[spot%l.length]||[PW/2,PH/2], z=Math.min(cw/170,ch/110,8), t=rec().turn, [w,h]=turned(), a=t*Math.PI/2, c=Math.round(Math.cos(a)), s=Math.round(Math.sin(a)), u=x-PW/2, v=y-PH/2; view={k:z,x:cw/2-(u*c-v*s+w/2)*z,y:ch/2-(u*s+v*c+h/2)*z}; } draw(); }
+
+/* ---- the guided check ---- */
+const ASK={top:"Is the whole top edge of the paper in the picture?",right:"Is the whole right edge of the paper in the picture?",bottom:"Is the whole bottom edge of the paper in the picture?",left:"Is the whole left edge of the paper in the picture?",print:"Can you read it?"};
+function reasons(){ const r=rec(); return r.why||(sheets.size?null:[TELL[mostly()]])||[...bad().filter(k=>k!=="print").map(k=>`The ${k} edge of the page is missing.`),...(bad().includes("print")?["The small print cannot be read."]:[])]; }
+const REASONS=["The top edge of the page is missing.","The right edge of the page is missing.","The bottom edge of the page is missing.","The left edge of the page is missing.","The small print cannot be read.",...(sheets.size?[]:[CUT,TABLE]),BLUR,GLARE,"This is not the page we asked for."].filter((t,i)=>sheets.size||i>3);
+const letter=()=>`Please film the page again.\n${[...reasons(),rec().other].filter(Boolean).map(t=>`- ${t}\n`).join("")}Show all four edges, hold still for a moment and avoid reflections.`;
+const fileName=()=>(file().name.trim()||`${DATA.stem}-page`).replace(/[\\/:*?"<>|]+/g,"-").replace(/\.png$/i,"");
+function panel(){ const r=rec(), s=sheets.get(all.frame), f=all.frame, has=!!s, n=left();
+  $("state").textContent=r.decision==="yes"?"Approved":r.decision==="no"?"Ask for a new recording":"Not decided"; $("state").className="state "+r.decision;
+  document.querySelector('[data-t="black"]').setAttribute("aria-pressed",blacking); document.querySelector('[data-t="undo"]').disabled=!r.boxes.length; $("tools").hidden=!has; desk.classList.toggle("black",blacking);
+  $("hint").textContent=blacking?"Pull a rectangle over what must not be filed.":step&&step!=="print"?"The thin line is where the saved page ends.":"";
+  const values=(k,i)=>k==="print"?"":has?`${share(s.sides[i])} found`:"";
+  const checks=has?`<section><h2>Frame ${f} at ${clock(f)}</h2><p class="muted" style="margin:-6px 0 10px">${esc(WHY[stateOf(f)][1](f))} ${sheets.size>1?`<button data-go2="film" style="border:0;background:none;padding:0;color:var(--accent)">${sheets.size-1} other ${sheets.size===2?"frame":"frames"}</button>`:""}</p>
+    ${CHECKS.map(([k,name],i)=>{ const a=r.said[k]||"", on=step===k; return `<div class="check ${on?"on":""}"><button data-look="${k}" aria-expanded="${on}"><i class="dot ${a}">${a==="yes"?"✓":a==="no"?"!":""}</i>${name}<span class="${k!=="print"&&s.sides[i]<LIM.edge?"bad":""}">${a==="no"?(k==="print"?"not readable":"missing"):values(k,i)}</span></button>${on?`<p>${ASK[k]}</p><div class="row"><button data-say="yes" ${a==="yes"?'aria-pressed="true"':""}>Yes<kbd>Y</kbd></button><button data-say="no" ${a==="no"?'aria-pressed="true"':""}>No<kbd>N</kbd></button>${k==="print"&&s.spots.length>1?`<button data-spot>Next part</button><span class="muted">${spot%s.spots.length+1} of ${s.spots.length}, densest print first</span>`:""}</div>`:""}</div>`; }).join("")}</section>`:"";
+  const decide=`<section><div class="row">${has?`<button data-decide="yes" class="${n||bad().length?"":"go"}" ${n||bad().length?"disabled":""} ${r.decision==="yes"?'aria-pressed="true"':""}>Approve</button>`:""}<button data-decide="no" class="${bad().length||!has?"go":""}" ${r.decision==="no"?'aria-pressed="true"':""}>Ask for a new recording</button></div>${has&&(n||bad().length)&&!r.decision?`<p class="said">${bad().length?"Not everything can be seen.":n===5?"Go through the five checks to approve.":`${n} ${n===1?"check":"checks"} to go.`}</p>`:""}
+    ${r.decision==="no"?`${REASONS.map((t,i)=>`<label class="why"><input type="checkbox" data-why="${i}" ${reasons().includes(t)?"checked":""}>${t}</label>`).join("")}<label class="f">Also <input data-r="other" value="${esc(r.other)}" maxlength="140" placeholder="Page 2 is missing"></label><textarea id="letter" aria-label="Message to the person who filmed">${esc(r.text??letter())}</textarea><div class="row" style="margin-top:8px"><button data-copy>Copy the message</button><button data-csv>Save the record</button></div>`:""}</section>`;
+  const store_=r.decision==="yes"?`<section><h2>File it</h2><label class="f">Kind <input data-f="kind" list="kinds" value="${esc(file().kind)}" maxlength="60" placeholder="Letter, form, receipt"></label><datalist id="kinds">${["Letter","Form","Receipt","Invoice","Magazine page","Certificate"].map(k=>`<option>${k}`).join("")}</datalist><label class="f">File name <input data-f="name" value="${esc(file().name)}" maxlength="120" placeholder="${esc(DATA.stem)}-page"></label><label class="f">Note <input data-f="note" value="${esc(file().note)}" maxlength="200"></label>
+    <div class="row" style="margin-top:12px"><button class="go" data-save>Save the page</button><button data-csv>Save the record</button></div>
+    ${r.saved?`<p class="said"><b>${esc(r.saved.name)}.png</b>, ${r.saved.size.join(" × ")} pixels.${r.saved.boxes?` Read back: ${r.saved.wrong?`<span class="warn">${r.saved.wrong} values are not as they should be. Do not file it.</span>`:`${r.saved.boxes} ${r.saved.boxes===1?"area is":"areas are"} black, ${r.saved.black.toLocaleString("en")} pixels, and the rest is unchanged.`}`:""}</p>`:""}</section>`:"";
+  const black=r.boxes.length?`<section><h2>Blacked out</h2>${r.boxes.map((b,i)=>`<div class="row" style="margin-top:4px"><span>Area ${i+1}, ${b[2]} × ${b[3]} pixels</span><button class="x" data-drop="${i}">Remove</button></div>`).join("")}<p class="said">Only the saved picture is without them. This page and the recording still show everything.</p></section>`:"";
+  $("panel").innerHTML=checks+decide+store_+black+(has?`<section><h2>What was measured</h2><dl><dt>Sharpness</dt><dd>${DATA.sharpness[f]} <small>needs ${LIM.sharpness}</small></dd><dt>Weakest edge</dt><dd>${share(DATA.edge[f])} <small>needs ${share(LIM.edge)}</small></dd><dt>Saved page</dt><dd>${PW} × ${PH} <small>pixels, ${Math.round(PW/8.27)} per inch on A4</small></dd></dl></section>`:"");
+  const e=$("empty"); e.hidden=has; if(!has) e.innerHTML=`<b>No frame passed every check</b><p>${esc(WHY[mostly()][0])}: ${count(mostly())} of ${N} frames.</p><div><button data-go2="film">See the recording</button></div>`; }
+const count=s=>DATA.state.filter(q=>DATA.states[q]===s).length, mostly=()=>DATA.states.reduce((a,b)=>count(b)>count(a)?b:a);
+function say(a){ const r=rec(), i=CHECKS.findIndex(c=>c[0]===step); if(i<0) return; r.said[step]=a; if(r.decision==="yes"&&a==="no") r.decision=""; r.why=null; r.text=null; const next=CHECKS.map((_,k)=>CHECKS[(i+1+k)%5][0]).find(k=>!r.said[k]); store.keep(); if(next) look(next); else { step=null; whole(); draw(); } panel(); }
+const go2=id=>go(id);
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-go2]"); if(b) go2(b.dataset.go2); });
+$("panel").onclick=async e=>{ const q=k=>e.target.closest(`[data-${k}]`); let b; const r=rec();
+  if(b=q("look")){ const k=b.dataset.look; if(step===k){ step=null; whole(); draw(); } else { spot=0; look(k); } panel(); }
+  else if(b=q("say")) say(b.dataset.say);
+  else if(q("spot")){ spot++; look("print"); panel(); }
+  else if(b=q("decide")){ r.decision=r.decision===b.dataset.decide?"":b.dataset.decide; r.text=null; step=null; whole(); store.keep(); panel(); draw(); }
+  else if(b=q("drop")){ r.boxes.splice(+b.dataset.drop,1); changed(); }
+  else if(q("copy")){ const t=$("letter"); t.select(); try{ await navigator.clipboard.writeText(t.value); }catch{ document.execCommand("copy"); } b=q("copy"); b.textContent="Copied"; }
+  else if(q("save")) save(true);
+  else if(q("csv")) record(); };
+$("panel").addEventListener("change",e=>{ const i=e.target.dataset.why; if(i===undefined) return; const r=rec(), l=reasons().filter(t=>t!==REASONS[i]); if(e.target.checked) l.push(REASONS[i]); r.why=REASONS.filter(t=>l.includes(t)); r.text=null; store.keep(); panel(); });
+$("panel").addEventListener("input",e=>{ const f=e.target.dataset.f, r=rec(); if(f){ file()[f]=e.target.value; store.keep(); } if(e.target.dataset.r){ r.other=e.target.value; r.text=null; $("letter").value=letter(); store.keep(); } if(e.target.id==="letter"){ r.text=e.target.value; store.keep(); } });
+/* writes the PNG, reads it back, and only then hands it over */
+async function save(give){ const out=finished(), blob=await new Promise(ok=>out.toBlob(ok,"image/png")), {black,wrong}=await readBack(blob), r=rec(); r.saved={name:fileName(),size:[out.width,out.height],boxes:r.boxes.length,black,wrong}; store.keep(); panel(); if(give&&!wrong){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fileName()+".png"; a.click(); } return r.saved; }
+function record(){ const r=rec(), s=sheets.get(all.frame), f=all.frame, yes=k=>r.said[k]||""; saveCsv(`${fileName()}-record.csv`,[["recording","decision","reason","frame","time_s","picked_by","sharpness","weakest_edge",...CHECKS.map(c=>c[0]==="print"?"small_print_readable":c[0]+"_edge_there"),"kind","file","note","areas_blacked_out","pixels_blacked_out","turned_deg"],
+  [DATA.stem,{yes:"approved",no:"new recording"}[r.decision]||"",r.decision==="no"?[...reasons(),r.other].filter(Boolean).join(" "):"",s?f:"",s?DATA.time[f]:"",s?(f===DATA.chosen?"program":"person"):"",s?DATA.sharpness[f]:"",s?DATA.edge[f]:"",...CHECKS.map(c=>yes(c[0])),file().kind,r.saved?r.saved.name+".png":"",file().note,r.boxes.length,r.saved?r.saved.black:"",r.turn*90]]); }
+
+/* ---- the recording ---- */
+const at_=()=>Math.min(N-1,Math.max(0,Math.floor(P.v*DATA.fps+1e-3))), colourOf=i=>stateOf(i)==="candidate"?LIGHT:stateOf(i)==="alternate"?SKY:MUTE;
+P=player({data:DATA,clip:CLIP,label:"The recording with the outline that was found",leap:1,speeds:[.25,1],speed:1,
+  jump:["Next good frame",()=>{ const i=at_(); for(let k=i+1;k<N;k++) if(good(k)&&!(good(k-1)&&k-1!==i)) return P.R.day(k/DATA.fps+1e-3); return null; }],
+  tick(){}, pick:null, choose:null,
+  paint(p){ const i=at_(), q=DATA.quad[i], c=p.ctx; if(q){ const pts=[0,2,4,6].map(k=>[q[k],q[k+1]]); p.outline(pts); c.lineWidth=5; c.strokeStyle="rgba(0,0,0,.6)"; c.stroke(); c.lineWidth=2.5; c.strokeStyle=good(i)?LIGHT:"#cbc7df"; c.stroke(); const [x,y]=p.scr([(pts[0][0]+pts[1][0])/2,Math.min(pts[0][1],pts[1][1])]); p.pill(WHY[stateOf(i)][0],x,y-8,good(i)?LIGHT:"#cbc7df"); } if(shown!==i){ shown=i; frame(i); curve(); } },
+  strip(X){ let g=""; for(let i=0;i<N;i++) if(good(i)) g+=`<rect x="${X(i/DATA.fps)}" y="4" width="${Math.max(1,X(1/DATA.fps)-X(0)+.4)}" height="20" fill="${colourOf(i)}"/>`; if(DATA.chosen!==null) g+=`<rect x="${X(DATA.chosen/DATA.fps)-1}" width="3" height="28" fill="#f1eefb"/>`; const by=Math.max(2,2*Math.ceil(P.R.len/20)); for(let s=0;s<P.R.len;s+=by) g+=`<text x="${X(s)}" y="42" text-anchor="${s?"middle":"start"}" fill="#9890b4" font-size="11" font-family="Inter,Segoe UI,sans-serif">${s} s</text>`; return g; }});
+let shown=-1; P.R.axis=()=>"";   // a few seconds need no time of day
+function frame(i){ const w=WHY[stateOf(i)]; $("frame").innerHTML=`<p class="big">${w[0]}</p><p style="margin:0 0 10px">${esc(w[1](i))}</p><dl><dt>Frame</dt><dd>${i} at ${clock(i)}</dd><dt>Sharpness</dt><dd>${DATA.sharpness[i]??"not measured"}</dd><dt>Weakest edge</dt><dd>${DATA.edge[i]===null?"not measured":share(DATA.edge[i])}</dd></dl>${i===DATA.chosen?'<p class="said">The program chose this one.</p>':""}`; }
+function curve(){ const v=$("curve"), h=110, w=svgBox(v,h), l=28, b=16, top=Math.max(LIM.sharpness*1.15,...DATA.sharpness.map(s=>s||0)), X=i=>l+(w-l-6)*i/Math.max(1,N-1), Y=s=>6+(h-6-b)*(1-s/top), bw=Math.max(1.2,(w-l)/N-1); let g=""; DATA.sharpness.forEach((s,i)=>{ if(s) g+=`<rect x="${X(i)-bw/2}" y="${Y(s)}" width="${bw}" height="${h-b-Y(s)}" fill="${colourOf(i)}"/>`; });
+  g+=`<line x1="${l}" x2="${w}" y1="${Y(LIM.sharpness)}" y2="${Y(LIM.sharpness)}" stroke="#f1eefb" stroke-dasharray="4 4"/><text x="${l-6}" y="${Y(LIM.sharpness)+4}" text-anchor="end">${LIM.sharpness}</text><text x="${l-6}" y="${h-b}" text-anchor="end">0</text>`; if(DATA.chosen!==null){ const x=X(DATA.chosen); g+=`<text x="${x}" y="${h-3}" text-anchor="middle" fill="#f1eefb">chosen</text>`; } g+=`<line x1="${X(shown)}" x2="${X(shown)}" y1="0" y2="${h-b}" stroke="#f1eefb" stroke-width="2"/>`; v.innerHTML=`<g ${FONT}>${g}</g>`; v.onclick=e=>{ const r=v.getBoundingClientRect(); P.seek(Math.min(N-1,Math.max(0,Math.round((e.clientX-r.left-l)/(w-l-6)*(N-1))))/DATA.fps); }; }
+$("graph-key").innerHTML=`<i style="display:inline-block;width:10px;height:10px;background:${LIGHT};margin-right:5px"></i>good enough${DATA.states.includes("alternate")?`<i style="display:inline-block;width:10px;height:10px;background:${SKY};margin:0 5px 0 12px"></i>good enough in parts`:""}`;
+function othersList(){ const l=[...sheets.values()].sort((a,b)=>a.frame-b.frame); $("others").hidden=!l.length; $("others").innerHTML=`<h2>Pages to choose from</h2><div class="others">${l.map(s=>`<button data-use="${s.frame}" aria-pressed="${s.frame===all.frame}"><canvas width="${PW/2}" height="${PH/2}"></canvas>${clock(s.frame)}<br><small>${s.frame===all.frame?"in use":`sharpness ${DATA.sharpness[s.frame]}`}</small></button>`).join("")}</div>`;
+  for(const b of $("others").querySelectorAll("[data-use]")){ const im=pictures.get(+b.dataset.use); if(im){ const c=b.querySelector("canvas").getContext("2d"); c.imageSmoothingQuality="high"; c.drawImage(im,M,M,PW,PH,0,0,PW/2,PH/2); } } }
+$("others").onclick=e=>{ const b=e.target.closest("[data-use]"); if(!b) return; all.frame=+b.dataset.use; store.keep(); step=null; spot=0; burn(); whole(); othersList(); panel(); go("check"); };
+$("counts").innerHTML=DATA.states.map(s=>[s,count(s)]).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<button class="count" data-s="${s}" title="Go to the next one"><i style="width:${Math.max(3,110*n/N)}px;background:${s==="candidate"?LIGHT:s==="alternate"?SKY:MUTE}"></i>${WHY[s][0]}<b>${n}</b></button>`).join("");
+$("counts").onclick=e=>{ const s=e.target.closest("[data-s]")?.dataset.s; if(!s) return; const i=at_(); for(let k=1;k<=N;k++) if(stateOf((i+k)%N)===s){ P.seek((i+k)%N/DATA.fps); return; } };
+
+/* ---- shell ---- */
+const go=pages(["check","film"],id=>{ page=id; P.video.pause(); if(id==="film"){ P.strip(); curve(); othersList(); } else { whole(); panel(); draw(); } });
+addEventListener("keydown",e=>{ if(page==="film"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if(e.key===" "||/^Arrow/.test(e.key)) e.stopImmediatePropagation(); if(step&&/^[yn]$/i.test(e.key)) say(e.key.toLowerCase()==="y"?"yes":"no"); if(e.key==="Escape"){ step=null; blacking=false; whole(); panel(); draw(); } },true);
+addEventListener("resize",()=>{ if(page==="film") curve(); });
+(async()=>{ for(const s of DATA.sheets) pictures.set(s.frame,await decode(s.png)); if(sheets.size) burn(); whole(); panel(); draw(); P.start(); })();
+</script>
+</body>
+</html>

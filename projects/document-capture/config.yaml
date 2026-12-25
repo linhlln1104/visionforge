@@ -3,3 +3,13 @@ source: ../../assets/document-capture/sample.mp4
 output_dir: ../../outputs/document-capture
 max_frames: null
 show: false
+
+# The page check, <name>_case.html (case_page.py). Delete this section to skip it.
+page:
+  title: Magazine page on a table
+  note: >-
+    SmartDoc 2015 Challenge 1, sample recording background00/magazine001, CC BY 4.0,
+    zenodo.org/records/1230218, made smaller. The saved page has about 50 pixels per inch, so
+    very small print may stay hard to read.
+  others: 5                    # other good frames a person can pick instead
+  apart_s: 0.25                # seconds between two of them

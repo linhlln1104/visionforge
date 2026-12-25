@@ -7,6 +7,7 @@ from pathlib import Path
 
 import display
 import numpy as np
+from case_page import CasePage, CaseRecorder, offers
 from logic import Observation, decide, observe, rectify
 from pydantic import Field, model_validator
 
@@ -22,6 +23,8 @@ class DocumentConfig(StrictModel):
     output_dir: ConfigPath
     max_frames: int | None = Field(None, ge=1)
     show: bool = False
+    page: CasePage | None = None
+    """Also write the page check, ``<stem>_case.html`` (``case_page.py``)."""
 
     @model_validator(mode="after")
     def require_file(self):
@@ -35,6 +38,8 @@ class DocumentCapturePipeline(OfflinePipeline):
         self.config = config
 
     def start(self, info: VideoInfo):
+        self.info = info
+        self.case = None
         self.times: list[float] = []
         self.observations: list[Observation] = []
         self.previous = None
@@ -56,8 +61,14 @@ class DocumentCapturePipeline(OfflinePipeline):
         self.decision = decide(self.observations)
         self.result = self.page if self.page is not None else display.retake_card()
         base = display.layout(self.observations, self.decision, self.times, self.result)
+        if self.config.page is not None:
+            page = self.config.page
+            self.case = CaseRecorder(page, self.info, offers(
+                self.observations, self.decision, self.times, page.others, page.apart_s))
         frames = replay_frames(source, len(self.times))
         for i, frame in enumerate(frames):
+            if self.case is not None:
+                self.case.add(frame, i, self.observations[i].quad)
             yield display.render(base, frame, self.observations[i], self.decision, i, self.times[i])
 
     def table(self):
@@ -115,7 +126,11 @@ class DocumentCapturePipeline(OfflinePipeline):
 
     def finish(self, output_dir: Path, stem: str):
         # Replace the same file with a retake card so a previous scan never looks current.
-        return {
+        files = {
             "result": save_image(output_dir / f"{stem}_result.png", self.result),
             "frames": write_table(output_dir / f"{stem}_frames.csv", self.frame_rows()),
         }
+        if self.case is not None:
+            files |= self.case.write(output_dir / f"{stem}_case.html", stem, self.observations,
+                                     self.decision, self.times)
+        return files

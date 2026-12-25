@@ -17,6 +17,9 @@ def main():
     overrides = overrides_from_args(args)
     overrides.pop("model.device", None)
     config = load_config(args.config, DocumentConfig, overrides)
+    if args.source and config.page:
+        for name in {"title", "note"} - {key.removeprefix("page.") for key in overrides}:
+            setattr(config.page, name, "")  # both are about the sample
     result = run_pipeline(
         DocumentCapturePipeline(config),
         config.source,
@@ -27,6 +30,8 @@ def main():
     )
     print_result(result)
     print(result.summary["note"])
+    if "page" in result.extras:
+        print(f"open     {result.extras['page']}")
 
 
 if __name__ == "__main__":

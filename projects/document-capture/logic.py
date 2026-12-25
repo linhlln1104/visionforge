@@ -12,6 +12,10 @@ MIN_SHARPNESS = 3.9
 MIN_LOCAL_PAGE = 3.4
 MIN_EDGE_SUPPORT = 0.80
 MAX_JUMP_PX = 55
+MIN_DETAIL = 90
+"""Variance of the Laplacian: below it a page, or a part of one, holds hardly any print."""
+TRIM = 15
+"""The print is measured without this rim of the straightened page."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -144,8 +148,8 @@ def find_page(frame: np.ndarray) -> np.ndarray | None:
     return corners
 
 
-def edge_support(frame: np.ndarray, quad: np.ndarray) -> float:
-    """Fraction with colour contrast on the weakest side, avoiding the corner tips."""
+def side_support(frame: np.ndarray, quad: np.ndarray) -> np.ndarray:
+    """Fraction with colour contrast on the top, right, bottom and left side, without the tips."""
     vectors = np.roll(quad, -1, axis=0) - quad
     lengths = np.linalg.norm(vectors, axis=1, keepdims=True)
     normals = np.column_stack((-vectors[:, 1], vectors[:, 0])) / np.maximum(lengths, 1)
@@ -165,18 +169,24 @@ def edge_support(frame: np.ndarray, quad: np.ndarray) -> float:
     # A smooth reflection can have large contrast but no distinct change at the boundary.
     gradient = np.linalg.norm(outside - desk, axis=2)
     supported = (contrast > 20) & (contrast > 1.5 * gradient)
-    return float(supported.mean(axis=1).min())
+    return supported.mean(axis=1)
+
+
+def edge_support(frame: np.ndarray, quad: np.ndarray) -> float:
+    """The share on the weakest side."""
+    return float(side_support(frame, quad).min())
+
+
+def tile_variance(image: np.ndarray) -> np.ndarray:
+    """Variance in each tile of a 6 x 6 grid."""
+    h, w = image.shape
+    return image.reshape(6, h // 6, 6, w // 6).var(axis=(1, 3))
 
 
 def local_detail(lap: np.ndarray, blurred_lap: np.ndarray) -> float | None:
     """80th percentile across detailed tiles, ignoring blank margins and isolated marks."""
-
-    def tile_variance(image):
-        h, w = image.shape
-        return image.reshape(6, h // 6, 6, w // 6).var(axis=(1, 3))
-
     detail = tile_variance(lap)
-    mask = detail > 90
+    mask = detail > MIN_DETAIL
     if mask.sum() < 4:
         return None
     ratios = detail / np.maximum(1, tile_variance(blurred_lap))
@@ -187,7 +197,7 @@ def observe(frame: np.ndarray) -> Observation:
     quad = find_page(frame)
     if quad is None:
         return Observation(None)
-    page = cv2.cvtColor(rectify(frame, quad), cv2.COLOR_BGR2GRAY)[15:-15, 15:-15]
+    page = cv2.cvtColor(rectify(frame, quad), cv2.COLOR_BGR2GRAY)[TRIM:-TRIM, TRIM:-TRIM]
     # Reblur ratio compensates for varying printed area and exposure.
     lap = cv2.Laplacian(page, cv2.CV_32F)
     detail = lap.var().item()
@@ -196,7 +206,7 @@ def observe(frame: np.ndarray) -> Observation:
     sharpness = detail / max(1, blurred_lap.var().item())
     clipped = (page >= 252).mean()
     area = cv2.contourArea(quad) / (frame.shape[0] * frame.shape[1])
-    if detail < 90:
+    if detail < MIN_DETAIL:
         state = "low_detail"
     elif clipped > 0.03 and page.mean() < 226:
         state = "clipped"

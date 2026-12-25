@@ -25,7 +25,8 @@ python projects/document-capture/app.py
 The first command processes the complete bundled clip. The second checks it against
 the [corner annotations](../../assets/document-capture/corners.csv). The third opens
 the local Gradio app. Upload a recording, choose how many seconds to process and click
-**Choose a page**. A limit of zero uses the whole video.
+**Choose a page**. A limit of zero uses the whole video. The [page check](#the-page-check) opens
+in the first tab, the replay in the second.
 
 To process your own recording from the command line, use a short video file.
 
@@ -37,6 +38,34 @@ Keep the printed page upright in the frame. Use even lighting, leave space aroun
 four edges and keep the camera still for a moment. Remove other papers, cables and pens.
 The settings were checked on 1920 × 1080 recordings with portrait pages. Record one
 document per clip. Analysis requires at least three frames and works offline.
+
+## The page check
+
+<p align="center"><img src="../../assets/document-capture/case.jpg" alt="The right edge of the page enlarged in three parts, with the thin line where the saved page ends, beside five checks to answer"></p>
+
+Every run also writes `sample_case.html`, a page for the person who files the document. It is one
+file and works offline. On the sample it shows frame 132 at 0:06.3 and what was measured on it:
+sharpness 4.46 where 3.9 is needed, all four edges found, a saved page of 420 × 594 pixels.
+
+- **Five checks.** Each edge is enlarged with some of the table around it, and a thin line marks
+  where the saved page ends. Then the parts with the densest print, 35 on the sample, to say
+  whether they can be read. `Y` and `N` answer. **Approve** opens when all five are answered with yes.
+- **Ask for a new recording** needs a reason. The page turns the reasons into a short text with
+  advice for the next recording, to copy into a message. It sends nothing itself.
+- **Black out** covers what the office must not keep. The pixels are replaced in the saved picture,
+  and the page reads the finished picture back to confirm it. Turn the page by 90° when it lies on
+  its side, and give it a kind and a file name.
+- **Recording** has the sharpness of all 198 frames, why each one was good enough or not, and five
+  other good frames to take instead.
+
+**Save the page** gives the PNG and **Save the record** a CSV with the checks, the decision and the
+measurements. If no frame passed, the page says which check failed most often and
+prepares the request for a new recording.
+
+**Limits.** The page asks, it does not read: nobody but the person can say that the print is
+legible. The black areas are only in the PNG saved from this page. The straightened page
+`sample_result.png`, the recording and the page itself still show everything. Answers stay in that
+browser. With `--set page=null` no page is written.
 
 ## Inspecting the result
 
@@ -51,9 +80,14 @@ The CLI writes the following files to `outputs/document-capture/` by default.
 | File | Contents |
 |---|---|
 | `sample_result.png` | A 420 × 594 straightened page or a retake card. Reusing an output name replaces the previous image. |
+| `sample_case.html` | The [page check](#the-page-check), one file to open in a browser. |
 | `sample_annotated.mp4` | Side-by-side replay at the nominal source frame rate, without audio. |
 | `sample_summary.json` and `sample_summary.csv` | Capture status, selected frame, time and counts. The JSON includes the four chosen corners in source pixels. |
 | `sample_frames.csv` | Per-frame checks, sharpness, weakest edge, local detail if tested, score, selected flag and corner coordinates. Missing corners are blank. |
+
+The `page` section of [config.yaml](config.yaml) sets the words above the check (`page.title`,
+`page.note`, left out with `--source`), how many other frames it offers (`page.others`) and how far
+apart they are (`page.apart_s`, in seconds).
 
 Frame numbers start at zero. Corner order is top left, top right, bottom right, bottom
 left. An empty result frame and `status=retake` mean no page was selected. The CLI
@@ -155,6 +189,47 @@ It writes `held_out_003.csv` or `held_out_005.csv` and review images to
 `outputs/document-capture/evaluation/`. For comparison it replays the earlier decision
 rule into the `baseline/` subfolder. Use `--document-id 002` to inspect the development
 set separately. Synthetic tests run with `python -m pytest tests/test_document_capture.py`.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Insurers, banks, public offices | the customer films again at once, not after a letter two weeks later |
+| Drivers, fitters, inspectors on site | the signed form is in the file before they leave |
+
+**Features a product needs**
+
+1. **Help while filming**: "closer", "hold still", "all four corners". The demo looks at the
+   finished clip and can only ask for another one.
+2. **Several pages in one go**: page 2 of 4, retake one, change the order, see that one is missing.
+3. **A file per case**: the pages of one claim or job, who filmed them and when, and the untouched
+   frame beside the straightened page. The [page check](#the-page-check) has one page with its
+   record.
+4. **A check by a clerk**: the [page check](#the-page-check) has the first version, without a
+   server. Missing are the list of waiting pages and the message to the customer.
+5. **The text under the picture**, as a PDF that the document system in use can search.
+6. **Black out before filing**: works in the page check, by hand. A product also covers the
+   untouched frame and the recording.
+
+**Before it can be trusted**
+
+- Of 36 upright recordings 30 gave a page with the right outline and 6 asked for a retake. All 24
+  sideways or obstructed ones were declined.
+- A right outline is not a readable page: a frame with blurry text scored 0.99756 IoU. Nobody has
+  measured how much of the text can be read.
+- The saved page is 420 × 594 pixels, about 50 dots per inch on A4. Small print needs more.
+
+**First pilot.** One form at one office, four weeks, 300 pages filmed by customers with their own
+phones and scanned as well. Type five fields per page from both. Go on if 95 % are accepted within
+two tries; stop if more than 2 % of the accepted pages have a field nobody can read.
+
+**Check first.** No weights are involved; the sample recordings need their credit (see
+[Sources and licence](#sources-and-licence)). Forms are full of personal data: decide what happens
+to the video once the page is saved. The picture is no certified copy and does not show that the
+original is genuine.
 
 ## Sources and licence
 
