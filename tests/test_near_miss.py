@@ -376,6 +376,39 @@ def test_pipeline_end_to_end(tmp_path: Path):
     assert result.extras["visits"].read_text(encoding="utf-8").count("\n") == 3
 
 
+def test_a_near_miss_is_an_event_with_the_moment_it_happened(tmp_path: Path):
+    write_video(tmp_path / "roundabout.mp4")
+
+    def run(folder: str, **pet) -> list[dict]:
+        config = project.NearMissConfig(
+            source=tmp_path / "roundabout.mp4", output_dir=tmp_path / folder,
+            model=ModelConfig(backend="yolo-obb", weights="unused-obb.pt"),
+            conflicts=[{"name": "north", "zone": pixel_shape(ZONE),
+                        "approach": pixel_shape(APPROACH)}],
+            events={"desk": PROJECTS_DIR / "near-miss" / "desk.yaml",
+                    "evidence": {"min_severity": "warning"}},
+            pet={"min_frames": 2, "merge_seconds": 0.2, "min_history_seconds": 0.3, **pet})
+        result = run_pipeline(project.NearMissPipeline(config, segmenter=RedBoxDetector()),
+                              config.source, config.output_dir)
+        assert "event desk" in result.extras
+        rows = list(csv.DictReader(result.extras["interactions"].open(encoding="utf-8")))
+        events = [json.loads(line) for line in
+                  result.events_path.read_text(encoding="utf-8").splitlines()]
+        assert len(events) == sum(row["near_miss"] == "yes" for row in rows)
+        for event, row in zip(events, rows, strict=False):
+            assert event["values"]["pet_s"] == float(row["pet_s"])
+            assert event["video_s"] == pytest.approx(float(row["second_arrives_s"]), abs=0.01)
+        return events
+
+    [event] = run("out")  # sent once, although the pair is looked at in every frame
+    assert (event["type"], event["severity"], event["zone"]) == ("near_miss", "warning", "north")
+    evidence = event["evidence"]
+    for name in (evidence["snapshot"], evidence["extras"]["both_moments"], evidence["clip"]):
+        assert (tmp_path / "out" / name).is_file()
+    assert run("urgent", urgent_seconds=0.9)[0]["severity"] == "alarm"
+    assert run("strict", threshold_seconds=0.2) == []
+
+
 def test_no_vehicles_gives_tables_with_only_their_headers(tmp_path: Path):
     with VideoWriter(tmp_path / "empty.mp4", fps=FPS, crf=18) as writer:
         for _ in range(5):

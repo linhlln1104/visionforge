@@ -4,7 +4,8 @@ roundabout -> post-encroachment time (PET) between entering and circulating vehi
 The model is the project's ``yolo-obb`` backend (``backend.py``); tracking, drawing helpers and
 the runner come from ``core``; visits, roles and PET are decided in ``logic.py``. This file
 wires them together and decides what the outputs look like, including one frame pair per
-near miss (the first vehicle leaving the area, the second one arriving).
+near miss (the first vehicle leaving the area, the second one arriving). Every near miss is a
+``core.events`` event too, so a person can judge it on the event desk (``desk.yaml``).
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from core.annotate import (
     text_scale,
 )
 from core.config import Point2, ProjectConfig, StrictModel, Units, scale_points
+from core.events import Event, EventSource
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
@@ -90,6 +92,8 @@ class PetConfig(StrictModel):
 
     threshold_seconds: float = Field(1.0, gt=0.0)
     """A near miss: PET under this."""
+    urgent_seconds: float = Field(0.3, ge=0.0)
+    """Its event is an ``alarm`` instead of a ``warning`` under this."""
     window_seconds: float = Field(3.0, gt=0.0)
     """Pairs further apart are separate traffic, not an interaction."""
     min_frames: int = Field(3, ge=1)
@@ -225,8 +229,8 @@ class SnapshotBuffer:
 # --- the pipeline -------------------------------------------------------------------------
 
 
-class NearMissPipeline:
-    """Implements ``core.runner.FramePipeline``."""
+class NearMissPipeline(EventSource):
+    """Implements ``core.runner.FramePipeline``; emits ``near_miss`` events."""
 
     def __init__(self, config: NearMissConfig, segmenter: Segmenter | None = None) -> None:
         self.config = config
@@ -252,6 +256,9 @@ class NearMissPipeline:
             if self.config.snapshots else None
         self.pairs: dict[tuple, dict] = {}  # interaction key -> the two crops and boxes
         self.interactions: list[Interaction] = []
+        self.arrivals: dict[tuple, np.ndarray] = {}
+        """The annotated frame in which the second vehicle arrives, until the event is sent."""
+        self.reported: set[tuple] = set()
         self.thickness = max(2, round(min(info.width, info.height) / 360))
         self.last_index = -1
         self.closed = False
@@ -277,7 +284,48 @@ class NearMissPipeline:
             draw_box(scene, box, colour, self.thickness, label)
         self._draw_flashes(scene, index)
         self._draw_panels(scene, index)
+        self._report(scene, index)
         return scene
+
+    # ------------------------------------------------------------------ events
+
+    def _report(self, scene: np.ndarray | None, index: int) -> None:
+        """Send an event for every near miss that can no longer change: the first vehicle has
+        left for good. That is about a second after the second one arrived, so the picture of
+        the arrival is kept until then."""
+        if self.config.events is None:
+            return
+        due = {i.key: i for i in self.interactions
+               if i.pet_s < self.config.pet.threshold_seconds and i.key not in self.reported}
+        self.arrivals = {key: image for key, image in self.arrivals.items() if key in due}
+        for key, interaction in due.items():
+            if scene is not None and key not in self.arrivals:
+                self.arrivals[key] = scene.copy()
+            if interaction.settled:
+                self.reported.add(key)
+                self._emit(interaction, self.arrivals.pop(key, None))
+
+    def _emit(self, interaction: Interaction, picture: np.ndarray | None) -> None:
+        first, second = interaction.first, interaction.second
+        area = self.areas[interaction.area]
+        low, high = area.zone.min(axis=0), area.zone.max(axis=0)
+        room = 0.9 * float(max(high - low))  # the area and the road around it
+        pair = self.pair_image(interaction) if self.snapshots is not None else None
+        self.events.emit(Event(
+            "near_miss", second.first_frame,
+            "alarm" if interaction.pet_s < self.config.pet.urgent_seconds else "warning",
+            track_id=second.track_id, zone=area.name, box=(*(low - room), *(high + room)),
+            values={"arm": area.name, "pet_s": round(interaction.pet_s, 2),
+                    "first": f"{first.role}, #{first.track_id}",
+                    "second": f"{second.role}, #{second.track_id}",
+                    "leaves_s": round(first.last_frame / self.fps, 2),
+                    "arrives_s": round(second.first_frame / self.fps, 2)},
+            message=f"{second.role} vehicle #{second.track_id} reached the {area.name} area "
+                    f"{interaction.pet_s:.2f} s after {first.role} vehicle #{first.track_id} "
+                    "left it",
+            image=picture, extras={} if pair is None else {"both_moments": pair}))
+
+    # ------------------------------------------------------------------ drawing
 
     def _draw_flashes(self, scene: np.ndarray, index: int) -> None:
         """A new interaction's PET next to its area for a moment: red for a near miss."""
@@ -338,7 +386,8 @@ class NearMissPipeline:
                 boxes.append((corners, ROLE_COLOURS.get(visit.role, GREY)))
         return boxes
 
-    def pair_image(self, interaction: Interaction, rank: int) -> np.ndarray | None:
+    def pair_image(self, interaction: Interaction, rank: int | None = None
+                   ) -> np.ndarray | None:
         """Two crops side by side: the first vehicle's last frame in the area, the second
         vehicle's first frame in it, with the area and both boxes drawn and a caption."""
         pair = self.pairs.get(interaction.key)
@@ -368,7 +417,8 @@ class NearMissPipeline:
                  for t in tiles]
         gap = np.zeros((height, 8, 3), dtype=np.uint8)
         body = np.hstack([tiles[0], gap, tiles[1]])
-        title = (f"Near miss {rank}: {area.name}, PET {interaction.pet_s:.2f} s "
+        number = "" if rank is None else f" {rank}"
+        title = (f"Near miss{number}: {area.name}, PET {interaction.pet_s:.2f} s "
                  f"({interaction.pet_frames} frames)")
         return self._captioned(body, title, scale=0.7)
 
@@ -390,6 +440,7 @@ class NearMissPipeline:
         self.interactions = self.analyser.interactions()
         if self.snapshots is not None:
             self._take_snapshots(final=True)
+        self._report(None, self.last_index)
 
     def ranked(self) -> list[Interaction]:
         self._finalise()

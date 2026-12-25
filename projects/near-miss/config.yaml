@@ -46,6 +46,7 @@ conflicts:
 
 pet:
   threshold_seconds: 1.0       # a near miss: post-encroachment time under this
+  urgent_seconds: 0.3          # its event is an alarm, not a warning, under this
   window_seconds: 3.0          # an arrival more than this long after the other stream left is
                                # separate traffic, not an interaction
   min_frames: 3                # frames in a zone before a visit counts
@@ -55,6 +56,15 @@ pet:
   min_history_seconds: 0.2     # seen this long outside the approach before the zone: circulating
 
 snapshots: true                # write <stem>_nearmiss_NN.jpg: the frame pair of each near miss
+
+events:                        # one near_miss event per near miss, <stem>_events.jsonl
+  desk: desk.yaml              # also write <stem>_desk.html, the page to judge them
+  evidence:
+    min_severity: warning
+    before_s: 5                # sent about a second after the arrival: shows the approach
+    after_s: 1.5
+  webhook:
+    min_severity: warning      # POSTed when VISIONFORGE_WEBHOOK_URL is set; never otherwise
 
 annotation:
   show_labels: true            # tracker id next to each box

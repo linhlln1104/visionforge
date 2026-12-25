@@ -24,7 +24,14 @@ from pipeline import (
 )
 from pydantic import TypeAdapter, ValidationError
 
-from core.app import launch, preview_frame, run_upload, to_rgb
+from core.app import (
+    desk_frame,
+    desk_place,
+    launch,
+    preview_frame,
+    run_upload,
+    to_rgb,
+)
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -109,10 +116,12 @@ def analyse(video: str | None, areas_text: str, threshold: float, confidence: fl
               for row in result.summary["ranked_near_misses"]]
     pairs = [(str(path), label.replace("nearmiss_", "near miss "))
              for label, path in result.extras.items() if label.startswith("nearmiss_")]
-    files = [result.summary_path, result.table_path, result.extras["interactions"],
-             result.extras["visits"]]
+    files = [result.summary_path, result.table_path,
+             *(result.extras[name] for name in ("interactions", "visits", "event desk")
+               if name in result.extras)]
     return (str(result.video_path), frame_table(result.table, AREA_COLUMNS),
-            frame_table(ranked, RANKED_COLUMNS), pairs, [str(path) for path in files])
+            frame_table(ranked, RANKED_COLUMNS), pairs, [str(path) for path in files],
+            desk_frame(result))
 
 
 def build_demo() -> gr.Blocks:
@@ -157,6 +166,8 @@ def build_demo() -> gr.Blocks:
                 table = gr.Dataframe(label="Per conflict area", interactive=False)
                 files = gr.File(label="Summary files (JSON, CSV)", interactive=False)
 
+        desk = desk_place()
+
         gr.Examples(examples=[[str(DEFAULTS.source), DEFAULT_AREAS]],
                     inputs=[video, areas_text], label="Sample video and its areas")
 
@@ -170,7 +181,7 @@ def build_demo() -> gr.Blocks:
         demo.load(**preview_io, api_visibility="private")
         run.click(analyse,
                   inputs=[video, areas_text, threshold, confidence, weights, max_seconds],
-                  outputs=[result_video, table, ranked, pairs, files], api_name="analyse")
+                  outputs=[result_video, table, ranked, pairs, files, desk], api_name="analyse")
     return demo
 
 

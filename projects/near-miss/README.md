@@ -17,7 +17,7 @@ multi-object tracking (ByteTrack) → visits of each car to a **conflict area** 
 its role (entering or circulating) from the approach lane it came down → each arrival paired
 with the last car of the other stream to leave → PET, near misses under a threshold.
 
-**Contents:** [Quickstart](#quickstart) · [Post-encroachment time](#post-encroachment-time) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [The event desk](#the-event-desk) · [Post-encroachment time](#post-encroachment-time) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -39,6 +39,9 @@ roundabout), downloading the model weights (6 MB) on first run, and writes to
 | `sample_interactions.csv` | one row per interaction: `time_s,area,pet_s,near_miss,rank,first_id,first_role,first_leaves_s,second_id,second_role,second_arrives_s` |
 | `sample_visits.csv` | one row per visit of a car to an area: `area,id,role,decided_by,enters_s,leaves_s,frames` |
 | `sample_nearmiss_01.jpg` ... | one per near miss, numbered by rank: the first car's last frame in the area next to the second car's first frame in it |
+| `sample_events.jsonl` | one event per near miss, as soon as the first car has left for good: area, PET, both cars, both times |
+| `sample_evidence/` | per event the picture at the arrival, the frame pair and a clip of the seconds around it (7 clips for the 9 events: two that overlap share one) |
+| `sample_desk.html` | the page to judge the near misses, see [The event desk](#the-event-desk) |
 
 Expected result on the sample (identical on CPU and GPU):
 
@@ -81,6 +84,24 @@ python projects/near-miss/run.py --weights yolo26s-obb.pt    # finds more dark c
 python projects/near-miss/run.py --source my_roundabout.mp4 --config my_areas.yaml
 ```
 
+## The event desk
+
+<p align="center"><img src="../../assets/near-miss/desk.jpg" alt="The near misses in a list, smallest gap first, the clip of one, both moments side by side and the question to answer"></p>
+
+A list of gaps does not say which of them were dangerous; a person has to look. `sample_desk.html` is the
+page for that: one file with the clips inside, opened with a double click. The app shows the same page
+below the results.
+
+- **To check**: the near misses with the smallest gap first (or in order of time). Each has its clip, the
+  two moments side by side, which car left and which came next, and one question, "Was this too close?",
+  with four answers, one of them "Measured wrong (shadow, wrong vehicle)".
+- **Records**: near misses per entry, to search, sort and save as CSV.
+- **Report**: when they happened, and how many of those judged were really too close.
+
+Answers stay in that browser; *Save answers* writes them to a file. The words are in
+[`desk.yaml`](desk.yaml); `--set events.desk=null` leaves the page out. Several flights on one desk:
+`python -m core.desk --project near-miss outputs/monday outputs/tuesday`.
+
 ## Post-encroachment time
 
 PET is a standard surrogate safety measure: instead of waiting for crashes, it measures how
@@ -101,7 +122,7 @@ close two road users came to using the same piece of road at the same time.
   pairs, each with its own PET. Pairs more than `pet.window_seconds` (3 s) apart are separate
   traffic, not an interaction.
 - A **near miss** is an interaction with PET under `pet.threshold_seconds` (1 s by default;
-  1 to 1.5 s are common choices in the literature). PET of zero or less would mean both cars
+  choose the limit for your own study). PET of zero or less would mean both cars
   were in the area at once; that did not happen on the sample.
 
 **The shadow bias.** The model's rotated box covers the car and, on this sunny clip, part of
@@ -141,6 +162,7 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `tracker.lost_track_buffer` | `60` | frames a lost track is kept: dark cars blink in and out of detection |
 | `conflicts` | `north`, `west`, `south`, `east` | one per entry: a `name`, a `zone` (the conflict area) and an `approach` (the arm's inbound lane), each `{points: [[x, y], ...]}` as fractions of the frame (`units: pixel` for pixels) |
 | `pet.threshold_seconds` | `1.0` | near miss: PET under this (`--threshold`) |
+| `pet.urgent_seconds` | `0.3` | the event of a near miss under this is an alarm, not a warning |
 | `pet.window_seconds` | `3.0` | longer gaps are not interactions |
 | `pet.min_frames` | `3` | frames in an area before a visit counts (a box grazing a corner is not a visit) |
 | `pet.merge_seconds` | `1.0` | a car back in the same area this soon continues its visit (the detector lost it for a moment) |
@@ -148,6 +170,9 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `pet.lookback_seconds` | `3.0` | how far back "was it in the approach lane?" looks |
 | `pet.min_history_seconds` | `0.2` | a car seen at least this long before the area, never in the approach, is circulating |
 | `snapshots` | `true` | write the frame pair of every near miss (`--no-snapshots`) |
+| `events.desk` | `desk.yaml` | the words of the [event desk](#the-event-desk); `null` writes no page |
+| `events.evidence.before_s`, `after_s` | `5`, `1.5` | seconds of the clip around each event, which is sent about a second after the arrival |
+| `events.webhook.min_severity` | `warning` | events are also POSTed to `VISIONFORGE_WEBHOOK_URL`, if that is set (see [`core/events.py`](../../core/events.py)) |
 
 **Drawing the areas.** Run `python -m core.draw --project near-miss` and click the points on a
 frame of your own video. Put each `zone` where an entering car first moves into the
@@ -236,7 +261,7 @@ frames).
 threshold as it measures them (1.20 s and 1.74 s), so the near-miss lists of the two models
 differ only in the 0.97 s pair on the threshold. It costs 3.7 times the download (21.7 MB
 against 5.9 MB) and 2.4 times the CPU time (344 s against 143 s on this busy machine, far past
-the two minutes a demo on a CPU should take). That is not clearly better for this demo's
+what a demo on a CPU should take). That is not clearly better for this demo's
 output, so the default is the smallest model that meets the bar. Where dark cars are common,
 or on a GPU (61 s against 50 s), `--weights yolo26s-obb.pt` is worth its cost: a missed
 interaction is a near miss that may never be seen.
@@ -266,6 +291,46 @@ not how it does on one it has not seen.
 - **Frame-rate resolution.** PET is measured in whole frames: 0.03 s at 30 fps, 0.07 s at
   15 fps.
 - Not a validated safety study: a demo of the measure on one 40-second clip.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| City road-safety engineers | which entry to rebuild first, before somebody is hurt there |
+| Traffic consultants | proof that new markings or an island changed how cars merge |
+
+**Features a product needs**
+
+1. **A ranked list to work through**, shared by a team: the [event desk](#the-event-desk) has frame
+   pair, clip and the reviewer's answer, for one person and one browser.
+2. **Near misses per 1,000 entering cars**, by entry and hour, so that a busy entry does not look
+   dangerous only because it is busy.
+3. **Before and after**: the same conflict areas laid over a flight months later, with both
+   distributions of PET in one chart.
+4. **The second car's speed beside the PET**: 0.6 s at walking pace is not 0.6 s at 50 km/h.
+5. **More kinds of conflict**: people on the crossings, cyclists, cars leaving the circle.
+6. **A site report** with areas, threshold, flight times and the ten closest pairs.
+
+**Before it can be trusted**
+
+- 3 of 16 interactions were missed, all of them with two dark SUVs. A missed car is a near miss
+  nobody will hear of.
+- PET reads 0.06 s short on average and up to 0.13 s, because the box includes shadow. Close to the
+  1 s threshold the weather can decide.
+- 9 of the 13 interactions found are under 1 s, in 40 seconds: good for ranking, not for alarms.
+- The areas were drawn on the clip they were tested on.
+
+**First pilot.** One roundabout, four flights of 20 minutes on different days, one of them overcast.
+Time 100 interactions frame by frame. Go on if 90 are found and their PETs are within 0.15 s; stop
+if more than 20 are missed.
+
+**Check first.** The weights come from DOTA, for academic use only (see [Licence
+notes](#licence-notes)). PET stands in for crashes: do not sell it as a crash forecast, or use a
+frame pair to blame a driver. Look up the drone rules before hovering over traffic
+([EASA](https://www.easa.europa.eu/en/the-agency/faqs/open-category) for the EU).
 
 ## Sample video
 

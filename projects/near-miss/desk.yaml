@@ -1,0 +1,22 @@
+# Words of the event desk (core.desk): the page a road safety engineer uses to work through a run.
+title: Near-miss review
+note: A demo. A shadow makes a gap look shorter than it is.
+sample_note: >-
+  Forty seconds of one roundabout, filmed from a drone. A shadow makes a gap look shorter than it
+  is. Video: Jack Kennedy, https://www.pexels.com/video/an-aerial-view-of-a-roundabout-with-cars-driving-through-it-8918404/, Pexels License, shortened.
+question: Was this too close?
+decisions:
+  - {id: close, label: "Yes, too close", right: true}
+  - {id: safe, label: "No, one of them gave way in time", right: false}
+  - {id: wrong, label: "Measured wrong (shadow, wrong vehicle)", right: false}
+  - {id: unsure, label: "Cannot tell from the clip"}
+subject: {one: entry, many: entries, id: arm}
+types:
+  near_miss: Near miss
+facts:
+  pet_s: {label: Gap between them, unit: s}
+  first: {label: Left first}
+  leaves_s: {label: Left at, unit: s}
+  second: {label: Came next}
+  arrives_s: {label: Came at, unit: s}
+rank: {value: pet_s, worst: smallest, label: Gap, unit: s}
