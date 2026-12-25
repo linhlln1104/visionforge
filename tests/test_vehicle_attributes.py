@@ -512,6 +512,32 @@ def test_pipeline_counts_names_and_writes_all_outputs(tmp_path: Path):
     assert (annotated.width, annotated.height, annotated.total_frames) == (WIDTH, HEIGHT, FRAMES)
 
 
+def test_the_search_page_has_every_counted_vehicle(tmp_path: Path):
+    source = tmp_path / "road.mp4"
+    write_video(source)
+    config = e2e_config(tmp_path, source, page={"title": "Vehicle search"})
+    result = run_pipeline(pipeline.VehicleAttributesPipeline(config), config.source,
+                          config.output_dir)
+    page = result.extras["search page"]
+    assert page.name == "road_search.html"
+    text = page.read_text(encoding="utf-8")
+    assert 'id="clip-0"' in text  # the video is in the page
+    line = next(line for line in text.splitlines() if '"clips"' in line and '"items"' in line)
+    data = json.JSONDecoder().raw_decode(line[line.index("{"):])[0]
+    assert [facet["key"] for facet in data["facets"]] == ["colour", "class", "direction"]
+    items = {item["facets"]["colour"]: item for item in data["items"]}
+    assert set(items) == {"red", "white"} and items["red"]["facets"]["direction"] == "in"
+    for name, item in items.items():
+        assert item["thumb"] and item["start"] <= item["at"] < item["end"]
+        assert item["swatch"].startswith("#")
+        for second, *box in item["boxes"]:
+            index = round(second * FPS)
+            x0, y0, x1, y1 = car_rect(name, index)
+            seen = [box[0] * WIDTH / 1000, box[2] * WIDTH / 1000]
+            assert seen == pytest.approx([x0, x1], abs=3)
+            assert box[1] * HEIGHT / 1000 == pytest.approx(max(0, y0), abs=3)
+
+
 def test_pipeline_query_marks_only_the_matching_vehicle(tmp_path: Path):
     source = tmp_path / "road.mp4"
     write_video(source)
@@ -548,6 +574,23 @@ def test_cli_line_flag_sets_the_counting_line(monkeypatch, extra):
     config = seen["config"]
     assert config.mode == "line"
     assert (config.line.start, config.line.end) == ((0.1, 0.5), (0.9, 0.6))
+
+
+@pytest.mark.parametrize("extra, note", [([], ""), (["--set", "page.note=Mine"], "Mine"),
+                                         (["--set", "page=null"], None)])
+def test_cli_leaves_the_note_about_the_sample_out_for_another_video(monkeypatch, extra, note):
+    run = load_project_module("vehicle-attributes", "run")
+    seen = {}
+
+    def stand_in(config):
+        seen["page"] = config.page
+        raise _Configured
+
+    monkeypatch.setattr(run, "VehicleAttributesPipeline", stand_in)
+    monkeypatch.setattr("sys.argv", ["run.py", "--source", "other.mp4", *extra])
+    with pytest.raises(_Configured):
+        run.main()
+    assert (seen["page"] and seen["page"].note) == note
 
 
 def test_contact_sheet_never_shows_more_than_the_detail_cap():

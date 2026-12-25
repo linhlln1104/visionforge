@@ -57,5 +57,10 @@ colour:
   unknown_below: 0.4
   min_pixels: 150
 
+page:
+  title: Vehicle search
+  note: Forty seconds of a junction. Video by ManuelB701, via Wikimedia Commons, CC0 1.0.
+  embed_mb: 40
+
 annotation:
   mask_opacity: 0.45

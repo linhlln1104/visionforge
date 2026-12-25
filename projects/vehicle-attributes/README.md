@@ -22,7 +22,7 @@ The colour belongs to the counting event: the vehicles described are exactly the
 project counts, with the time, direction and class of that count. No number plate is read, no
 make or model is claimed and no driver is identified (see [Privacy](#privacy)).
 
-**Contents:** [Quickstart](#quickstart) · [Search](#search) · [Second clip](#second-clip-the-junction) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How a colour is named](#how-a-colour-is-named) · [Light and dark neighbours](#light-and-dark-neighbours) · [No size](#why-there-is-no-size) · [Privacy](#privacy) · [Is it right?](#is-it-right) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Search](#search) · [The search page](#the-search-page) · [Second clip](#second-clip-the-junction) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How a colour is named](#how-a-colour-is-named) · [Light and dark neighbours](#light-and-dark-neighbours) · [No size](#why-there-is-no-size) · [Privacy](#privacy) · [Is it right?](#is-it-right) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -43,6 +43,7 @@ model weights (6.7 MB) on first run, and writes to `outputs/vehicle-attributes/`
 | `sample_vehicles.csv` | one row per counted vehicle: `time_s`, `id`, `tracker_ids`, `direction`, `class`, `colour`, `colour_confidence`, `measured_colour`, `colour_share`, mean `L`, `a`, `b` of the pixels behind the name, `rgb_hex`, `light_l`, `dark_l`, `frames_pooled`, `paint_px_per_frame`, `road_reference_share`, `matches` |
 | `sample_sheet.png` | contact sheet: one tight crop per counted vehicle with its swatch, label, direction, time and confidence |
 | `sample_colours.png` | chart of the colour mix by direction |
+| `sample_search.html` | [the search page](#the-search-page): every vehicle as a picture, with the video |
 
 Expected result on the sample (identical on CPU and GPU):
 
@@ -88,6 +89,22 @@ before any frame is processed. With no search, every counted vehicle is labelled
 
 Searching for `white` on this camera should usually be `white|silver/grey`, and `black` should
 be `black|silver/grey` (see [Light and dark neighbours](#light-and-dark-neighbours)).
+
+## The search page
+
+<p align="center"><img src="../../assets/vehicle-attributes/search.jpg" alt="The search page: buttons for colour, vehicle and direction, a picture of each vehicle found, and the video at that moment with the vehicle boxed"></p>
+
+`--where` answers one question per run. `sample_search.html` answers them all: one file with the video
+inside, opened with a double click.
+
+- Click **black**, **truck** or **out**, or type "black car", and only those vehicles stay. Two colours
+  at once mean either of them, which is how to ask for white and silver together.
+- Click a vehicle: the video jumps to its best view, with a box around it.
+- **Is this right?** (`Y`, `N`), and a wrong colour can be corrected; the search then uses the corrected
+  one. The *Checked* tab counts, per colour, how often the program was right.
+- *Save table (CSV)* writes the vehicles on the screen.
+
+Answers stay in that browser. Without the `page:` section in the config no page is written.
 
 ## Second clip: the junction
 
@@ -148,6 +165,7 @@ Everything lives in [`config.yaml`](config.yaml) (motorway) and [`junction.yaml`
 | `colour.white_l`, `colour.black_l` | `84`, `33` | lightness thresholds of white and black |
 | `colour.unknown_below` | `0.4` | confidence below which the name is `unknown` |
 | `colour.min_pixels` | `150` | paint pixels per frame below which the vehicle is `unknown` (small / far) |
+| `page.title`, `page.note`, `page.embed_mb` | see the file | the [search page](#the-search-page); a video over `embed_mb` (40) is played from where it is |
 | `panel`, `sheet_columns` | `top-left`, `6` | panel corner, tiles per row on the contact sheet |
 
 Every key can be overridden: flags of the shared parser (`--source`, `--conf`, `--model`,
@@ -340,6 +358,45 @@ on a busy machine).
 - Thresholds were fitted to two clips (see above); a new camera may need `white_l` / `black_l`.
 - Counting has the source projects' limits (line position, id switches, no "van" class).
 - The colour shown in the video is provisional; the files are final.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Site and car-park security | "a red car, out, about 14:10" gives five crops, not an hour of film |
+| Multi-storey car parks, ferries | help for a driver who has forgotten where the car is |
+| Police, with a legal basis | a first cut through many hours before anybody watches them |
+
+**Features a product needs**
+
+1. **Search over days and cameras.** The [search page](#the-search-page) shows how it looks, for one
+   clip.
+2. **Neighbour colours offered by default**: "white" also lists silver, marked as less sure, without
+   a second click.
+3. **A case folder**: chosen hits, a note, and an export with the original clip and its time.
+4. **Corrections for everybody**: the page keeps a corrected colour in one browser; a product keeps
+   both names, and who changed them.
+5. **A log of searches**: who looked for what, when and for which case.
+6. **What witnesses remember besides colour**: trailer, roof box, van or estate, lettering.
+
+**Before it can be trusted**
+
+- At the junction 2 of 15 names were wrong with confidence: a champagne car became white, a dark
+  blue one black. That is 13 %, over the project's own limit of 10 %.
+- On the one clip not used for tuning, only 5 of 9 names agreed. Fresh dark asphalt turns silver
+  cars white.
+- Very dark blue cannot be told from black in these pixels, so a search for blue will miss cars.
+
+**First pilot.** One car-park exit, two weeks, day and night. Name 500 vehicles by eye before
+looking at the results, and let guards run 30 searches from descriptions. Go on if the right car is
+among the hits 27 times; stop if more than 10 % of the 500 are wrong with confidence.
+
+**Check first.** A hit is a lead, not an identification: many black cars pass in an hour. No plate
+is read today. Adding plates, or joining hits from several cameras, follows a person's movements and
+needs its own legal check first.
 
 ## Sample videos
 

@@ -29,6 +29,7 @@ from logic import (
     vehicle_label,
 )
 from pydantic import Field, field_validator, model_validator
+from search_page import Sightings, write_page
 
 from core.annotate import (
     YELLOW,
@@ -41,6 +42,7 @@ from core.annotate import (
 )
 from core.config import LineConfig, PolygonConfig, ProjectConfig, StrictModel
 from core.counting import LineCounter
+from core.finder import FinderPage
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
@@ -103,6 +105,8 @@ class VehicleAttributesConfig(ProjectConfig):
     colour: ColourConfig = Field(default_factory=ColourConfig)
     panel: PanelAnchor = "top-left"
     sheet_columns: int = Field(6, ge=1)
+    page: FinderPage | None = None
+    """Also write the vehicle search page, ``<stem>_search.html`` (``search_page.py``)."""
 
     @model_validator(mode="after")
     def _one_count(self) -> VehicleAttributesConfig:
@@ -163,6 +167,8 @@ class VehicleAttributesPipeline:
         self.tracker = Tracker(info.fps, self.config.tracker)
         self.pool = ColourPool(self.config.colour.rules(), self.config.colour.frames,
                                self.config.colour.max_occlusion)
+        self.sightings = None if self.config.page is None else Sightings(
+            info.fps, info.width, info.height)
         self.counted: dict[int, Counted] = {}
         self.last_index = -1
         if self.config.mode == "line":
@@ -182,6 +188,9 @@ class VehicleAttributesPipeline:
         self.last_index = index
         vehicle_of = self._count(tracked, index)
         self.pool.observe(index, frame, tracked)
+        if self.sightings is not None:
+            self.sightings.add(index, frame, tracked, {
+                track: view.frame for track, view in self.pool.snapshots.items()})
         return self._draw(frame, tracked, vehicle_of, index)
 
     def _count(self, tracked: sv.Detections, index: int) -> list[int | None]:
@@ -422,5 +431,21 @@ class VehicleAttributesPipeline:
         chart = output_dir / f"{stem}_colours.png"
         counts = colour_counts([(r["colour"], r["direction"]) for r in rows], groups)
         cv2.imwrite(str(chart), colour_mix_chart(counts, groups))
-        return {"vehicles": vehicles, "sheet": sheet, "colours": chart}
+        files = {"vehicles": vehicles, "sheet": sheet, "colours": chart}
+        if self.sightings is not None:
+            files["search page"] = self._search_page(output_dir / f"{stem}_search.html", rows)
+        return files
+
+    def _search_page(self, out: Path, rows: list[dict]) -> Path:
+        items = []
+        for record, row in zip(self.final_records(), rows, strict=True):
+            snapshot = self.pool.snapshot(record.tracker_ids)
+            items.append(self.sightings.item(
+                row, record.tracker_ids, None if snapshot is None else snapshot.frame,
+                record.colour.hex or "", f"{row['colour']} {row['class']}"
+                if record.colour.known else f"{row['class']}, colour unknown"))
+        source = self.config.source
+        video = Path(source) if isinstance(source, Path) and source.is_file() else None
+        return write_page(out, self.config.page, video, out.stem.removesuffix("_search"),
+                          (self.last_index + 1) / self.fps, items, DISPLAY_BGR)
 

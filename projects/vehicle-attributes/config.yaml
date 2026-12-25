@@ -50,5 +50,14 @@ colour:
   unknown_below: 0.4           # lower confidence = "unknown"
   min_pixels: 150              # fewer paint pixels per frame = "unknown" (too small / far)
 
+# The vehicle search page, <name>_search.html (search_page.py). Delete this section to skip it.
+page:
+  title: Vehicle search
+  note: >-
+    Twenty seconds of the A40 motorway in Dortmund. Video: "Motorway A40 - on bridge above the
+    traffic" by Kathinka Engels / Sounds of Changes, via Wikimedia Commons, CC BY 3.0,
+    https://creativecommons.org/licenses/by/3.0/, shortened.
+  embed_mb: 40                 # a video up to this size is put into the page itself
+
 annotation:
   mask_opacity: 0.45

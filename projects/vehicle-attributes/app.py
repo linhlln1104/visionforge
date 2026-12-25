@@ -21,7 +21,7 @@ from pipeline import (
 )
 
 from core.annotate import draw_line, draw_polygons
-from core.app import launch, preview_frame, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, run_upload, to_rgb
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -89,6 +89,9 @@ def analyse(video: str | None, setup: str, x1: float, y1: float, x2: float, y2: 
     if not video:
         raise gr.Error("Upload a video (or click a sample) first.")
     config = make_config(setup, x1, y1, x2, y2, query)
+    page = config.page if Path(video).name == config.source.name else \
+        config.page.model_copy(update={"note": ""})
+    config = config.model_copy(update={"source": Path(video), "page": page})
     progress(0, desc="Loading model")
     segmenter = get_segmenter(weights, confidence, config.model.imgsz)
     try:
@@ -103,7 +106,8 @@ def analyse(video: str | None, setup: str, x1: float, y1: float, x2: float, y2: 
             frame_table(vehicles, SHOWN_COLUMNS),
             frame_table(table, list(table[0]) if table else ["colour"]),
             str(result.extras["sheet"]), str(result.extras["colours"]),
-            [str(path) for path in files])
+            [str(path) for path in files],
+            page_frame(result.extras["search page"], "Vehicle search"))
 
 
 def build_demo() -> gr.Blocks:
@@ -163,6 +167,10 @@ def build_demo() -> gr.Blocks:
                 chart = gr.Image(label="Colour mix chart", interactive=False)
                 files = gr.File(label="Result files (JSON, CSV, PNG)", interactive=False)
 
+        gr.Markdown("## The vehicle search page\nThe same page is in the result files as "
+                    "`..._search.html`: there it also keeps the answers.")
+        page = gr.HTML()
+
         gr.Examples(
             examples=[[str(DEFAULTS.source), LINE_SETUP, "color=white|silver/grey direction=out"],
                       [str(JUNCTION.source), GATES_SETUP, "color=red"]],
@@ -176,7 +184,8 @@ def build_demo() -> gr.Blocks:
             trigger(**preview_io)
         demo.load(**preview_io)
         run.click(analyse, inputs=[*inputs, query, confidence, weights, max_seconds],
-                  outputs=[result_video, vehicles, mix, sheet, chart, files], api_name="analyse")
+                  outputs=[result_video, vehicles, mix, sheet, chart, files, page],
+                  api_name="analyse")
     return demo
 
 

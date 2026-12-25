@@ -43,6 +43,8 @@ def main() -> None:
         overrides["line.start"] = args.line[:2]
         overrides["line.end"] = args.line[2:]
     config = load_config(args.config, VehicleAttributesConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
 
     print(f"source  {config.source}")
     try:
@@ -55,6 +57,8 @@ def main() -> None:
                           max_frames=config.max_frames, show=config.show,
                           progress=print_progress)
     print_result(result)
+    if "search page" in result.extras:
+        print(f"open     {result.extras['search page']}")
     vehicles = result.summary["vehicles"]
     shown = [v for v in vehicles if v["matches"]]
     print(f"\n{len(shown)} of {len(vehicles)} counted vehicles"
