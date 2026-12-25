@@ -10,6 +10,7 @@ Everything here works on plain numbers and arrays, so it is unit-tested without 
   overlay whose opacity follows the intensity; pixels nobody walked on stay untouched.
 * :func:`time_bins` turns crossing events and per-frame head counts into a time series.
 * :func:`median_background` builds a people-free background image for the final heatmap.
+* :func:`staying` tells people who stay at a spot from people who pass.
 
 Why not ``supervision.HeatMapAnnotator``? It accumulates and draws in one call, stamps flat
 discs, normalises by the maximum only and blends the whole heated area at one fixed opacity,
@@ -240,3 +241,38 @@ def time_bins(
             row = rows[bin_of(frame_index)]
             row["peak_visible"] = max(row["peak_visible"], int(people))
     return rows
+
+
+def staying(samples: Sequence[np.ndarray], step: float, seconds: float, distance: float,
+            miss: float = 1.0) -> list[np.ndarray]:
+    """Tell people who stay from people who pass, without knowing who is who.
+
+    ``samples`` holds the people of one moment after another, ``step`` seconds apart, as rows of
+    ``x, y, height`` in pixels: the feet and the height of the box. Somebody stays when there was
+    a person at the same spot - within ``distance`` heights, so that it means the same near the
+    camera and far from it - for at least ``seconds`` around that moment. The spot is that of the
+    feet or that of the head: the feet of somebody at a table come and go behind it. A person may
+    be lost for ``miss`` seconds in between. Nobody has to be followed for this: an exchanged track
+    id, which a busy room produces all the time, changes nothing.
+
+    Returns one array of booleans per moment.
+    """
+    lags = max(1, math.ceil(seconds / step - 1e-9))
+    allowed = max(1, round(miss / step)) + 1  # moments to the next sighting
+    points = [np.asarray(sample, dtype=float).reshape(-1, 3) for sample in samples]
+    after = [np.zeros(len(sample), dtype=int) for sample in points]
+    before = [np.zeros(len(sample), dtype=int) for sample in points]
+    for lag in range(1, lags + 1):
+        for k in range(len(points) - lag):
+            here, there = points[k], points[k + lag]
+            if len(here) == 0 or len(there) == 0:
+                continue
+            aside = here[:, None, 0] - there[None, :, 0]
+            feet = here[:, None, 1] - there[None, :, 1]
+            head = feet - here[:, None, 2] + there[None, :, 2]
+            away = np.hypot(aside, np.minimum(abs(feet), abs(head)))
+            near = away <= distance * np.maximum(here[:, None, 2], there[None, :, 2])
+            for reach, seen in ((after[k], near.any(axis=1)),
+                                (before[k + lag], near.any(axis=0))):
+                reach[seen & (lag - reach <= allowed)] = lag
+    return [(a + b) * step >= seconds - 1e-9 for a, b in zip(after, before, strict=True)]

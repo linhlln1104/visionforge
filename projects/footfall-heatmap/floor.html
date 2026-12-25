@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floor report</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.led{display:flex;gap:26px} .led b{display:block;font:680 34px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums} .led small{color:var(--soft);font-size:13px}
+.seg{display:inline-flex;gap:4px} .float label{background:rgba(14,10,26,.86);border:1px solid var(--edge);border-radius:999px;padding:0 4px 0 12px;display:flex;align-items:center;gap:6px;color:var(--soft)} .float select{border:0;background:none;padding:5px 4px;color:var(--ink)}
+.scale{display:inline-flex;align-items:center;gap:7px} .scale canvas{width:92px;height:10px;border-radius:3px}
+.area{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:none;padding:11px 16px} .area:hover{background:var(--raise)!important} .area b{color:var(--ink);font-weight:600}
+.area .row,.row{display:flex;align-items:baseline;gap:10px} .area .t{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
+.meter{display:flex;gap:2px;height:8px;margin-top:8px} .meter i{display:block;height:8px;border-radius:2px} .area small{color:var(--soft)}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.head{display:flex;align-items:center;gap:10px} .head b{font-size:19px;color:var(--ink)} .x{margin-left:auto}
+.compare{border:1px solid var(--lit);border-radius:10px;padding:10px 12px;margin-top:12px} .compare b{color:var(--ink)}
+#name-row{display:flex;gap:6px;margin-top:10px} #name-row input{flex:1;min-width:0} #grid{overflow-x:auto} #grid svg{min-width:640px}
+</style>
+</head>
+<body>
+<header><h1>Floor report<i>.</i></h1>
+  <nav><button data-go="map" aria-current="page">Map</button><button data-go="past">Report</button></nav>
+  <span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="map" class="split">
+    <div class="view"><div class="stage" id="stage">
+        <div class="float" style="left:12px;top:12px"><span class="seg" id="kind" role="group" aria-label="What the map shows"><button data-kind="both">Both</button><button data-kind="pass">Passing</button><button data-kind="stay">Staying</button></span>
+          <label>Map of <select id="span"></select></label></div>
+        <div class="float" style="left:12px;bottom:12px"><button id="m-video">Video</button><button id="m-prints">Footprints</button><button id="m-areas">Areas</button></div></div>
+      <div class="key" id="key"></div></div>
+    <aside><section><div class="led"><div><b id="led"></b><small>on the floor now</small></div><div><b id="led-pass"></b><small>passing</small></div><div><b id="led-stay"></b><small>staying</small></div></div><div id="compare"></div></section><div id="panel"></div></aside>
+  </div>
+  <div id="past" class="page" hidden>
+    <div class="filters"><span id="past-title" class="muted"></span><button id="csv" class="x">Save as CSV</button></div>
+    <div class="facts" id="facts"></div>
+    <div class="cols">
+      <div class="plot"><h2>People on the floor</h2><div class="leg"><span><i style="background:#6f45f2"></i>staying</span><span><i style="background:#45a5e0"></i>passing</span></div><svg id="flow" role="img" aria-label="People on the floor for every minute"></svg><p class="cap">Average of each minute. Click to see the map of that moment.</p></div>
+      <div class="plot"><h2>Which part is busy when</h2><div id="grid"><svg id="when" role="img" aria-label="People in every area and time bin"></svg></div><p class="cap" id="when-cap"></p></div>
+      <div class="wrap"><table><thead><tr><th>Area</th><th>Person-minutes</th><th>Staying</th><th>Passing</th><th>Share that stays</th><th>People on average</th><th>Most at once</th><th>Busiest</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by floor_page.py
+/*PLAYER.JS*/
+const VIOLET="#6f45f2", SKY="#45a5e0", PINK="#f8608d", W=DATA.width, H=DATA.height, STEP=DATA.step, BIN=DATA.bin;
+const words=code=>new Uint16Array(Uint8Array.from(atob(code),c=>c.charCodeAt(0)).buffer), POINTS=words(DATA.points), COUNTS=words(DATA.counts);
+/* START[k] = where the people of moment k begin in POINTS (two numbers each) */
+const START=new Uint32Array(COUNTS.length+1); COUNTS.forEach((n,k)=>START[k+1]=START[k]+n);
+const moment=v=>Math.max(0,Math.min(COUNTS.length,Math.ceil(v/STEP-1e-6))), px=i=>POINTS[2*i], py=i=>POINTS[2*i+1]&0x7fff, stays=i=>POINTS[2*i+1]>>15;
+const REC=recording(DATA.parts), mins=s=>s<59.5?`${Math.round(s)} s`:s<600?`${+(s/60).toFixed(1)} min`:`${Math.round(s/60)} min`, pct=v=>`${v>=.1?Math.round(v*100):(v*100).toFixed(1)}%`, span=([a,b])=>`${clock(a)} to ${clock(b,true)}`;
+/* seconds of the video as a time of day; the end of a span belongs to the part before a break */
+const clock=(v,end)=>{ const t=REC.day(Math.max(0,v-(end?1e-3:0)))+(end?1e-3:0); return Math.round(t)%60?hms(Math.round(t)):hm(Math.round(t)); };
+
+/* ---- areas: those of the config, and rectangles drawn here ---- */
+const store=memory("floor-report:"+DATA.key); store.all.areas=Array.isArray(store.all.areas)?store.all.areas.filter(a=>typeof a?.name==="string"&&Array.isArray(a.area)&&a.area.length>2):[];
+const within=(q,x,y)=>{ let r=false; for(let i=0,j=q.length-1;i<q.length;j=i++){ const [a,b]=q[i],[c,d]=q[j]; if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a) r=!r; } return r; };
+/* the edge of an area belongs to it: whoever the picture cuts off stands on its last line */
+const on=(q,x,y)=>within(q,x+.01,y+.01)||within(q,x-.01,y-.01);
+let areas=[]; function build(){ areas=[...DATA.areas.map(a=>({...a})),...store.all.areas.map((a,i)=>({...a,own:i}))]; for(const a of areas){ a.in=new Uint8Array(START[COUNTS.length]); for(let i=0;i<a.in.length;i++) a.in[i]=on(a.area,px(i),py(i))?1:0; } }
+build();
+const ALL={name:"Whole floor",in:null};
+/* person-seconds [passing, staying] and the most people at once, over a stretch of the video */
+function measure(a,[from,to]){ let r=[0,0,0]; for(let k=moment(from),e=moment(to);k<e;k++){ let n=0; for(let i=START[k];i<START[k+1];i++) if(!a.in||a.in[i]){ r[stays(i)]+=STEP; n++; } if(n>r[2]) r[2]=n; } return r; }
+/* the bins of the report: they start on the clock, and a break ends one */
+const BINS=[]; function bins(len){ const r=[]; for(const [a,b,o] of DATA.parts) for(let t=a;t<b-1e-6;){ const e=Math.min(b,(Math.floor(t/len+1e-9)+1)*len); r.push([o+t-a,o+e-a]); t=e; } return r; } BINS.push(...bins(BIN));
+
+/* ---- the map: person-seconds within about a step of every place, as a grid ---- */
+const CELL=6, GW=Math.ceil(W/CELL), GH=Math.ceil(H/CELL), SIGMA=1.8, KERNEL=Array.from({length:11},(_,i)=>Math.exp(-((i-5)**2)/(2*SIGMA*SIGMA)));
+function blur(g){ const t=new Float32Array(GW*GH), r=new Float32Array(GW*GH); for(let y=0;y<GH;y++) for(let x=0;x<GW;x++){ const v=g[y*GW+x]; if(v) for(let d=-5;d<=5;d++){ const q=x+d; if(q>=0&&q<GW) t[y*GW+q]+=v*KERNEL[d+5]; } } for(let y=0;y<GH;y++) for(let x=0;x<GW;x++){ const v=t[y*GW+x]; if(v) for(let d=-5;d<=5;d++){ const q=y+d; if(q>=0&&q<GH) r[q*GW+x]+=v*KERNEL[d+5]; } } return r; }
+function grids([from,to]){ const g=[new Float32Array(GW*GH),new Float32Array(GW*GH)], s=Math.max(STEP,to-from); for(let i=START[moment(from)],e=START[moment(to)];i<e;i++) g[stays(i)][Math.floor(py(i)/CELL)*GW+Math.floor(px(i)/CELL)]+=STEP/s; return g.map(blur); }   // share of the time
+const strongest=g=>{ const l=[]; for(const v of g) if(Math.abs(v)>1e-4) l.push(Math.abs(v)); l.sort((a,b)=>a-b); return l.length?Math.max(.002,l[Math.floor(l.length*.985)]):.002; };
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), ramp=stops=>{ const c=stops.map(rgb); return v=>{ const f=Math.min(.9999,Math.max(0,v))*(c.length-1), i=Math.floor(f); return c[i].map((a,k)=>a+(c[i+1][k]-a)*(f-i)); }; };
+const RAMPS={pass:ramp(["#123a5c","#45a5e0","#d9f1ff"]),stay:ramp(["#35208a","#8a4bf5","#db3bf1","#ffd3e6"]),more:ramp(["#6b2140","#f8608d","#ffd9e4"]),less:ramp(["#123a5c","#45a5e0","#d9f1ff"])};
+const sheet=document.createElement("canvas"); sheet.width=GW; sheet.height=GH; const sctx=sheet.getContext("2d");
+const curveOf=v=>Math.pow(Math.min(1,v),.55);
+function paintSheet(layers){ const im=sctx.createImageData(GW,GH), d=im.data; for(let i=0;i<GW*GH;i++){ let R=0,G=0,B=0,A=0; for(const [g,m,name] of layers){ let v=g[i], c=RAMPS[name]; if(name==="diff"){ c=RAMPS[v>0?"more":"less"]; v=Math.abs(v); } const f=curveOf(v/m); if(f<.06) continue; const a=Math.min(.92,.25+f*.8), q=c(f); R=q[0]*a+R*(1-a); G=q[1]*a+G*(1-a); B=q[2]*a+B*(1-a); A=a+A*(1-a); } if(A){ d[4*i]=R/A; d[4*i+1]=G/A; d[4*i+2]=B/A; d[4*i+3]=A*255; } } sctx.putImageData(im,0,0); }
+
+/* ---- what is shown ---- */
+let kind="both", spanS=300, held=null, sel="", page="map", drawing=null, showVideo=false, showPrints=true, showAreas=true, mapKey="", shown={};
+const SPANS=[[60,"the last minute"],[300,"the last 5 minutes"],[900,"the last 15 minutes"],[0,"everything so far"],[-1,"the whole recording"]].filter(([s])=>s<=REC.len);
+if(REC.len<300) spanS=0;
+$("span").innerHTML=SPANS.map(([s,t])=>`<option value="${s}"${s===spanS?" selected":""}>${t}</option>`).join("");
+/* the stretch on the map: it ends at the moment shown and does not reach over a break, except "so far" and "whole" */
+function windowNow(){ if(spanS===-1) return [0,REC.len]; const e=Math.min(REC.len,Math.max(1,Math.round(P.v))); if(!spanS) return [0,e]; const part=[...DATA.parts].reverse().find(p=>p[2]<e-1e-6)||DATA.parts[0]; return [Math.max(part[2],e-spanS),e]; }
+function map(){ const w=windowNow(), key=[...w.map(v=>v.toFixed(1)),kind,held&&held.join()].join("|"); if(key===mapKey) return; mapKey=key; const g=grids(w), pick=g=>kind==="pass"?g[0]:kind==="stay"?g[1]:g[0].map((v,i)=>v+g[1][i]);
+  if(held){ const a=pick(g), b=pick(grids(held)), d=a.map((v,i)=>v-b[i]), m=strongest(d); paintSheet([[d,m,"diff"]]); shown={diff:m}; }
+  else { const l=[]; shown={}; if(kind!=="stay"){ shown.pass=strongest(g[0]); l.push([g[0],shown.pass,"pass"]); } if(kind!=="pass"){ shown.stay=strongest(g[1]); l.push([g[1],shown.stay,"stay"]); } paintSheet(l); } legend(); }
+function legend(){ const bar=(name,text)=>`<span class="scale"><canvas data-ramp="${name}" width="92" height="10"></canvas>${text}</span>`;
+  $("key").innerHTML=(shown.diff?bar("less","fewer people than then")+bar("more","more"):(shown.pass?bar("pass",`passing, up to ${pct(shown.pass)} of the time`):"")+(shown.stay?bar("stay",`staying, up to ${pct(shown.stay)}`):""))+(DATA.unmeasured.length?'<span><i style="background:repeating-linear-gradient(45deg,#6d6880 0 2px,transparent 2px 5px)"></i>not measured</span>':"");
+  for(const c of $("key").querySelectorAll("canvas")){ const x=c.getContext("2d"); for(let i=0;i<92;i++){ const f=curveOf(i/91); x.fillStyle=`rgb(${RAMPS[c.dataset.ramp](f).map(Math.round)})`; x.fillRect(i,0,1,10); } } }
+
+let room; const roomImage=new Image(); roomImage.onload=()=>{ const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"); x.filter="grayscale(1) brightness(.62)"; x.drawImage(roomImage,0,0); room=c; P.draw(); }; roomImage.src=pictureUrl(DATA.room);
+let stripX=null, T=0;
+const spot=([x,y])=>{ const w=windowNow(); let r=[0,0]; for(let i=START[moment(w[0])],e=START[moment(w[1])];i<e;i++) if(Math.hypot(px(i)-x,py(i)-y)<14) r[stays(i)]+=STEP; return r; };
+const P=player({data:DATA,clip:CLIP,label:"The floor seen by the camera, with a map of where people pass and stay. Click an area to open it.",leap:30,speeds:[1,10,30,60,120],speed:3,
+  jump:["Busiest moment",()=>{ let best=0, at=0, w=Math.round(60/STEP), n=0; for(let k=0;k<COUNTS.length;k++){ n+=COUNTS[k]-(k>=w?COUNTS[k-w]:0); if(n>best){ best=n; at=k; } } return REC.day(at*STEP); }],
+  still:()=>showVideo?null:room,
+  tick(){ T=P.T; render(); },
+  pick(q){ const hit=showAreas?[...areas].reverse().find(a=>within(a.area,...q)):null; return P.picking?null:hit?hit.name:null; },
+  name(n){ const a=areas.find(q=>q.name===n), m=measure(a,windowNow()); return `${n}: ${mins(m[1])} staying, ${mins(m[0])} passing`; },
+  choose(n){ choose(n||""); },
+  drag(a,b){ const [x0,x1]=[a[0],b[0]].sort((p,q)=>p-q), [y0,y1]=[a[1],b[1]].sort((p,q)=>p-q); if(x1-x0<12||y1-y0<12) return; drawing={area:[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(c=>c.map(Math.round))}; P.picking=false; $("stage").classList.remove("pick"); sig=""; panel(); $("new-name").focus(); },
+  paint(p){ T=p.T; const c=p.ctx, k=p.view.k; map();
+    c.imageSmoothingEnabled=true; c.imageSmoothingQuality="high"; c.drawImage(sheet,p.view.x,p.view.y,GW*CELL*k,GH*CELL*k);
+    for(const q of DATA.unmeasured){ c.save(); p.outline(q); c.clip(); const xs=q.map(u=>p.scr(u)[0]), ys=q.map(u=>p.scr(u)[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys); c.lineWidth=1.5; c.strokeStyle="rgba(152,144,180,.55)"; c.beginPath(); for(let x=x0-(y1-y0);x<x1;x+=9){ c.moveTo(x,y1); c.lineTo(x+y1-y0,y0); } c.stroke(); c.restore(); }
+    if(showPrints){ const now=moment(p.v+STEP*.5), back=Math.round(8/STEP), from=Math.max(0,now-back,moment([...DATA.parts].reverse().find(q=>q[2]<=p.v+1e-3)?.[2]||0)); for(let m=from;m<now;m++){ const age=(now-1-m)/back, last=m===now-1; for(let i=START[m];i<START[m+1];i++){ const [x,y]=p.scr([px(i),py(i)]); c.globalAlpha=last?1:.75*(1-age); c.fillStyle=stays(i)?"#c9a8ff":"#7cc8f5"; c.beginPath(); c.arc(x,y,last?5:2.4,0,7); c.fill(); if(last){ c.lineWidth=2; c.strokeStyle="#060606"; c.stroke(); } } } c.globalAlpha=1; }
+    if(showAreas) for(const a of [...areas,...(drawing?[{...drawing,name:"new area"}]:[])]){ const on=a.name===sel||a.name===p.hover; p.outline(a.area); c.lineWidth=on?3:1.5; c.strokeStyle=on?"#f1eefb":"rgba(241,238,251,.55)"; c.stroke(); if(p.cw>560||on){ const l=a.area.reduce((m,q)=>[m[0]+q[0]/a.area.length,Math.min(m[1],q[1])],[0,1e9]), [x,y]=p.scr(l); p.pill(a.name,x,y+10,on?"#f1eefb":"rgba(203,199,223,.92)"); } } },
+  strip(X){ stripX=X; const cell=Math.max(STEP,REC.len/480), most=Math.max(1,...FLOW.map(f=>f[0]+f[1])); let a="", b=""; for(let v=0;v<REC.len;v+=cell){ const f=FLOW[Math.min(FLOW.length-1,Math.floor(v/FLOWS))], w=(X(cell)-X(0)+.4).toFixed(2), h1=f[1]/most*26, h0=f[0]/most*26, x=X(v).toFixed(1); if(h1) a+=`M${x} 28v${(-h1).toFixed(1)}h${w}v${h1.toFixed(1)}z`; if(h0) b+=`M${x} ${(28-h1).toFixed(1)}v${(-h0).toFixed(1)}h${w}v${h0.toFixed(1)}z`; } return `<path d="${a}" fill="${VIOLET}"/><path d="${b}" fill="${SKY}"/><rect id="win" y="0" height="28" fill="#f1eefb" opacity=".2"/><rect id="held" y="0" height="28" fill="none" stroke="#f1eefb" stroke-dasharray="4 3"/>`; }});
+/* people on average, every 20 s, for the strip */
+var FLOWS=20, FLOW=Array.from({length:Math.ceil(REC.len/20)},(_,k)=>{ const m=measure(ALL,[k*20,Math.min(REC.len,k*20+20)]), s=Math.min(REC.len,k*20+20)-k*20; return [m[0]/s,m[1]/s]; });
+function shade(){ const r=$("win"); if(!r||!stripX) return; const set=(e,w)=>{ e.setAttribute("x",stripX(w[0])); e.setAttribute("width",Math.max(1,stripX(w[1])-stripX(w[0]))); }; set(r,windowNow()); $("held").style.display=held?"":"none"; if(held) set($("held"),held); }
+
+/* ---- side panel ---- */
+let sig="";
+function curve(v,a){ const h=80, w=svgBox(v,h), X=c=>w*c/REC.len, B=bins(60), m=B.map(b=>{ const q=measure(a,b), s=b[1]-b[0]; return [q[0]/s,q[1]/s]; }), most=Math.max(.5,...m.map(q=>q[0]+q[1])), y=n=>n/most*46; const win=windowNow();
+  v.innerHTML=`<g ${FONT}><rect x="${X(win[0])}" width="${X(win[1])-X(win[0])}" y="14" height="48" fill="#f1eefb" opacity=".1"/>${B.map((b,i)=>{ const x=X(b[0]), bw=Math.max(1,X(b[1])-x-1); return `<g data-i="${i}" style="cursor:pointer"><rect x="${x}" width="${bw}" y="14" height="48" fill="transparent"/><rect x="${x}" width="${bw}" y="${62-y(m[i][1])}" height="${y(m[i][1])}" fill="${VIOLET}"/><rect x="${x}" width="${bw}" y="${62-y(m[i][1])-y(m[i][0])}" height="${y(m[i][0])}" fill="${SKY}"/></g>`; }).join("")}${REC.breaks(X,62)}${REC.axis(X,78,0,REC.len,4)}<text x="0" y="10" font-size="11">up to ${most.toFixed(1)} people</text></g>`;
+  hoverable(v,i=>`${clock(B[i][0])}: ${(m[i][0]+m[i][1]).toFixed(1)} people, ${m[i][1].toFixed(1)} staying`,i=>P.seek(B[i][1]-STEP)); }
+function panel(){ const box=$("panel"), w=windowNow(), a=areas.find(q=>q.name===sel), s=w[1]-w[0];
+  const mark=[a?a.name:"",drawing?"d":"",P.picking,w.map(v=>v.toFixed(0)),kind,held&&held.join(),areas.length].join("|"); if(mark===sig) return; sig=mark;
+  if(drawing){ if(!$("new-name")){ box.innerHTML='<section><div class="head"><b>New area</b></div><div id="name-row"><input id="new-name" maxlength="28" placeholder="Name it, for example Shelf 3" aria-label="Name of the new area"><button class="go" id="keep">Keep</button><button id="drop">Drop</button></div><p class="cap" id="name-warn" role="status"></p></section>'; const keep=()=>{ const name=$("new-name").value.trim(); if(!name||name===ALL.name||areas.some(q=>q.name===name)){ $("name-warn").textContent=name?"There is an area with this name.":"It needs a name."; return; } store.all.areas.push({name,area:drawing.area}); store.keep(); drawing=null; build(); choose(name); }; $("keep").onclick=keep; $("new-name").onkeydown=e=>{ if(e.key==="Enter") keep(); if(e.key==="Escape"){ e.stopPropagation(); $("drop").click(); } }; $("drop").onclick=()=>{ drawing=null; choose(""); }; } return; }
+  if(a){ const m=measure(a,w), t=held&&measure(a,held), hs=held&&held[1]-held[0], best=BINS.map(b=>[(q=>(q[0]+q[1])/(b[1]-b[0]))(measure(a,b)),b]).sort((p,q)=>q[0]-p[0])[0];
+    box.innerHTML=`<section><div class="head"><b>${esc(a.name)}</b><button class="x" data-close aria-label="Close the area">✕</button></div><p class="cap">${span(w)}</p>
+      <dl><dt>Staying</dt><dd>${mins(m[1])}</dd><dt>Passing</dt><dd>${mins(m[0])}</dd><dt>People on average</dt><dd>${((m[0]+m[1])/s).toFixed(1)}</dd>${held?`<dt>${span(held)}</dt><dd>${((t[0]+t[1])/hs).toFixed(1)}</dd>`:""}<dt>Most at once</dt><dd>${m[2]}</dd><dt>Busiest ${mins(BIN)}</dt><dd>${span(best[1])}</dd></dl>
+      <div style="position:relative;margin-top:14px"><svg id="spark" style="width:100%;display:block" role="img" aria-label="People in this area over time"></svg></div>
+      <div class="stack"><button data-best="${best[1][1]-STEP}">Show the busiest ${mins(BIN)}</button>${a.own!==undefined?`<button data-del="${a.own}">Delete this area</button>`:""}</div></section>`; curve($("spark"),a); return; }
+  const l=[ALL,...areas].map(q=>[q,measure(q,w),held&&measure(q,held)]), most=Math.max(1,...l.slice(1).map(q=>q[1][0]+q[1][1]));
+  box.innerHTML=`<section style="padding-bottom:12px"><div class="head"><h2 style="margin:0">Areas</h2><button class="x" id="new" aria-pressed="${P.picking}">${P.picking?"Pull a box on the picture":"Draw an area"}</button></div><p class="cap">Person-minutes, ${span(w)}. ${mins(l[0][1][0]+l[0][1][1])} on the whole floor, ${Math.round(100*l[0][1][1]/Math.max(1,l[0][1][0]+l[0][1][1]))}% of it staying.</p></section>`+
+    l.slice(1).sort((p,q)=>q[1][0]+q[1][1]-p[1][0]-p[1][1]).map(([q,m,t])=>{ const n=m[0]+m[1], now=n/s, then=held&&(t[0]+t[1])/(held[1]-held[0]); return `<button class="area" data-area="${esc(q.name)}"><span class="row"><b>${esc(q.name)}</b><span class="t">${held?`${now.toFixed(1)} people <small>was ${then.toFixed(1)}</small>`:mins(n)}</span></span><span class="meter"><i style="width:${m[1]/most*100}%;background:${VIOLET}"></i><i style="width:${m[0]/most*100}%;background:${SKY}"></i></span></button>`; }).join("");
+}
+$("panel").onclick=e=>{ const q=k=>e.target.closest(`[data-${k}]`); let b;
+  if(e.target.closest("#new")){ P.picking=!P.picking; $("stage").classList.toggle("pick",P.picking); sig=""; panel(); return; }
+  if(b=q("area")){ choose(b.dataset.area); return; } if(q("close")){ choose(""); return; }
+  if(b=q("del")){ store.all.areas.splice(+b.dataset.del,1); store.keep(); build(); choose(""); return; }
+  if(b=q("best")){ if(spanS!==BIN&&SPANS.some(s=>s[0]===BIN)){ spanS=BIN; $("span").value=BIN; } P.seek(+b.dataset.best); } };
+function choose(n){ sel=n; sig=""; panel(); P.draw(); }
+function comparePanel(){ const w=windowNow(), whole=spanS===-1; $("compare").innerHTML=held?`<div class="compare"><b>Compared with ${span(held)}</b><p class="cap">Pink: more people per minute now. Blue: fewer.</p><div class="stack"><button id="unhold">Stop comparing</button></div></div>`:whole?"":`<div class="stack"><button id="hold">Compare ${span(w)} with another time</button></div>`;
+  if($("hold")) $("hold").onclick=()=>{ held=windowNow(); update(); }; if($("unhold")) $("unhold").onclick=()=>{ held=null; update(); }; }
+const update=()=>{ mapKey=sig=""; P.again(); };
+
+/* ---- report ---- */
+function pastPage(){ const whole=[0,REC.len], m=measure(ALL,whole), n=m[0]+m[1], list=areas.map(a=>[a,measure(a,whole)]), f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`, perBin=BINS.map(b=>(q=>(q[0]+q[1])/(b[1]-b[0]))(measure(ALL,b))), bi=perBin.indexOf(Math.max(...perBin)), busy=list.reduce((a,q)=>!a||q[1][0]+q[1][1]>a[1][0]+a[1][1]?q:a,null);
+  $("past-title").textContent=`The whole recording, ${DATA.parts.map(p=>`${hm(p[0])} to ${hm(p[1])}`).join(" and ")}`;
+  $("facts").innerHTML=f((n/REC.len).toFixed(1),"people on the floor on average")+f(m[2],"most at once")+f(span(BINS[bi]),`busiest ${mins(BIN)}, ${perBin[bi].toFixed(1)} people`)+f(Math.round(100*m[1]/Math.max(1,n))+"%","of the time on the floor is staying")+(busy?f(esc(busy[0].name),`the busiest area, ${mins(busy[1][0]+busy[1][1])}`):"");
+  flow(); when();
+  $("rows").innerHTML=[[ALL,m],...list].map(([a,q])=>{ const t=q[0]+q[1], b=BINS.map(b=>(z=>(z[0]+z[1])/(b[1]-b[0]))(measure(a,b))); return `<tr><td><b>${esc(a.name)}</b></td><td>${(t/60).toFixed(1)}</td><td>${(q[1]/60).toFixed(1)}</td><td>${(q[0]/60).toFixed(1)}</td><td>${t?Math.round(100*q[1]/t)+"%":""}</td><td>${(t/REC.len).toFixed(1)}</td><td>${q[2]}</td><td>${t?span(BINS[b.indexOf(Math.max(...b))]):""}</td></tr>`; }).join(""); }
+function flow(){ const v=$("flow"), h=190, w=svgBox(v,h), l=30, r=10, tp=10, b=24, B=bins(60), m=B.map(q=>{ const z=measure(ALL,q), s=q[1]-q[0]; return [z[0]/s,z[1]/s]; }), most=Math.max(2,Math.ceil(Math.max(...m.map(q=>q[0]+q[1])))), X=c=>l+(w-l-r)*c/REC.len, Y=n=>tp+(h-tp-b)*(1-n/most), step=most>10?5:most>4?2:1; let g=REC.axis(X,h-5,0,REC.len,w<560?4:8)+REC.breaks(X,h-b); for(let k=0;k<=most;k+=step) g+=`<line x1="${l}" x2="${w-r}" y1="${Y(k)}" y2="${Y(k)}" stroke="#2a2340"/><text x="${l-7}" y="${Y(k)+4}" text-anchor="end">${k}</text>`;
+  g+=m.map((q,i)=>{ const x=X(B[i][0]), bw=Math.max(1,X(B[i][1])-x-1.5); return `<g data-i="${i}" style="cursor:pointer"><rect x="${x}" width="${bw}" y="${tp}" height="${h-tp-b}" fill="transparent"/><rect x="${x}" width="${bw}" y="${Y(q[1])}" height="${Y(0)-Y(q[1])}" fill="${VIOLET}"/><rect x="${x}" width="${bw}" y="${Y(q[0]+q[1])}" height="${Math.max(0,Y(q[1])-Y(q[0]+q[1])-1)}" fill="${SKY}"/></g>`; }).join(""); v.innerHTML=`<g ${FONT}>${g}</g>`;
+  hoverable(v,i=>`${clock(B[i][0])}: ${m[i][1].toFixed(1)} staying, ${m[i][0].toFixed(1)} passing`,i=>{ go("map"); P.seek(B[i][1]-STEP); }); }
+function when(){ const v=$("when"), rh=30, l=128, rows=areas.map(a=>[a,BINS.map(b=>(q=>[(q[0]+q[1])/(b[1]-b[0]),q])(measure(a,b)))]), h=rows.length*rh+22, w=Math.max(640,v.parentElement.clientWidth); v.setAttribute("viewBox",`0 0 ${w} ${h}`); v.style.height=h+"px"; const X=c=>l+(w-l-4)*c/REC.len, most=Math.max(.1,...rows.flatMap(r=>r[1].map(q=>q[0]))), colour=ramp(["#181229","#4a2fb0","#8a63f8","#e4dbff"]);
+  v.innerHTML=`<g ${FONT}>${rows.map(([a,q],i)=>`<text x="0" y="${i*rh+19}" fill="#f1eefb">${esc(a.name)}</text>`+q.map(([n],j)=>{ const x=X(BINS[j][0]), bw=X(BINS[j][1])-x-2, f=n/most; return `<g data-i="${i},${j}" style="cursor:pointer"><rect x="${x}" y="${i*rh+2}" width="${bw}" height="${rh-4}" rx="3" fill="rgb(${colour(f).map(Math.round)})"/>${bw>26?`<text x="${x+bw/2}" y="${i*rh+19}" text-anchor="middle" fill="${f>.62?"#0b0814":"#f1eefb"}">${n.toFixed(1)}</text>`:""}</g>`; }).join("")).join("")}${REC.breaks(X,h-20)}${REC.axis(X,h-5,0,REC.len,w<560?4:8)}</g>`;
+  $("when-cap").textContent=`People on average in every ${mins(BIN)}. Click a field to see it on the map.`; const parse=i=>i.split(",").map(Number);
+  hoverable(v,i=>{ const [a,b]=parse(i), q=rows[a][1][b]; return `${rows[a][0].name}, ${span(BINS[b])}: ${q[0].toFixed(1)} people, ${mins(q[1][1])} staying, ${mins(q[1][0])} passing`; },i=>{ const [a,b]=parse(i); if(SPANS.some(s=>s[0]===BIN)){ spanS=BIN; $("span").value=BIN; } go("map"); P.seek(BINS[b][1]-STEP); choose(rows[a][0].name); }); }
+$("csv").onclick=()=>saveCsv("floor.csv",[["from","to","area","staying_min","passing_min","people_mean","people_peak"],...BINS.flatMap(b=>[ALL,...areas].map(a=>{ const q=measure(a,b); return [clock(b[0]),clock(b[1],true),a.name,(q[1]/60).toFixed(2),(q[0]/60).toFixed(2),((q[0]+q[1])/(b[1]-b[0])).toFixed(2),q[2]]; }))]);
+
+/* ---- shell ---- */
+function render(){ const k=Math.min(COUNTS.length-1,moment(P.v+STEP*.5)-1); let s=0; if(k>=0) for(let i=START[k];i<START[k+1];i++) s+=stays(i); const n=k>=0?COUNTS[k]:0; $("led").textContent=n; $("led-pass").textContent=n-s; $("led-stay").textContent=s; shade(); if(page==="map"){ panel(); comparePanel(); } }
+const pressed=()=>{ for(const b of $("kind").children) b.setAttribute("aria-pressed",b.dataset.kind===kind); $("m-video").setAttribute("aria-pressed",showVideo); $("m-prints").setAttribute("aria-pressed",showPrints); $("m-areas").setAttribute("aria-pressed",showAreas); };
+$("kind").onclick=e=>{ const k=e.target.dataset.kind; if(k){ kind=k; pressed(); update(); } }; $("span").onchange=e=>{ spanS=+e.target.value; e.target.blur(); update(); };
+$("m-video").onclick=()=>{ showVideo=!showVideo; pressed(); P.draw(); }; $("m-prints").onclick=()=>{ showPrints=!showPrints; pressed(); P.draw(); }; $("m-areas").onclick=()=>{ showAreas=!showAreas; pressed(); P.draw(); };
+const go=pages(["map","past"],id=>{ page=id; sig=""; render(); P.draw(); if(id==="past") pastPage(); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&page==="map"){ if(P.picking){ P.picking=false; $("stage").classList.remove("pick"); } choose(""); } }); addEventListener("resize",()=>{ shade(); if(page==="past") pastPage(); });
+pressed(); P.start(); shade();
+</script>
+</body>
+</html>

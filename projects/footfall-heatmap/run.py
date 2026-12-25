@@ -2,6 +2,7 @@
 
     python projects/footfall-heatmap/run.py                        # sample video, default config
     python projects/footfall-heatmap/run.py --source my.mp4 --line 0.1 0.6 0.9 0.6 --bin 10
+    python projects/footfall-heatmap/run.py --config projects/footfall-heatmap/config-hour.yaml
 """
 
 from __future__ import annotations
@@ -32,6 +33,8 @@ def main() -> None:
         overrides["line.start"] = args.line[:2]
         overrides["line.end"] = args.line[2:]
     config = load_config(args.config, FootfallConfig, overrides)
+    if args.source and config.floor and "floor.page.note" not in overrides:
+        config.floor.page.note = ""  # the note is about the sample
 
     print(f"source  {config.source}")
     pipeline = FootfallPipeline(config)
@@ -39,6 +42,8 @@ def main() -> None:
     result = run_pipeline(pipeline, config.source, config.output_dir, max_frames=config.max_frames,
                           show=config.show, progress=print_progress)
     print_result(result)  # video, JSON, CSV and the heatmap image written by pipeline.finish()
+    if "floor" in result.extras:
+        print(f"open    {result.extras['floor']}")
 
 
 if __name__ == "__main__":

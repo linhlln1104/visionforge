@@ -1,0 +1,62 @@
+# Floor report - where people pass and where they stay over an hour in a school cafe.
+# config.yaml counts a line and draws one map; README.md says when to use which.
+#     python projects/footfall-heatmap/run.py --config projects/footfall-heatmap/config-hour.yaml
+
+source: ../../assets/zone-dwell-time/sample-hour.mp4      # the same hour as the table manager
+output_dir: ../../outputs/footfall-heatmap
+
+model:
+  backend: yolo-seg
+  weights: yolo26s-seg.pt      # finds a tenth more people here than the nano model, and as many
+                               # as the medium one (README)
+  confidence: 0.1              # half hidden people score low; the tracker keeps the weak ones only
+  imgsz: 960                   # where a sure one was before
+  classes: [person]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  high_conf_det_threshold: 0.4
+  lost_track_buffer: 30
+
+# No counting line: at 2 pictures a second people walk past it between two pictures (README).
+bin_seconds: 300               # one row of the table and one column of the report
+
+floor:                         # this section turns the floor report on
+  stay_seconds: 4              # at one spot for this long: staying; everybody else passes
+  stay_distance: 0.15          # how wide one spot is, in heights of the person
+  areas:                       # fractions of the frame; more can be drawn on the page
+    - name: Snack counter
+      points: [[0.0, 0.90], [0.2, 0.90], [0.224, 0.78], [0.4375, 0.78], [0.4375, 1.0], [0.0, 1.0]]
+    - name: Tables
+      points: [[0.1458, 0.4813], [0.2969, 0.4440], [0.4125, 0.3900], [0.5521, 0.4400], [0.5521, 0.5800], [0.4167, 0.6600], [0.2813, 0.7200], [0.1875, 0.7200]]
+    - name: By the doors
+      points: [[0.5625, 0.3900], [0.6500, 0.4300], [0.8100, 0.5100], [0.8100, 0.6200], [0.5625, 0.6200]]
+    - name: Middle of the room
+      points: [[0.4600, 0.6600], [0.5625, 0.6200], [0.7300, 0.6200], [0.7300, 1.0], [0.4600, 1.0]]
+    - name: High tables
+      points: [[0.7300, 0.7000], [0.8800, 0.5700], [1.0, 0.5700], [1.0, 1.0], [0.7300, 1.0]]
+  unmeasured:                  # people sit close together there and most are missed
+    - name: Sofas
+      points: [[0.0677, 0.2500], [0.3125, 0.2500], [0.3125, 0.4440], [0.2729, 0.4664], [0.1146, 0.4776], [0.0677, 0.4011]]
+  clock:                       # the recording has a break
+    - {at: 0, time: "14:50:00"}
+    - {at: 1800, time: "15:30:00"}
+  page:
+    title: School cafe, 15 March 2018
+    note: >-
+      Camera G421 of the Multiview Extended Video with Activities (MEVA) dataset by Kitware Inc.
+      and IARPA, https://mevadata.org/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/,
+      made smaller and blurred. Nothing was recorded from 15:20 to 15:30.
+
+heatmap:
+  sigma: 0.02
+  percentile: 97
+
+annotation:
+  color_by: class
+  show_masks: true
+  show_boxes: false
+  show_traces: false
+  show_labels: false           # a number would change whenever somebody walks past
+  mask_opacity: 0.35

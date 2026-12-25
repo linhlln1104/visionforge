@@ -13,6 +13,7 @@ from typing import Literal
 import cv2
 import numpy as np
 import supervision as sv
+from floor_page import FloorConfig, FloorRecorder
 from logic import (
     HeatAccumulator,
     blend_heat,
@@ -21,12 +22,13 @@ from logic import (
     median_background,
     time_bins,
 )
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from core.annotate import FONT, WHITE, SceneAnnotator, draw_line, draw_panel, text_scale
 from core.config import AnchorName, LineConfig, ProjectConfig, StrictModel
 from core.counting import LineCounter
 from core.models import Segmenter, build_segmenter
+from core.recording import hms
 from core.tracking import Tracker
 from core.video import VideoInfo
 
@@ -71,10 +73,19 @@ class HeatmapConfig(StrictModel):
 class FootfallConfig(ProjectConfig):
     """``config.yaml`` schema: the shared project fields, the counting line and the heatmap."""
 
-    line: LineConfig
+    line: LineConfig | None = None
+    """The counting line. Leave it out to map only."""
     bin_seconds: float = Field(5.0, ge=1)
     """Length of one time bin of the entries/exits series, in seconds."""
     heatmap: HeatmapConfig = Field(default_factory=HeatmapConfig)
+    floor: FloorConfig | None = None
+    """Report a long recording by the time of day (``config-hour.yaml``, ``floor_page.py``)."""
+
+    @model_validator(mode="after")
+    def _something_to_do(self) -> FootfallConfig:
+        if self.line is None and self.floor is None:
+            raise ValueError("give a line to count at, or a floor section")
+        return self
 
 
 class FootfallPipeline:
@@ -89,10 +100,14 @@ class FootfallPipeline:
 
     def start(self, info: VideoInfo) -> None:
         line, heat = self.config.line, self.config.heatmap
-        start, end = line.to_pixels(info.width, info.height)
         self.info = info
         self.tracker = Tracker(info.fps, self.config.tracker)
-        self.counter = LineCounter(start, end, anchor=line.anchor, min_frames=line.min_frames)
+        self.counter = None if line is None else LineCounter(
+            *line.to_pixels(info.width, info.height), anchor=line.anchor,
+            min_frames=line.min_frames)
+        self.floor = None if self.config.floor is None else FloorRecorder(
+            self.config.floor, info, self.config.bin_seconds)
+        self._part = 0
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, self.config.annotation)
         self.heat = HeatAccumulator(info.width, info.height, sigma=heat.sigma * info.height,
                                     downscale=heat.downscale)
@@ -109,8 +124,16 @@ class FootfallPipeline:
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         heat = self.config.heatmap
         detections = self.segmenter.predict(frame)
+        if self.floor is not None and self.floor.clock.part(index / self.info.fps) != self._part:
+            self._part = self.floor.clock.part(index / self.info.fps)
+            self.tracker = Tracker(self.info.fps, self.config.tracker)  # a break: all new people
         tracked = self.tracker.update(detections)
-        self.counter.update(tracked, frame_index=index)
+        if self.counter is not None:
+            self.counter.update(tracked, frame_index=index)
+        if self.floor is not None:
+            tracked = self._everybody(detections, tracked)
+            self.floor.add(frame, index, tracked.xyxy)
+            tracked = tracked[self.floor.measured(tracked.xyxy)]
 
         feet = (tracked.get_anchors_coordinates(_POSITIONS[heat.anchor]) if len(tracked)
                 else np.empty((0, 2)))
@@ -129,20 +152,25 @@ class FootfallPipeline:
             blend_heat(scene, self._heat_values(), max_opacity=heat.opacity,
                        min_level=heat.min_level, colormap=COLORMAPS[heat.colormap])
         # Line before the people, so masks and id labels stay readable on top of it.
-        draw_line(scene, self.counter.start, self.counter.end)
-        labels = [f"#{int(tracker_id)}" for tracker_id in tracked.tracker_id] if len(tracked) \
-            else []
+        if self.counter is not None:
+            draw_line(scene, self.counter.start, self.counter.end)
+        labels = [] if tracked.tracker_id is None else [
+            f"#{int(tracker_id)}" for tracker_id in tracked.tracker_id]
         scene = self.annotator.draw(scene, tracked, labels)
         if heat.show_feet:
             radius = max(3, round(min(scene.shape[:2]) / 180))
             for x, y in np.rint(feet).astype(int):
                 cv2.circle(scene, (int(x), int(y)), radius + 1, (0, 0, 0), -1, cv2.LINE_AA)
                 cv2.circle(scene, (int(x), int(y)), radius, WHITE, -1, cv2.LINE_AA)
-        draw_panel(scene, self._panel_rows(len(tracked)), title="Footfall")
+        draw_panel(scene, self._panel_rows(len(tracked)), title="Footfall" if self.floor is None
+                   else f"Footfall {hms(self.floor.clock.day_time(index / self.info.fps))}")
         return scene
 
     def table(self) -> list[dict]:
-        """One row per time bin, then a TOTAL row (the whole run)."""
+        """One row per time bin, then a TOTAL row (the whole run); for a floor report one row per
+        time bin and area."""
+        if self.floor is not None:
+            return self.floor.table()
         rows = [
             {
                 "time": f"{format_clock(row['start_s'])}-{format_clock(row['end_s'])}",
@@ -162,6 +190,8 @@ class FootfallPipeline:
         fps = self.info.fps
         peak_frame = self.indices[int(np.argmax(self.visible))] if self.visible else None
         heat = self.config.heatmap
+        crossings = {} if self.counter is None else self._crossings()
+        floor = {} if self.floor is None else {"floor": self.floor.summary()}
         return {
             "model": {
                 "backend": self.config.model.backend,
@@ -169,29 +199,35 @@ class FootfallPipeline:
                 "confidence": self.config.model.confidence,
                 "device": self.segmenter.device,
             },
-            "line": {"start": list(self.counter.start), "end": list(self.counter.end),
-                     "anchor": self.counter.anchor},
-            "total": {"in": self.counter.in_count, "out": self.counter.out_count,
-                      "all": self.counter.total},
+            **floor,
             "peak_visible": {
                 "people": self.peak_visible,
                 "frame_index": peak_frame,
                 "time_s": None if peak_frame is None else round(peak_frame / fps, 2),
             },
             "bin_seconds": self.config.bin_seconds,
-            "series": self.series(),
             "heatmap": {
                 "anchor": heat.anchor,
                 "sigma_px": round(heat.sigma * self.info.height, 1),
                 "peak_person_seconds": round(self.heat.peak, 2),
                 "colormap": heat.colormap,
             },
+            **crossings,
+        }
+
+    def _crossings(self) -> dict:
+        return {
+            "line": {"start": list(self.counter.start), "end": list(self.counter.end),
+                     "anchor": self.counter.anchor},
+            "total": {"in": self.counter.in_count, "out": self.counter.out_count,
+                      "all": self.counter.total},
+            "series": self.series(),
             "events": [
                 {
                     "tracker_id": event.tracker_id,
                     "direction": event.direction,
                     "frame_index": event.frame_index,
-                    "time_s": round(event.frame_index / fps, 2),
+                    "time_s": round(event.frame_index / self.info.fps, 2),
                 }
                 for event in self.counter.events
             ],
@@ -210,32 +246,35 @@ class FootfallPipeline:
 
     def series(self) -> list[dict]:
         """Entries, exits and peak head count per ``bin_seconds`` bin."""
-        events = [(event.frame_index, event.direction) for event in self.counter.events]
+        events = [] if self.counter is None else [
+            (event.frame_index, event.direction) for event in self.counter.events]
         return time_bins(events, self.info.fps, self.config.bin_seconds, self.frames_seen,
                          visible=self.visible, indices=self.indices)
 
     def render_heatmap(self) -> np.ndarray:
         """The accumulated heatmap over a people-free background, with a legend (BGR)."""
         heat = self.config.heatmap
-        if self._samples:
-            background = median_background(self._samples)
-        else:
-            background = np.zeros((self.info.height, self.info.width, 3), dtype=np.uint8)
+        background = self.background()
         # Grey background so the colours of the heat are the only colours in the picture.
         grey = cv2.cvtColor(background, cv2.COLOR_BGR2GRAY)
         image = cv2.cvtColor(grey, cv2.COLOR_GRAY2BGR)
         blend_heat(image, self._heat_values(), max_opacity=heat.image_opacity,
                    min_level=heat.min_level, colormap=COLORMAPS[heat.colormap])
-        draw_line(image, self.counter.start, self.counter.end)
+        counts = []
+        if self.counter is not None:
+            draw_line(image, self.counter.start, self.counter.end)
+            counts = [["in", self.counter.in_count], ["out", self.counter.out_count]]
         seconds = self.frames_seen / self.info.fps
-        draw_panel(
-            image,
-            [["in", self.counter.in_count], ["out", self.counter.out_count],
-             ["peak", self.peak_visible], ["duration", format_clock(seconds)]],
-            title="Footfall heatmap",
-        )
+        draw_panel(image, [*counts, ["peak", self.peak_visible],
+                           ["duration", format_clock(seconds)]], title="Footfall heatmap")
         self._draw_legend(image)
         return image
+
+    def background(self) -> np.ndarray:
+        """The scene without the people who walk through it."""
+        if self._samples:
+            return median_background(self._samples)
+        return np.zeros((self.info.height, self.info.width, 3), dtype=np.uint8)
 
     def save_heatmap(self, path: str | Path) -> Path:
         path = Path(path)
@@ -247,8 +286,21 @@ class FootfallPipeline:
     # -- helpers -------------------------------------------------------------------------
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """This project's extra output (see ``core.runner``): the final heatmap image."""
-        return {"heatmap": self.save_heatmap(Path(output_dir) / f"{stem}_heatmap.png")}
+        """This project's extra outputs (see ``core.runner``): the final heatmap image, and the
+        floor report if the config asks for one."""
+        written = {"heatmap": self.save_heatmap(Path(output_dir) / f"{stem}_heatmap.png")}
+        if self.floor is not None:
+            written |= self.floor.finish(Path(output_dir), stem, self.background())
+        return written
+
+    def _everybody(self, detections: sv.Detections, tracked: sv.Detections) -> sv.Detections:
+        """The people of the floor report: every sure detection, and the weak ones the tracker
+        kept. The tracker alone would lose the people who pass: at 2 pictures a second somebody
+        who walks is a body's width further on in the next one, and never gets an id."""
+        sure = self.config.tracker.high_conf_det_threshold
+        weak = tracked[tracked.confidence < sure]
+        weak.tracker_id = None  # the sure ones have no number, and it is all or none
+        return sv.Detections.merge([detections[detections.confidence >= sure], weak])
 
     def _heat_values(self) -> np.ndarray:
         heat = self.config.heatmap
@@ -261,12 +313,9 @@ class FootfallPipeline:
             self._sample_every *= 2
 
     def _panel_rows(self, visible_now: int) -> list[list[object]]:
-        return [
-            ["in", self.counter.in_count],
-            ["out", self.counter.out_count],
-            ["visible", visible_now],
-            ["peak", self.peak_visible],
-        ]
+        counts = [] if self.counter is None else [["in", self.counter.in_count],
+                                                  ["out", self.counter.out_count]]
+        return [*counts, ["visible", visible_now], ["peak", self.peak_visible]]
 
     def _draw_legend(self, image: np.ndarray) -> None:
         """Colour bar in the bottom-right corner: from little to most time spent."""
