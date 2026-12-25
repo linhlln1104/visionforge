@@ -27,12 +27,14 @@ import numpy as np
 import supervision as sv
 from logic import ObjectTally, boxes_to_pixels, check_example_boxes, example_strip, size_mask
 from pydantic import Field, field_validator, model_validator
+from sheet_page import make_recorder, write_page
 
 from core.annotate import FONT, WHITE, SceneAnnotator, draw_line, draw_panel, text_scale
 from core.config import ConfigPath, LineConfig, ProjectConfig, StrictModel, Units
 from core.counting import LineCounter
 from core.models import build_segmenter
 from core.runner import write_table
+from core.tally import TallyPage
 from core.tracking import Tracker
 from core.video import LiveSource, VideoInfo, read_frame
 
@@ -101,11 +103,14 @@ class CountingConfig(StrictModel):
 
 
 class CountByExampleConfig(ProjectConfig):
-    """``config.yaml`` schema: shared project fields, the examples, an optional line, counting."""
+    """``config.yaml`` schema: shared project fields, the examples, an optional line, counting,
+    the count sheet."""
 
     examples: ExamplesConfig
     line: LineConfig | None = None
     counting: CountingConfig = Field(default_factory=CountingConfig)
+    page: TallyPage | None = None
+    """Also write the count sheet, ``<stem>_sheet.html`` (``sheet_page.py``)."""
 
 
 def load_reference(config: CountByExampleConfig) -> np.ndarray | None:
@@ -164,6 +169,8 @@ class CountByExamplePipeline:
             start, end = line.to_pixels(info.width, info.height)
             self.counter = LineCounter(start, end, anchor=line.anchor, min_frames=line.min_frames)
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, self.config.annotation)
+        self.recorder = None if self.config.page is None else make_recorder(
+            info, self.config.page, self.label, self.counter, self.tally.min_frames)
         self.counted_ids: set[int] = set()
         self.dropped_by_size = 0
         self.reference_image: np.ndarray | None = None
@@ -207,10 +214,13 @@ class CountByExamplePipeline:
         tracked = self.tracker.update(detections)
         self.tally.update(tracked, index)
         scene = frame.copy()
+        crossings = []
         if self.counter is not None:
-            for crossing in self.counter.update(tracked, frame_index=index):
-                self.counted_ids.add(crossing.tracker_id)
+            crossings = self.counter.update(tracked, frame_index=index)
+            self.counted_ids.update(crossing.tracker_id for crossing in crossings)
             draw_line(scene, self.counter.start, self.counter.end)
+        if self.recorder is not None:
+            self.recorder.add(frame, index, tracked, crossings, in_view=len(tracked))
         if len(tracked) > 0:
             labels = [f"#{int(tid)}" for tid in tracked.tracker_id]
             colours = None
@@ -317,4 +327,10 @@ class CountByExamplePipeline:
             path = output_dir / f"{stem}_examples.jpg"
             cv2.imwrite(str(path), image)
             extras["examples"] = path
+        if self.recorder is not None:
+            files = write_page(output_dir / f"{stem}_sheet.html", self.recorder, self.label,
+                               None if self.counter is not None else self.tally.objects(),
+                               self.reference_image, self.example_px)
+            extras |= {"count sheet" if name == "page" else "count sheet video": path
+                       for name, path in files.items()}
         return extras

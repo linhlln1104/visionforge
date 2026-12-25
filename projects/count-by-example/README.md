@@ -20,7 +20,7 @@ multi-object tracking (ByteTrack) → each object counted once when it crosses a
 in this repository all name their classes (`car`, `suitcase`, `lemon` ...); this one only
 *shows* the model what to count.
 
-**Contents:** [Quickstart](#quickstart) · [Choosing examples](#choosing-examples) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Choosing examples](#choosing-examples) · [Interactive app](#interactive-app) · [The count sheet](#the-count-sheet) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -42,6 +42,7 @@ chocolate factory) with two example bars boxed on its first frame, downloading t
 | `sample_objects.csv` | one row per distinct object: `id,first_seen_s,last_seen_s,frames,mean_confidence` |
 | `sample_frames.csv` | one row per frame: `frame,time_s,in_view` |
 | `sample_examples.jpg` | the reference frame with the example boxes, to check what was asked |
+| `sample_sheet.html` | [the count sheet](#the-count-sheet): every counted bar, to be checked by a person |
 
 Expected result on the sample (identical counts on CPU and GPU):
 
@@ -103,6 +104,35 @@ On the sample, its two default examples are drawn already. Set the label, the co
 input size and the counting line, press **Count**, and get the annotated video, the counts and
 all the files. The clicks use the `select` event of a plain `gr.Image` (no extra component).
 
+## The count sheet
+
+<p align="center"><img src="../../assets/count-by-example/count-sheet.jpg" alt="The count sheet: the conveyor with the counting line, the belt over time with 18 numbered bars cut into batches of five, and the chosen bar beside the two examples"></p>
+
+Every run also writes `sample_sheet.html`: one file with the video inside, opened with a double
+click. It is made to settle "you say 18, I say 17" in half a minute:
+
+- **18 bars crossed**, each as a small picture, in order. A click shows the bar in the video at the
+  moment it was counted, **next to the examples it was found by**, with its likeness to them (the
+  model's score, 0.77 to 0.98 here).
+- **The belt over time**: the pixels under the line, side by side for every frame. A bar without a
+  number in this strip was missed. On the sample there is none.
+- **Bars per batch**: type 5, and the strip is cut into batches. The report lists start, end and count
+  of each: three full ones, and a fourth with 3 of 5.
+- **Not counted**, 17 of them, each with the reason, such as "already past the line when it was first
+  seen". That is why 35 distinct objects and 18 crossings do not contradict each other.
+
+Nothing is to check on the sample. Bars are all of one size at the line, so the page would ask about
+one that is much larger (two that touch?) or much smaller, about a low likeness, and about a bar that
+was lost at the line.
+
+Leave a wrong one out, join two, or add a missed one with a click in the strip. The total and the
+batches follow, and both numbers are kept. *Spot check* hides the marks, plays a random stretch and
+compares your taps with the count: it ends with a range for the true number, wide when little was
+checked. *Report* has the CSV files and a print view. Corrections stay in that browser.
+
+**Limits.** A product the examples do not cover gets no box at all, so only the strip shows it. The
+sheet does not stop a belt when a batch is full; it cuts a finished recording.
+
 ## Configuration
 
 Everything lives in [`config.yaml`](config.yaml); the main keys:
@@ -126,6 +156,10 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `counting.min_track_frames` | `10` | frames a track needs before it counts as a distinct object |
 | `tracker.*` | | ByteTrack settings |
 | `annotation.palette` | amber, green | not counted / counted |
+| `page.title`, `page.note` | see the file | words of the [count sheet](#the-count-sheet); the note about the sample is dropped with `--source`. Without the `page` section (`--set page=null`) no sheet is written |
+| `page.expected` | `null` | how many make a batch; it can be typed on the sheet too |
+| `page.ways` | `to the right`, `to the left` | what "in" and "out" are called on the sheet; dropped with `--source` or `--line` |
+| `page.embed_mb` | `40` | a larger video is not put into the sheet but played from the folder next to it |
 
 Flags: `--example X1,Y1,X2,Y2` (repeatable), `--reference-frame N`, `--reference-image PATH`,
 `--label`, `--line X1 Y1 X2 Y2`, `--no-line`, `--imgsz`, plus the shared `--source`,
@@ -255,6 +289,48 @@ variety.
   objects and can count one twice or miss one.
 - The nano model is slow at 1024 px on a CPU (see the timings); `--imgsz 640` is faster (not
   timed here) and was enough with the default examples, but not with every single example.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Bakeries, confectionery makers | a new product is counted on its first day, without training pictures |
+| Contract packers | every customer's product gets a count, even for one short run |
+
+**Features a product needs**
+
+1. **A product library.** The boxes are drawn once and saved with a name and a photo; at a
+   changeover the operator picks the product.
+2. **A trial before the run.** The operator counts one minute too, and the examples are released
+   only when both numbers agree. The spot check of the [count sheet](#the-count-sheet) does the
+   comparison, on a recording.
+3. **Batches**: set 500 pieces, get a signal at 500, keep start, end and count. The sheet cuts a
+   finished recording into batches; the signal is missing.
+4. **A strip to settle disputes**: one mark per counted piece. The sheet has the first version,
+   without a server.
+5. **"The product no longer matches"**: the belt moves but nothing is found, so a new example is
+   asked for.
+6. **History per product**: pieces per batch and hour, and which examples were in use.
+
+**Before it can be trusted**
+
+- One example can break everything: five of six single examples counted 18 of 18 bars, the sixth, an
+  ordinary bar with its smooth side up, counted 0.
+- Colour matters: on the suitcase clip a single example found 3 or 2 of the 6 cases, two together
+  all 6.
+- Only the line count holds. The number of distinct objects ranged from 14 to 41 with the example,
+  and two touching bars are sometimes one box.
+
+**First pilot.** One belt, five products, two weeks, with the examples drawn by the operators and
+not by an engineer. Recount 40 batches on the strip. Go on if 38 are within 1 %; stop if two of the
+five products need new examples in the middle of a run.
+
+**Check first.** Part of the checkpoint's training data is for academic or non-commercial use only
+(see [Licence notes](#licence-notes)): settle that before anything is sold. The count must not
+decide the quantity printed on a pack.
 
 ## Sample video
 

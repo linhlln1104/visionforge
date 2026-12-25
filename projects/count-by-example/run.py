@@ -55,6 +55,8 @@ def main() -> None:
     if args.no_line:
         overrides["line"] = NULL
     config = load_config(args.config, CountByExampleConfig, overrides)
+    if config.page is not None:  # its note and way names are about the sample
+        config.page = config.page.elsewhere(bool(args.source), bool(args.line), overrides)
 
     print(f"source  {config.source}")
     warn_reference_past_end(config)
@@ -68,6 +70,8 @@ def main() -> None:
     result = run_pipeline(pipeline, config.source, config.output_dir, max_frames=config.max_frames,
                           show=config.show, progress=print_progress)
     print_result(result)
+    if "count sheet" in result.extras:
+        print(f"open    {result.extras['count sheet']}")
 
 
 def warn_reference_past_end(config: CountByExampleConfig) -> None:

@@ -43,6 +43,17 @@ line:
 counting:
   min_track_frames: 10         # a third of a second before a track counts as a distinct object
 
+# The count sheet, <name>_sheet.html (sheet_page.py). Delete this section to skip it.
+page:
+  title: Count sheet
+  note: >-
+    Video: "Elite Factory in Nazareth Illit MVI 2706" by Deror avi, Wikimedia Commons,
+    CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/, 19.5 seconds of it. The program
+    was shown two bars and looks for what resembles them; the likeness is the model's own.
+  ways:                        # what the two directions are called on the page
+    in: to the right
+    out: to the left
+
 annotation:
   color_by: track
   show_masks: true

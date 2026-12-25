@@ -17,7 +17,7 @@ from logic import ClickBoxes, boxes_to_pixels, pixels_to_relative
 from pipeline import CountByExampleConfig, CountByExamplePipeline, ExamplesConfig
 
 from core.annotate import draw_line
-from core.app import launch, preview_frame, result_outputs, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, result_outputs, run_upload, to_rgb
 from core.config import LineConfig, load_config
 from core.models import build_segmenter
 from core.video import video_info
@@ -137,13 +137,18 @@ def analyse(video: str | None, frame: np.ndarray | None, clicks: ClickBoxes, lab
         raise gr.Error(str(error)) from None
     progress(0, desc="Loading model")
     segmenter = get_segmenter(int(imgsz), float(confidence))
+    line = make_line(use_line, x1, y1, x2, y2)
+    page = DEFAULTS.page
+    if page is not None:  # its note and way names are about the sample
+        page = page.elsewhere(video=not is_sample(video), line=line != DEFAULTS.line)
     config = DEFAULTS.model_copy(update={
-        "source": Path(video), "examples": examples, "line": make_line(use_line, x1, y1, x2, y2),
-        "model": segmenter.config})
+        "source": Path(video), "examples": examples, "line": line, "model": segmenter.config,
+        "page": page})
     reference = np.ascontiguousarray(frame[..., ::-1])  # RGB (Gradio) -> BGR
     pipeline = CountByExamplePipeline(config, segmenter=segmenter, reference=reference)
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
-    return result_outputs(result)
+    sheet = result.extras.get("count sheet")
+    return *result_outputs(result), page_frame(sheet, "Count sheet") if sheet else ""
 
 
 def build_demo() -> gr.Blocks:
@@ -189,8 +194,13 @@ def build_demo() -> gr.Blocks:
             with gr.Column():
                 result_video = gr.Video(label="Annotated result", interactive=False)
                 counts = gr.Dataframe(label="Counts", interactive=False)
-                files = gr.File(label="Result files (JSON, CSVs, examples image)",
+                files = gr.File(label="Files (JSON, CSVs, examples image, count sheet)",
                                 interactive=False)
+
+        gr.Markdown("## The count sheet\nEvery thing that was counted, to be checked. The same "
+                    "page is in the files as `..._sheet.html`: there it also keeps the "
+                    "corrections.")
+        sheet = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
 
@@ -216,7 +226,7 @@ def build_demo() -> gr.Blocks:
         run.click(analyse,
                   inputs=[video, frame_state, clicks_state, label, confidence, imgsz, *line_inputs,
                           max_seconds],
-                  outputs=[result_video, counts, files])
+                  outputs=[result_video, counts, files, sheet])
     return demo
 
 
