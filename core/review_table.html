@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.count{margin-left:auto;display:flex;gap:9px;align-items:center} .count b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--lit)} .dot.open{background:var(--pink)} .dot.done{background:var(--violet)} .dot.work{background:var(--sky)}
+.stage video{display:none} .stage.pan canvas{cursor:grabbing} .stage.pull canvas{cursor:crosshair}
+#wipe{position:absolute;top:0;bottom:0;width:30px;margin-left:-15px;padding:0;border:0;border-radius:0;background:none;cursor:ew-resize;touch-action:none;z-index:1}
+#wipe::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:2px;background:#f1eefb;box-shadow:0 0 0 1px rgba(0,0,0,.5)} #wipe::after{content:"◂ ▸";position:absolute;left:-3px;top:84%;width:36px;height:26px;margin-top:-13px;border-radius:13px;background:var(--ink);color:#0b0814;font:600 12px/26px var(--sans);text-align:center;letter-spacing:-1px}
+.stage select{position:absolute;top:12px;z-index:2;background:rgba(14,10,26,.88);border-radius:999px;padding:5px 10px;max-width:44%} #left{left:12px} #right{right:12px}
+.hint{position:absolute;left:50%;top:56px;transform:translateX(-50%);margin:0;background:var(--ink);color:#0b0814;border-radius:8px;padding:6px 12px;z-index:2;max-width:86%;text-align:center}
+#tools{gap:6px 10px;align-items:center} #tools button{padding:4px 12px} #tools .set{display:flex;gap:4px;flex-wrap:wrap;align-items:center} #tools .set+.set{border-left:1px solid var(--edge);padding-left:10px} #tools input[type=color]{width:34px;height:28px;padding:2px;border-radius:8px} #tools i{width:10px;height:10px;border-radius:50%} #tools .x{display:flex;gap:4px}
+#tools label.file{border:1px solid var(--edge);background:var(--raise);border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--text)} label.file input{position:absolute;opacity:0;width:1px;height:1px} label.file:focus-within{outline:2px solid var(--accent)}
+.transport .now{margin-left:auto;font-size:16px;text-align:right} .transport .now small{display:block;font:400 12px/1.3 var(--sans);color:var(--soft);margin-top:3px}
+.time{position:relative;background:var(--panel);border-top:1px solid var(--edge);padding:7px 14px 6px} .time svg{display:block;width:100%;cursor:pointer;touch-action:none} .time:focus-within{outline:2px solid var(--accent);outline-offset:-2px} .time input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.time p{margin:0 0 4px;display:flex;gap:2px 16px;flex-wrap:wrap;font-size:13px;color:var(--soft)} .time p i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:6px} .time p i.ln{height:3px;vertical-align:3px} .time p .x{display:flex;gap:2px 14px;flex-wrap:wrap}
+#status{display:grid;gap:8px} .led{display:flex;gap:24px} .led b{display:block;font:680 30px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums} .led small{font-size:13px;color:var(--soft)} #status p{margin:0} .warn{color:var(--pink)} .good{color:var(--accent);font-weight:600} .small{font-size:13px;color:var(--soft)}
+#detail h2,#boxes h2{font-size:18px;letter-spacing:-.01em;margin:0} .top{display:flex;gap:6px;align-items:center} .top h2{margin-right:auto!important} .top button{padding:4px 11px} #detail p{margin:4px 0 0}
+.answers{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 8px} .answers button{padding:6px 10px;font-size:14px} .answers kbd{font:inherit;font-size:12px;color:var(--soft);margin-left:5px} .answers button[aria-pressed=true] kbd{color:#4b4467}
+textarea{width:100%;min-height:38px;resize:vertical}
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px} .chips button{padding:2px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+.told{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:13px;color:var(--soft)} .told b{color:var(--ink);font-weight:600}
+dl{display:grid;grid-template-columns:128px minmax(0,1fr);gap:4px 12px;margin:10px 0 0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#work{border-bottom:0} #work .top{margin-bottom:8px} #work select{padding:3px 8px} #work ul{list-style:none;margin:0 -8px;padding:0} #work li button{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 11px;align-items:center;text-align:left;white-space:normal;background:none;border-color:transparent;border-radius:10px;padding:6px 8px} #work li button:hover{background:var(--raise)} #work li button[aria-current=true]{background:var(--raise);border-color:var(--lit)} #work img{width:72px;height:44px;object-fit:cover;border-radius:6px;display:block;background:var(--raise)} #work b{color:var(--ink);font-weight:600;display:block} #work small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+pre{margin:8px 0;padding:9px 11px;background:var(--well);border:1px solid var(--edge);border-radius:8px;font:12.5px/1.5 ui-monospace,Consolas,monospace;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere} .pulled{border-top:1px solid var(--edge);padding:10px 0 2px} .pulled:first-of-type{border-top:0} .pulled .row{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px} .pulled .row button,.pulled .row select{padding:3px 11px;font-size:13px}
+.line{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px} .line label{display:flex;gap:8px;align-items:center}
+td.long{white-space:normal;min-width:180px} td button{border:0;background:none;padding:0;border-radius:3px;color:var(--ink);font-weight:600} td img{display:block;width:72px;height:44px;object-fit:cover;border-radius:6px}
+.thing{display:grid;gap:12px;margin-bottom:18px} .shots{display:flex;gap:8px;overflow-x:auto} .shots button{padding:0;overflow:hidden;border-radius:9px;flex:none;text-align:left} .shots img{display:block;height:96px} .shots span{display:block;padding:3px 8px 5px;font-size:13px} .thing dl{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 20px;margin:0} .thing dl div{border-top:1px solid var(--lit);padding-top:7px} .thing dt{font-size:13px} .thing dd{font-size:17px;font-weight:600}
+@media (max-width:960px){ .count{margin-left:0} .transport{position:static} .transport .now{margin-left:auto} .led{gap:18px} .stage select{padding:3px 8px;font-size:13px;top:8px} #left{left:8px} #right{right:8px} .stage .float button{padding:2px 8px;font-size:12px} }
+@media (max-width:560px){ #wipe::after{top:58%} .transport #speed-box{display:none} .transport button{padding:6px 10px} .time p .x{display:none} .page{padding:14px} }
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1>
+  <nav aria-label="Views"><button data-go="desk" aria-current="page">Review</button><button data-go="things" id="to-things" hidden></button><button data-go="list">List</button></nav>
+  <button class="count" id="count"></button></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="desk" class="split">
+    <div class="view">
+      <div class="stage" id="stage"><canvas id="picture" aria-label="Before and after, the same frame"></canvas>
+        <button id="wipe" role="slider" aria-label="Line between left and right" aria-valuemin="0" aria-valuemax="100"></button>
+        <select id="left" aria-label="Left side"></select><select id="right" aria-label="Right side"></select>
+        <p class="hint" id="hint" role="status" hidden></p>
+        <div class="float" style="right:12px;bottom:12px;z-index:2"><button data-z="-" aria-label="Zoom out">−</button><button data-z="0">Whole picture</button><button data-z="near" id="near">Zoom to the place</button><button data-z="+" aria-label="Zoom in">+</button></div></div>
+      <div class="key" id="tools"></div>
+      <div class="bar transport"><button id="play" class="go">Play</button><button data-by="-1" aria-label="One frame back">◂ frame</button><button data-by="1" aria-label="One frame on">frame ▸</button><button id="next">Next to look at</button><label class="muted" id="speed-box">Speed <select id="speed"><option value=".25">×0.25</option><option value=".5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option></select></label><span class="now"><span id="now"></span><small id="frame"></small></span></div>
+      <div class="time" id="time"><p id="legend"></p><svg id="strip" aria-hidden="true"></svg><input type="range" id="scrub" min="0" step="1" aria-label="Frame"><div class="tip"></div></div>
+    </div>
+    <aside><section id="status" aria-live="polite"></section><section id="detail"></section><section id="boxes" hidden></section><section id="work"></section></aside>
+  </div>
+  <div id="things" class="page" hidden></div>
+  <div id="list" class="page" hidden></div>
+</main>
+<script>
+"use strict";
+const D=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by core/review_table.py
+/*PLAYER.JS*/
+const N=D.frames, FPS=D.fps, W=D.width, H=D.height, L=D.layer, S=D.stretches, VIOLET="#a58ef9", SKY="#45a5e0", PINK="#f8608d", INK="#f1eefb";
+const COLOURS={open:PINK,done:"#6f45f2",work:SKY,plain:"#54468a"}, WORDS={open:"to look at",done:"settled",work:"needs work",plain:""};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), cap=s=>s?s[0].toUpperCase()+s.slice(1):s, many=(n,[one,all])=>`${n} ${n===1?one:all}`;
+const at=f=>{ const t=Math.floor(f/FPS*10+1e-6); return `${Math.floor(t/600)}:${two(Math.floor(t/10)%60)}.${t%10}`; }, long=n=>n<FPS*.1?many(n,["frame","frames"]):`${(n/FPS).toFixed(1)} s`, length=s=>s.last-s.first+1, bad=s=>s.parts.length?sum(s.parts.map(([a,b])=>b-a+1)):length(s);
+const stem=(D.recording.file||"video").replace(/\.[^.]*$/,""), FILE=`${stem}_review.json`;
+
+/* ---- what a person said, kept in this browser ---- */
+const M=memory("review:"+D.key), A=M.all;
+if(!A.answers||typeof A.answers!=="object") A.answers={}; if(!Array.isArray(A.boxes)) A.boxes=structuredClone(D.boxes); if(!Array.isArray(A.seen)) A.seen=[]; if(!Array.isArray(A.marks)) A.marks=[];
+const groupName=id=>D.groups.find(g=>g.id===id)?.name??"";
+/* moments a person marked stand in the list like the program's own */
+const redo=D.answers.find(a=>!a.settles)?.name??"";
+function gather(){ for(let i=S.length;i--;) if(S[i].own) S.splice(i,1); A.marks.forEach((m,i)=>S.push({id:m.id,title:`Marked ${i+1}`,first:m.first,last:m.last,at:m.first,doubt:"",group:"",facts:{},picture:"",where:[],moments:[],parts:[],answer:redo,note:"",applied:"",own:true})); S.sort((a,b)=>a.first-b.first||a.last-b.last); }
+gather();
+const said=s=>A.answers[s.id]??{a:s.answer,note:s.note}, answerOf=s=>D.answers.find(a=>a.name===said(s).a), fits=(s,a)=>s.applied?a.name===s.applied:a.settles&&!a.redo, state=s=>{ const a=answerOf(s); return a?(fits(s,a)?"done":"work"):s.doubt?"open":"plain"; };
+/* the program can carry it out: it changes the video on the next run */
+const pending=()=>S.filter(s=>state(s)==="work"&&(answerOf(s).redo||s.applied));
+const asked=S.filter(s=>s.doubt), open=()=>asked.filter(s=>state(s)==="open"), work=()=>S.filter(s=>state(s)==="work"), tool=kind=>D.tools.find(t=>t.kind===kind);
+const plain=b=>JSON.stringify([b.kind,b.first,b.last,b.boxes,b.target,b.note]), used=b=>D.boxes.some(d=>plain(d)===plain(b)), changed=()=>D.gate||D.again||D.recipes.length?A.boxes.filter(b=>!used(b)).length+D.boxes.filter(d=>!A.boxes.some(b=>plain(b)===plain(d))).length:0;
+const seen=new Uint8Array(N); for(const [a,b] of A.seen) seen.fill(1,a,b+1);
+let watched=sum(Array.from(seen)), unsaved=0;
+function look(a,b){ for(let f=a;f<=b;f++) if(!seen[f]){ seen[f]=1; watched++; unsaved++; } if(unsaved>FPS) keep(); }
+function keep(){ if(unsaved){ unsaved=0; A.seen=[]; for(let f=0;f<N;f++) if(seen[f]){ const a=f; while(f+1<N&&seen[f+1]) f++; A.seen.push([a,f]); } } M.keep(); }
+/* what is left before the video counts as cleared */
+function left(){ const o=open().length, w=work().length, c=changed(), v=Math.ceil(100-100*watched/N-1e-9), out=[]; if(o) out.push(`${many(o,D.noun)} to look at`); if(w) out.push(`${many(w,D.noun)} that ${w===1?"needs":"need"} work`); if(c) out.push(`${many(c,["change","changes"])} the program has not used yet`); if(D.gate?.watch&&v>0) out.push(`${v} % of the video not seen`); return out; }
+const verdict=()=>{ const l=left(); return D.gate?(l.length?`${D.gate.closed}: ${l.join(", ")}.`:`${D.gate.open}: every ${D.noun[0]} on the list is settled${D.gate.watch?" and the whole video was seen":""}.`):l.length?`Left: ${l.join(", ")}.`:`Every ${D.noun[0]} on the list has an answer.`; };
+
+/* ---- the picture ---- */
+const stage=$("stage"), canvas=$("picture"), ctx=canvas.getContext("2d"), film=document.createElement("video"); film.muted=true; film.playsInline=true; film.preload="auto"; stage.append(film);
+let f=0, shown=-1, mode=D.side_by_side?"both":"wipe", line=.5, chosen=null, box=null, pulling=null, drag=null, loop=null, waiting=false, blocked=false, cw=1, ch=1;
+const sides=[0,Math.min(1,D.views.length-1)], RESULT=sides[1], eye={x:W/2,y:H/2,z:1}, on=new Set(D.masks?D.masks.parts.map((_,i)=>i):[]);
+const back={colour:D.backdrop?.colour||"#1f6f5c",image:null,file:"",own:true}; if(D.backdrop?.picture){ const i=new Image; i.onload=()=>{ back.first=i; back.image??=i; draw(); }; i.src=pictureUrl(D.backdrop.picture); }
+const sheet=(w,h)=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; return c; };
+const reader=sheet(L.width,L.height).getContext("2d",{willReadFrequently:true}), made={};
+function pixels(n){ reader.drawImage(film,0,n*L.stride,L.width,L.height,0,0,L.width,L.height); return reader.getImageData(0,0,L.width,L.height); }
+/* a picture worked out from the layers, once per frame */
+function worked(name,key,fill){ const m=made[name]??={canvas:sheet(L.width,L.height)}; if(m.key!==key) try{ m.canvas.getContext("2d").putImageData(fill(),0,0); m.key=key; blocked=false; }catch{ blocked=true; } return m.canvas; }
+const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const tint=()=>worked("tint",`${shown}:${[...on]}`,()=>{ const out=new ImageData(L.width,L.height), o=out.data; D.masks.parts.forEach((part,i)=>{ if(!on.has(i)) return; const p=pixels(D.masks.layer+Math.floor(i/3)).data, c=rgb(part.colour), k=i%3, t=D.masks.tint; for(let j=0;j<p.length;j+=4){ const a=p[j+k]; if(a>96){ o[j]=c[0]; o[j+1]=c[1]; o[j+2]=c[2]; o[j+3]=a*t; } } }); return out; });
+const cut=layer=>worked("cut"+layer,`${shown}:${[...on]}`,()=>{ const out=pixels(layer), o=out.data, most=new Uint8Array(o.length/4); D.masks.parts.forEach((_,i)=>{ if(!on.has(i)) return; const p=pixels(D.masks.layer+Math.floor(i/3)).data, k=i%3; for(let j=0,n=0;j<p.length;j+=4,n++) if(p[j+k]>most[n]) most[n]=p[j+k]; }); const hard=D.masks.parts.length>1; /* packed masks are yes or no: the codec leaves a faint rim of the others */ for(let n=0;n<most.length;n++) o[n*4+3]=hard?clamp((most[n]-80)*2.6,0,255):most[n]<4?0:most[n]; return out; });
+function panes(){ if(mode==="wipe") return [[0,0,cw,ch]]; const across=Math.min(cw/2/W,ch/H)>=Math.min(cw/W,ch/2/H); return across?[[0,0,cw/2-1,ch],[cw/2+1,0,cw/2-1,ch]]:[[0,0,cw,ch/2-1],[0,ch/2+1,cw,ch/2-1]]; }
+const scale=p=>Math.min(p[2]/W,p[3]/H)*eye.z, toScreen=(p,x,y)=>{ const k=scale(p); return [(x-eye.x)*k+p[0]+p[2]/2,(y-eye.y)*k+p[1]+p[3]/2]; }, toPicture=(p,x,y)=>{ const k=scale(p); return [(x-p[0]-p[2]/2)/k+eye.x,(y-p[1]-p[3]/2)/k+eye.y]; };
+function steady(){ const p=panes()[0], k=scale(p); for(const [a,size,room] of [["x",W,p[2]],["y",H,p[3]]]) eye[a]=size*k<=room?size/2:clamp(eye[a],room/2/k,size-room/2/k); }
+const layer=(n,x,y,w,h)=>ctx.drawImage(film,0,n*L.stride+(n?.5:0),L.width,L.height-(n?.5:0),x,y,w,h);
+function paint(p,n){
+  const v=D.views[n], k=scale(p), [x,y]=toScreen(p,0,0), w=W*k, h=H*k;
+  if(v.show==="cutout"){ ctx.fillStyle="#d9d6e6"; ctx.fillRect(x,y,w,h); ctx.fillStyle="#b7b3c9"; const q=14; for(let a=0;a*q<w;a++) for(let b=a%2;b*q<h;b+=2) ctx.fillRect(x+a*q,y+b*q,Math.min(q,w-a*q),Math.min(q,h-b*q)); }
+  if(v.show==="swap"){ const i=back.own&&back.image; if(i){ const s=Math.max(w/i.width,h/i.height), sw=w/s, sh=h/s; ctx.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,x,y,w,h); } else { ctx.fillStyle=back.colour; ctx.fillRect(x,y,w,h); } }
+  if(v.show==="cutout"||v.show==="swap") ctx.drawImage(cut(v.layer),x,y,w,h); else layer(v.layer,x,y,w,h);
+  if(v.show==="marked") ctx.drawImage(tint(),x,y,w,h);
+  if(n===RESULT){ const mix=share(decided()); if(mix<1){ ctx.globalAlpha=1-mix; layer(D.views[0].layer,x,y,w,h); ctx.globalAlpha=1; } for(const b of A.boxes) if(tool(b.kind)?.effect==="cover"&&!used(b)) hide(p,b); }
+  marks(p);
+}
+/* the decision about the shown moment, for the preview on the result side */
+const decided=()=>S.find(s=>shown>=s.first&&shown<=s.last&&answerOf(s)), share=s=>{ const a=s&&answerOf(s); return !a||a.name===s.applied?1:s.applied?+(a.mix>0):a.mix; };
+function moved(list,g){ let a=null, b=null; for(const q of list) if(q[0]<=g) a=q; else { b=q; break; } if(!a||!b) return (a||b).slice(1); const t=(g-a[0])/(b[0]-a[0]); return a.slice(1).map((v,i)=>v+(b[i+1]-v)*t); }
+const small=sheet(8,8);
+function hide(p,b){ if(shown<b.first||shown>b.last) return; const q=moved(b.boxes,shown), k=L.width/W, c=small.getContext("2d"); const [x0,y0]=toScreen(p,q[0],q[1]), [x1,y1]=toScreen(p,q[2],q[3]); c.drawImage(film,q[0]*k,D.views[RESULT].layer*L.stride+q[1]*k,Math.max(1,(q[2]-q[0])*k),Math.max(1,(q[3]-q[1])*k),0,0,8,8); ctx.drawImage(small,x0,y0,x1-x0,y1-y0); }
+let pills=[];
+function pill(text,x,y,fill,ink="#0b0814"){ ctx.font='600 12.5px Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif'; const w=ctx.measureText(text).width+14, h=19; x=clamp(x,4,cw-w-4); y=clamp(y-h,4,ch-h-4); for(let i=0;i<8;i++){ const q=pills.find(q=>x<q[0]+q[2]+3&&x+w+3>q[0]&&y<q[1]+h+3&&y+h+3>q[1]); if(!q) break; y=q[1]-h-4; } pills.push([x,Math.max(4,y),w]); y=Math.max(4,y); ctx.fillStyle=fill; ctx.beginPath(); ctx.roundRect(x,y,w,h,4); ctx.fill(); ctx.fillStyle=ink; ctx.textBaseline="middle"; ctx.fillText(text,x+7,y+h/2+1); }
+function corners(p,q,colour,bold){ const [x0,y0]=toScreen(p,q[0],q[1]), [x1,y1]=toScreen(p,q[2],q[3]), r=Math.min(16,(x1-x0)/3,(y1-y0)/3); for(const [w,c] of [[bold?6:4,"rgba(0,0,0,.6)"],[bold?3:1.8,colour]]){ ctx.lineWidth=w; ctx.strokeStyle=c; ctx.beginPath(); for(const [x,y,a,b] of [[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]]){ ctx.moveTo(x+a*r,y); ctx.lineTo(x,y); ctx.lineTo(x,y+b*r); } ctx.stroke(); } return [x0,y0]; }
+const here=s=>s.where.length&&shown>=s.first&&shown<=s.last&&(s===chosen||state(s)==="open");
+function marks(p){
+  for(const s of S) if(here(s)){ const q=corners(p,moved(s.where,shown),s===chosen?INK:COLOURS[state(s)],s===chosen); if(s===chosen&&!A.boxes.some(b=>called(b)===s.title)) pill(s.title,q[0],q[1]-5,INK); }
+  A.boxes.forEach((b,i)=>{ const t=tool(b.kind); if(!t||shown<b.first||shown>b.last) return; const q=moved(b.boxes,shown), [x0,y0]=toScreen(p,q[0],q[1]), [x1,y1]=toScreen(p,q[2],q[3]); ctx.lineWidth=i===box?3:2; ctx.strokeStyle=SKY; ctx.setLineDash(used(b)?[6,4]:[]); ctx.strokeRect(x0,y0,x1-x0,y1-y0); ctx.setLineDash([]); pill(called(b),x0,y0-5,SKY); });
+}
+function draw(){
+  if(shown<0) return; const d=devicePixelRatio||1; ctx.setTransform(d,0,0,d,0,0); ctx.fillStyle="#030206"; ctx.fillRect(0,0,cw,ch); steady(); pills=[];
+  const P=panes(), show=(p,n,clip)=>{ ctx.save(); ctx.beginPath(); ctx.rect(...clip); ctx.clip(); paint(p,n); ctx.restore(); };
+  if(mode==="wipe"){ const x=line*cw; show(P[0],sides[0],[0,0,x,ch]); pills=[]; show(P[0],sides[1],[x,0,cw-x,ch]); } else P.forEach((p,i)=>show(p,sides[i],p));
+  if(drag?.pull){ const p=drag.pane, [a,b]=drag.pull, [x0,y0]=toScreen(p,...a), [x1,y1]=toScreen(p,...b); ctx.lineWidth=2; ctx.strokeStyle=INK; ctx.setLineDash([6,4]); ctx.strokeRect(x0,y0,x1-x0,y1-y0); ctx.setLineDash([]); }
+  const s=decided(); say(blocked?"This view needs the video inside the page (page.embed_mb).":pulling?pulling.hint:!sides.includes(RESULT)?"":share(s)<1?`Preview: ${answerOf(s).name.toLowerCase()}`:s?.applied&&answerOf(s).name!==s.applied?`${answerOf(s).name}: shows after the next run`:"");
+}
+function say(text){ const h=$("hint"); if(h.textContent!==text) h.textContent=text; h.hidden=!text; }
+function place(){ const w=$("wipe"); w.hidden=mode!=="wipe"; w.style.left=line*100+"%"; w.setAttribute("aria-valuenow",Math.round(line*100)); }
+new ResizeObserver(()=>{ const r=stage.getBoundingClientRect(), d=devicePixelRatio||1; if(!r.width) return; cw=r.width; ch=r.height; canvas.width=cw*d; canvas.height=ch*d; draw(); strip(); }).observe(stage);
+
+/* ---- one video, all layers: the shown frame is the same on both sides ---- */
+function ask(){ if(film.seeking){ waiting=true; return; } film.currentTime=(f+.5)/FPS; }
+function go(g){ f=clamp(Math.round(g),0,N-1); if(!film.paused) film.pause(); ask(); tick(); }
+function arrive(g){ g=clamp(g,0,N-1); if(!film.paused&&g>shown&&g-shown<=FPS*.4) look(shown+1,g); else look(g,g); shown=g; if(!film.paused) f=g; draw(); tick(); }
+film.addEventListener("seeked",()=>{ if(waiting){ waiting=false; if(Math.abs(film.currentTime-(f+.5)/FPS)>.4/FPS) return ask(); } if(film.paused) arrive(Math.floor(film.currentTime*FPS+1e-3)); });
+const step=g=>{ if(film.paused) return; if(loop&&g>loop[1]){ film.currentTime=(loop[0]+.5)/FPS; return; } arrive(g); };
+if(film.requestVideoFrameCallback){ const next=(_,m)=>{ step(Math.round(m.mediaTime*FPS)); film.requestVideoFrameCallback(next); }; film.requestVideoFrameCallback(next); } else film.addEventListener("timeupdate",()=>step(Math.floor(film.currentTime*FPS)));
+film.onplay=()=>{ $("play").textContent="Pause"; }; film.onpause=()=>{ $("play").textContent="Play"; loop=null; f=Math.max(0,shown); ask(); keep(); status(); };
+function play(range){ loop=range||null; film.playbackRate=+$("speed").value; if(range) film.currentTime=(range[0]+.5)/FPS; else if(f>=N-2) film.currentTime=0; film.play().catch(()=>{}); }
+$("play").onclick=()=>film.paused?play():film.pause(); $("speed").onchange=()=>film.playbackRate=+$("speed").value;
+
+/* ---- mouse and touch on the picture ---- */
+const spot=e=>{ const r=canvas.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, P=panes(), p=P.find(p=>x>=p[0]&&x<=p[0]+p[2]&&y>=p[1]&&y<=p[1]+p[3])||P[0]; return {x,y,p,q:toPicture(p,x,y)}; }, inside=([x,y])=>[clamp(x,0,W-1),clamp(y,0,H-1)];
+canvas.onpointerdown=e=>{ canvas.setPointerCapture(e.pointerId); const s=spot(e); drag={x:s.x,y:s.y,pane:s.p,eye:{...eye},from:inside(s.q),moved:false}; };
+canvas.onpointermove=e=>{ if(!drag) return; const s=spot(e), dx=s.x-drag.x, dy=s.y-drag.y; if(Math.hypot(dx,dy)>4) drag.moved=true; if(!drag.moved) return; if(pulling) drag.pull=[drag.from,inside(toPicture(drag.pane,s.x,s.y))]; else { stage.classList.add("pan"); const k=scale(drag.pane); eye.x=drag.eye.x-dx/k; eye.y=drag.eye.y-dy/k; } draw(); };
+canvas.onpointerup=e=>{ stage.classList.remove("pan"); const d=drag; drag=null; if(!d) return; if(d.pull) return pulled(d.pull); if(!d.moved&&!pulling){ const [x,y]=spot(e).q, hit=S.filter(s=>here(s)).find(s=>{ const q=moved(s.where,shown); return x>=q[0]&&x<=q[2]&&y>=q[1]&&y<=q[3]; }); if(hit) choose(hit,false); } };
+canvas.onpointercancel=()=>{ drag=null; draw(); };
+/* go to the place itself: in the middle, or behind the wipe line on the side of the result */
+let near=S.some(s=>s.where.length);
+function approach(){ const w=chosen?.where; if(!near||!w?.length) return; const q=moved(w,clamp(f,chosen.first,chosen.last)), p=panes()[0], fit=Math.min(p[2]/W,p[3]/H), size=Math.max(q[3]-q[1],(q[2]-q[0])*1.2); eye.z=clamp(.42*p[3]/(size*fit),1,6); eye.x=(q[0]+q[2])/2-(mode==="wipe"?line*cw/2/(fit*eye.z):0); eye.y=(q[1]+q[3])/2; }
+function zoom(k,s){ const z=clamp(eye.z*k,1,12); if(s){ const g=scale(s.p)*z/eye.z; eye.x=s.q[0]-(s.x-s.p[0]-s.p[2]/2)/g; eye.y=s.q[1]-(s.y-s.p[1]-s.p[3]/2)/g; } eye.z=z; draw(); }
+canvas.addEventListener("wheel",e=>{ e.preventDefault(); zoom(e.deltaY<0?1.2:1/1.2,spot(e)); },{passive:false});
+stage.addEventListener("click",e=>{ const z=e.target.closest("[data-z]")?.dataset.z; if(z==="0"){ eye.z=1; near=false; tools(); draw(); } else if(z==="near"){ near=true; approach(); tools(); draw(); } else if(z) zoom(z==="+"?1.5:1/1.5); });
+const wipe=$("wipe"); wipe.onpointerdown=e=>{ wipe.setPointerCapture(e.pointerId); wipe.onpointermove=e=>{ line=clamp((e.clientX-stage.getBoundingClientRect().left)/cw,0,1); place(); draw(); }; }; wipe.onpointerup=wipe.onpointercancel=()=>wipe.onpointermove=null;
+wipe.onkeydown=e=>{ const by={ArrowLeft:-.02,ArrowRight:.02,Home:-1,End:1}[e.key]; if(by){ e.preventDefault(); e.stopPropagation(); line=clamp(line+by,0,1); place(); draw(); } };
+for(const [i,id] of ["left","right"].entries()){ $(id).innerHTML=D.views.map((v,n)=>`<option value="${n}"${n===sides[i]?" selected":""}>${esc(v.name)}</option>`).join(""); $(id).onchange=e=>{ sides[i]=+e.target.value; tools(); draw(); }; }
+
+/* ---- the row under the picture ---- */
+function tools(){
+  const uses=show=>sides.some(n=>D.views[n].show===show), masks=D.masks&&D.masks.parts.length>1&&(uses("marked")||uses("cutout")||uses("swap"));
+  $("near").hidden=!S.some(s=>s.where.length); $("near").setAttribute("aria-pressed",near);
+  $("tools").innerHTML=`<span class="set"><button data-mode="wipe" aria-pressed="${mode==="wipe"}">Wipe</button><button data-mode="both" aria-pressed="${mode!=="wipe"}">Side by side</button></span>`
+    +(masks?`<span class="set">${D.masks.parts.map((p,i)=>`<button data-mask="${i}" aria-pressed="${on.has(i)}"><i style="background:${p.colour}"></i>${esc(p.name)}</button>`).join("")}</span>`:"")
+    +(uses("swap")?`<span class="set">${back.first?`<button data-back="first" aria-pressed="${back.own&&back.image===back.first}">As made</button>`:""}<label>Colour <input type="color" id="colour" value="${back.colour}" aria-label="Background colour"></label><label class="file">${back.file?esc(back.file):"Picture"}<input type="file" id="image" accept="image/*"></label></span>`:"")
+    +(D.tools.length||D.markable?`<span class="x">${D.markable?`<button data-mark>Mark this moment</button>`:""}${D.tools.map((t,i)=>`<button data-tool="${i}" aria-pressed="${pulling?.tool===t}">${esc(t.button)}</button>`).join("")}</span>`:"");
+}
+$("tools").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; const d=b.dataset; if(d.mode){ mode=d.mode; place(); approach(); } if(d.mask){ const i=+d.mask; on.has(i)?on.delete(i):on.add(i); } if(d.back){ back.image=back.first; back.own=true; back.file=""; } if(d.mark!==undefined) return mark(); if(d.tool){ const t=D.tools[+d.tool]; pulling?.tool===t?stop():start(t); } tools(); side(); draw(); });
+$("tools").addEventListener("input",e=>{ if(e.target.id==="colour"){ back.colour=e.target.value; back.own=false; document.querySelector("[data-back]")?.setAttribute("aria-pressed",false); draw(); } });
+$("tools").addEventListener("change",e=>{ if(e.target.id==="colour"){ tools(); side(); } if(e.target.id==="image"&&e.target.files[0]){ const file=e.target.files[0], i=new Image; i.onload=()=>{ back.image=i; back.own=true; back.file=file.name; tools(); side(); draw(); }; i.onerror=()=>say("That file is not a picture."); i.src=URL.createObjectURL(file); } });
+
+function mark(){ if(!film.paused) film.pause(); const g=Math.max(0,shown), id="own"+g; if(!A.marks.some(m=>m.id===id)){ A.marks.push({id,first:g,last:g}); A.marks.sort((a,b)=>a.first-b.first); } remark(id); $("note")?.focus({preventScroll:true}); }
+function remark(id){ gather(); lanes=lanesOf(); keep(); choose(S.find(s=>s.id===id)??open()[0]??S[0]??null,false); }
+
+/* ---- boxes a person pulls ---- */
+const called=b=>{ const t=tool(b.kind), n=A.boxes.filter(q=>q.kind===b.kind); return `${t?t.noun:b.kind} ${n.indexOf(b)+1}${b.target?`, ${D.groups.find(g=>g.id===b.target)?.name??b.target}`:""}`; };
+function start(t,index=null){ if(!film.paused) film.pause(); if(f<t.from_frame) go(t.from_frame); pulling={tool:t,index,hint:t.help||"Pull a box on the picture."}; stage.classList.add("pull"); tools(); draw(); }
+function stop(){ pulling=null; stage.classList.remove("pull"); tools(); draw(); }
+function pulled([a,b]){
+  const {tool:t,index}=pulling, q=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])].map(v=>Math.round(v*10)/10); if(q[2]-q[0]<3||q[3]-q[1]<3) return draw();
+  if(index===null){ const s=chosen&&shown>=chosen.first&&shown<=chosen.last?chosen:null, item={kind:t.kind,first:shown,last:shown,boxes:[[shown,...q]],target:t.target?s?.group||D.groups[0]?.id||"":"",note:""};
+    if(t.spans){ const half=Math.round(FPS/2), [a,b]=s?[s.first,s.last]:[0,N-1], whole=s&&b-a<4*half; item.first=whole?a:Math.max(a,shown-half); item.last=whole?b:Math.min(b,shown+half); }
+    if(t.target) A.boxes=A.boxes.filter(o=>o.kind!==t.kind||o.first!==shown||o.target!==item.target); A.boxes.push(item); box=A.boxes.length-1; const want=D.answers.find(x=>x.asks_box); if(s&&want&&!answerOf(s)) answer(s,want.name); }
+  else { const item=A.boxes[index]; item.boxes=[...item.boxes.filter(o=>o[0]!==shown),[shown,...q]].sort((x,y)=>x[0]-y[0]); item.first=Math.min(item.first,shown); item.last=Math.max(item.last,shown); }
+  stop(); update();
+}
+function boxes(){
+  const el=$("boxes"), c=changed()+pending().length; el.hidden=!A.boxes.length&&!c; if(el.hidden) return;
+  el.innerHTML=(A.boxes.length?`<h2>Boxes</h2>`:"")+A.boxes.map((b,i)=>{ const t=tool(b.kind), extra=b.boxes.length>1?`, pulled on ${b.boxes.length} frames`:""; return `<div class="pulled"><b style="color:var(--sky)">${esc(called(b))}</b> <span class="small">${t?.spans?`${at(b.first)} to ${at(b.last)}, ${long(b.last-b.first+1)}${extra}`:`${at(b.first)}, frame ${b.first}`}${used(b)?", used by the program":""}</span><div class="row">`
+    +(t?.spans?`<button data-first="${i}">Starts here</button><button data-last="${i}">Ends here</button><button data-again="${i}">Pull again here</button>`:"")+(t?.target?`<select data-target="${i}" aria-label="Which ${D.group_noun[0]}">${D.groups.map(g=>`<option value="${esc(g.id)}"${g.id===b.target?" selected":""}>${esc(g.name)}</option>`).join("")}</select>`:"")+`<button data-show="${i}">Show</button><button data-drop="${i}">Delete</button></div></div>`; }).join("")
+    +(A.boxes.length?D.recipes.map((r,i)=>`<h2 style="font-size:14px;margin-top:12px">${esc(r.title)}</h2><pre>${esc(recipe(r))}</pre><button data-copy="${i}">Copy</button> `).join(""):"")
+    +(c&&D.again?`<p class="small" style="margin:${A.boxes.length?12:0}px 0 0">The video changes when the program runs again with the saved review:</p><pre>${esc(D.again.replace("{file}",FILE))}</pre><button data-save class="go">Save the review</button> <button data-copy="again">Copy</button>`:"");
+}
+const recipe=r=>r.head+A.boxes.map(b=>{ const q=b.boxes[0], u=r.units==="pixel"?v=>String(Math.round(v*10)/10):(v,i)=>String(+(v/((i%2?H:W)-1)).toFixed(4)); return r.line.replace(/\{(\w+)\}/g,(m,k)=>({frame:b.first,last:b.last,target:b.target,x0:u(q[1],0),y0:u(q[2],1),x1:u(q[3],0),y1:u(q[4],1)})[k]??m); }).join("");
+const copy=(text,button)=>{ const ok=()=>{ const was=button.textContent; button.textContent="Copied"; setTimeout(()=>button.textContent=was,1200); }; const old=()=>{ const t=document.createElement("textarea"); t.value=text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); ok(); }; navigator.clipboard?.writeText?navigator.clipboard.writeText(text).then(ok,old):old(); };
+$("boxes").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; const d=b.dataset, item=k=>A.boxes[box=+d[k]];
+  if(d.first){ const q=item("first"); q.first=Math.min(shown,q.last); } if(d.last){ const q=item("last"); q.last=Math.max(shown,q.first); } if(d.again){ const q=item("again"); start(tool(q.kind),box); return; } if(d.show){ go(item("show").first); } if(d.drop){ A.boxes.splice(+d.drop,1); box=null; }
+  if(d.copy) return copy(d.copy==="again"?D.again.replace("{file}",FILE):recipe(D.recipes[+d.copy]),b); if(d.save!==undefined) return save(); update(); });
+$("boxes").addEventListener("change",e=>{ const i=e.target.dataset.target; if(i){ A.boxes[+i].target=e.target.value; update(); } });
+
+/* ---- time: the stretches, the measure, what was seen ---- */
+const X=g=>4+(strip.w-8)*g/N, G=x=>clamp(Math.floor((x-4)/(strip.w-8)*N),0,N-1);
+const lanesOf=()=>{ const spare=S.some(s=>!s.doubt&&!s.own&&S.some(q=>q.doubt&&q.first<=s.last&&q.last>=s.first)); const ends=[], row=new Map; for(const s of S){ if(spare&&!s.doubt&&!s.own) continue; let i=ends.findIndex(e=>e<s.first); if(i<0) i=ends.length<4?ends.length:ends.indexOf(Math.min(...ends)); ends[i]=Math.max(ends[i]??-1,s.last); row.set(s.id,i); } if(spare) for(const s of S) if(!s.doubt&&!s.own) row.set(s.id,ends.length); return {row,count:Math.max(1,ends.length+spare)}; }; let lanes=lanesOf();
+const drawn=()=>D.curves.map((c,i)=>[c,i]).filter(([,i])=>D.curves.length<=3||i===(D.groups.find(g=>g.id===chosen?.group)??D.groups[0])?.curve);
+const tops=D.curves.length?(()=>{ const v=D.curves.flatMap(c=>c.points.map(p=>p[1]).filter(x=>x!==null)).sort((a,b)=>a-b), q=p=>v[Math.min(v.length-1,Math.floor(p*v.length))]??1, marks=D.curves.flatMap(c=>c.marks.map(m=>m[0])), most=v[v.length-1]??1, usual=Math.max(q(.97)*1.35,...marks.map(m=>m*1.35)); return most>usual*1.5?usual:most*1.08||1; })():1;
+const hue=i=>{ const g=D.groups.find(g=>g.curve===i&&g.mask!==null); return g?D.masks.parts[g.mask].colour:[VIOLET,SKY,PINK][i%3]; };
+const path=(c,w,h,top,X0)=>{ let d="", pen=false; for(const [t,v] of c.points){ if(v===null){ pen=false; continue; } d+=`${pen?"L":"M"}${X0(t).toFixed(1)} ${(h-h*Math.min(1,v/top)).toFixed(1)}`; pen=true; } return d; };
+const ticks=w=>{ const len=N/FPS, s=[.5,1,2,5,10,15,30,60,120,300,600].find(q=>len/q<=w/64)||1200, out=[]; for(let t=0;t<=len+1e-6;t+=s) out.push(t); return out.map(t=>[t,s<1?t.toFixed(1):`${Math.floor(t/60)}:${two(Math.floor(t%60))}`]); };
+function strip(){
+  const v=$("strip"), up=lanes.count*11+4, h=D.curves.length?46:0, all=up+h+26, w=strip.w=svgBox(v,all);
+  v.innerHTML=[...S].sort((a,b)=>(a===chosen)-(b===chosen)).map(s=>{ const x=X(s.first), y=lanes.row.get(s.id)*11+1, c=COLOURS[state(s)], whole=!s.parts.length; return `<rect data-s="${esc(s.id)}" x="${x}" y="${y}" width="${Math.max(4,X(s.last+1)-x-1)}" height="9" rx="3" fill="${c}" fill-opacity="${whole?1:.28}" stroke="${s===chosen?INK:"none"}" stroke-width="2"/>`+s.parts.map(([a,b])=>`<rect data-s="${esc(s.id)}" x="${X(a)}" y="${y}" width="${Math.max(2,X(b+1)-X(a))}" height="9" rx="1" fill="${c}"/>`).join("")+(s===chosen&&h?`<rect x="${x}" y="${up}" width="${Math.max(4,X(s.last+1)-x-1)}" height="${h}" fill="#fff" opacity=".07"/>`:""); }).join("")
+    +(h?`<g transform="translate(0 ${up})"><line x1="4" x2="${w-4}" y1="${h}" y2="${h}" stroke="#2a2340"/>${drawn().flatMap(([c])=>c.marks).map(([m,name])=>m<=tops?`<line x1="4" x2="${w-4}" y1="${h-h*m/tops}" y2="${h-h*m/tops}" stroke="#6d6880" stroke-dasharray="4 4"/><text x="${w-6}" y="${h-h*m/tops-4}" text-anchor="end" paint-order="stroke" stroke="#0d0918" stroke-width="4" ${FONT}>${esc(name)}</text>`:"").join("")}${drawn().map(([c,i])=>`<path d="${path(c,w,h,tops,t=>X(t*FPS))}" fill="none" stroke="${hue(i)}" stroke-width="1.6" stroke-linejoin="round"/>`).join("")}</g>`:"")
+    +`<rect x="4" y="${up+h+3}" width="${w-8}" height="3" fill="#2a2340"/><g id="seen" transform="translate(0 ${up+h+3})"></g><g>${ticks(w).map(([t,name])=>{ const x=X(t*FPS); return x>w-14?"":`<text x="${x}" y="${all-4}" text-anchor="${t?"middle":"start"}" ${FONT}>${name}</text>`; }).join("")}</g><g id="hand"><line y1="0" y2="${up+h+7}" stroke="#030206" stroke-width="5"/><line y1="0" y2="${up+h+7}" stroke="${INK}" stroke-width="2"/></g>`; tick();
+}
+let last=-1;
+const percent=()=>`${Math.floor(100*watched/N)} %`;
+function tick(){ const g=film.paused?f:shown; if(strip.w) $("hand")?.setAttribute("transform",`translate(${X(Math.max(0,g)+.5)} 0)`); $("now").textContent=at(Math.max(0,g)); $("frame").textContent=`frame ${Math.max(0,g)}, last ${N-1}`; $("scrub").value=g; $("scrub").setAttribute("aria-valuetext",at(Math.max(0,g)));
+  if(watched!==last){ last=watched; const s=$("seen"); if(s){ let d=""; for(let a=0;a<N;a++) if(seen[a]){ const b=a; while(a+1<N&&seen[a+1]) a++; d+=`<rect x="${X(b)}" width="${X(a+1)-X(b)}" height="3" fill="${VIOLET}"/>`; } s.innerHTML=d; } const p=$("watched")?.textContent; if(p&&p!==percent()) status(); } }
+const time=$("time"), tip=time.querySelector(".tip"), sv=$("strip"); let scrubbing=false;
+const reach=e=>G(e.clientX-sv.getBoundingClientRect().left);
+sv.onpointerdown=e=>{ const id=e.target.dataset?.s; if(id) return choose(S.find(s=>s.id===id)); sv.setPointerCapture(e.pointerId); scrubbing=true; go(reach(e)); };
+sv.onpointermove=e=>{ const g=reach(e); if(scrubbing) go(g); const s=S.find(s=>s.id===e.target.dataset?.s), near=c=>{ const t=g/FPS; let b=null; for(const p of c.points) if(b===null||Math.abs(p[0]-t)<Math.abs(b[0]-t)) b=p; return b&&b[1]!==null?`${c.label} ${b[1].toFixed(c.digits)}${c.unit?" "+c.unit:""}`:""; }; tip.textContent=s?`${s.title}: ${s.doubt||WORDS[state(s)]||D.plain}`:[at(g),...drawn().map(([c])=>near(c))].filter(Boolean).join(" · "); tip.style.display="block"; tip.style.maxWidth="90%"; tip.style.overflow="hidden"; tip.style.textOverflow="ellipsis"; const r=time.getBoundingClientRect(); tip.style.left=clamp(e.clientX-r.left+12,4,Math.max(4,r.width-tip.offsetWidth-6))+"px"; tip.style.top="-26px"; };
+sv.onpointerup=sv.onpointercancel=()=>scrubbing=false; sv.onpointerleave=()=>tip.style.display="none";
+$("scrub").max=N-1; $("scrub").oninput=e=>go(+e.target.value);
+function legend(){ const names={open:"to look at",work:"needs work",done:"settled",plain:D.plain}; $("legend").innerHTML=drawn().map(([c,i])=>`<span><i class="ln" style="background:${hue(i)}"></i>${esc(c.label)}${c.unit?`, ${esc(c.unit)}`:""}</span>`).join("")+`<span class="x">${Object.entries(names).filter(([k])=>S.some(s=>state(s)===k)).map(([k,n])=>`<span><i style="background:${COLOURS[k]}"></i>${n}</span>`).join("")}<span><i class="ln" style="background:${VIOLET}"></i>seen</span></span>`; }
+
+/* ---- the side: where it stands, the chosen place, the list ---- */
+function status(){
+  const l=left(), done=asked.length-open().length;
+  $("status").innerHTML=`<div class="led">${asked.length?`<div><b>${done} of ${asked.length}</b><small>${esc(D.noun[1])} looked at</small></div>`:""}<div><b id="watched">${percent()}</b><small>of the video seen</small></div></div>${!l.length||work().length||changed()?`<p class="${l.length?(D.gate?"warn":"small"):"good"}">${esc(asked.length||D.gate?verdict():`The program has no doubt about any ${D.noun[0]}.`)}</p>`:""}${D.gate?`<p class="small">${esc(D.gate.about)}</p>`:""}`;
+  $("count").innerHTML=D.gate?`<i class="dot ${l.length?"open":"done"}"></i>${esc(l.length?D.gate.closed:D.gate.open)}${open().length?` <b>${open().length} left</b>`:""}`:`<i class="dot ${open().length?"open":"done"}"></i>To look at <b>${open().length}</b>`;
+  $("next").disabled=!open().length;
+}
+/* the one before or after, among those that were on the work list, or among all */
+function beside(s,by){ const l=s.doubt||s.own?S.filter(s=>s.doubt||s.own):S, n=l[l.indexOf(s)+by]; return n?S.indexOf(n):-1; }
+function detail(){
+  const s=chosen, el=$("detail"); el.hidden=!s; if(!s) return; const st=state(s), a=said(s), swap=sides.some(n=>D.views[n].show==="swap")&&D.backdrop;
+  el.innerHTML=`<div class="top"><h2>${esc(s.title)}</h2><button data-play>Play this ${esc(D.noun[0])}</button><button data-to="${beside(s,-1)}" aria-label="Previous"${beside(s,-1)<0?" disabled":""}>◂</button><button data-to="${beside(s,1)}" aria-label="Next"${beside(s,1)<0?" disabled":""}>▸</button></div>
+    <p class="small">${at(s.first)} to ${at(s.last)}, ${long(length(s))}${s.group?`, ${esc(D.groups.find(g=>g.id===s.group).name)}`:""}</p>${s.doubt?`<p class="${st==="open"?"warn":"muted"}">${esc(cap(s.doubt))}</p>`:""}
+    ${s.own?`<div class="chips"><button data-edge="first">Starts here</button><button data-edge="last">Ends here</button><button data-unmark>Remove</button></div>`:""}${s.moments.length?`<div class="chips">${s.moments.map(([g,n])=>`<button data-frame="${g}">${at(g)}${n?` ${esc(n)}`:""}</button>`).join("")}</div>`:""}
+    <div class="answers">${D.answers.map((x,k)=>`<button data-answer="${k}" aria-pressed="${a.a===x.name}">${esc(x.name)}<kbd>${k+1}</kbd></button>`).join("")}</div>
+    <textarea id="note" rows="1" placeholder="Note" aria-label="Note">${esc(a.note||"")}</textarea>
+    ${Object.keys(s.facts).length?`<p class="told">${Object.entries(s.facts).map(([k,v])=>`<span>${esc(k)} <b>${esc(v)}</b></span>`).join("")}</p>`:""}`;
+}
+function background(){ if(!D.backdrop||!sides.some(n=>D.views[n].show==="swap")) return ""; const mine=back.own&&back.image&&back.image!==back.first, text=!back.own?D.backdrop.colour_command.replace("{colour}",back.colour):mine?D.backdrop.picture_command.replace("{file}",back.file):""; return text?`<h2>Make the video with this background</h2><pre>${esc(text)}</pre><button data-command>Copy</button>`:""; }
+let filter="open";
+function list(){
+  if(filter==="open"&&!open().length) filter="all"; const rows=S.filter(s=>filter==="all"||state(s)===filter), g=background();
+  $("work").innerHTML=(g?`<div style="margin-bottom:16px">${g}</div>`:"")+`<div class="top"><h2>${cap(esc(D.noun[1]))}</h2><select id="filter" aria-label="Which ones"><option value="open">To look at (${open().length})</option><option value="work">Needs work (${work().length})</option><option value="all">All (${S.length})</option></select></div>${D.blind?`<p class="small" style="margin:0 0 8px">${esc(D.blind)}</p>`:""}<ul>${rows.map(s=>{ const st=state(s); return `<li><button data-s="${esc(s.id)}" aria-current="${s===chosen}">${s.picture?`<img src="${thumb(s)}" alt="">`:"<span></span>"}<span><b>${esc(s.title)}</b><small>${s.group?`${esc(groupName(s.group))}, `:""}${at(s.first)}, ${long(length(s))}</small><small>${esc(st==="open"?cap(s.doubt):said(s).a||"")}</small></span><i class="dot ${st}" title="${WORDS[st]}"></i></button></li>`; }).join("")||`<li class="muted" style="padding:8px">None.</li>`}</ul>`;
+  $("filter").value=filter; $("filter").onchange=e=>{ filter=e.target.value; list(); };
+}
+const urls={}, thumb=s=>urls[s.id]??=pictureUrl(s.picture);
+function side(){ status(); detail(); boxes(); list(); legend(); strip(); }
+function update(){ keep(); side(); draw(); }
+function choose(s,move=true){ chosen=s; if(move){ go(s.at); approach(); } side(); draw(); document.querySelector('#work [aria-current=true]')?.scrollIntoView({block:"nearest"}); if(innerWidth>960) $("status").parentElement.scrollTop=0; }
+function answer(s,name){ const was=said(s); A.answers[s.id]={a:was.a===name?"":name,note:was.note||""}; }
+function next(){ const o=open(); if(!o.length) return; const from=chosen?S.indexOf(chosen):-1; choose(o.find(s=>S.indexOf(s)>from)||o[0]); }
+$("next").onclick=next; $("count").onclick=()=>{ show("desk"); next(); };
+$("detail").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; const d=b.dataset; if(d.to) return choose(S[+d.to]); if(d.edge){ const m=A.marks.find(m=>m.id===chosen.id); m[d.edge]=shown; if(m.last<m.first) m[d.edge==="first"?"last":"first"]=shown; return remark(m.id); } if(d.unmark!==undefined){ A.marks=A.marks.filter(m=>m.id!==chosen.id); delete A.answers[chosen.id]; return remark(""); } if(d.frame) return go(+d.frame); if(d.play!==undefined){ const pad=Math.round(FPS*.5); return play([Math.max(0,chosen.first-pad),Math.min(N-1,chosen.last+pad)]); } if(d.answer) reply(+d.answer); });
+$("detail").addEventListener("input",e=>{ if(e.target.id==="note"){ A.answers[chosen.id]={a:said(chosen).a||"",note:e.target.value}; M.keep(); } });
+function reply(k){ const x=D.answers[k]; if(!chosen||!x) return; answer(chosen,x.name); update(); const t=D.tools.find(t=>t.effect==="cover")||D.tools[0]; if(x.asks_box&&t&&said(chosen).a===x.name&&!A.boxes.some(b=>b.first<=chosen.last&&b.last>=chosen.first)) start(t); }
+$("work").addEventListener("click",e=>{ if(e.target.closest("[data-command]")){ const p=$("work").querySelector("pre"); return copy(p.textContent,e.target); } const id=e.target.closest("[data-s]")?.dataset.s; if(id) choose(S.find(s=>s.id===id)); });
+document.querySelector(".transport").addEventListener("click",e=>{ const b=e.target.closest("[data-by]"); if(b) go((film.paused?f:shown)+ +b.dataset.by); });
+addEventListener("keydown",e=>{ if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=="range"||e.ctrlKey||e.metaKey||e.altKey||$("desk").hidden) return; const by={ArrowLeft:-1,ArrowRight:1}[e.key]; if(by){ e.preventDefault(); go((film.paused?f:shown)+by*(e.shiftKey?Math.round(FPS):1)); } else if(e.key===" "&&e.target.tagName!=="BUTTON"){ e.preventDefault(); $("play").click(); } else if(e.key==="n"||e.key==="N") next(); else if(e.key==="m"&&D.markable){ e.preventDefault(); mark(); } else if(e.key==="Escape"&&pulling) stop(); else if(/^[1-9]$/.test(e.key)) reply(+e.key-1); });
+
+/* ---- the objects ---- */
+function things(){
+  $("things").innerHTML=D.groups.map(g=>{ const mine=S.filter(s=>s.group===g.id), c=g.curve===null?null:D.curves[g.curve]; return `<div class="plot thing"><div class="top"><h2 style="font-size:18px;margin:0">${g.mask===null?"":`<i class="dot" style="background:${D.masks.parts[g.mask].colour};margin-right:8px"></i>`}${esc(g.name)}</h2>${mine.map(s=>`<button data-s="${esc(s.id)}"><i class="dot ${state(s)}" style="margin-right:7px"></i>${esc(s.title)}, ${at(s.first)}</button>`).join("")}</div>
+    ${g.pictures.length?`<div class="shots">${g.pictures.map(([n,p])=>`<button data-frame="${n}"><img src="${pictureUrl(p)}" alt="${esc(g.name)} at ${at(n)}"><span>${at(n)}</span></button>`).join("")}</div>`:""}
+    <dl>${Object.entries(g.facts).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+    ${c?`<div><p class="small" style="margin:0 0 4px">${esc(c.label)}${c.unit?`, ${esc(c.unit)}`:""} (gaps: not in the picture)</p><svg data-curve="${g.curve}" data-group="${esc(g.id)}" style="cursor:pointer"></svg></div>`:""}</div>`; }).join("");
+  document.querySelectorAll("svg[data-curve]").forEach(v=>{ const c=D.curves[+v.dataset.curve], w=svgBox(v,132), h=108, top=Math.max(1,...c.points.map(p=>p[1]??0))*1.08, x=t=>56+(w-62)*t*FPS/N, step=[1,2,5].flatMap(m=>[1,10,100,1e3,1e4,1e5,1e6].map(p=>m*p)).sort((a,b)=>a-b).find(q=>top/q<=3); let g=""; for(let a=0;a<=top;a+=step) g+=`<line x1="56" x2="${w-6}" y1="${h-h*a/top}" y2="${h-h*a/top}" stroke="#2a2340"/><text x="50" y="${h-h*a/top+4}" text-anchor="end" ${FONT}>${a.toLocaleString("en")}</text>`;
+    v.innerHTML=g+S.filter(s=>s.group===v.dataset.group).map(s=>`<rect x="${x(s.first/FPS)}" width="${Math.max(3,x((s.last+1)/FPS)-x(s.first/FPS))}" height="${h}" fill="${COLOURS[state(s)]}" opacity=".3"/>`).join("")+`<path d="${path(c,w,h,top,x)}" fill="none" stroke="${hue(+v.dataset.curve)}" stroke-width="1.8"/>`+ticks(w).map(([t,n])=>x(t)<w-12?`<text x="${x(t)}" y="128" text-anchor="middle" ${FONT}>${n}</text>`:"").join(""); v.onclick=e=>{ show("desk"); go((e.clientX-v.getBoundingClientRect().left-56)/(w-62)*N); }; });
+}
+$("things").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; show("desk"); if(b.dataset.s) choose(S.find(s=>s.id===b.dataset.s)); else go(+b.dataset.frame); });
+
+/* ---- the list: numbers to pass on, everything as a table, save and load ---- */
+const columns=[...new Set(S.flatMap(s=>Object.keys(s.facts)))];
+function report(){
+  const count=D.answers.map(a=>[S.filter(s=>said(s).a===a.name),a.name]), redo=work(), facts=[[`${asked.length-open().length} of ${asked.length}`,`${D.noun[1]} looked at`],...count.map(([l,n])=>[l.length,n]),...(redo.length?[[long(sum(redo.map(bad))),"needs work"]]:[]),...(D.tools.length?[[A.boxes.length,"boxes pulled"]]:[]),...D.facts];
+  $("list").innerHTML=`<p class="${left().length?(D.gate?"warn":"muted"):"good"}" style="margin:0 0 14px">${esc(verdict())}</p><div class="facts">${facts.map(([v,n])=>`<div><b>${esc(v)}</b><span>${esc(n)}</span></div>`).join("")}</div>
+    <div class="line"><label>Checked by <input id="by" value="${esc(A.by||"")}" placeholder="Name"></label><button id="csv">Save as CSV</button><button id="save"${D.again?' class="go"':""}>Save the review</button><label class="file" style="border:1px solid var(--edge);background:var(--raise);border-radius:999px;padding:6px 14px;cursor:pointer">Open a saved review<input type="file" id="load" accept=".json"></label><span class="small" id="told" role="status"></span></div>
+    ${D.again?`<p class="small" style="margin:0 0 4px">The program reads the saved review:</p><pre style="margin:0 0 14px">${esc(D.again.replace("{file}",FILE))}</pre>`:""}
+    <div class="wrap"><table><thead><tr><th></th><th>${cap(esc(D.noun[0]))}</th>${D.groups.length?`<th>${cap(esc(D.group_noun[0]))}</th>`:""}<th>From</th><th>Length</th>${columns.map(c=>`<th>${esc(c)}</th>`).join("")}<th>Why to look</th><th>Answer</th><th>Note</th></tr></thead><tbody>${S.map(s=>`<tr><td>${s.picture?`<img src="${thumb(s)}" alt="">`:`<i class="dot ${state(s)}"></i>`}</td><td><button data-s="${esc(s.id)}">${esc(s.title)}</button></td>${D.groups.length?`<td>${esc(groupName(s.group))}</td>`:""}<td>${at(s.first)}</td><td>${long(length(s))}</td>${columns.map(c=>`<td>${esc(s.facts[c]??"")}</td>`).join("")}<td class="long">${esc(cap(s.doubt))}</td><td><i class="dot ${state(s)}" style="margin-right:8px"></i>${esc(said(s).a||(s.doubt?"To look at":""))}</td><td class="long">${esc(said(s).note||"")}</td></tr>`).join("")}</tbody></table></div>`;
+  $("by").oninput=e=>{ A.by=e.target.value; M.keep(); }; $("save").onclick=save; $("csv").onclick=table; $("load").onchange=e=>e.target.files[0]&&e.target.files[0].text().then(load);
+}
+$("list").addEventListener("click",e=>{ const id=e.target.closest("[data-s]")?.dataset.s; if(id){ show("desk"); choose(S.find(s=>s.id===id)); } });
+const given=()=>S.filter(s=>said(s).a||said(s).note).map(s=>({id:s.id,title:s.title,first:s.first,last:s.last,answer:said(s).a||"",note:said(s).note||""}));
+const clean=b=>({kind:String(b.kind),first:Math.round(b.first),last:Math.round(b.last),boxes:b.boxes.map(q=>q.map(Number)),target:String(b.target||""),note:String(b.note||"")});
+const saved=()=>({made_for:D.recording,title:D.title,checked_by:A.by||"",saved:new Date().toISOString(),result:verdict(),statement:D.statement,answers:given(),boxes:A.boxes.map(clean)});
+function save(){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(saved(),null,1)],{type:"application/json"})); a.download=FILE; a.click(); }
+const rows=()=>[[D.noun[0],...(D.groups.length?[D.group_noun[0]]:[]),"first_frame","last_frame","start_s","end_s",...columns,"why","answer","note"],...S.map(s=>[s.title,...(D.groups.length?[groupName(s.group)]:[]),s.first,s.last,(s.first/FPS).toFixed(3),((s.last+1)/FPS).toFixed(3),...columns.map(c=>s.facts[c]??""),s.doubt,said(s).a||"",said(s).note||""]),
+  ...A.boxes.map(b=>[called(b),...(D.groups.length?[groupName(b.target)]:[]),b.first,b.last,(b.first/FPS).toFixed(3),((b.last+1)/FPS).toFixed(3),...columns.map(()=>""),"box",used(b)?"used by the program":"not used yet",b.note]),[],["result",verdict()],["checked by",A.by||""],...(D.statement?[["statement",D.statement]]:[]),["video",D.recording.file]];
+const table=()=>saveCsv(`${stem}_review.csv`,rows());
+function load(text){
+  let r=null; try{ r=JSON.parse(text); }catch{} const told=t=>{ const e=$("told"); if(e) e.textContent=t; }, m=r?.made_for;
+  if(!m||!Array.isArray(r.answers)||!Array.isArray(r.boxes)) return told("That is not a saved review."); if(["width","height","frames","first_picture"].some(k=>m[k]!==D.recording[k])) return told(`That review was made for another video: ${m.file||"no name"}, ${m.frames} frames.`);
+  if(D.markable) for(const x of r.answers) if(/^own\d+$/.test(x.id)&&x.first>=0&&x.first<=x.last&&x.last<N&&!A.marks.some(m=>m.id===x.id)) A.marks.push({id:x.id,first:Math.round(x.first),last:Math.round(x.last)}); gather(); lanes=lanesOf(); chosen=S.find(s=>s.id===chosen?.id)??chosen;
+  const ids=new Set(S.map(s=>s.id)), names=new Set(D.answers.map(a=>a.name)); let n=0; for(const x of r.answers) if(ids.has(x.id)&&(names.has(x.answer)||x.note)){ A.answers[x.id]={a:names.has(x.answer)?x.answer:"",note:String(x.note||"")}; n++; }
+  try{ A.boxes=r.boxes.filter(b=>tool(b.kind)&&b.boxes.length&&b.boxes.every(q=>q.length===5&&q.every(Number.isFinite))&&b.first>=0&&b.last<N&&b.first<=b.last).map(clean); }catch{} if(typeof r.checked_by==="string") A.by=r.checked_by; box=null; update(); report(); told(`Opened: ${many(n,["answer","answers"])}, ${many(A.boxes.length,["box","boxes"])}.`);
+}
+
+/* ---- start ---- */
+$("title").innerHTML=`${esc(D.title)}<i>.</i>`; document.title=D.title; $("source").hidden=!D.note&&!D.statement; $("source").innerHTML=(D.statement?`<b>${esc(D.statement)}</b> `:"")+esc(D.note).replace(/https?:\/\/[^\s,)&]+[^\s,.)&]/g,u=>`<a href="${u}" target="_blank" rel="noopener">${(t=>t.length>44?t.split("/")[0]:t)(u.replace(/^https?:\/\/|\/$/g,""))}</a>`);
+if(D.groups.length){ $("to-things").hidden=false; $("to-things").textContent=cap(D.group_noun[1]); }
+const show=pages(["desk","things","list"],id=>{ if(id!=="desk"&&!film.paused) film.pause(); if(id==="things") things(); if(id==="list") report(); });
+addEventListener("resize",()=>{ strip(); if(!$("things").hidden) things(); }); addEventListener("pagehide",keep);
+film.addEventListener("loadeddata",()=>{ place(); chosen=open()[0]||S[0]||null; f=chosen?chosen.at:0; approach(); side(); ask(); },{once:true});
+film.src=CLIP.startsWith("file:")?CLIP.slice(5):URL.createObjectURL(new Blob([Uint8Array.from(atob(CLIP),c=>c.charCodeAt(0))],{type:"video/mp4"}));
+place(); tools(); side();
+</script>
+</body>
+</html>
