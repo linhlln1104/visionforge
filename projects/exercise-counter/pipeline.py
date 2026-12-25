@@ -12,6 +12,7 @@ from typing import Literal
 import cv2
 import numpy as np
 import supervision as sv
+from logbook_page import AngleLog, TrainingPage, write_page
 from logic import JOINTS, REP_COLUMNS, ExerciseAnalytics, Measurement, Phase
 from pydantic import Field, model_validator
 
@@ -85,6 +86,8 @@ class ExerciseCounterConfig(ProjectConfig):
     exercise: str
     presets: dict[str, ExercisePreset] = Field(min_length=1)
     counting: CountingConfig = Field(default_factory=CountingConfig)
+    page: TrainingPage | None = None
+    """Also write the training log, ``<stem>_logbook.html`` (``logbook_page.py``)."""
     panel: PanelAnchor = "top-left"
     max_panel_rows: int = Field(6, ge=1)
     """At most this many people in the on-video panel (the ones with most repetitions)."""
@@ -133,6 +136,8 @@ class ExerciseCounterPipeline:
         )
         self.tracker = Tracker(info.fps, self.config.tracker)
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, self.config.annotation)
+        self.log = None if self.config.page is None else AngleLog()
+        self.last_index = -1
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         detections = self.segmenter.predict(frame)
@@ -142,6 +147,9 @@ class ExerciseCounterPipeline:
             keypoints = np.zeros((len(tracked), 17, 3), dtype=np.float32)
         ids = [] if len(tracked) == 0 else [int(i) for i in tracked.tracker_id]
         measurements = self.analytics.update(ids, keypoints, index)
+        self.last_index = index
+        if self.log is not None:
+            self.log.add(index, measurements, tracked.xyxy)
 
         # Only draw people whose exercise joints have been measured at least once: a leg
         # reflected in a mirror is a "person" to the detector but not someone exercising.
@@ -234,11 +242,19 @@ class ExerciseCounterPipeline:
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """Write the per-repetition table next to the standard outputs."""
+        """Write the per-repetition table and the training log next to the standard outputs."""
         path = output_dir / f"{stem}_reps.csv"
         rows = self.rep_table()
         if rows:
             write_table(path, rows)
         else:  # no repetition: still write the header, so the file always has the same shape
             path.write_text(",".join(REP_COLUMNS) + "\n", encoding="utf-8")
-        return {"reps": path}
+        files = {"reps": path}
+        if self.log is not None:
+            reps = {person: self.analytics.people[person].counter.reps
+                    for person in self.analytics.reported_people()}
+            files["logbook"] = write_page(
+                output_dir / f"{stem}_logbook.html", self.config.page, self.config.exercise,
+                self.config.preset, self.log, reps, self.fps, self.last_index + 1,
+                output_dir / f"{stem}_annotated.mp4")
+        return files

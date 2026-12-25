@@ -67,6 +67,18 @@ counting:
   max_gap_seconds: 1.0         # restart the smoothing after a longer dropout
   min_track_seconds: 1.0       # ignore ids measured for less than this (unless they count a rep)
 
+# The training log, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Training log
+  note: >-
+    Thirteen seconds of kettlebell squats. Video: "Kettlebell racked squat" by Taco Fleur
+    (Cavemantraining), via Wikimedia Commons, CC BY-SA 4.0,
+    https://creativecommons.org/licenses/by-sa/4.0/, shortened and cropped. The pictures here are
+    shared under the same licence.
+  question: Did the program get this one right?
+  set_rest_s: 20               # a rest this long starts the next set of a person
+  embed_mb: 40                 # a video up to this size is put into the page itself
+
 panel: top-left                # corner of the repetition panel
 max_panel_rows: 6
 

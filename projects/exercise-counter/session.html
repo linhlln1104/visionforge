@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.pillnote{display:inline-flex;align-items:center;gap:8px} .pillnote b{color:var(--ink)} .pillnote i,.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pink)}
+.score{font:650 19px/1 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums} .score small{font-size:14px;font-weight:400;color:var(--soft);margin-left:6px}
+.row{display:flex;align-items:center;gap:10px} .filters .row{flex-wrap:wrap}
+.top{display:flex;align-items:flex-end;gap:14px;margin-bottom:12px} .top>b{font:700 46px/.9 var(--sans);letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums} .top span{color:var(--soft)} .top strong{display:block;font-size:17px;color:var(--ink);font-weight:650}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:10px;margin-bottom:12px} .fields label{color:var(--soft);font-size:13px;display:grid;gap:4px} .fields select,.fields input{width:100%;color:var(--ink);font-size:14px}
+.photos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 10px} .photos figure{margin:0;min-width:0} .photos img{display:block;width:100%;height:132px;object-fit:contain;border-radius:8px;background:var(--well)} figcaption{font-size:12px;color:var(--soft);margin-top:3px}
+.why{margin:0 0 10px;color:var(--pink)}
+h3{font-size:13px;font-weight:600;color:var(--soft);margin:14px 0 6px}
+.stack{display:flex;gap:6px;flex-wrap:wrap} .stack button{padding:5px 12px}
+.curve{position:relative} .curve svg{display:block;width:100%}
+.seq{list-style:none;margin:0;padding:6px 8px 14px} .seq h2{margin:14px 8px 4px;display:flex;justify-content:space-between} .seq h2 span{font-weight:400;color:var(--soft)} .seq button{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border-color:transparent;border-radius:10px;padding:5px 8px;white-space:normal} .seq button[aria-pressed=true]{background:var(--raise);border-color:var(--lit);color:inherit} .seq b{color:var(--ink);font-variant-numeric:tabular-nums} .seq small{display:block;color:var(--pink)}
+.pips{display:flex;gap:3px;flex-wrap:wrap} .pips i{width:7px;height:14px;border-radius:2px;background:var(--sky)} .pips i.no{background:none;border:1px solid var(--mute)} .pips i.ask{background:var(--pink)}
+.half{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px} .cols{margin-top:20px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px} .shots .photos{margin:0} .shots .photos img{height:150px}
+[data-i]{cursor:pointer} tbody tr[data-i]:hover{background:var(--raise)} td.n{white-space:normal;min-width:180px;color:var(--pink)} td input{width:84px;padding:3px 8px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#0b0814;border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;z-index:9;max-width:94vw} .toast button{background:#0b0814;color:var(--ink);padding:3px 12px} .toast span{padding-right:8px}
+@media (max-width:960px){ .stage{height:66vw} .half{grid-template-columns:minmax(0,1fr)} }
+</style>
+</head>
+<body>
+<header><h1><span id="name">Training</span><i>.</i></h1>
+  <nav><button data-go="floor" aria-current="page">Training</button><button data-go="compare">Exercises</button><button data-go="list">Log</button></nav>
+  <button id="checks" class="pillnote"></button><span class="score" id="score"></span><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="floor" class="split">
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;top:12px"><button id="bones" aria-pressed="true">Skeleton</button><button id="add">Add a set here</button></div></div></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="compare" class="page" hidden>
+    <div class="filters" id="kinds"></div>
+    <div class="facts" id="facts"></div>
+    <div class="half">
+      <div class="plot"><h2>Seconds for each repetition</h2><div><svg id="tempo" role="img" aria-label="Seconds for each repetition, set by set"></svg></div><p class="cap" id="tempo-note"></p></div>
+      <div class="plot"><h2>How far each repetition went</h2><div><svg id="way" role="img" aria-label="How far each repetition went, set by set"></svg></div><p class="cap" id="way-note"></p></div>
+    </div>
+    <div class="plot cols"><h2>First and last repetition of each set</h2><div class="shots" id="shots"></div></div>
+  </div>
+  <div id="list" class="page" hidden>
+    <div class="filters"><label>Planned for a set <input type="number" id="plan" min="0" max="999" style="width:74px"></label><label>This training was on <input type="date" id="day"></label><span class="x row"><button id="work-save">Save my work</button><button id="work-open">Open saved work</button><button id="csv">Save as CSV</button></span><input id="work-file" type="file" accept=".json" hidden></div>
+    <div class="wrap"><table><thead><tr><th>Set</th><th>Start</th><th>Exercise</th><th>Repetitions</th><th>Weight, kg</th><th>Seconds each</th><th>Rest before</th><th>To check</th></tr></thead><tbody id="t-body"></tbody></table></div>
+    <div class="plot cols"><h2>Trainings over time</h2><div class="filters"><span class="row"><button id="past-save">Save this training</button><button id="past-open">Add earlier trainings</button></span><input id="past-file" type="file" accept=".json" multiple hidden></div><div class="wrap"><table><thead><tr id="h-head"></tr></thead><tbody id="h-body"></tbody></table></div><p class="cap" id="h-note"></p></div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<dialog id="new"><form method="dialog"><h2>Add a set</h2><div class="fields"><label>Exercise<select id="new-ex"></select></label><label>Repetitions<input type="number" id="new-n" min="1" max="999" value="10" required></label></div><div class="stack"><button class="go" value="ok">Add it</button><button value="" formnovalidate>Cancel</button></div></form></dialog>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by session_page.py
+/*PLAYER.JS*/
+const LEN=DATA.parts[0][1], INK="#f1eefb", PINK="#f8608d", SKY="#45a5e0", VIOLET="#a58ef9", SOFT="#9890b4", GREY="#6d6880", GRID="#2a2340";
+const one=(n,w)=>`${n} ${w}${n===1?"":"s"}`, big=s=>s.charAt(0).toUpperCase()+s.slice(1), median=l=>{ const q=[...l].sort((a,b)=>a-b), n=q.length; return n?(q[(n-1)>>1]+q[n>>1])/2:0; }, kilos=v=>Math.round(v).toLocaleString("en"), img=(code,alt="")=>code?`<img src="data:image/jpeg;base64,${code}" alt="${alt}">`:"";
+const unit=s=>s.signal==="hand"?"%":"°", PART={elbow:"The elbow bends",shoulder:"The arm lifts",hip:"The hip bends",knee:"The knee bends",hand:"The hands move",lean:"The body leans",feet:"The feet move",hands:"The hands move"};
+
+/* ---- what a person decided ---- ex: {set: exercise}, rep: {repetition: counts or not}, gone: sets that are none,
+   kg: {set: weight}, added: sets by hand, plan: repetitions planned, day, past: earlier trainings ---- */
+const store=memory("training:"+DATA.key), S=store.all, EMPTY=()=>({ex:{},rep:{},gone:{},kg:{},added:[],plan:DATA.plan,day:"",past:[]});
+for(const [k,v] of Object.entries(EMPTY())) S[k]??=v;
+let undo=[], sel="", rep="", page="floor", T=0, loop=null, bones=true, kind="";
+function change(f,said){ undo.push(JSON.stringify(S)); if(undo.length>30) undo.shift(); f(); store.keep(); refresh(); if(said) toast(said,true); }
+function restore(text){ const old=JSON.parse(text); for(const k in S) delete S[k]; Object.assign(S,EMPTY(),old); store.keep(); refresh(); }
+function toast(text,back){ document.querySelector(".toast")?.remove(); const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.innerHTML=`<span>${esc(text)}</span>${back?"<button>Undo</button>":""}`; document.body.append(t); t.querySelector("button")?.addEventListener("click",()=>{ if(undo.length) restore(undo.pop()); t.remove(); }); setTimeout(()=>t.remove(),6000); }
+
+let sets=[], byId=new Map(), groups=[];
+function build(){ const extra=S.added.map(a=>({id:a.id,exercise:a.exercise,side:"",signal:"",curves:[],rest:"",reps:[],mine:true,at:a.at,n:a.n}));
+  sets=[...DATA.sets,...extra].map(d=>{ const reps=[...d.reps].map(r=>({...r,in:S.rep[r.id]??r.in,open:!!r.ask&&S.rep[r.id]===undefined})).sort((a,b)=>a.p-b.p), on=reps.filter(r=>r.in); on.forEach((r,i)=>r.no=i+1);
+    return {...d,exercise:S.ex[d.id]||d.exercise,reps,on,n:d.mine?d.n:on.length,gone:!!S.gone[d.id],kg:S.kg[d.id]||0,a:d.mine?d.at:(on[0]||reps[0]).a,b:d.mine?d.at:(on[on.length-1]||reps[reps.length-1]).b,asks:S.gone[d.id]?[]:reps.filter(r=>r.open)}; }).sort((a,b)=>a.a-b.a);
+  byId=new Map(sets.map(s=>[s.id,s])); let last=null; for(const s of live()){ s.pause=last?Math.max(0,s.a-last.b):null; last=s; }
+  groups=[]; for(const s of sets){ let g=groups.find(g=>g.name===s.exercise); if(!g) groups.push(g={name:s.exercise,sets:[]}); g.sets.push(s); if(!s.gone) s.no=g.sets.filter(q=>!q.gone).length; } }
+const live=()=>sets.filter(s=>!s.gone), each=s=>median(s.on.map(r=>r.b-r.a)), of=n=>S.plan?`of ${S.plan}`:one(n,"repetition").replace(/^\d+ /,"");
+
+/* ---- the picture ---- */
+const POSE=(()=>{ const raw=Uint8Array.from(atob(DATA.pose.points),c=>c.charCodeAt(0)); return new Uint16Array(raw.buffer); })(), POSES=POSE.length/34;
+const LIMBS=[[5,7],[7,9],[6,8],[8,10],[5,6],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16]];
+const during=t=>live().find(s=>!s.mine&&t>=s.a-.3&&t<=s.b+1.2);
+const P=player({data:DATA,clip:CLIP,label:"The training",leap:5,speeds:[.25,.5,1,2,4,8],speed:2,tick(){},
+  jump:["Next set",()=>{ const s=live().find(s=>s.a>T+1.2)||live()[0]; return s?Math.max(0,s.a-1):null; }],
+  paint(p){ T=p.v; const s=during(T); if(bones) skeleton(p,!!s); counter(p,s); follow(); if(loop&&!p.video.paused&&p.v>=loop[1]) p.video.currentTime=loop[0]; },
+  strip(X){ let g=""; for(const q of groups.map(q=>q.sets.filter(s=>!s.gone)).filter(q=>q.length)) g+=`<rect x="${X(q[0].a)-3}" width="${X(q[q.length-1].b)-X(q[0].a)+6}" y="3" height="22" rx="4" fill="#241b3b"/>`;
+    for(const s of live()) g+=`<g><title>${dur(s.a)} ${esc(s.exercise)}, ${s.n}</title><rect x="${X(s.a)}" width="${Math.max(3,X(s.b)-X(s.a))}" y="7" height="14" rx="2" fill="${s.id===sel?INK:SKY}"/>${s.asks.length?`<circle cx="${(X(s.a)+X(s.b))/2}" cy="6" r="4" fill="${PINK}" stroke="#0e0a1a"/>`:""}</g>`; return g; }});
+P.R.axis=(X,y,a,b,n)=>{ const step=[5,10,15,30,60,120,300,600,1200].find(s=>(b-a)/s<=n)||3600; let g=""; for(let t=0;t<=b+1e-6;t+=step) g+=`<text x="${X(t)}" y="${y}" text-anchor="${t<step*.3?"start":b-t<step*.3?"end":"middle"}">${dur(t)}</text>`; return g; };   // minutes and seconds, not the time of day
+function skeleton(p,on){ const k=Math.min(POSES-1,Math.round(T*DATA.pose.fps))*34, at=j=>POSE[k+2*j]||POSE[k+2*j+1]?p.scr([POSE[k+2*j]/10,POSE[k+2*j+1]/10]):null, c=p.ctx; c.lineCap="round";
+  for(const [w,q] of [[6,"rgba(10,6,20,.55)"],[2.6,on?VIOLET:SOFT]]){ c.lineWidth=w; c.strokeStyle=q; c.beginPath(); for(const [a,b] of LIMBS){ const u=at(a), v=at(b); if(u&&v){ c.moveTo(...u); c.lineTo(...v); } } c.stroke(); } }
+/* the counter at the lower left: the number, a ring that fills up to the plan, the exercise */
+function counter(p,s){ const c=p.ctx, r=p.cw<620?25:36, x=16+r, y=p.ch-18-r, small=p.cw<620?12:14; let n="", name="", line="", part=0;
+  if(s){ n=s.on.filter(q=>q.b<=T+.05).length; name=big(s.exercise); line=`set ${s.no}${s.kg?`, ${s.kg} kg`:""}`; part=S.plan?Math.min(1,n/S.plan):0; } else { const l=live(), before=[...l].reverse().find(q=>q.b<T), next=l.find(q=>q.a>T); name=before&&next?"Rest":next?"Not started":"Done"; line=before&&next?dur(T-before.b):next?`${big(next.exercise)} in ${dur(next.a-T)}`:one(l.length,"set"); }
+  c.font=`650 ${small+3}px Inter,"Segoe UI",sans-serif`; const w=Math.max(c.measureText(name).width,110)+(s?2*r+18:0)+30; c.fillStyle="rgba(8,5,16,.78)"; c.beginPath(); c.roundRect(8,y-r-8,w,2*r+16,14); c.fill(); let tx=24;
+  if(s){ tx=x+r+16; c.lineWidth=5; c.strokeStyle="#33285a"; c.beginPath(); c.arc(x,y,r-3,0,7); c.stroke(); if(part){ c.strokeStyle=SKY; c.beginPath(); c.arc(x,y,r-3,-Math.PI/2,-Math.PI/2+part*2*Math.PI); c.stroke(); } c.fillStyle=INK; c.textAlign="center"; c.textBaseline="middle"; c.font=`700 ${r}px Inter,"Segoe UI",sans-serif`; c.fillText(n,x,y+2); }
+  c.textAlign="left"; c.textBaseline="alphabetic"; c.fillStyle=INK; c.font=`650 ${small+3}px Inter,"Segoe UI",sans-serif`; c.fillText(name,tx,y-3); c.fillStyle="#cbc7df"; c.font=`${small}px Inter,"Segoe UI",sans-serif`; c.fillText(line,tx,y+small+3); }
+$("bones").onclick=()=>{ bones=!bones; $("bones").setAttribute("aria-pressed",bones); P.draw(); };
+const pace=v=>{ $("speed").value=v; $("speed").dispatchEvent(new Event("change")); }, halt=()=>{ if(loop) pace("1"); loop=null; P.video.pause(); }, seek=t=>{ halt(); P.seek(Math.max(0,t)); };
+$("add").onclick=()=>{ halt(); $("new-ex").innerHTML=options((live().filter(s=>s.a<=T).pop()||live()[0])?.exercise||DATA.exercises[0]); $("new").returnValue=""; $("new").showModal(); };
+$("new").onclose=()=>{ if($("new").returnValue!=="ok") return; const id="a"+Date.now().toString(36), n=Math.max(1,Math.min(999,Math.round(+$("new-n").value||1))), exercise=$("new-ex").value; change(()=>{ S.added=[...S.added,{id,at:Math.round(T*10)/10,exercise,n}]; sel=id; rep=""; },`${big(exercise)} added at ${dur(T)}`); };
+const options=now=>[...new Set([...DATA.exercises,...sets.map(s=>s.exercise)])].map(n=>`<option value="${esc(n)}"${n===now?" selected":""}>${esc(big(n))}</option>`).join("");
+/* while it plays, the panel goes along */
+let auto="";
+function follow(){ $("now").textContent=dur(T); if(page!=="floor") return; if(!P.video.paused&&!loop){ const s=during(T); if(s&&s.id!==auto){ auto=s.id; sel=s.id; rep=""; panel(false); P.strip(); } } const n=$("curve-now"); if(n&&curveX){ const x=curveX(T); n.style.display=x===null?"none":""; if(x!==null){ n.setAttribute("x1",x); n.setAttribute("x2",x); } } }
+
+/* ---- the curve of a set, with a mark for every repetition ---- */
+let curveX=null;
+function curve(){ const v=$("curve"), s=byId.get(sel); curveX=null; if(!v||!s||!s.curves.length) return; const h=118, w=svgBox(v,h), n=s.curves[0].length, all=s.curves.flat().filter(q=>q!==null), lo=Math.min(...all), hi=Math.max(...all), X=t=>6+(w-12)*(t-s.from)/((n-1)*s.step), Y=q=>s.low?14+76*(hi-q)/(hi-lo||1):90-76*(q-lo)/(hi-lo||1);
+  let g=""; s.curves.forEach((c,k)=>{ let d="", pen=false; c.forEach((q,i)=>{ if(q===null){ pen=false; return; } d+=`${pen?"L":"M"}${X(s.from+i*s.step).toFixed(1)} ${Y(q).toFixed(1)}`; pen=true; }); g+=`<path d="${d}" fill="none" stroke="${k?VIOLET:SKY}" stroke-width="2" stroke-linejoin="round"/>`; });
+  for(const r of s.reps){ const c=s.curves[s.curves.length>1&&r.side==="right"?1:0], q=c[Math.max(0,Math.min(n-1,Math.round((r.p-s.from)/s.step)))]??lo, x=X(r.p), y=Y(q); g+=`<g data-i="${r.id}"><rect x="${X(r.a)}" width="${Math.max(6,X(r.b)-X(r.a))}" y="0" height="96" fill="${r.id===rep?"rgba(165,142,249,.16)":"transparent"}"/><circle cx="${x}" cy="${y}" r="${r.id===rep?6:4.5}" fill="${r.open?PINK:r.in?INK:"#0e0a1a"}" stroke="${r.in||r.open?"#0e0a1a":GREY}" stroke-width="1.5"/></g>`; if(r.in&&(s.on.length<14||r.no%2)) g+=`<text x="${x}" y="${h-6}" text-anchor="middle">${r.no}</text>`; }
+  v.innerHTML=`<g ${FONT}>${g}<line id="curve-now" y1="0" y2="96" stroke="${PINK}" stroke-width="1.5"/></g>`; curveX=t=>t<s.from||t>s.from+(n-1)*s.step?null:X(t);
+  hoverable(v,i=>{ const r=s.reps.find(q=>q.id===i); return r.in?`Repetition ${r.no}, ${(r.b-r.a).toFixed(1)} s, ${Math.round(r.way)}${unit(s)}`:"Not counted"; },i=>pick(i)); follow(); }
+
+/* ---- the panel ---- */
+function panel(top=true){ const s=byId.get(sel), at=$("panel").scrollTop; $("panel").innerHTML=(s?card(s):'<section class="muted">No set was found.</section>')+`<div class="seq">${groups.map(g=>`<h2>${esc(big(g.name))}<span>${sum(g.sets.filter(s=>!s.gone).map(s=>s.n))}</span></h2>${g.sets.map(line).join("")}`).join("")}</div>`; if(!top) $("panel").scrollTop=at; curve(); }
+const pips=s=>s.mine?`<span class="muted">by hand</span>`:`<span class="pips" aria-hidden="true">${s.reps.map(r=>`<i class="${r.open?"ask":r.in?"":"no"}"></i>`).join("")}</span>`;
+function line(s){ return `<button data-open="${s.id}" aria-pressed="${s.id===sel}"${s.gone?' style="opacity:.5"':""}><span class="muted">${dur(s.a)}</span><span>${s.gone?"not a set":pips(s)}${s.asks.length?`<small>To check</small>`:""}</span><span><b>${s.n}</b>${s.kg?` <span class="muted">× ${s.kg} kg</span>`:""}</span></button>`; }
+function card(s){ const r=s.reps.find(q=>q.id===rep), left=s.on.filter(q=>q.side==="left").length, right=s.on.filter(q=>q.side==="right").length, sides=left&&right?`${left} left, ${right} right`:s.side?`${s.side} arm seen`:"";
+  return `<section><div class="top"><b>${s.n}</b><span><strong>${esc(big(s.exercise))}</strong>${s.gone?"not a set":`set ${s.no}${S.plan?`, ${S.plan} planned`:""}`}${sides?`, ${sides}`:""}</span></div>
+  <div class="fields"><label>Exercise<select id="ex">${options(s.exercise)}</select></label><label>Weight, kg<input id="kg" type="number" min="0" max="999" step="0.5" value="${s.kg||""}" placeholder="none"></label></div>
+  ${s.curves.length?`<h3>${PART[s.signal]}${s.curves.length>1?` <span class="leg" style="display:inline-flex;margin:0 0 0 8px"><span><i style="background:${SKY}"></i>left</span><span><i style="background:${VIOLET}"></i>right</span></span>`:""}</h3><div class="curve"><svg id="curve" role="img" aria-label="The movement of this set; every dot is a repetition"></svg></div>`:""}
+  ${r?`<h3>${r.in?`Repetition ${r.no}`:"Not counted"}, at ${dur(r.p)}</h3>${r.open?`<p class="why">${esc(r.ask)}${/\?$/.test(r.ask)?"":"."}</p>`:""}<div class="photos"><figure>${img(s.rest)}<figcaption>Start of the set</figcaption></figure><figure>${img(r.photo)}<figcaption>${(r.b-r.a).toFixed(1)} s, ${Math.round(r.way)}${unit(s)}</figcaption></figure></div>
+  <div class="stack">${r.open?'<button data-count="1" class="go">It counts</button><button data-count="0">Leave it out</button>':`<button data-count="${r.in?0:1}">${r.in?"Leave it out":"Count it"}</button>`}<button data-loop>${loop?"Stop":"Watch it slowly"}</button></div>`:""}
+  <div class="stack" style="margin-top:12px"><button data-play>Play this set</button><button data-gone>${s.gone?"It is a set":s.mine?"Take this set out":"This is not a set"}</button></div></section>`; }
+function open(id,at){ const s=byId.get(id); if(!s) return; if(loop) halt(); sel=id; auto=id; const r=at?s.reps.find(q=>q.id===at):s.asks[0]||s.on[0]; rep=r?r.id:""; seek(r?r.p:s.a); panel(); P.strip(); $("panel").scrollTop=0; }
+function pick(id){ rep=id; const r=byId.get(sel).reps.find(q=>q.id===id); seek(r.p); panel(false); }
+$("panel").onclick=e=>{ const g=k=>e.target.closest(`[data-${k}]`), s=byId.get(sel); let b; if(b=g("open")){ open(b.dataset.open); return; } if(!s) return; const r=s.reps.find(q=>q.id===rep);
+  if(b=g("count")){ const yes=b.dataset.count==="1", id=r.id; change(()=>S.rep[id]=yes,yes?`Counted, ${s.on.length+(r.in?0:1)} now`:`Left out, ${s.on.length-(r.in?1:0)} now`); }
+  else if(g("loop")){ if(loop) halt(); else { const a=Math.max(0,r.a-.4), z=Math.min(LEN-.2,Math.max(r.b,r.p+.6)+.3); P.seek(a); loop=[a,z]; pace("0.5"); P.video.addEventListener("seeked",()=>{ if(loop&&P.video.paused) $("play").click(); },{once:true}); } panel(false); }
+  else if(g("play")){ halt(); P.seek(Math.max(0,s.a-1)); P.video.addEventListener("seeked",()=>{ if(P.video.paused) $("play").click(); },{once:true}); }
+  else if(g("gone")) change(()=>{ if(s.mine){ S.added=S.added.filter(a=>a.id!==s.id); delete S.kg[s.id]; delete S.ex[s.id]; } else if(s.gone) delete S.gone[s.id]; else S.gone[s.id]=1; },s.gone?"":`${big(s.exercise)} at ${dur(s.a)} taken out`); };
+$("panel").addEventListener("change",e=>{ if(e.target.id==="ex"){ const v=e.target.value; change(()=>S.ex[sel]=v,`Now ${v}`); } if(e.target.id==="kg") weigh(sel,e.target.value); });
+/* a weight also goes to the later sets of the exercise that have none yet */
+function weigh(id,text){ const v=Math.max(0,Math.min(999,Math.round(+text*2)/2||0)), s=byId.get(id), rest=v?live().filter(q=>q.exercise===s.exercise&&q.a>s.a&&!q.kg):[]; change(()=>{ if(v) S.kg[id]=v; else delete S.kg[id]; for(const q of rest) S.kg[q.id]=v; },v&&rest.length?`${v} kg, also for ${one(rest.length,"later set")}`:""); }
+
+/* ---- one exercise, set against set ---- */
+const third=(s,f)=>{ const k=Math.min(3,Math.floor(s.on.length/2)); return k?[mean(s.on.slice(0,k).map(f)),mean(s.on.slice(-k).map(f))]:null; };
+function compare(){ const g=groups.filter(g=>g.sets.some(s=>!s.gone)); if(!g.some(q=>q.name===kind)) kind=g[0]?.name||""; $("kinds").innerHTML=g.map(q=>`<button data-kind="${esc(q.name)}" aria-pressed="${q.name===kind}">${esc(big(q.name))}</button>`).join("");
+  const l=(g.find(q=>q.name===kind)?.sets||[]).filter(s=>!s.gone), seen=l.filter(s=>s.on.length), f=(v,s)=>`<div><b>${v}</b><span>${s}</span></div>`, n=sum(l.map(s=>s.n)), load=sum(l.map(s=>s.n*s.kg)), rests=l.slice(1).filter(s=>s.pause!==null&&sets.filter(q=>!q.gone)[sets.filter(q=>!q.gone).indexOf(s)-1]?.exercise===kind).map(s=>s.pause);
+  $("facts").innerHTML=f(n,`${n===1?"repetition":"repetitions"} in ${one(l.length,"set")}`)+f(seen.length?`${median(seen.flatMap(s=>s.on.map(r=>r.b-r.a))).toFixed(1)} s`:"–","for a repetition")+f(rests.length?dur(mean(rests)):"–","rest between the sets")+f(load?`${kilos(load)} kg`:"–",load?"lifted in all":"lifted: type in the weights");
+  bars("tempo",seen,r=>r.b-r.a,v=>`${v.toFixed(1)} s`); bars("way",seen,r=>r.way,v=>`${Math.round(v)}${seen[0]?unit(seen[0]):""}`);
+  const talk=(f,verb,up,down,least)=>{ const p=seen.map(s=>[s,third(s,f)]).filter(q=>q[1]).map(([s,[a,b]])=>[s,100*(b/a-1)]), w=p.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0]; return !w||Math.abs(w[1])<least?"The first and the last repetitions of a set are about the same.":`Largest change: in set ${w[0].no} the last repetitions ${verb} ${Math.abs(w[1]).toFixed(0)}% ${w[1]>0?up:down} than the first.`; };
+  $("tempo-note").textContent=seen.length?talk(r=>r.b-r.a,"took","longer","less",10):""; $("way-note").textContent=seen.length?talk(r=>r.way,"went","further","less far",8)+(seen[0].signal==="hand"?" In percent of the upper body's length.":" In degrees, as the camera sees it."):"";
+  $("shots").innerHTML=seen.map(s=>{ const a=s.on[0], b=s.on[s.on.length-1]; return `<div><div class="photos"><figure data-i="${a.id}">${img(a.photo)}<figcaption>Set ${s.no}, repetition 1</figcaption></figure><figure data-i="${b.id}">${img(b.photo)}<figcaption>Repetition ${b.no}</figcaption></figure></div></div>`; }).join("")||'<p class="cap">No pictures: these sets were added by hand.</p>'; }
+const owner=id=>sets.find(s=>s.reps.some(r=>r.id===id)), show=id=>{ const s=owner(id); if(s){ go("floor"); open(s.id,id); } };
+function bars(id,l,f,text){ const v=$(id), h=190, w=svgBox(v,h), top=Math.max(...l.flatMap(s=>s.on.map(f)),1e-6), n=sum(l.map(s=>s.on.length)), gap=26, wide=Math.min(26,(w-44-gap*(l.length-1))/Math.max(1,n)), Y=q=>h-30-(h-52)*q/top; let x=40, g=""; const step=[.5,1,2,5,10,20,25,50].find(q=>top/q<=4)||100;
+  for(let q=0;q<=top;q+=step) g+=`<line x1="40" x2="${w}" y1="${Y(q)}" y2="${Y(q)}" stroke="${GRID}"/><text x="33" y="${Y(q)+4}" text-anchor="end">${+q.toFixed(1)}</text>`;
+  for(const s of l){ const x0=x; for(const r of s.on){ const y=Y(f(r)), b=Math.max(2,wide-3); g+=`<g data-i="${r.id}"><rect x="${x}" y="10" width="${wide}" height="${h-40}" fill="transparent"/><path d="M${x} ${h-30}V${y+3}q0 -3 3 -3h${Math.max(0,b-6)}q3 0 3 3V${h-30}z" fill="${r.open?PINK:SKY}"/></g>`; x+=wide; } g+=`<text x="${(x0+x)/2}" y="${h-10}" text-anchor="middle">Set ${s.no}</text>`; x+=gap; }
+  v.innerHTML=`<g ${FONT}>${g}</g>`; hoverable(v,i=>{ const r=owner(i).on.find(q=>q.id===i); return `Repetition ${r.no}: ${text(f(r))}`; },show); }
+$("kinds").onclick=e=>{ const b=e.target.closest("[data-kind]"); if(b){ kind=b.dataset.kind; compare(); } };
+$("shots").onclick=e=>{ const b=e.target.closest("[data-i]"); if(b) show(b.dataset.i); };
+
+/* ---- the log ---- */
+const asked=s=>s.asks.map(r=>r.ask.replace(/[.?]$/,"")).join(". ");
+function listPage(){ if(document.activeElement!==$("plan")) $("plan").value=S.plan||""; $("day").value=S.day; let i=0;
+  $("t-body").innerHTML=sets.map(s=>`<tr tabindex="0" data-i="${s.id}"${s.gone?' style="opacity:.5"':""}><td><b>${s.gone?"–":++i}</b></td><td>${dur(s.a)}</td><td>${esc(big(s.exercise))}${s.gone?', <span class="muted">not a set</span>':s.mine?', <span class="muted">by hand</span>':""}</td><td><b style="color:var(--ink)">${s.n}</b> <span class="muted">${S.plan&&!s.gone?of(s.n):""}</span></td><td><input type="number" min="0" max="999" step="0.5" data-kg="${s.id}" value="${s.kg||""}" aria-label="Weight of set at ${dur(s.a)}"></td><td>${s.on.length?each(s).toFixed(1):"–"}</td><td>${s.gone||s.pause==null?"–":dur(s.pause)}</td><td class="n">${esc(asked(s))}</td></tr>`).join(""); history(); }
+$("t-body").onclick=e=>{ if(e.target.closest("input")) return; const r=e.target.closest("[data-i]"); if(r){ go("floor"); open(r.dataset.i); } }; $("t-body").onkeydown=e=>{ if(e.key==="Enter"&&e.target.matches("tr")){ go("floor"); open(e.target.dataset.i); } };
+$("t-body").addEventListener("change",e=>{ if(e.target.dataset.kg) weigh(e.target.dataset.kg,e.target.value); });
+$("plan").onchange=e=>change(()=>S.plan=Math.max(0,Math.min(999,Math.round(+e.target.value||0)))); $("day").onchange=e=>change(()=>S.day=e.target.value);
+$("csv").onclick=()=>saveCsv("training.csv",[["set","start_s","exercise","repetitions","planned","weight_kg","seconds_each","rest_before_s","added_by_hand","to_check"],...live().map((s,i)=>[i+1,s.a.toFixed(1),s.exercise,s.n,S.plan||"",s.kg||"",s.on.length?each(s).toFixed(2):"",s.pause==null?"":s.pause.toFixed(0),s.mine?"yes":"",asked(s)])]);
+const give=(name,data)=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"})); a.download=name; a.click(); };
+$("work-save").onclick=()=>give("training-work.json",{recording:DATA.key,work:S}); $("work-open").onclick=()=>$("work-file").click();
+$("work-file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; let d=null; try{ d=JSON.parse(await f.text()); }catch{} if(d?.recording!==DATA.key||!d.work){ toast("This file belongs to another recording."); return; } undo.push(JSON.stringify(S)); restore(JSON.stringify(d.work)); toast("Your saved work is back",true); };
+/* this training next to earlier ones */
+const pack=()=>({kind:"training",key:DATA.key,title:DATA.title,day:S.day,sets:live().map(s=>({exercise:s.exercise,n:s.n,kg:s.kg}))});
+function history(){ const all=[...S.past,{...pack(),now:true}].sort((a,b)=>(a.day||"9999").localeCompare(b.day||"9999")), names=[...new Set(all.flatMap(q=>q.sets.map(s=>s.exercise)))];
+  $("h-head").innerHTML=["Exercise",...all.map(q=>q.now?"This training":q.day||"no date")].map((t,i)=>`<th>${esc(t)}${i&&!all[i-1].now?` <button data-drop="${esc(all[i-1].key)}" aria-label="Take this training out" title="Take this training out">✕</button>`:""}</th>`).join("");
+  $("h-body").innerHTML=names.map(n=>`<tr><td><b>${esc(big(n))}</b></td>${all.map(q=>{ const l=q.sets.filter(s=>s.exercise===n), kg=Math.max(0,...l.map(s=>s.kg)); return `<td>${l.length?`${l.map(s=>s.n).join(" + ")}${kg?` <span class="muted">up to ${kg} kg</span>`:""}`:"–"}</td>`; }).join("")}</tr>`).join("");
+  $("h-note").textContent=S.past.length?"Repetitions of every set, and the heaviest weight.":"Save this training with its date. Next time, add the file here to see the trainings side by side."; }
+$("past-save").onclick=()=>give(`training${S.day?"-"+S.day:""}.json`,pack()); $("past-open").onclick=()=>$("past-file").click();
+$("past-file").onchange=async e=>{ const files=[...e.target.files]; e.target.value=""; const good=[]; for(const f of files){ try{ const d=JSON.parse(await f.text()); if(d.kind==="training"&&Array.isArray(d.sets)&&d.sets.every(s=>typeof s.exercise==="string"&&Number.isFinite(s.n))) good.push({key:String(d.key)+String(d.day||""),title:String(d.title||"Training"),day:String(d.day||""),sets:d.sets.map(s=>({exercise:s.exercise,n:s.n,kg:+s.kg||0}))}); }catch{} }
+  const bad=files.length-good.length; if(good.length) change(()=>{ for(const d of good) S.past=[...S.past.filter(q=>q.key!==d.key),d]; },`${one(good.length,"training")} added${bad?`, ${bad} not readable`:""}`); else if(bad) toast(bad===1?"This file is not a saved training.":"These files are not saved trainings."); };
+$("h-head").onclick=e=>{ const b=e.target.closest("[data-drop]"); if(b) change(()=>S.past=S.past.filter(q=>q.key!==b.dataset.drop),"Training taken out"); };
+
+/* ---- shell ---- */
+const PAGES={floor(){ panel(false); P.strip(); P.draw(); },compare,list:listPage};
+function refresh(){ build(); if(!byId.has(sel)){ sel=sets[0]?.id||""; rep=""; } const n=sum(sets.map(s=>s.asks.length)), l=live(); $("checks").innerHTML=`${n?"<i></i>":""}To check <b>${n}</b>`; $("score").innerHTML=`${sum(l.map(s=>s.n))}<small>repetitions in ${one(l.length,"set")}</small>`; PAGES[page](); }
+const go=pages(["floor","compare","list"],id=>{ page=id; scrollTo(0,0); $("bar").hidden=$("now").hidden=id!=="floor"; if(id!=="floor") halt(); if(id==="compare"&&byId.get(sel)) kind=byId.get(sel).exercise; refresh(); });
+$("checks").onclick=()=>{ const l=sets.flatMap(s=>s.asks.map(r=>[s.id,r.id])), n=l[(l.findIndex(q=>q[1]===rep)+1)%Math.max(1,l.length)]; go("floor"); if(n) open(...n); };
+$("scrub").addEventListener("input",()=>{ if(loop) halt(); }); $("bar").addEventListener("click",e=>{ if(loop&&e.target.closest("[data-by],#jump")) halt(); },true);
+$("play").addEventListener("click",()=>{ if(!P.video.paused&&loop){ pace("1"); loop=null; panel(false); } },true);
+let later=0; addEventListener("resize",()=>{ clearTimeout(later); later=setTimeout(()=>{ if(page!=="list") PAGES[page](); },120); });
+document.title=$("name").textContent=DATA.title||"Training";
+build(); sel=sets[0]?.id||""; refresh(); P.start(); if(sets.length) open(sets[0].id);
+</script>
+</body>
+</html>

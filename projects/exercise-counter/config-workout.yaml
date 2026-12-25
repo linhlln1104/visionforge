@@ -1,0 +1,113 @@
+# A whole training on one recording: which exercise, which set, how many repetitions.
+#   python projects/exercise-counter/run.py --config projects/exercise-counter/config-workout.yaml
+# One person, a camera that stands still. Paths are relative to this file.
+
+source: ../../assets/exercise-counter/sample-workout.mp4
+output_dir: ../../outputs/exercise-counter
+
+model:
+  backend: yolo-pose
+  weights: yolo26n-pose.pt     # the smallest one finds every set of the sample
+  confidence: 0.2
+  device: auto
+
+# What each exercise looks like. A repetition is a movement of `signal` away from the rest position
+# and back, at least `swing` large. There are no fixed thresholds: how deep somebody goes is their
+# own. `rest` and `far` say where the rest of the body has to be at the two ends, `most` what the
+# largest value during the movement has to be, `still` what must not change.
+#
+#   elbow shoulder hip knee   angles in degrees, 180 = straight; the shoulder is 0 with the arm down
+#   lean                      the upper body: 0 upright, 90 lying
+#   hand                      the wrist over the shoulder (below it: negative)
+#   feet hands                how far they are apart, sideways in the picture
+# The last three in lengths of the upper body, so the distance to the camera does not matter.
+#
+# sides: both (left and right together), one (the side that moves), alternate (left, right, left).
+exercises:
+  squat:
+    signal: knee
+    towards: low
+    swing: 35
+    rest: {knee: [150, 180], lean: [0, 35]}
+    far: {lean: [0, 60]}
+    most: {feet: [0, 0.9]}       # in a lunge the feet get further apart
+  lunge:
+    signal: knee
+    towards: low
+    swing: 35
+    rest: {lean: [0, 35]}
+    far: {lean: [0, 45]}
+    most: {feet: [1.1, 5]}
+  push-up:                       # also on the knees
+    signal: elbow
+    towards: low
+    swing: 22
+    rest: {lean: [45, 110], elbow: [125, 180], hand: [-3, -0.35]}
+    far: {lean: [45, 120]}
+  sit-up:
+    signal: hip
+    towards: low
+    swing: 30
+    rest: {lean: [45, 110], knee: [40, 135]}
+    far: {lean: [0, 50]}
+  shoulder press:
+    signal: shoulder
+    towards: high
+    swing: 40
+    rest: {hand: [-0.35, 1], elbow: [20, 130]}
+    far: {shoulder: [120, 180], hand: [0.4, 2]}
+  triceps extension:             # overhead; seen from the front the elbow hardly bends
+    signal: hand
+    towards: low
+    swing: 0.15
+    rest: {shoulder: [130, 180], hand: [0.5, 2.5]}
+    far: {shoulder: [130, 180], hand: [-0.2, 2]}
+  dumbbell row:
+    signal: elbow
+    towards: low
+    swing: 40
+    sides: one                   # from the side only the near arm is seen well
+    rest: {shoulder: [0, 45], elbow: [125, 180]}
+    far: {shoulder: [35, 120], elbow: [50, 125], hand: [-1.5, -0.2]}
+  biceps curl:                   # left and right in turn
+    signal: elbow
+    towards: low
+    swing: 80
+    sides: alternate
+    rest: {shoulder: [0, 45]}
+    far: {elbow: [0, 70], shoulder: [0, 45], lean: [0, 25]}
+  lateral raise:
+    signal: shoulder
+    towards: high
+    swing: 45
+    rest: {shoulder: [0, 65], elbow: [110, 180]}
+    far: {shoulder: [65, 130], elbow: [105, 180]}
+    most: {feet: [0, 0.9]}
+    still: {knee: 25}            # the arms of a squat go up as well
+  jumping jack:
+    signal: shoulder
+    towards: high
+    swing: 60
+    rest: {shoulder: [0, 60]}
+    far: {shoulder: [90, 180]}
+    most: {feet: [0.9, 5]}
+
+sets:
+  least: 4                       # fewer repetitions in a row are not a set
+  pause_s: 7                     # a longer pause ends a set
+  min_joint_confidence: 0.4
+  analyse_fps: 15                # pictures looked at per second, at most
+
+# The page <name>_training.html (session_page.py). Delete this section to skip it.
+page:
+  title: Training
+  note: >-
+    A training of 29 minutes with nine exercises. Video: workout 19 of "MM-Fit" by David Strömbäck,
+    Sangxia Huang and Valentin Radu, https://zenodo.org/records/7672767, CC BY 4.0,
+    https://creativecommons.org/licenses/by/4.0/, made smaller and slower (10 pictures a second),
+    without sound, noise removed, colours corrected.
+  plan_repetitions: 10
+  width: 854
+  fps: 10
+  crf: 31
+  embed_mb: 40
