@@ -55,10 +55,15 @@ scene_cut:
 
 privacy:                         # blur faces in the video, the snapshots and the clips
   blur_faces: true
-  rider_head: 0.2                # a rider's head ~ 20 % of their box height ...
-  rider_band: [0.5, 1.4]         # ... blurred from half-way down the head (the helmet line) to the neck
-  walker_head: 0.15              # people not on a bike: the whole head is blurred
-  width: 1.15
+  confidence: 0.1                # people below model.confidence are blurred too, nothing else
+  # A person's box ends at the feet in one frame and at the handlebar in the next, so the head
+  # is taken between a smallest and a largest guess, and the blur covers both.
+  head_min: [0.17, 0.3]          # smallest: the lesser of these shares of box height, width
+  head_max: [0.27, 0.45, 1.35]   # largest: the greatest share of box height, width, head width
+  rider_top: 0.2                 # a rider's blur starts 20 % of the smallest head down (the top
+                                 #   edge of the helmet stays); others: the whole head
+  below: 1.1                     # ... and ends 1.1 largest heads down, under the chin
+  width: 1.6                     # of the head's width: also a passenger looking past the driver
   hold_s: 0.5                    # keep blurring a face 0.5 s after the detector loses it
 
 rate_bin_s: 60                   # compliance rate per minute (sample_per_minute.csv)
@@ -70,6 +75,7 @@ panel: top-left
 # a clip of each in sample_evidence/, and a webhook (see README.md, "Events").
 # Remove this section (or --set events=null) to turn it all off.
 events:
+  desk: desk.yaml              # also write <stem>_desk.html, the page to work through alarms
   evidence:
     min_severity: warning
     before_s: 5

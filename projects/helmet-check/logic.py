@@ -379,17 +379,27 @@ def rate_rows(bikes: Sequence[Bike], bin_s: float, until_s: float) -> list[dict]
 
 @dataclass(frozen=True)
 class FaceRules:
-    """Where a face is blurred, as shares of the person's box height (README "Privacy")."""
+    """Where a face is blurred (README "How it works", step 7).
 
-    rider_head: float = 0.2
-    """A seated rider's head is about this share of their box height ..."""
-    rider_band: tuple[float, float] = (0.5, 1.4)
-    """... and the blur covers this band of the head, from the helmet line to below the chin
-    (0 = top of the box, 1 = bottom of the head): the helmet or the hair stays visible."""
-    walker_head: float = 0.15
-    """A person not on a bike: their whole head (this share of the box from the top)."""
-    width: float = 1.15
-    """Band width as a share of the head's width (from the mask), or of 45 % of the box."""
+    How tall a head is cannot be read from the person's box alone: the box of a rider ends at
+    their feet in one frame and at the handlebar in the next, so its height can halve while the
+    head stays the same. So the head is taken between a smallest and a largest guess; the blur
+    starts by the smallest and ends by the largest, and covers the face whichever is right.
+    """
+
+    head_min: tuple[float, float] = (0.17, 0.3)
+    """The smallest head, crown to chin: the lesser of these shares of box height and width."""
+    head_max: tuple[float, float, float] = (0.27, 0.45, 1.35)
+    """The largest head: the greatest of these shares of box height, box width and the width
+    of the head in the mask (when a car hides the body, the box is little more than a head)."""
+    rider_top: float = 0.2
+    """A rider's blur starts this share of the smallest head below the top of the box: the top
+    edge of the helmet or the hair stays visible. Anyone else's whole head is blurred."""
+    below: float = 1.1
+    """The blur ends at this many largest heads below the top of the box, under the chin."""
+    width: float = 1.6
+    """Blur width as a share of the head's width (from the mask), or of 45 % of the box: wide
+    enough for a passenger looking past the driver, whom the detector often takes for one."""
 
 
 def face_band(box: Box, mask: np.ndarray | None, *, riding: bool,
@@ -401,22 +411,24 @@ def face_band(box: Box, mask: np.ndarray | None, *, riding: bool,
     """
     rules = rules or FaceRules()
     x0, y0, x1, y1 = box
-    h = y1 - y0
-    head = (rules.rider_head if riding else rules.walker_head) * h
-    top, bottom = (rules.rider_band if riding else (-0.05, 1.05))
-    by0, by1 = y0 + top * head, y0 + bottom * head
+    w, h = x1 - x0, y1 - y0
+    small = min(rules.head_min[0] * h, rules.head_min[1] * w)
+    large = max(rules.head_max[0] * h, rules.head_max[1] * w)
     left, right = None, None
     if mask is not None and mask.any():
-        rows = mask[max(0, int(y0)):max(0, int(math.ceil(y0 + head))), :]
+        rows = mask[max(0, int(y0)):max(0, int(math.ceil(y0 + small))), :]
         columns = np.flatnonzero(rows.any(axis=0)) if rows.size else np.array([])
         if len(columns):
             left, right = float(columns[0]), float(columns[-1] + 1)
-            if right - left > 0.8 * (x1 - x0):  # an arm or a neighbour: keep to the box centre
+            large = max(large, rules.head_max[2] * (right - left))
+            if right - left > 0.8 * w:  # an arm or a neighbour: keep to the box centre
                 left, right = None, None
     if left is None:
-        centre, half = (x0 + x1) / 2, 0.225 * (x1 - x0)
+        centre, half = (x0 + x1) / 2, 0.225 * w
         left, right = centre - half, centre + half
     centre, half = (left + right) / 2, rules.width * (right - left) / 2
+    by0 = y0 + rules.rider_top * small if riding else y0 - 0.05 * large
+    by1 = min(y1, y0 + rules.below * large)
     band = (int(math.floor(centre - half)), int(math.floor(by0)),
             int(math.ceil(centre + half)), int(math.ceil(by1)))
     if band[2] - band[0] < 2 or band[3] - band[1] < 2:
@@ -424,32 +436,79 @@ def face_band(box: Box, mask: np.ndarray | None, *, riding: bool,
     return band
 
 
+@dataclass
+class _Face:
+    band: tuple[int, int, int, int]
+    last_s: float
+    sure: bool
+    """The detector was sure of the person at least once: only such a face is held."""
+    speed: tuple[float, float] = (0.0, 0.0)
+    """Pixels per second, right and down, smoothed."""
+
+
 class FaceMemory:
-    """Keeps blurring a tracked person's last face band for ``hold_s`` after the detector
-    loses them (a missed detection would otherwise show the face for a frame or two)."""
+    """Keeps blurring a face for ``hold_s`` after the detector loses the person (a missed
+    detection would otherwise show it for a frame or two), where it was and where it was going.
+
+    Faces are followed by position, not by track number: a tracker gives no number to a new or
+    doubtful person and changes the number of others, and either loses the face to hold.
+    """
 
     def __init__(self, hold_s: float = 0.5) -> None:
         self.hold_s = hold_s
-        self.bands: dict[int, tuple[tuple[int, int, int, int], float]] = {}
+        self.faces: list[_Face] = []
 
-    def update(self, t: float, seen: dict[int, tuple[int, int, int, int]]
-               ) -> list[tuple[int, int, int, int]]:
-        """Remember the bands of the people ``seen`` now; return the held bands of the
-        people not seen now but seen within ``hold_s``."""
-        for track_id, band in seen.items():
-            self.bands[track_id] = (band, t)
+    def update(self, t: float, seen: Sequence[tuple[int, int, int, int]],
+               sure: Sequence[bool] | None = None) -> list[tuple[int, int, int, int]]:
+        """Remember the bands ``seen`` now; return the held bands of the faces seen within
+        ``hold_s`` that no band of this frame continues. ``sure``: which bands belong to people
+        the detector is sure of (default all)."""
+        sure = [True] * len(seen) if sure is None else sure
+        self.faces = [f for f in self.faces if t - f.last_s <= self.hold_s + 1e-9]
+        pairs = sorted((distance, k, j) for k, face in enumerate(self.faces)
+                       for j, band in enumerate(seen)
+                       if (distance := _apart(_moved(face, t), band)) < 1.0)
+        old, new = {}, set()
+        for _, k, j in pairs:  # nearest first, each face and each band once
+            if k not in old and j not in new:
+                old[k] = j
+                new.add(j)
         held = []
-        for track_id, (band, last) in list(self.bands.items()):
-            if track_id in seen:
+        for k, face in enumerate(self.faces):
+            if k not in old:
+                if not face.sure:
+                    continue
+                moved = _moved(face, t)
+                held.append((min(face.band[0], moved[0]), min(face.band[1], moved[1]),
+                             max(face.band[2], moved[2]), max(face.band[3], moved[3])))
                 continue
-            if t - last > self.hold_s + 1e-9:
-                del self.bands[track_id]
-            else:
-                held.append(band)
+            band, gap = seen[old[k]], max(1e-6, t - face.last_s)
+            now = ((band[0] + band[2] - face.band[0] - face.band[2]) / 2 / gap,
+                   (band[1] - face.band[1]) / gap)
+            face.speed = tuple(0.7 * v + 0.3 * n for v, n in zip(face.speed, now, strict=True))
+            face.band, face.last_s = band, t
+            face.sure = face.sure or bool(sure[old[k]])
+        self.faces += [_Face(band, t, bool(sure[j])) for j, band in enumerate(seen)
+                       if j not in new]
         return held
 
     def reset(self) -> None:
-        self.bands.clear()
+        self.faces.clear()
+
+
+def _moved(face: _Face, t: float) -> tuple[int, int, int, int]:
+    """The face's band where its speed takes it by ``t``, at most half its width away."""
+    x0, y0, x1, y1 = face.band
+    limit = (x1 - x0) / 2
+    dx, dy = (round(min(limit, max(-limit, v * (t - face.last_s)))) for v in face.speed)
+    return x0 + dx, y0 + dy, x1 + dx, y1 + dy
+
+
+def _apart(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> float:
+    """How far two bands are apart, in band widths: their centres sideways, their tops (the
+    steadier edge) up and down."""
+    size = max(1.0, (a[2] - a[0] + b[2] - b[0]) / 2)
+    return math.hypot((a[0] + a[2] - b[0] - b[2]) / 2, a[1] - b[1]) / size
 
 
 def blur_region(image: np.ndarray, band: tuple[int, int, int, int]) -> None:

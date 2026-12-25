@@ -11,9 +11,9 @@ from pathlib import Path
 import classifier as helmet_classifier
 import gradio as gr
 import pandas as pd
-from pipeline import HelmetCheckPipeline, HelmetConfig
+from pipeline import HelmetCheckPipeline, HelmetConfig, detector_config
 
-from core.app import event_gallery, launch, run_upload
+from core.app import desk_frame, desk_place, event_gallery, launch, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -44,12 +44,13 @@ def analyse(video: str | None, share: float, min_readings: int, min_box: float, 
         "max_readings": max(int(min_readings), DEFAULTS.judge.max_readings),
         "min_box_px": min_box})
     config = DEFAULTS.model_copy(update={
+        "model": DEFAULTS.model.model_copy(update={"confidence": confidence}),
         "judge": judge,
         "privacy": DEFAULTS.privacy.model_copy(update={"blur_faces": blur}),
         "scene_cut": DEFAULTS.scene_cut.model_copy(update={"enabled": scene_cuts}),
     })
     progress(0, desc="Loading models")
-    pipeline = HelmetCheckPipeline(config, segmenter=detector(confidence),
+    pipeline = HelmetCheckPipeline(config, segmenter=detector(detector_config(config).confidence),
                                    classifier=helmet_model())
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     s = result.summary
@@ -71,7 +72,7 @@ def analyse(video: str | None, share: float, min_readings: int, min_box: float, 
              *(path for path in result.extras.values() if path.is_file())]
     return (str(result.video_path), headline, pd.DataFrame(result.table), bikes,
             str(result.extras["sheet"]), event_gallery(result), timeline,
-            [str(path) for path in files])
+            [str(path) for path in files], desk_frame(result))
 
 
 def build_demo() -> gr.Blocks:
@@ -101,7 +102,7 @@ def build_demo() -> gr.Blocks:
                                         label="Smallest bike + riders height read (px)")
                 with gr.Row():
                     blur = gr.Checkbox(value=DEFAULTS.privacy.blur_faces,
-                                       label="Blur faces below the helmet line")
+                                       label="Blur faces")
                     scene_cuts = gr.Checkbox(value=DEFAULTS.scene_cut.enabled,
                                              label="Reset tracking at scene cuts")
                 confidence = gr.Slider(0.1, 0.9, value=DEFAULTS.model.confidence, step=0.05,
@@ -123,12 +124,15 @@ def build_demo() -> gr.Blocks:
                                        y_lim=[0, 100])
                 files = gr.File(label="Result files (JSON, CSV, events, PNG)",
                                 interactive=False)
+
+        desk = desk_place()
+
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample")
         run.click(analyse,
                   inputs=[video, share, min_readings, min_box, blur, scene_cuts, confidence,
                           max_seconds],
                   outputs=[result_video, headline, shots, bikes, sheet, snapshots, timeline,
-                           files],
+                           files, desk],
                   api_name="analyse")
     return demo
 

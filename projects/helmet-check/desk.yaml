@@ -1,0 +1,21 @@
+# Words of the event desk (core.desk): the page a reviewer uses to work through this run.
+title: Helmet review
+note: A demo for road safety surveys, not for fines. It reads no number plates.
+question: Was somebody riding without a helmet?
+decisions:
+  - {id: without, label: "Yes, no helmet", right: true}
+  - {id: with, label: "No, all wore one", right: false}
+  - {id: not_rider, label: "Not a rider", right: false}
+  - {id: unsure, label: "Cannot tell from the clip"}
+subject: {one: bike, many: bikes}
+types:
+  helmet_violation: No helmet
+opens: picture              # a bike is judged after it has passed; the picture shows it at its largest
+facts:
+  riders: {label: People on it}
+  no_helmet: {label: Without a helmet}
+  seats: {label: "Seats (D driver, P passenger)"}
+  states: {label: Read as}
+  readings: {label: Pictures read}
+  crop_px: {label: Height in the picture, unit: px}
+columns: [riders, no_helmet, readings]

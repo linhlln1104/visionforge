@@ -5,7 +5,7 @@
 Motorbike riders and passengers without a helmet, from a street camera. Every tracked motorbike
 is **judged once** - how many riders, and which of them wear a helmet - from several readings of
 a helmet classifier; each bike with a bare-headed rider is an event with a snapshot (faces
-blurred below the helmet line), the time, the track id and the readings that agreed, for a
+blurred), the time, the track id and the readings that agreed, for a
 person to review.
 
 <p align="center"><img src="../../assets/helmet-check/demo.gif" alt="Helmet check demo"></p>
@@ -23,7 +23,7 @@ per bike** once it has 4-10 readings: the rider count most readings agree on, an
 "no helmet" when at least half of the readings (and at least 2) say so → one `core.events`
 event per violation, compliance per shot, per minute and per bike ([`logic.py`](logic.py)).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Towards a feature](#towards-a-feature) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -145,7 +145,7 @@ One line of `sample_events.jsonl` (schema `visionforge.event/1`; `box` is in inp
 ```
 
 On the sample the run logs the 5 violations as 5 events, each with a snapshot and a crop, and 4
-clips (bikes 22 and 23 share one; 11.8 MB in all). Every snapshot was checked: the red box is on
+clips (bikes 22 and 23 share one; 11.7 MB in all). Every snapshot was checked: the red box is on
 the violation bike in each. (Before this was changed, the snapshot was the frame of the moment
 of judging with the bike's last box: for a bike judged after it left, the box could land on
 another bike that had taken its place.) An event judged at a scene cut or after the last frame
@@ -169,29 +169,26 @@ stay in the output folder (the webhook carries only their file names), each run 
 of the previous run, and nothing else deletes them: delete `outputs/helmet-check/` when you no
 longer need them. More in [Events](../README.md#events) of the projects guide.
 
-## Towards a feature
+### The event desk
 
-- **Who would use it.** Traffic camera centres where helmet fines are issued from camera
-  evidence (Vietnam, for one, fines from camera footage) - as a **review queue**, never as the
-  fine itself; road-safety NGOs and city transport departments that count helmet use per road
-  and hour (`sample_per_minute.csv`, `sample_bikes.csv`); school and factory gates that remind
-  riders arriving without a helmet; insurers and delivery fleets checking their own riders.
-- **What they act on.** One event per bike with a bare-headed rider, with the snapshot, the clip,
-  the seat and how many readings agreed. **Every violation needs a human check**: the classifier
-  answers helmet or no helmet even for a head it cannot see, its publisher says it is for
-  learning and simulation and not for enforcement, and on the sample a driver in a baseball cap
-  was called "helmet" (before the sample's colours were corrected, a pedal bicycle was flagged
-  instead).
-- **A version 2 would add:** number-plate reading on each violation bike (a legal and privacy
-  question before a technical one); a live stream run around the clock with the webhook and a
-  daily report per camera; several cameras; child passengers (the classifier already has a
-  child-in-front seat, `P0`, reported here when most readings see one, but not checked on any
-  footage); a "cannot see" answer (a second model or a head-visibility check) so hidden heads
-  stop counting as either; bicycle and e-rickshaw filtering.
-- **What is missing today:** a classifier trained beyond 2016 Myanmar roadside cameras, or at
-  least checked on many more bare-headed riders than the 6 of this sample; footage from the
-  camera where it would run, with its angle and distance; and a licence check of the
-  classifier's terms for your use.
+<p align="center"><img src="../../assets/helmet-check/desk.jpg" alt="The event desk of this project: the list of alarms, the clip of one, and the question to answer"></p>
+
+Every run also writes `sample_desk.html`, a page for a reviewer to work through the alarms: one
+file with the clips inside, opened with a double click. The app shows the same page below the
+results. On the sample it holds 5 bikes.
+
+- **To check**: the bike at its largest in the picture, the clip, and one question,
+  "Was somebody riding without a helmet?", with its answers, a note and who handled it. Keys:
+  `1` to `9` answer, `N` next open one, `J` and `K` down and up.
+- **Records**: riders, bare heads and the pictures read per bike, to search, sort and save as
+  CSV.
+- **Report**: the alarms along the recording, and how many of those judged were right. That
+  share is the accuracy at your own site, by your own people.
+
+Answers stay in that browser; *Save answers* writes them to a file for the next shift. The words
+are in [`desk.yaml`](desk.yaml). Several cameras on one desk: `python -m core.desk --project
+helmet-check outputs/gate-1 outputs/gate-2`. The page holds the same pictures of people as the
+evidence folder, so treat it the same way; `--set events.desk=null` leaves it out.
 
 ## Configuration
 
@@ -214,7 +211,9 @@ Everything lives in [`config.yaml`](config.yaml); every key can be overridden wi
 | `judge.count_child` | `true` | report the child-in-front seat as a rider when most readings see one |
 | `scene_cut.enabled`, `threshold`, `min_gap_s` | `true`, `0.3`, `1.0` | reset tracking when the colour histogram jumps (`--no-scene-cuts`) |
 | `privacy.blur_faces` | `true` | blur faces in the video, crops, snapshots and clips (`--no-blur`) |
-| `privacy.rider_head`, `rider_band`, `walker_head`, `width`, `hold_s` | `0.2`, `[0.5, 1.4]`, `0.15`, `1.15`, `0.5` | where a face is (see How it works) |
+| `privacy.confidence` | `0.1` | people the detector is only this sure of are blurred too (they count for nothing else) |
+| `privacy.head_min`, `head_max` | `[0.17, 0.3]`, `[0.27, 0.45, 1.35]` | the smallest and the largest head, from the box height, the box width and (largest only) the head's width in the mask |
+| `privacy.rider_top`, `below`, `width`, `hold_s` | `0.2`, `1.1`, `1.6`, `0.5` | where the blur starts on a rider, where it ends, how wide it is, how long a lost face stays blurred (see How it works) |
 | `rate_bin_s`, `timeline_bin_s` | `60`, `1.0` | bins of `sample_per_minute.csv` and `sample_timeline.csv` |
 | `snapshot_height`, `panel` | `320`, `top-left` | the contact sheet row height, the panel corner |
 | `events.*` | on, warning, 5 s / 3 s | see [Events](#events) |
@@ -250,12 +249,17 @@ All decisions are in [`logic.py`](logic.py), tested without a model in
    is left out of every rate.
 6. **Compliance** = bikes with every rider in a helmet / bikes judged, per shot, per minute (by
    the time each bike was judged) and as a running value per second.
-7. **Faces.** For a rider (a person on a bike), the band from half-way down the head - the
-   helmet line - to the neck (head = the top 20 % of the person box, centred on the head in the
-   person's mask) is pixelated and blurred; for anyone else the whole head. Faces are blurred on
-   the drawn video, the crops, the snapshots and the clips; the classifier always gets the
-   unblurred crop. People are tracked too, so a face the detector misses for a moment stays
-   blurred for 0.5 s.
+7. **Faces.** How tall a head is cannot be read from the person's box alone: a rider's box ends
+   at their feet in one frame and at the handlebar in the next, so its height can halve while the
+   head stays the same. So the head is taken between a smallest and a largest guess (shares of
+   the box height, the box width and the head's width in the person's mask), and the blur covers
+   both: for a rider from just below the top of the smallest head - the top edge of the helmet or
+   the hair stays sharp, its shape shows through the blur - to under the chin of the largest; for
+   anyone else the whole head. When in doubt it covers more, so often some of the shoulders too.
+   People the detector is only 10 % sure of are blurred as well, but never judged. A face the
+   detector misses stays blurred for 0.5 s, where it was and where it was going (followed by its
+   position in the picture). Faces are blurred on the drawn video, the crops, the snapshots and
+   the clips; the classifier always gets the unblurred crop.
 
 ## Measured on the sample video
 
@@ -271,7 +275,8 @@ The timings were measured while other programs were using the machine, so idle t
 lower: the CPU row is a later re-time with no other demo running (other containers still used
 about 60 % of the CPU); the GPU row is the fastest of three runs (the others took 56 and 57 s);
 earlier CPU runs, with other builds running, took 108 and 113 s; the code changes of this round (one kept frame per bike being read)
-do not change the cost noticeably. On the GPU row only the detector runs on the GPU: the helmet
+do not change the cost noticeably. The wider face blur came after these timings: on the first
+120 frames, on a busy machine, a CPU run took 34 s with it and 31 s before. On the GPU row only the detector runs on the GPU: the helmet
 classifier always runs on the CPU (ONNX Runtime, CPU provider), about 12 s of either run. The
 CPU and GPU runs give the same bikes, verdicts, events (with the same snapshot frames) and rates,
 and the same 282 readings with the same classes; two readings of bike 13 fall one frame apart
@@ -377,9 +382,10 @@ once, was chosen instead.
   second, a bike is never read or never judged (6 of 41 bikes on the sample; more of the far
   traffic is never read at all).
 - **Face blur is best effort.** It follows the person detector: a face the detector misses for
-  longer than 0.5 s, a small far-away face, or a face in a crowd can stay visible, and the
-  helmet line is an estimate (a large rider cut off by the frame edge was only partly covered
-  before the band was widened). Number plates are not blurred. Check evidence before sharing it.
+  longer than 0.5 s, a small far-away face, or a face half hidden behind somebody or a car can
+  stay visible. As a check, a pose model looked for eyes and noses in every frame of the sample:
+  of 1055 faces with the eyes at least 7 px apart, 2 had an eye or the nose outside the blur (a
+  rider behind a car at 7.4 s). Number plates are not blurred. Check evidence before sharing it.
 - **Ids follow the tracker:** a bike hidden for longer than the tracker keeps it becomes a new
   bike and is judged twice (the feasibility check saw this once in Siem Reap), and in dense
   traffic two bikes can swap numbers: on the sample one Hanoi bike is judged twice and another
@@ -393,6 +399,46 @@ once, was chosen instead.
   shortly before this project); the pinned hash keeps the file from changing, but not from
   disappearing. Its card says it is not an enforcement tool.
 - It does not read plates, does not identify anybody, and judges only what one camera sees.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Road-safety agencies, NGOs | helmet use by road, hour and seat, before and after a campaign |
+| Delivery fleets, factory and school gates | a reminder to their own riders the same day |
+| Traffic police review teams | a short list of clips to look at, instead of hours of video |
+
+**Features a product needs**
+
+1. **A second look at doubtful heads.** On the [event desk](../../core/desk.py) one person can
+   answer "cannot tell"; a second one should then decide, and the bike stays out of the rate until
+   then.
+2. **Survey mode**: a camera on a pole for one day, a rate per hour with its margin of error, and no
+   picture kept.
+3. **Rates by seat**: driver, passenger, child in front, beside the number of bikes not judged.
+4. **Campaign comparison**: the same roads and hours before and after, in one chart.
+5. **Gate mode**: a sign lights up for a rider without a helmet; the site gets a weekly number, not
+   a list of names.
+6. **Evidence that expires**: a rejected case loses its crop and clip at once.
+
+**Before it can be trusted**
+
+- Only 6 bare-headed riders appear in the sample, and the thresholds were tuned on it. One of them,
+  in a dark baseball cap, was read as "helmet" in all 6 readings.
+- On the publisher's own test video from Bandung 9 of 70 riders were flagged: 3 rightly, 5 wrongly,
+  1 doubtful.
+- The number of riders was wrong on 4 of 34 bikes, which bends every rate by seat.
+
+**First pilot.** One junction, five days in daylight. Label 1,000 riders by hand, at least 100 of
+them without a helmet. Go on if 85 of 100 are found and eight of ten flags are right; stop if every
+second flag is wrong.
+
+**Check first.** The classifier's card says learning and simulation, not enforcement; it is CC BY
+4.0 and wants its credit (see [Licence notes](#licence-notes)). Face blur is best effort and number
+plates are not blurred, so look at every picture before it leaves the office.
 
 ## Sample video
 

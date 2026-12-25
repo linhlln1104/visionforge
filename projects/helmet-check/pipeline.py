@@ -3,7 +3,7 @@
 a crop of the bike and its riders goes to a helmet classifier that reads every seat -> once a
 bike has enough
 readings it is judged once: riders, helmets, verdict -> a violation event with a snapshot,
-the compliance rate per minute, a table of every bike. Faces are blurred below the helmet line.
+the compliance rate per minute, a table of every bike. Faces are blurred.
 
 The decisions are in ``logic.py``; this file wires the models, the tracker and the drawing.
 """
@@ -142,15 +142,20 @@ class SceneCutConfig(StrictModel):
 class PrivacyConfig(StrictModel):
     blur_faces: bool = True
     """Blur every detected person's face in the video, the snapshots and the clips."""
-    rider_head: float = Field(0.2, gt=0.0, le=1.0)
-    rider_band: tuple[float, float] = (0.5, 1.4)
-    walker_head: float = Field(0.15, gt=0.0, le=1.0)
-    width: float = Field(1.15, gt=0.0)
+    confidence: float = Field(0.1, ge=0.0, le=1.0)
+    """People the detector is only this sure of are blurred too; below ``model.confidence``
+    they count for nothing else."""
+    head_min: tuple[float, float] = (0.17, 0.3)
+    head_max: tuple[float, float, float] = (0.27, 0.45, 1.35)
+    rider_top: float = Field(0.2, ge=0.0, le=1.0)
+    below: float = Field(1.1, gt=0.0)
+    width: float = Field(1.6, gt=0.0)
     hold_s: float = Field(0.5, ge=0.0)
-    """Keep blurring a tracked person's face this long after the detector misses them."""
+    """Keep blurring a face this long after the detector misses the person."""
 
     def rules(self) -> FaceRules:
-        return FaceRules(self.rider_head, tuple(self.rider_band), self.walker_head, self.width)
+        return FaceRules(tuple(self.head_min), tuple(self.head_max), self.rider_top, self.below,
+                         self.width)
 
 
 def default_model() -> ModelConfig:
@@ -182,6 +187,16 @@ class HelmetConfig(ProjectConfig):
         return self
 
 
+def detector_config(config: HelmetConfig) -> ModelConfig:
+    """The model's settings with the confidence it must run at: low enough for the face blur.
+    The pipeline drops what is below ``model.confidence`` before it judges anything."""
+    model = config.model
+    if not config.privacy.blur_faces:
+        return model
+    return model.model_copy(
+        update={"confidence": min(model.confidence, config.privacy.confidence)})
+
+
 # --------------------------------------------------------------------------- pipeline
 
 
@@ -191,7 +206,7 @@ class HelmetCheckPipeline(EventSource):
     def __init__(self, config: HelmetConfig, segmenter: Segmenter | None = None,
                  classifier=None) -> None:
         self.config = config
-        self.segmenter = segmenter or build_segmenter(config.model)
+        self.segmenter = segmenter or build_segmenter(detector_config(config))
         self.classifier = classifier or helmet_classifier.load(
             config.classifier.weights, config.classifier.sha256, config.classifier.threads)
         names = {name: cid for cid, name in self.segmenter.class_names.items()}
@@ -210,7 +225,6 @@ class HelmetCheckPipeline(EventSource):
         self.info = info
         self.fps = info.fps
         self.tracker = Tracker(info.fps, self.config.tracker)
-        self.person_tracker = Tracker(info.fps, self.config.tracker)  # for the face blur only
         self.faces = FaceMemory(self.config.privacy.hold_s)
         self.monitor = HelmetMonitor(self.config.judge.rules(), self.classifier.positions)
         self.cuts = SceneCutDetector(self.config.scene_cut.rules())
@@ -236,20 +250,23 @@ class HelmetCheckPipeline(EventSource):
         if cut:  # the old shot's bikes are judged on what they have, pictured as best seen
             judged += self.monitor.new_shot(t)
             self.tracker.reset()
-            self.person_tracker.reset()
             self.faces.reset()
             self.cut_times.append(round(t, 3))
 
         found = self.segmenter.predict(frame)
-        persons = found[found.class_id == self.person_id] if len(found) else found
+        people = found[found.class_id == self.person_id] if len(found) else found
         bikes = found[found.class_id == self.bike_id] if len(found) else found
-        tracked = self.tracker.update(bikes)
-        who = assign_riders(persons.xyxy, tracked.xyxy, self.rider_rules) \
-            if len(persons) and len(tracked) else [-1] * len(persons)
+        sure = self._sure(people)
+        tracked = self.tracker.update(bikes[self._sure(bikes)] if len(bikes) else bikes)
+        rides = assign_riders(people.xyxy, tracked.xyxy, self.rider_rules) \
+            if len(people) and len(tracked) else [-1] * len(people)
 
         scene = frame.copy()
         if self.config.privacy.blur_faces:
-            self._blur_faces(scene, persons, who, t)
+            self._blur_faces(scene, people, rides, sure, t)
+        # from here on only the people the detector is sure of
+        persons = people[sure] if len(people) else people
+        who = [bike for bike, keep in zip(rides, sure, strict=True) if keep]
 
         shown: list[tuple[Bike, bool]] = []
         for row in range(len(tracked)):
@@ -325,28 +342,27 @@ class HelmetCheckPipeline(EventSource):
         return cv2.resize(crop, (max(1, round(crop.shape[1] * scale)), limit),
                           interpolation=cv2.INTER_AREA)
 
+    def _sure(self, found: sv.Detections) -> np.ndarray:
+        """Which detections reach ``model.confidence``; the others are for the blur only."""
+        if found.confidence is None:
+            return np.ones(len(found), bool)
+        return found.confidence >= self.config.model.confidence
+
     def _blur_faces(self, scene: np.ndarray, persons: sv.Detections, who: list[int],
-                    t: float) -> None:
-        """Every person detected now, and for ``privacy.hold_s`` the tracked people the
-        detector just lost."""
+                    sure: np.ndarray, t: float) -> None:
+        """Every person detected now, the doubtful ones too, and for ``privacy.hold_s`` the
+        faces the detector just lost."""
         masks = persons.mask if persons.mask is not None and len(persons) else None
-        bands = []
+        bands, known = [], []
         for k in range(len(persons)):
-            bands.append(face_band(tuple(float(v) for v in persons.xyxy[k]),
-                                   None if masks is None else masks[k], riding=who[k] >= 0,
-                                   rules=self.face_rules))
-        if len(persons):
-            persons = sv.Detections(xyxy=persons.xyxy, confidence=persons.confidence,
-                                    class_id=persons.class_id,
-                                    data={"row": np.arange(len(persons))})
-        tracked = self.person_tracker.update(persons)
-        seen = {int(i): bands[int(row)] for i, row in zip(tracked.tracker_id,
-                                                          tracked.data.get("row", []),
-                                                          strict=True)
-                if bands[int(row)] is not None} if len(tracked) else {}
-        for band in [*bands, *self.faces.update(t, seen)]:
+            band = face_band(tuple(float(v) for v in persons.xyxy[k]),
+                             None if masks is None else masks[k], riding=who[k] >= 0,
+                             rules=self.face_rules)
             if band is not None:
-                blur_region(scene, band)
+                bands.append(band)
+                known.append(bool(sure[k]))
+        for band in [*bands, *self.faces.update(t, bands, known)]:
+            blur_region(scene, band)
 
     def _emit(self, index: int, bike: Bike) -> None:
         """``core.events``: one event per bike judged in violation. Its picture is the
@@ -542,7 +558,7 @@ class HelmetCheckPipeline(EventSource):
                      "its riders; compliance = judged bikes on which every rider wears a "
                      "helmet / judged bikes. Every violation needs a human check: the "
                      "classifier always answers helmet or no helmet, even for a head it cannot "
-                     "see. Faces are blurred below the helmet line; nobody is identified and "
+                     "see. Faces are blurred (best effort); nobody is identified and "
                      "no plate is read."),
         }
 

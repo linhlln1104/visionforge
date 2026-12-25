@@ -206,12 +206,13 @@ def test_rate_rows_bin_bikes_by_the_moment_they_were_judged():
 # --------------------------------------------------------------------------- privacy
 
 
-def test_face_band_of_a_rider_starts_below_the_helmet_line():
-    band = logic.face_band((100, 100, 200, 300), None, riding=True)
-    head = 0.2 * 200
-    assert band[1] == int(100 + 0.5 * head) and band[3] == int(np.ceil(100 + 1.4 * head))
-    walker = logic.face_band((100, 100, 200, 300), None, riding=False)
-    assert walker[1] < 100 < walker[3] and walker[3] < band[3]
+def test_face_band_leaves_only_the_top_edge_of_a_riders_head():
+    box = (100, 100, 200, 300)
+    rider = logic.face_band(box, None, riding=True)
+    small, large = 0.3 * 100, 0.27 * 200                  # the lesser and the greater guess
+    assert rider[1] == int(100 + 0.2 * small) and rider[3] == int(np.ceil(100 + 1.1 * large))
+    walker = logic.face_band(box, None, riding=False)
+    assert walker[1] < 100 and walker[3] == rider[3]
 
 
 def test_face_band_follows_the_head_in_the_mask():
@@ -220,7 +221,27 @@ def test_face_band_follows_the_head_in_the_mask():
     mask[140:300, 110:200] = True      # the body
     band = logic.face_band((100, 100, 200, 300), mask, riding=True)
     centre = (band[0] + band[2]) / 2
-    assert centre == pytest.approx(180, abs=2) and band[2] - band[0] == pytest.approx(23, abs=2)
+    assert centre == pytest.approx(180, abs=2) and band[2] - band[0] == pytest.approx(32, abs=2)
+
+
+@pytest.mark.parametrize("riding", [True, False])
+@pytest.mark.parametrize("bottom", [487, 562, 645, 705])
+def test_the_face_stays_covered_when_the_persons_box_loses_its_legs(bottom, riding):
+    """The cause of the jumping blur: at 11.1-11.2 s of the sample the box of the driver of
+    bike 13 ends at the feet, then at the handlebar. The head does not move (hair from y 270,
+    brows at 296, chin at 345), but a blur placed by a share of the box height does."""
+    mask = np.zeros((720, 1280), bool)
+    mask[270:345, 640:695] = True                         # the head
+    mask[345:bottom, 595:774] = True                      # shoulders and below
+    x0, y0, x1, y1 = logic.face_band((595, 270, 774, bottom), mask, riding=riding)
+    assert y0 <= 290 and y1 >= 350 and x0 <= 640 and x1 >= 695
+
+
+def test_the_face_is_covered_when_a_car_hides_all_but_the_head():
+    mask = np.zeros((720, 1280), bool)
+    mask[182:268, 60:122] = True                          # little more than a head in a helmet
+    band = logic.face_band((52, 180, 144, 268), mask, riding=False)
+    assert band[1] <= 180 and band[3] >= 260              # the mouth is at y 250
 
 
 def test_blur_region_changes_only_the_band():
@@ -235,10 +256,28 @@ def test_blur_region_changes_only_the_band():
 
 def test_face_memory_holds_a_lost_face_for_hold_s():
     memory = logic.FaceMemory(0.5)
-    assert memory.update(0.0, {1: (0, 0, 10, 10)}) == []
-    assert memory.update(0.3, {}) == [(0, 0, 10, 10)]
-    assert memory.update(0.6, {}) == []
-    assert memory.bands == {}
+    assert memory.update(0.0, [(0, 0, 10, 10)]) == []
+    assert memory.update(0.3, []) == [(0, 0, 10, 10)]
+    assert memory.update(0.6, []) == []
+    assert memory.faces == []
+
+
+def test_face_memory_follows_a_moving_face_through_a_missed_frame():
+    memory = logic.FaceMemory(0.5)
+    for k in range(10):                                   # 10 px a frame to the right
+        assert memory.update(k / 25, [(100 + 10 * k, 50, 140 + 10 * k, 90)]) == [], \
+            "a face seen again is not held at its old place too"
+    (x0, _, x1, _), = memory.update(10 / 25, [])
+    assert x0 <= 200 and x1 >= 237, "the face is at 200-240 now"
+    (x0, _, x1, _), = memory.update(20 / 25, [])
+    assert x1 - x0 <= 60 + 1, "a held band never runs further than half its width"
+
+
+def test_face_memory_holds_only_people_the_detector_was_sure_of():
+    memory = logic.FaceMemory(0.5)
+    memory.update(0.0, [(0, 0, 10, 10), (50, 0, 60, 10)], [True, False])
+    memory.update(0.04, [(0, 0, 10, 10), (50, 0, 60, 10)], [False, False])
+    assert memory.update(0.08, []) == [(0, 0, 10, 10)]
 
 
 # --------------------------------------------------------------------------- scene cuts
@@ -473,11 +512,34 @@ def test_pipeline_blurs_faces_unless_turned_off(tmp_path: Path):
         return frame
 
     blurred, plain = frame_10(True), frame_10(False)
-    # the rider without a helmet at x = 255..: the band under the head changes, the head top not
-    band = (slice(146, 160), slice(282, 298))
+    # the rider without a helmet at x = 255..: the head changes, the body below it does not
+    band = (slice(134, 160), slice(282, 298))
     assert np.abs(blurred[band].astype(int) - plain[band].astype(int)).mean() > 20
-    top = (slice(129, 134), slice(282, 298))
-    assert np.abs(blurred[top].astype(int) - plain[top].astype(int)).mean() < 10
+    body = (slice(180, 215), slice(282, 298))
+    assert np.abs(blurred[body].astype(int) - plain[body].astype(int)).mean() < 10
+
+
+def test_people_the_detector_doubts_are_blurred_but_never_judged(tmp_path: Path):
+    config, built, fake = make(tmp_path)
+    assert pipeline.detector_config(config).confidence == 0.1
+    assert pipeline.detector_config(config.model_copy(update={
+        "privacy": pipeline.PrivacyConfig(blur_faces=False)})).confidence == 0.3
+    sure = built.segmenter.predict
+
+    def doubtful(frame):
+        found = sure(frame)
+        found.confidence = np.where(found.class_id == 0, 0.2, 0.9).astype(np.float32)
+        return found
+
+    built.segmenter.predict = doubtful
+    built.start(video_info(config.source))
+    capture = cv2.VideoCapture(str(config.source))
+    ok, frame = capture.read()
+    capture.release()
+    scene = built.process(frame, 0)
+    head = (slice(134, 160), slice(276, 294))             # the bare-headed rider at x = 250..
+    assert np.abs(scene[head].astype(int) - frame[head].astype(int)).mean() > 20
+    assert fake.crops == [] and all(not b.readings for b in built.monitor.bikes)
 
 
 def test_config_rejects_a_model_without_people_or_bikes(tmp_path: Path):
