@@ -5,12 +5,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import logbook_page
 import numpy as np
 from climb_view import draw, focus_path
 from logic import climber, infer_with_review, parse_route, segments
 from pydantic import Field
 
 from core.config import ConfigPath, ProjectConfig
+from core.logbook import LogbookPage
 from core.models import KEYPOINTS, Segmenter, build_segmenter
 from core.offline import OfflinePipeline, replay_frames, write_window
 from core.paths import ASSETS_DIR
@@ -25,6 +27,8 @@ class ClimbReplayConfig(ProjectConfig):
     route: ConfigPath | None = None
     hold: int | None = Field(None, ge=0)
     padding_s: float = Field(2.0, ge=0, le=10)
+    page: LogbookPage | None = None
+    """Also write the climb log, ``<stem>_logbook.html`` (``logbook_page.py``)."""
 
 
 def load_route(config):
@@ -67,6 +71,7 @@ class ClimbReplayPipeline(OfflinePipeline):
         self.arms = []
         self.times = []
         self.cues = []
+        self.stills = {}
 
     def observe(self, frame, index, time_s):
         det = self.segmenter.predict(frame)
@@ -78,9 +83,15 @@ class ClimbReplayPipeline(OfflinePipeline):
     def render(self, source: Path):
         arms = np.asarray(self.arms)
         states, self.review = infer_with_review(self.route, arms, self.info.height, self.info.fps)
+        self.states = states
         self.cues = segments(states)
         focus = focus_path(arms, self.route)
+        wanted = {}
+        if self.config.page is not None:
+            wanted = logbook_page.wanted(self.cues, arms, self.route)
         for i, frame in enumerate(replay_frames(source, len(states))):
+            for cue, center in wanted.get(i, ()):
+                self.stills[cue] = logbook_page.still(frame, cue, arms[i], center)
             yield draw(
                 frame,
                 self.route,
@@ -126,12 +137,25 @@ class ClimbReplayPipeline(OfflinePipeline):
         }
 
     def finish(self, output_dir, stem):
-        if self.config.hold is None:
-            return {}
-        return {
+        video = output_dir / f"{stem}_annotated.mp4"
+        files = {
             f"hold {row['hold']} {row['hand']} at frame {row['first']}": export_cue(
-                output_dir / f"{stem}_annotated.mp4", row, self.info.fps
+                video, row, self.info.fps
             )
             for row in self.table()
             if row["hold"] == self.config.hold
         }
+        if self.config.page is not None:
+            files["logbook"] = logbook_page.write_page(
+                output_dir / f"{stem}_logbook.html",
+                self.config.page,
+                video,
+                self.cues,
+                self.states,
+                self.review,
+                self.arms,
+                self.route,
+                self.stills,
+                self.info.fps,
+            )
+        return files

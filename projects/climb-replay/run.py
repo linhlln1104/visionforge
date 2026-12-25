@@ -19,6 +19,8 @@ def main():
         changes["route"] = str(args.route.resolve())
     changes["hold"] = args.hold
     config = load_config(args.config, ClimbReplayConfig, changes)
+    if args.source and config.page and "page.note" not in changes:
+        config.page.note = ""  # the note is about the sample
     try:
         result = run_pipeline(
             ClimbReplayPipeline(config),
@@ -31,9 +33,11 @@ def main():
     except (ValueError, FileNotFoundError) as exc:
         parser.error(str(exc))
     print_result(result)
-    if config.hold is not None and not result.extras:
+    if config.hold is not None and not any(name.startswith("hold ") for name in result.extras):
         print(f"No suggestions at hold {config.hold}. Check the full replay.")
     print(f"Pose on {result.summary['inference_device']}. {result.summary['note']}")
+    if "logbook" in result.extras:
+        print(f"open    {result.extras['logbook']}")
 
 
 if __name__ == "__main__":

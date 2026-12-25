@@ -7,7 +7,7 @@ import gradio as gr
 from logic import parse_route
 from pipeline import ClimbReplayConfig, ClimbReplayPipeline, export_cue, load_route
 
-from core.app import launch, preview_frame, result_outputs, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, result_outputs, run_upload, to_rgb
 from core.config import load_config
 
 DEFAULTS = load_config(Path(__file__).with_name("config.yaml"), ClimbReplayConfig)
@@ -76,6 +76,8 @@ def analyse(upload, data, padding, progress=gr.Progress()):
             "padding_s": padding,
         }
     )
+    if upload and config.page:  # the note is about the sample
+        config.page = config.page.model_copy(update={"note": ""})
     try:
         pipe = ClimbReplayPipeline(config, route_data=data if upload else None)
         result = run_upload(pipe, config.source, progress=progress)
@@ -99,11 +101,13 @@ def analyse(upload, data, padding, progress=gr.Progress()):
         play(state, first) if first else None,
         note,
         *result_outputs(result),
+        page_frame(result.extras["logbook"], "Climb log") if "logbook" in result.extras else "",
     )
 
 
 def clear():
-    return None, gr.Dropdown(choices=[], value=None, interactive=False), None, "", None, None, []
+    empty = gr.Dropdown(choices=[], value=None, interactive=False)
+    return None, empty, None, "", None, None, [], ""
 
 
 def build_demo():
@@ -147,8 +151,13 @@ def build_demo():
                 clip = gr.Video(label="Selected cue with context")
         full = gr.Video(label="Full replay · check for missed moments here")
         table = gr.Dataframe(label="Suggestions in video order", interactive=False)
-        files = gr.File(label="Download JSON and CSV", file_count="multiple")
-        outputs = [state, choice, clip, note, full, table, files]
+        files = gr.File(label="Download the JSON, the CSV and the climb log", file_count="multiple")
+        gr.Markdown(
+            "## The climb log\nEvery contact with its moment in the replay. The same page is in "
+            "the files as `..._logbook.html`. There it also keeps the answers."
+        )
+        logbook = gr.HTML()
+        outputs = [state, choice, clip, note, full, table, files, logbook]
         upload.change(prepare, upload, [image, data, wall, status]).then(clear, None, outputs)
         wall.select(add_point, [image, data], [data, wall, status]).success(clear, None, outputs)
         undo_btn.click(undo, [image, data], [data, wall, status]).then(clear, None, outputs)

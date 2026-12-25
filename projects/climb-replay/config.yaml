@@ -12,3 +12,12 @@ model:
   duplicate_iou: null
   imgsz: 1280
   device: auto
+
+# The climb log, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Climb log
+  note: >-
+    One climb from The Way Up by Anna Maschek and David Schedl (CC BY 4.0,
+    https://zenodo.org/records/15196867). The program sees that a wrist is near a hold, not that
+    the hand holds it. Feet are left out.
+  question: Was this hand on this hold?
