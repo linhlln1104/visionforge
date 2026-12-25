@@ -1,11 +1,12 @@
 """Gradio demo: upload black-and-white film, get it colourised with a before/after wipe, the
-contact sheet and the per-shot table.
+contact sheet, the per-shot table and the decision table.
 
     python projects/archive-restore/app.py
 """
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import gradio as gr
 from models import Colouriser, Upscaler
 from pipeline import ArchiveRestoreConfig, ArchiveRestorePipeline
 
-from core.app import launch, result_outputs, run_upload
+from core.app import launch, page_frame, result_outputs, run_upload
 from core.config import load_config
 
 HERE = Path(__file__).resolve().parent
@@ -33,10 +34,13 @@ def get_upscaler() -> Upscaler:
 
 def restore(video: str | None, keyframe_fps: float, smoothing: float, rescue: bool,
             tame: bool, wipe_mode: str, upscale: bool, max_seconds: float,
-            progress=gr.Progress()):
+            decisions: str | None = None, progress=gr.Progress()):
     if not video:
         raise gr.Error("Upload a video (or click the example) first.")
+    sample = filecmp.cmp(video, DEFAULTS.source, shallow=False)
     config = DEFAULTS.model_copy(update={
+        "source": DEFAULTS.source if sample else Path(video),
+        "decisions": Path(decisions) if decisions else None,
         "colour": DEFAULTS.colour.model_copy(update={
             "keyframe_fps": float(keyframe_fps), "smoothing": float(smoothing),
             "rescue_grey": bool(rescue)}),
@@ -45,16 +49,23 @@ def restore(video: str | None, keyframe_fps: float, smoothing: float, rescue: bo
             "wipe_position": 0.5 if wipe_mode == "fixed in the middle" else None}),
         "upscale": DEFAULTS.upscale.model_copy(update={"enabled": bool(upscale)}),
     })
+    if config.page and not sample:
+        config = config.model_copy(  # the note is about the sample
+            update={"page": config.page.model_copy(update={"note": ""})})
     progress(0, desc="Loading the colour model")
-    pipeline = ArchiveRestorePipeline(config, colouriser=get_colouriser(),
-                                      upscaler=get_upscaler() if upscale else None)
-    result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
+    try:
+        pipeline = ArchiveRestorePipeline(config, colouriser=get_colouriser(),
+                                          upscaler=get_upscaler() if upscale else None)
+        result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
+    except ValueError as error:
+        raise gr.Error(str(error)) from None
     video_out, table, files = result_outputs(result)
     colour = result.extras.get("colour")
     sheet = result.extras.get("sheet")
     compare = [str(path) for label, path in result.extras.items() if label.endswith("_compare")]
     return (video_out, str(colour) if colour else None, str(sheet) if sheet else None,
-            compare or None, table, files)
+            compare or None, table, files,
+            page_frame(result.extras["page"], "Colour decisions") if config.page else "")
 
 
 def build_demo() -> gr.Blocks:
@@ -91,6 +102,9 @@ def build_demo() -> gr.Blocks:
                                      label="Before/after divider")
                 max_seconds = gr.Slider(0, 60, value=20, step=1,
                                         label="Process at most (seconds, 0 = whole video)")
+                decisions = gr.File(label="Review saved from the decision table (optional): "
+                                          "what was decided per shot is carried out",
+                                    file_types=[".json"], type="filepath")
                 run = gr.Button("Colourise", variant="primary")
             with gr.Column():
                 result_video = gr.Video(label="Before / after (left: the film)",
@@ -100,15 +114,19 @@ def build_demo() -> gr.Blocks:
         compare = gr.Gallery(label="Upscaled stills: pixels, bicubic + unsharp, Real-ESRGAN",
                              columns=1, height="auto")
         table = gr.Dataframe(label="Per shot", interactive=False)
-        files = gr.File(label="Files (summary, per-frame table, colour video, sheet)",
-                        interactive=False)
+        files = gr.File(label="Files (summary, per-frame table, colour video, sheet, decision "
+                              "table)", interactive=False)
+        gr.Markdown("## The decision table\nKeep, softer or black and white, shot by shot. The "
+                    "same page is in the files as `..._review.html`: there it also keeps the "
+                    "answers.")
+        check = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
 
         run.click(restore,
                   inputs=[video, keyframe_fps, smoothing, rescue, tame, wipe_mode, upscale,
-                          max_seconds],
-                  outputs=[result_video, colour_video, sheet, compare, table, files])
+                          max_seconds, decisions],
+                  outputs=[result_video, colour_video, sheet, compare, table, files, check])
     return demo
 
 

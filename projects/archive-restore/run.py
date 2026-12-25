@@ -5,6 +5,7 @@
     python projects/archive-restore/run.py --upscale           # also upscale 3 stills x4
     python projects/archive-restore/run.py --wipe 0.5          # divider fixed in the middle
     python projects/archive-restore/run.py --no-tame           # the model's colour as it is
+    python projects/archive-restore/run.py --decisions sample_review.json    # what you decided
 
 The colours are invented by the model, not recovered from the film.
 """
@@ -38,6 +39,9 @@ def main() -> None:
     parser.add_argument("--upscale", action="store_true",
                         help="upscale a few stills x4 with Real-ESRGAN, next to bicubic + unsharp")
     parser.add_argument("--stills", type=int, help="how many stills --upscale makes (default 3)")
+    parser.add_argument("--decisions", type=Path,
+                        help="a review saved from the decision table: keep, soften or leave each "
+                             "shot black and white")
     args = parser.parse_args()
 
     overrides = overrides_from_args(args)
@@ -51,7 +55,10 @@ def main() -> None:
         overrides["tame.enabled"] = False
     if args.upscale:
         overrides["upscale.enabled"] = True
+    overrides["decisions"] = str(args.decisions.resolve()) if args.decisions else None
     config = load_config(args.config, ArchiveRestoreConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
 
     print(f"source      {config.source}")
     pipeline = ArchiveRestorePipeline(config)
@@ -76,6 +83,8 @@ def main() -> None:
               f"{row['psnr_from_half_bicubic_unsharp']} dB, Real-ESRGAN "
               f"{row['psnr_from_half_esrgan']} dB ({row['esrgan_seconds']} s)")
     print("The colours are invented by the model, not recovered from the film.")
+    if "page" in result.extras:
+        print(f"open    {result.extras['page']}")
 
 
 if __name__ == "__main__":

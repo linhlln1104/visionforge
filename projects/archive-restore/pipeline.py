@@ -47,9 +47,12 @@ from logic import (
     wipe_position,
 )
 from pydantic import Field
+from review_page import KEEP, check_decisions, given_for, strength_of
+from review_page import write as write_page
 
 from core.annotate import FONT, draw_panel, text_scale
-from core.config import ModelConfig, ProjectConfig, StrictModel
+from core.config import ConfigPath, ModelConfig, ProjectConfig, StrictModel
+from core.review_table import LayerClip, ReviewPage, load_review
 from core.runner import write_table
 from core.video import VideoInfo, VideoWriter
 
@@ -124,6 +127,12 @@ class ArchiveRestoreConfig(ProjectConfig):
     tame: TameConfig = Field(default_factory=TameConfig)
     output: OutputConfig = Field(default_factory=OutputConfig)
     upscale: UpscaleConfig = Field(default_factory=UpscaleConfig)
+    decisions: ConfigPath | None = None
+    """A review saved from the decision table: what to do with each shot."""
+    softer: float = Field(0.5, ge=0, le=1)
+    """Share of the colour that is left in a shot decided to be softer."""
+    page: ReviewPage | None = None
+    """Also write the decision table, ``<stem>_review.html`` (``review_page.py``)."""
 
 
 # --------------------------------------------------------------------------- state
@@ -143,6 +152,15 @@ class Shot:
     colourfulness: list[float] = field(default_factory=list)
     flicker_raw: list[float] = field(default_factory=list)
     flicker_smoothed: list[float] = field(default_factory=list)
+    decision: str = ""
+    strength: float = 1.0
+    """Share of the colour that is shown (a decision of the review)."""
+
+    def tone(self, tamer: ChromaTamer):
+        """The tame step, then what was decided about this shot."""
+        if self.strength == 1:
+            return tamer
+        return lambda ab, lum: tamer(ab, lum) * np.float32(self.strength)
 
     def row(self) -> dict:
         return {
@@ -186,6 +204,9 @@ class ArchiveRestorePipeline:
             colouriser = Colouriser(config.model.weights)
         self.colouriser = colouriser
         self._upscaler = upscaler
+        self.decisions = load_review(config.decisions) if config.decisions else None
+        if self.decisions:
+            check_decisions(self.decisions)
 
     # -- runner hooks --------------------------------------------------------------------
 
@@ -210,6 +231,8 @@ class ArchiveRestorePipeline:
         self.colourfulness_raw: list[float] = []
         self.colourfulness_smoothed: list[float] = []
         self.colourfulness_tamed: list[float] = []
+        page = self.config.page
+        self.clip = LayerClip(info, 2, page.width, page.crf) if page else None
         self._writer: VideoWriter | None = None
         self._colour_dir: Path | None = None
         if self.config.output.colour_video:
@@ -218,6 +241,8 @@ class ArchiveRestorePipeline:
             self._writer.__enter__()
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
+        if self.decisions and not self.shots:
+            self.decisions.check(self.info, frame)
         t = index / self.info.fps
         grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         change = self.detector.update(grey)
@@ -236,14 +261,15 @@ class ArchiveRestorePipeline:
             row.update(self._colour_keyframe(frame, t, shot))
         height, width = full_l.shape
         ab = cv2.resize(self.smoother.state, (width, height), interpolation=cv2.INTER_LINEAR)
-        colour = compose(full_l, ab, self.tamer)
+        colour = compose(full_l, ab, shot.tone(self.tamer))
         row["model_input"] = "prepared" if self.policy.prepared else "plain"
         row["sharpness"] = round(sharpness(grey), 1)
         row["noise"] = round(noise_sigma(grey), 3)
         # "grey" judges the model's colour before the tame step, like the rescue does: the
         # step tones colour down on purpose, which must not count as the model failing.
         shown = colourfulness(colour)
-        untamed = colourfulness(compose(full_l, ab)) if self.tamer.enabled else shown
+        toned = self.tamer.enabled or shot.strength != 1
+        untamed = colourfulness(compose(full_l, ab)) if toned else shown
         row["colourfulness_untamed"] = round(untamed, 2)
         row["colourfulness"] = round(shown, 2)
         row["grey"] = int(row["colourfulness_untamed"] < self.config.colour.grey_threshold)
@@ -251,12 +277,18 @@ class ArchiveRestorePipeline:
         self.rows.append(row)
         if self._writer is not None:
             self._writer.write(colour)
+        if self.clip is not None:
+            self.clip.add(index, frame, colour)
         if key and t >= self._next_still:
             self._keep_still(frame, colour, t, index, shot, row["colourfulness"])
         return self._annotate(frame, colour, t, shot, row)
 
     def table(self) -> list[dict]:
-        return [shot.row() for shot in self.shots]
+        rows = [shot.row() for shot in self.shots]
+        if self.decisions:
+            rows = [{**row, "decision": shot.decision}
+                    for row, shot in zip(rows, self.shots, strict=True)]
+        return rows
 
     def summary(self) -> dict:
         rows = self.rows
@@ -297,6 +329,8 @@ class ArchiveRestorePipeline:
             "sharpness_mean": mean_or_none(r["sharpness"] for r in rows),
             "noise_mean": mean_or_none(r["noise"] for r in rows),
             "per_shot": self.table(),
+            **({"decisions": self.config.decisions.name, "softer": self.config.softer}
+               if self.decisions else {}),
             "note": "The colours are invented by the model, not recovered from the film.",
         }
 
@@ -322,12 +356,20 @@ class ArchiveRestorePipeline:
             extras["sheet"] = sheet
         if self.config.upscale.enabled and self.stills:
             extras.update(self._upscale_stills(output_dir, stem))
+        if self.clip is not None and self.rows:
+            extras.update(write_page(
+                output_dir / f"{stem}_review.html", self.config.page, self.clip, self.shots,
+                self.rows, self.info.fps, self.config.source, self.decisions))
         return extras
 
     # -- steps ---------------------------------------------------------------------------
 
     def _new_shot(self, index: int, t: float) -> None:
-        self.shots.append(Shot(index=len(self.shots) + 1, start_frame=index, start_s=round(t, 3)))
+        given = given_for(self.decisions, index)
+        self.shots.append(Shot(
+            index=len(self.shots) + 1, start_frame=index, start_s=round(t, 3),
+            decision=(given.answer or KEEP) if given else "",
+            strength=strength_of(given, self.config.softer)))
         self.smoother.reset()
         self.scheduler.reset()
         self.policy.on_cut()
@@ -365,7 +407,8 @@ class ArchiveRestorePipeline:
         self.colourfulness_tamed.append(colourfulness(compose(small_l, smoothed, self.tamer)))
         # Flicker is measured on the colour as shown (after the tame step when it is on),
         # without and with smoothing.
-        ab, smoothed = self.tamer(ab, small_l), self.tamer(smoothed, small_l)
+        tone = shot.tone(self.tamer)
+        ab, smoothed = tone(ab, small_l), tone(smoothed, small_l)
         if self._previous_key is not None:
             prev_ab, prev_smoothed, prev_l = self._previous_key
             flicker = chroma_flicker(ab, prev_ab, small_l, prev_l)

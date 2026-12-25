@@ -44,6 +44,19 @@ output:
   colour_video: true           # also write <stem>_colour.mp4 without wipe or labels
   sheet_frames: 12             # before/after pairs on the contact sheet
 
+decisions: null                # a review saved from the decision table (<name>_review.json):
+softer: 0.5                    # shots to keep, to leave black and white, or with this share of colour
+
+# The decision table, <name>_review.html (review_page.py). Delete this section to skip it.
+page:
+  title: Colour decisions
+  note: >-
+    Twenty seconds of "Seeing Paris Part One" by Burton Holmes, about 1920, Prelinger Archives,
+    public domain: https://commons.wikimedia.org/wiki/File:Seeing_Paris_Part_One.webm.
+  width: 640                   # the film's own width
+  crf: 23                      # quality of the copy in the page, lower is better and larger
+  embed_mb: 40                 # a copy up to this size is put into the page itself
+
 upscale:
   enabled: false               # --upscale: Real-ESRGAN x4 on a few stills, next to bicubic + unsharp
   weights: real_esrgan_general_x4v3

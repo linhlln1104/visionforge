@@ -28,7 +28,7 @@ copy → chroma smoothed over keyframes where the picture is still, reset at cut
 toned down on dark pixels and capped, so dark clothes are not painted red → wipe video, colour
 video, per-frame table, contact sheet.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The decision table](#the-decision-table) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -56,6 +56,7 @@ the CPU through ONNX Runtime, with or without a GPU. **On a CPU this takes about
 | `sample_summary.csv` | one row per shot: `shot,start_s,end_s,frames,distinct,keyframes,model_input,colourfulness,flicker_raw,flicker_smoothed` |
 | `sample_frames.csv`, `sample_frames.json` | one row per frame: `time_s,frame,shot,cut,repeat,keyframe,colourfulness_plain,colourfulness_raw,model_input,sharpness,noise,colourfulness_untamed,colourfulness,grey,flicker_raw,flicker_smoothed` (the colourfulness before smoothing and the flicker only at keyframes; `colourfulness_untamed` is the frame before the tame step, `colourfulness` as shown) |
 | `sample_sheet.png` | contact sheet: 12 keyframes spread over the video, film and colour side by side |
+| `sample_review.html` | [the decision table](#the-decision-table): keep, softer or black and white, shot by shot |
 
 Other runs:
 
@@ -97,8 +98,41 @@ Upload a black-and-white video or click the sample, choose how many frames a sec
 coloured, the smoothing, whether grey shots are redone, whether colour on dark parts is toned
 down, a sweeping or fixed divider and
 whether to upscale stills, then get the wipe video, the colour video, the contact sheet, the
-upscaled comparisons, the per-shot table and the files. The model takes about a second per
+upscaled comparisons, the per-shot table, the files and, below them, the decision table; a review
+saved from that page can be uploaded for the next run. The model takes about a second per
 coloured frame on a CPU, so the app processes at most 20 seconds unless told otherwise.
+
+## The decision table
+
+<p align="center"><img src="../../assets/archive-restore/review.jpg" alt="The decision table: a shot half as filmed and half coloured, its record, and the buttons Keep, Softer, Black and white"></p>
+
+Every run also writes `sample_review.html`, one file with the film and its coloured copy inside,
+opened with a double click. It is for the archivist who decides, shot by shot, whether the colour
+goes out. That the colours are invented stands at the top of the page and in every list it saves.
+
+Each shot is a record: length, how many of its frames the model coloured, colourfulness, how much
+the tame step toned down, whether the model saw the film or a cleaned copy. A shot is on the list
+**to look at** when the colour jumps from one coloured frame to the next (1.5 times the usual
+change of this film), when frames stayed grey, or when the shot was redone from a cleaned copy. On
+the sample that is both shots: the first for one jump at 11.1 s, the second for five, up to twice
+the usual change.
+
+- **Look**: the film and the coloured copy on the same frame, with a line to drag across or side by
+  side. The dashed line under the picture is the level of a jump; click a time to go there.
+- **Decide**: *Keep*, *Softer* (half the colour) or *Black and white*, with a note. The picture shows
+  the choice at once. Keys: `1` to `3` decide, `N` next open one, the arrows step frame by frame.
+- *Save the review* and let the program carry it out. The new page shows those shots as settled:
+
+  ```bash
+  python projects/archive-restore/run.py --decisions sample_review.json
+  ```
+
+- *List* has every shot as a table, to save as CSV with the name of whoever decided.
+
+**Limits.** A wrong colour looks as sure as a right one: nothing here knows the real ones, and a shot
+without a doubt can be wrong in every detail. A decision covers a whole shot; one coat cannot be
+changed alone. A saved review belongs to one film, with another one the program stops. Answers stay
+in that browser until they are saved. `--set page=null` leaves the page out.
 
 ## Configuration
 
@@ -124,6 +158,11 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `tame.max_chroma` | `28` | then the chroma `hypot(a, b)` is capped at 28 Lab units, hue kept |
 | `output.wipe_period`, `wipe_position` | `8`, `null` | the divider sweeps across and back in 8 s, or stays at a fixed fraction (`--wipe 0.5`) |
 | `output.colour_video`, `show_panel`, `sheet_frames` | `true`, `true`, `12` | the clean colour video, the panel, pairs on the contact sheet |
+| `decisions` | `null` | a review saved from [the decision table](#the-decision-table): what to do with each shot (`--decisions`). The per-shot table gets a `decision` column |
+| `softer` | `0.5` | share of the colour that is left in a shot decided to be softer |
+| `page.title`, `page.note` | see file | heading of the decision table and the line under it: what the recording is, credit, licence. With `--source` the note is left out. Without a `page:` section there is no page |
+| `page.width`, `page.crf` | `640`, `23` | width and quality of the copy of the film in the page |
+| `page.embed_mb` | `40` | a larger copy is written next to the page instead of into it |
 | `upscale.enabled`, `stills`, `crop` | `false`, `3`, `0.25` | `--upscale`: how many stills, and the side of the comparison crop |
 
 Command-line flags override the file:
@@ -155,6 +194,7 @@ webcam) or a stream URL works too: everything is decided causally, frame by fram
 | Measures | `sharpness`, `noise_sigma`, `colourfulness`, `chroma_flicker` | Per frame, see below. |
 | Upscaling | `Upscaler`, `tile_upscale`, `bicubic_unsharp` | Real-ESRGAN takes exactly 128 × 128 pixels, so a still is cut into overlapping tiles (10 px margin, only each tile's centre kept). |
 | Wire | [`pipeline.py`](pipeline.py) | wipe, panel, colour video, tables, contact sheet, stills. |
+| Decide | [`review_page.py`](review_page.py), [`core/review_table.py`](../../core/review_table.py) | Finds the doubtful shots, writes the page, reads the saved decisions. A decision scales the chroma of its shot after the tame step. Tested in [`tests/test_archive_restore_page.py`](../../tests/test_archive_restore_page.py). |
 
 **Grey shots.** On some shots DDColor gives up and returns almost no colour. A shot is called
 grey when the median colourfulness of its last eight plain keyframes (about a second) is
@@ -188,7 +228,7 @@ change (on the sample about one green pixel in eight is above 28 and loses only 
 
 <p align="center"><img src="../../assets/archive-restore/tame_before_after.png" alt="The dancers at 5.8 s and 12.5 s: as DDColor paints them, with bright red suits and dresses, and with the tame step, in brown, rust and dark grey" width="772"></p>
 
-The numbers are the ones the lead proposed, after a check on the three clips: a cap of 22
+The numbers were chosen after a check on the three clips: a cap of 22
 touched twice as many green pixels (22-27 % instead of 10-13 %) and changed the red suits only
 a little more; a cap of 35 left the soldiers' uniforms red. Hats and some dresses stay a
 slightly red brown.
@@ -368,6 +408,47 @@ where the transfer seems to blend neighbouring film frames.
   only used on a few stills, on request, and invents detail of its own.
 - **CPU only and not fast.** The ONNX models run on the CPU; about one second per coloured
   frame here, so a 20-second clip takes minutes.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Film archives, broadcasters | a colour draft of a reel, to choose what to colour by hand |
+| Museums, history societies | a colour version next to the original, labelled as invented |
+| Digitisation shops | an extra for customers who bring in old family films |
+
+**Features a product needs**
+
+1. **The shot list as the workplace.** A reel opens as its cuts; each shot is accepted, softened or
+   left black and white, with a note. The [page](#the-decision-table) has the first version, without
+   a server.
+2. **Colour hints.** Click a coat, choose its colour, and it holds for the shot. The reason is
+   stored with it: a uniform catalogue, a colour photograph, a guess.
+3. **One colour per thing**: the same person, tram or building keeps its colours in every reel.
+4. **Versions side by side**, with and without hints, and a way back to each.
+5. **A label that travels with the file**: a caption, and an entry that a model made the colours,
+   for example as [Content
+   Credentials](https://spec.c2pa.org/specifications/specifications/2.3/guidance/Guidance.html).
+6. **Delivery for the editor**: the film's own frames without the repeats, and the list of cuts.
+
+**Before it can be trusted**
+
+- 28 of 36 checked frames looked plausible, all from one film. The clip with the soldiers reached 7
+  of 12, with coloured streaks on the rifles and a light-blue road.
+- Cuts were found 18 of 18, on the same 145 seconds the thresholds were set on. Scratched prints and
+  other transfers are untested.
+- Scratches, dust and flicker stay. An archive will want those repaired before any colour is added.
+
+**First pilot.** One archive, three reels from different decades, 30 minutes in all. An archivist
+marks every cut and judges every shot: usable, usable after one hint, not usable. Go on if 7 of 10
+shots need at most one hint; stop if fewer than 5 of 10 do.
+
+**Check first.** DDColor is Apache-2.0 but was trained on ImageNet, which has terms of its own (see
+[Licence notes](#licence-notes)). Clear the rights of each reel; old does not mean free. Never offer
+the colours as evidence of what something looked like.
 
 ## Sample video
 
