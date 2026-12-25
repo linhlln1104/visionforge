@@ -13,10 +13,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 import supervision as sv
+from logbook_page import Views, write_page
 from pydantic import Field, field_validator
 
 from core.annotate import BLACK, PanelAnchor, SceneAnnotator, draw_panel, draw_polygons, draw_tag
 from core.config import PolygonConfig, ProjectConfig
+from core.logbook import LogbookPage
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
@@ -58,6 +60,8 @@ class TurningCountsConfig(ProjectConfig):
     trace_seconds: float = Field(1.5, ge=0.0)
     """Length of the trail drawn behind each vehicle (0 = none)."""
     panel: PanelAnchor = "top-left"
+    page: LogbookPage | None = None
+    """Also write the junction log, ``<stem>_logbook.html`` (``logbook_page.py``)."""
 
     @field_validator("gates")
     @classmethod
@@ -107,6 +111,7 @@ class TurningCountsPipeline:
                         for i in range(len(self.palette))]
         self.thickness = max(2, round(min(info.width, info.height) / 300))
         self.last_index = -1
+        self.views = Views(patience=max(round(info.fps), self.counter.link_frames))
 
     # ------------------------------------------------------------------ per frame
 
@@ -117,6 +122,8 @@ class TurningCountsPipeline:
         if ids:
             anchors = tracked.get_anchors_coordinates(ANCHORS[self.config.turning.anchor])
             vehicles = self.counter.update(index, ids, tracked.class_id, anchors)
+            if self.config.page is not None:
+                self.views.add(index, frame, vehicles, ids, tracked.xyxy)
         else:
             vehicles = []
             self.counter.update(index, [], [], np.zeros((0, 2)))
@@ -254,11 +261,17 @@ class TurningCountsPipeline:
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """Per-vehicle table next to the standard outputs."""
+        """Per-vehicle table and the junction log next to the standard outputs."""
         path = output_dir / f"{stem}_vehicles.csv"
         rows = self.vehicle_rows()
         if rows:
             write_table(path, rows)
         else:  # header only, so the file still documents its columns
             path.write_text(",".join(VEHICLE_COLUMNS) + "\n", encoding="utf-8")
-        return {"vehicles": path}
+        files = {"vehicles": path}
+        if self.config.page is not None:
+            files["logbook"] = write_page(
+                output_dir / f"{stem}_logbook.html", self.config.page, self.counter,
+                self._results(final=True), self.views, output_dir / f"{stem}_annotated.mp4",
+                self.last_index + 1, self.class_names)
+        return files

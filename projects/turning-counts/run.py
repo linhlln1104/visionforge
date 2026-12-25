@@ -49,6 +49,8 @@ def main() -> None:
         except argparse.ArgumentTypeError as error:
             parser.error(str(error))
     config = load_config(args.config, TurningCountsConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
 
     print(f"source  {config.source}")
     print(f"gates   {', '.join(gate.name for gate in config.gates)}")
@@ -62,6 +64,8 @@ def main() -> None:
     reasons = ", ".join(f"{incomplete[reason]} {reason}" for reason in INCOMPLETE_REASONS)
     print(f"\n{result.summary['completed_movements']} completed movements, "
           f"{incomplete['total']} incomplete tracks ({reasons})")
+    if "logbook" in result.extras:
+        print(f"open    {result.extras['logbook']}")
 
 
 if __name__ == "__main__":

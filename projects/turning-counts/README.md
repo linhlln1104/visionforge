@@ -15,7 +15,7 @@ left by, as an origin-destination matrix.
 **gate** per arm of the junction. The first gate a vehicle is seen in is its **origin**, the last
 one its **destination**: every vehicle gives **one** movement, or none, with the reason why.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The logbook](#the-logbook) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -34,6 +34,7 @@ weights (6.7 MB) on first run, and writes to `outputs/turning-counts/`:
 | `sample_summary.json` | the matrix, in/out totals per arm, counts per movement and class, the incomplete tracks by reason, and every vehicle |
 | `sample_summary.csv` | one row per origin-destination pair: `origin,destination,movement,count,share_pct` |
 | `sample_vehicles.csv` | one row per vehicle: id (and linked tracker ids), class, origin and entry time, destination and exit time, seconds inside the junction, status |
+| `sample_logbook.html` | the junction log, a page to open in the browser: see [The logbook](#the-logbook) |
 
 Expected result on the sample (identical on CPU and GPU):
 
@@ -70,7 +71,44 @@ python projects/turning-counts/app.py
 
 Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another port) with the sample and its gates loaded. Edit the gates
 (YAML or JSON, previewed on the first frame), choose the model and inference size, then get the
-annotated video, the matrix, the movement table, the vehicle list and the JSON/CSV files.
+annotated video, the matrix, the movement table, the vehicle list, the JSON/CSV files and the
+[junction log](#the-logbook).
+
+## The logbook
+
+<p align="center"><img src="../../assets/turning-counts/logbook.jpg" alt="The junction log: the counts per movement, how many vehicles are in the junction over time, and a joined vehicle before and after the gap"></p>
+
+Every run also writes `sample_logbook.html`, the junction log for whoever signs the count: one file
+with the video inside, opened with a double click. On the sample it says:
+
+- **15 movements**: far to left 10, far to side 2, and left to far, left to side and side to far 1
+  each. A vehicle is in the junction for 3.3 s on average, from the last frame in the arm it came
+  from to the first frame in the arm it left by.
+- **How many vehicles are in the junction at once**, over time: at most 5. Below it is a bar per
+  vehicle, in a row per movement.
+- **One record per vehicle**: its part of the annotated video, a close-up, and its way drawn on a
+  still with the arm it came in by and the arm it left by.
+
+**To check** holds the vehicles that rest on a guess, 7 on the sample:
+
+- **6 were joined from two tracks** (#2, #4, #6, #10, #11, #13), because another vehicle hid them
+  for 0.2 to 0.9 s. The picture *Before and after the gap* shows both ends side by side, and the
+  guessed part of the way is dotted. All six are the same car on both sides.
+- **#8 came in from far and was then lost.** It is a piece of another car that is counted under its
+  own number, so the right answer is *No, leave it out*.
+
+A vehicle without both arms is listed as *exit unseen*, *entry unseen* or *no arm seen* and is not
+counted until you choose its movement. The two that are *still inside* when the clip ends are not
+counted either. *Add a missed vehicle* makes a record at the chosen second. After every answer the
+counts at the top and the table per movement follow. `Y` and `N` answer, `J` and `K` go down and up.
+
+*Table* shows the counts per movement and all vehicles with their state, to save as CSV. Answers
+stay in that browser; *Save answers* writes them to a file.
+
+**Limits.** The class cannot be corrected on the page, only the movement. The curve stays as
+measured. A wrong join is only seen by looking: the program knows that it joined, not whether it was
+right. No plate can be read in the sample, but the name on a company van can (#21, #22), so treat
+the page like the video. `--set page=null` leaves it out.
 
 ## Configuration
 
@@ -95,6 +133,8 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `turning.min_track_seconds` | `0.3` | shorter tracks are detector noise |
 | `turning.end_seconds` | `0.5` | a vehicle seen this close to the end is still in progress |
 | `trace_seconds`, `panel` | `1.5`, `top-left` | trail length and the corner of the matrix panel |
+| `page.title`, `page.note`, `page.question` | see the file | words of the [junction log](#the-logbook); the note about the sample is dropped with `--source`. Without the `page` section no log is written |
+| `page.embed_mb` | `40` | a larger video is not put into the page but played from the folder next to it |
 
 **Drawing gates.** Draw each gate across its arm, deep enough that a vehicle spends at least
 `min_frames` frames inside it (fast cars close to the camera need a wide gate), and where the
@@ -157,7 +197,8 @@ are lost: 9 movements and 15 incomplete tracks.
 How far to trust the 15 of 15: the gates, the inference size and the link settings were chosen
 on this same clip, so it shows the method can be made to work on this junction, not how it does
 on one it has not seen. On the 17 seconds before the cut (not part of the sample), the same
-settings linked an eastbound car to a westbound one.
+settings made two wrong joins, one of them an eastbound car with a westbound one: 3 of 7 movements
+were right (measured in [`video-synopsis`](../video-synopsis)).
 
 ## Limitations
 
@@ -170,6 +211,45 @@ settings linked an eastbound car to a westbound one.
   destination gate when it ends, has no movement; cut recordings at quiet moments.
 - Only the classes in `model.classes` are counted: no pedestrians.
 - COCO has no "van" class: vans are reported as cars or trucks, and can flip between the two.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Traffic engineers | signal times set from a full day of movements, not two hours on a clipboard |
+| Consultants who sell counts | one person checks a junction instead of three standing at it |
+| City planners | where the traffic went after a street was closed |
+
+**Features a product needs**
+
+1. **A count job**: junction, date, period, client. The result is a table per 15 minutes, movement
+   and class with the peak hour marked, not one matrix per clip.
+2. **A worklist of incomplete tracks.** Each `never_left` opens as a short clip, a person picks the
+   movement, and the report says how many were set by hand. The [logbook](#the-logbook) has the
+   first version, without a server; it does not add up yet how many were set by hand.
+3. **People on foot** at the crossing of each arm, next to the bicycles counted already.
+4. **A flow diagram**: arrows as wide as the traffic, for two dates side by side.
+5. **Counting across files**, so that a car at the cut between two recordings is not lost.
+6. **The client's own classes**, with vans separate, in the layout their signal software reads.
+
+**Before it can be trusted**
+
+- 6 of the 15 movements came out right only because two tracker ids were linked. Without linking, 9
+  are left.
+- Gates and link settings were chosen on the clip they were tested on. In the 17 s before it, the
+  same settings joined two cars going opposite ways, and only 3 of 7 movements matched ([measured in
+  video-synopsis](../video-synopsis/README.md#what-went-wrong-on-the-earlier-interval)).
+
+**First pilot.** One junction, camera on a mast, two rush hours and two quiet hours. Two people
+count the same video by hand. Go on if every movement with more than 50 vehicles is within 5 %; stop
+if more than one vehicle in ten ends without a movement.
+
+**Check first.** Do not quote "15 of 15" to a client: it is one junction for 40 seconds. State in
+each report which share was counted by the machine and which was corrected. Once the count is signed
+off, the video has no further use and can go.
 
 ## Sample video
 

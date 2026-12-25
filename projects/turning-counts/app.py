@@ -1,5 +1,5 @@
 """Gradio demo: draw one gate per arm of a junction (as YAML/JSON text), get the annotated
-video, the origin-destination matrix, the per-movement table and the list of vehicles.
+video, the origin-destination matrix, the per-movement table, the list of vehicles and the log.
 
     python projects/turning-counts/app.py
 
@@ -9,6 +9,7 @@ Gates belong to a camera view, so the app starts on the bundled sample with the 
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -23,7 +24,7 @@ from pipeline import (
 )
 from pydantic import ValidationError
 
-from core.app import launch, preview_frame, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, run_upload, to_rgb
 from core.config import PolygonConfig, load_config
 from core.models import Segmenter, build_segmenter
 
@@ -83,14 +84,18 @@ def analyse(video: str | None, gates_text: str, link_seconds: float, confidence:
         raise gr.Error("Upload a video (or click the sample) first.")
     gates = read_gates(gates_text)
     turning = DEFAULTS.turning.model_copy(update={"link_seconds": link_seconds})
-    config = DEFAULTS.model_copy(update={"gates": gates, "turning": turning})
+    page = DEFAULTS.page
+    if page and not filecmp.cmp(video, DEFAULTS.source, shallow=False):
+        page = page.model_copy(update={"note": ""})  # it is about the sample
+    config = DEFAULTS.model_copy(update={"gates": gates, "turning": turning, "page": page})
     progress(0, desc="Loading model")
     pipeline = TurningCountsPipeline(config, segmenter=get_segmenter(weights, confidence, imgsz))
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     files = [result.summary_path, result.table_path, *result.extras.values()]
     return (str(result.video_path), frame_table(result.table, TABLE_COLUMNS),
             [str(path) for path in files], matrix_table(result.summary),
-            frame_table(result.summary["vehicles"], VEHICLE_COLUMNS))
+            frame_table(result.summary["vehicles"], VEHICLE_COLUMNS),
+            page_frame(result.extras["logbook"], "Junction log") if page else "")
 
 
 def build_demo() -> gr.Blocks:
@@ -136,7 +141,11 @@ def build_demo() -> gr.Blocks:
                 table = gr.Dataframe(label="Movements", interactive=False)
                 vehicles = gr.Dataframe(label="Vehicles (times in seconds from the start)",
                                         interactive=False)
-                files = gr.File(label="Summary files (JSON, CSV)", interactive=False)
+                files = gr.File(label="Files (JSON, CSV, log)", interactive=False)
+
+        gr.Markdown("## The junction log\nThe same page is in the files as `..._logbook.html`: "
+                    "there it also keeps the answers.")
+        log = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source), DEFAULT_GATES]],
                     inputs=[video, gates_text], label="Sample video and its gates")
@@ -152,7 +161,7 @@ def build_demo() -> gr.Blocks:
         run.click(analyse,
                   inputs=[video, gates_text, link_seconds, confidence, weights, imgsz,
                           max_seconds],
-                  outputs=[result_video, table, files, matrix, vehicles], api_name="analyse")
+                  outputs=[result_video, table, files, matrix, vehicles, log], api_name="analyse")
     return demo
 
 

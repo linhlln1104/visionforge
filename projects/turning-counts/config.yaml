@@ -41,6 +41,17 @@ turning:
   min_track_seconds: 0.3       # shorter tracks are detector noise
   end_seconds: 0.5             # seen this close to the end of the video = still in progress
 
+# The junction log, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Junction log
+  note: >-
+    40 seconds at a junction on the L 415 at Gau-Bischofsheim. The arms and the settings were chosen
+    on this clip, so it does not show how well another junction is counted. Video: ManuelB701,
+    CC0 1.0, shortened and marked,
+    https://commons.wikimedia.org/wiki/File:Gau-Bischofsheim_-_Eine_Minute_an_der_L_415.webm
+  question: Is this one vehicle, and are both arms right?
+  embed_mb: 40                 # a video up to this size is put into the page itself
+
 trace_seconds: 1.5             # trail behind each vehicle
 panel: top-left                # corner of the origin-destination panel
 
