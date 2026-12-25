@@ -17,6 +17,8 @@ def main():
     overrides = overrides_from_args(args)
     overrides.pop("model.device", None)
     config = load_config(args.config, WaterConfig, overrides)
+    if args.source and config.page is not None:  # the note is about the sample
+        config = config.model_copy(update={"page": config.page.model_copy(update={"note": ""})})
     if config.dry_reference is None:
         print("WARNING: no dry reference. Contrast only. Review all readings for reflections.")
     print("Reading the calibrated gauge with OpenCV on CPU. Check waterlines in the review sheet.")
@@ -29,6 +31,8 @@ def main():
         progress=print_progress,
     )
     print_result(result)
+    if "logbook" in result.extras:
+        print(f"open    {result.extras['logbook']}")
 
 
 if __name__ == "__main__":

@@ -5,6 +5,19 @@ sample: true       # guard against applying the bundled calibration and clock to
 dry_reference: ../../assets/water-level-monitor/dry.png   # aligned low-water photo, same view
 dry_to_cm: 153.0    # lowest known dry marking, in the reference only
 review_frames: 48  # number of initial readings to include in the contact sheet
+page_photos: 120   # at most this many photos carry pictures in the logbook
+
+# The logbook, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Water level
+  note: >-
+    One staff at an urban lake in southern China, 2 July 2023, one photo every half hour. The
+    reader sees only the part from 154.65 to 178.05 cm: a higher flood gives no reading, and this is
+    no flood warning. Photos: Chenqi Fang and Kai Duan, Sun Yat-sen University,
+    https://doi.org/10.5281/zenodo.10812125, CC BY 4.0,
+    https://creativecommons.org/licenses/by/4.0/, cropped, with pointers and a scale added.
+  question: Is this level right?
+
 gauge:
   # Centre line in the 768 x 720 crop. Y=598 means 153 cm and 91 px span 10 cm.
   start: [394.19, 75]

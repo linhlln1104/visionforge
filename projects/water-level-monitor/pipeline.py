@@ -10,10 +10,12 @@ from pathlib import Path
 import cv2
 import display
 import numpy as np
+from logbook_page import Album, write_page
 from logic import TOP, Reader, Staff
 from pydantic import Field, model_validator
 
 from core.config import ConfigPath, StrictModel, Units, VideoSource, scale_points
+from core.logbook import LogbookPage
 from core.paths import ASSETS_DIR
 from core.review import matches_sample, save_image
 from core.runner import write_table
@@ -58,6 +60,10 @@ class WaterConfig(StrictModel):
     gauge: Gauge
     dry_reference: ConfigPath | None = None
     dry_to_cm: float | None = None
+    page: LogbookPage | None = None
+    """Also write the logbook, ``<stem>_logbook.html`` (``logbook_page.py``)."""
+    page_photos: int = Field(120, ge=1)
+    """At most this many photos carry pictures there; every reading is on the page."""
 
     @model_validator(mode="after")
     def reference_settings(self):
@@ -104,6 +110,8 @@ class WaterLevelPipeline:
         self.low, self.high = self.reader.low_cm, self.staff.level(TOP)
         self.rows = []
         self.tiles = []
+        self.album = None if self.config.page is None else Album(
+            self.staff, self.low, self.high, self.config.page_photos)
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         reading = self.reader.read(frame)
@@ -135,6 +143,8 @@ class WaterLevelPipeline:
         view = display.marked(frame, reading, self.staff)
         if len(self.tiles) < self.config.review_frames:
             self.tiles.append(display.tile(view, self.staff, row))
+        if self.album is not None:
+            self.album.add(index, frame, reading)
         return display.dashboard(view, self.rows, self.low, self.high)
 
     def table(self):
@@ -176,4 +186,7 @@ class WaterLevelPipeline:
             ("review", display.sheet(self.tiles)),
         ]:
             files[name] = save_image(output_dir / f"{stem}_{name}.png", img)
+        if self.album is not None:
+            files["logbook"] = write_page(
+                output_dir / f"{stem}_logbook.html", self.config.page, self.rows, self.album)
         return files

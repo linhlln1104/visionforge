@@ -34,7 +34,33 @@ alignment score, pattern drop, contrast-only cross-check and pointer coordinates
 `level_cm` always means no estimate, even if the diagnostic `contrast_only_cm` has a value.
 The final chart shows the entire run. The video shows up to the latest 300 processed frames.
 The review PNG shows the first 48 frames by default, adjustable with `--set review_frames=100`
-up to 120.
+up to 120. `sample_logbook.html` is the page to work with, see [The logbook](#the-logbook).
+
+## The logbook
+
+<p align="center"><img src="../../assets/water-level-monitor/logbook.jpg" alt="The logbook: the level from 04:26 to 19:56 with a gap where a photo was not read, the list of photos, and a close-up of the waterline with a centimetre scale beside it"></p>
+
+Every run also writes `sample_logbook.html`, one file that opens with a double click. It draws the
+level over the clock of the place and keeps one record per photo.
+
+- **On the sample**: 32 photos, 31 with a level. Highest 176.0 cm at 10:26, lowest 159.0 cm at
+  18:56, latest 160.6 cm at 19:56. **17 wait under "To check"**: the 16 readings marked for review and
+  the photo of 19:26 without a reading, each with the reason the reader gave.
+- **A record** shows the staff close to the waterline with a centimetre scale beside it, then the
+  whole photo. The three dark photos come brightened, and as taken. Type the right level, say
+  yes, or leave the photo out. Highest, lowest, their times and latest follow at once. Keys: `Y`, `N`, up and down.
+- **Gaps** are shaded: a photo without a reading, and photos that are missing from the series. In
+  the sample none are missing. The dashed lines are the ends of the part that can be read.
+- **By part of the day** (by day for a longer series) lists highest, lowest, latest and how many
+  photos still wait, and saves all records as CSV with the measured and the corrected value.
+
+Try the photo of 14:56. Its line sits in the mirror image and the water stands at about 168 cm on
+the scale. Use this scale, not the printed figures: the calibration puts the red 6 at 170 to
+175 cm.
+
+A strong reading is not proved right, so look at some of them too. Answers stay in that browser;
+*Save answers* writes them to a file. Your own video has no clock, so its page counts seconds of
+playback. Delete the `page:` section to skip the page.
 
 ## Interactive app
 
@@ -48,7 +74,7 @@ Run the sample unchanged or choose **Calibrate my video** and upload a fixed vie
    Leave the value blank only if the full calibrated span is dry.
 3. Click **Preview readable band**. Keep the orange alignment rectangle dry and the
    expected waterline in the teal band. Click **Read water level** and inspect the chart,
-   photos and reasons in the table.
+   photos and reasons in the table. The logbook is below it.
 
 **Without a low-water reference**, the app and CLI warn that they use only contrast.
 Every returned estimate is marked for review. The first frame supplies the alignment patch.
@@ -69,6 +95,9 @@ python projects/water-level-monitor/run.py --config my_staff.yaml --source lake.
 - `gauge.start` and `end` are the high and low marks in `pixel` or `relative` units.
   `width_px` is always in pixels. Heights are linear between `upper_cm` and `lower_cm`.
   On the sample, 91 pixels span 10 cm and row 598 means 153 cm.
+- `page.title`, `note` and `question` are the texts of the [logbook](#the-logbook). The note is
+  about the sample and is dropped with `--source`. `page_photos: 120` limits how many photos carry
+  pictures there. With more photos every second, fourth and so on keeps them.
 - [The reader](logic.py) aligns a dry patch by normalized template matching. The old
   contrast method measures the absolute vertical Sobel response relative to the dry area.
   It searches for a drop below 0.67 in this normalized signal and requires alignment of
@@ -157,6 +186,47 @@ only small translations. A change of viewpoint or zoom requires new calibration.
 Reflections, worn marks, darkness, waves and occlusion can shift or hide the edge.
 An apparent boundary inside the band is no guarantee the water itself is in range.
 The authors read levels from the images. No independent physical sensor was checked.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Towns and water authorities | a staff that is visited once a week is read every half hour |
+| Reservoirs, canals, fish ponds | the gate is set by a curve, without a sensor in the water |
+
+**Features a product needs**
+
+1. **A page per station**: place, height of the zero mark, the curve of the day beside the high
+   waters of earlier years, gaps drawn as gaps.
+2. **A list of amber and blank photos.** Somebody accepts the pointer, drags it to the right mark or
+   notes "not readable"; both values are kept. The [logbook](#the-logbook) has the first version,
+   without a server.
+3. **Warning levels with a second look**: a message goes out when two photos in a row or a person
+   confirm the level. The demo sends no alerts.
+4. **Centimetres per hour**, from accepted readings only. The demo gives no rate of rise.
+5. **Stations in a row**: upstream above downstream on one time axis, to see a wave coming.
+6. **Export with the quality of each value** (strong, checked, by hand) for the authority's records.
+
+**Before it can be trusted**
+
+- On 102 new photos 86 were read, 84 of them within 2 cm. The two wrong ones were 5.8 and 6.8 cm too
+  low, the dangerous side in a flood.
+- It reads only from 154.65 to 178.05 cm. All 11 photos outside that band came back blank, so a
+  flood would leave the band just when it matters.
+- One staff at one lake was measured, against levels read from the same photos and not against a
+  sensor.
+
+**First pilot.** Two staffs next to working level sensors, through three months of the wet season.
+Go on if 95 % of the strong readings are within 2 cm of the sensor; stop if one strong reading is
+more than 10 cm too low while the water rises.
+
+**Check first.** No weights are used; the photos need their credit (see
+[Sample video and licence](#sample-video-and-licence)). This is no flood warning system, and a gap
+never means that nothing changed. Crop the picture to the staff, so that people on the bank are not
+recorded.
 
 ## Sample video and licence
 

@@ -28,12 +28,12 @@ def fit(frame, width, height):
     return out
 
 
-def marked(frame, reading: Reading, gauge: Staff):
+def marked(frame, reading: Reading, gauge: Staff, accent=None):
     out = frame.copy()
     if reading.point is None:
         return out
     x, y = reading.point
-    accent = SEA if reading.confidence == "strong" else AMBER
+    accent = accent or (SEA if reading.confidence == "strong" else AMBER)
     # Two pointers leave the waterline visible between them.
     for sign in (-1, 1):
         near = x + sign * (gauge.width // 2 + 6)

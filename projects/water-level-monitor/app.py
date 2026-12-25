@@ -9,7 +9,7 @@ import yaml
 from logic import TOP
 from pipeline import Gauge, WaterConfig, WaterLevelPipeline
 
-from core.app import launch, preview_frame, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, run_upload, to_rgb
 from core.config import load_config
 
 DEFAULTS = load_config(Path(__file__).with_name("config.yaml"), WaterConfig)
@@ -46,6 +46,7 @@ def calibrated(video, points, upper, lower, width, dry=None, limit_cm=None):
         return WaterConfig(
             source=Path(video),
             output_dir=DEFAULTS.output_dir,
+            page=DEFAULTS.page and DEFAULTS.page.model_copy(update={"note": ""}),
             dry_reference=Path(dry) if dry else None,
             dry_to_cm=limit_cm if dry else None,
             gauge=Gauge(
@@ -129,6 +130,8 @@ def analyse(
         str(result.extras["review"]),
         pd.DataFrame(pipe.rows),
         [str(p) for p in files],
+        page_frame(result.extras["logbook"], "Water level logbook")
+        if "logbook" in result.extras else "",
     )
 
 
@@ -186,6 +189,11 @@ def build_demo():
                 review = gr.Image(interactive=False, label="Check each waterline")
                 files = gr.File(label="Download results", interactive=False)
         table = gr.Dataframe(interactive=False, label="Per-frame readings")
+        gr.Markdown(
+            "## The logbook\nThe same page is in the result files as `..._logbook.html`: "
+            "there it also keeps the answers."
+        )
+        page = gr.HTML()
         video.change(lambda: (None, [], "", ""), outputs=[still, points, tip, settings])
         show.click(preview, [video], [still, points, tip, settings])
         still.select(pick_mark, [video, points], [still, points, tip, settings])
@@ -195,7 +203,7 @@ def build_demo():
         run.click(
             analyse,
             [video, mode, points, upper, lower, width, limit, dry, limit_cm],
-            [annotated, note, chart, review, table, files],
+            [annotated, note, chart, review, table, files, page],
             api_name="read_staff",
         )
     return demo
