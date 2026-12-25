@@ -12,6 +12,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import supervision as sv
+from logbook_page import Views, write_page
 from logic import (
     NEGATIVE,
     POSITIVE,
@@ -44,6 +45,7 @@ from core.config import (
     Units,
     scale_points,
 )
+from core.logbook import LogbookPage
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
@@ -107,6 +109,8 @@ class SpeedEstimationConfig(ProjectConfig):
     """Only contact points inside it are used; ``null`` measures everywhere."""
     speed: SpeedConfig = Field(default_factory=SpeedConfig)
     panel: PanelAnchor = "top-left"
+    page: LogbookPage | None = None
+    """Also write the speed log, ``<stem>_logbook.html`` (``logbook_page.py``)."""
 
 
 class SpeedEstimationPipeline:
@@ -143,11 +147,14 @@ class SpeedEstimationPipeline:
         )
         self.dot_radius = max(2, round(min(info.width, info.height) / 240))
         self.ticks = self._calibration_ticks()
+        self.last_index = -1
+        self.views = Views(patience=round(2 * info.fps))
 
     # ------------------------------------------------------------------ per frame
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         tracked = self.tracker.update(self.segmenter.predict(frame))
+        self.last_index = index
         contact = (tracked.get_anchors_coordinates(sv.Position.BOTTOM_CENTER) if len(tracked)
                    else np.zeros((0, 2)))
         usable = ~touches_border(tracked.xyxy, self.info.width, self.info.height)
@@ -157,6 +164,10 @@ class SpeedEstimationPipeline:
                                 for x, y in contact], dtype=bool)
         if len(tracked):
             self.estimator.update(index, tracked.tracker_id, tracked.class_id, contact, usable)
+        if self.config.page is not None:
+            in_zone = tracked[usable] if len(tracked) else tracked
+            self.views.add(index, frame, in_zone.tracker_id if len(in_zone) else [],
+                           in_zone.xyxy)
 
         # Zones first, so masks and labels are drawn on top of them and stay readable.
         scene = self._draw_zones(frame.copy())
@@ -338,11 +349,17 @@ class SpeedEstimationPipeline:
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """Per-vehicle table next to the standard outputs."""
+        """Per-vehicle table and the speed log next to the standard outputs."""
         path = output_dir / f"{stem}_vehicles.csv"
         rows = self.vehicle_rows()
         if rows:
             write_table(path, rows)
         else:  # header only, so the file still documents its columns
             path.write_text(",".join(VEHICLE_COLUMNS) + "\n", encoding="utf-8")
-        return {"vehicles": path}
+        files = {"vehicles": path}
+        if self.config.page is not None:
+            files["logbook"] = write_page(
+                output_dir / f"{stem}_logbook.html", self.config.page, self.estimator,
+                self.views.views, output_dir / f"{stem}_annotated.mp4", self.last_index + 1,
+                self.class_names, self.config.model.classes, self.config.speed.directions)
+        return files

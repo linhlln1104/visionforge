@@ -49,6 +49,17 @@ speed:
   directions: [away, towards]  # names for travel along / against the calibration length
   histogram_bin_kmh: 10
 
+# The speed log, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Speed log
+  note: >-
+    Six vehicles were timed by hand, all within 2.2 %; trucks probably read 5 to 8 % too high.
+    110 km/h is an example, not the limit of this road. 20 seconds of the A40 in Dortmund, video:
+    Kathinka Engels / Sounds of Changes, CC BY 3.0, shortened and marked,
+    https://commons.wikimedia.org/wiki/File:Motorway_A40_-_on_bridge_above_the_traffic.webm
+  question: Is this one vehicle all the way, and is its kind right?
+  embed_mb: 40                 # a video up to this size is put into the page itself
+
 panel: top-left
 
 annotation:

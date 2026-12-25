@@ -40,6 +40,8 @@ def main() -> None:
     if args.limit is not None:
         overrides["speed.limit_kmh"] = NULL if args.limit <= 0 else args.limit
     config = load_config(args.config, SpeedEstimationConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
 
     print(f"source  {config.source}")
     calibration = config.calibration
@@ -50,6 +52,8 @@ def main() -> None:
                           max_frames=config.max_frames, show=config.show,
                           progress=print_progress)
     print_result(result)
+    if "logbook" in result.extras:
+        print(f"open    {result.extras['logbook']}")
 
 
 if __name__ == "__main__":

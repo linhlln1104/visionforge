@@ -24,7 +24,7 @@ from pipeline import (
 from pydantic import ValidationError
 
 from core.annotate import YELLOW, draw_polygon, draw_tag
-from core.app import launch, preview_frame, result_outputs, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, result_outputs, run_upload, to_rgb
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -88,13 +88,17 @@ def analyse(video: str | None, *values, progress=gr.Progress()):
     speed = DEFAULTS.speed.model_copy(update={"limit_kmh": limit if limit else None})
     # The measurement zone of config.yaml is drawn for the sample's camera only.
     zone = DEFAULTS.measure_zone if is_sample(video) else None
+    page = DEFAULTS.page
+    if page and not is_sample(video):  # its note is about the sample
+        page = page.model_copy(update={"note": ""})
     config = DEFAULTS.model_copy(update={"calibration": calibration, "speed": speed,
-                                         "measure_zone": zone})
+                                         "measure_zone": zone, "page": page})
     progress(0, desc="Loading model")
     pipeline = SpeedEstimationPipeline(config, segmenter=get_segmenter(weights, confidence))
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     vehicles = pd.DataFrame(result.summary["vehicles"], columns=list(VEHICLE_COLUMNS))
-    return (*result_outputs(result), vehicles)
+    log = page_frame(result.extras["logbook"], "Speed log") if page else ""
+    return (*result_outputs(result), vehicles, log)
 
 
 def build_demo() -> gr.Blocks:
@@ -144,7 +148,11 @@ def build_demo() -> gr.Blocks:
                 table = gr.Dataframe(label="Speeds by direction and class (km/h)",
                                      interactive=False)
                 vehicles = gr.Dataframe(label="Every measured vehicle", interactive=False)
-                files = gr.File(label="Result files (JSON, CSV)", interactive=False)
+                files = gr.File(label="Result files (JSON, CSV, log)", interactive=False)
+
+        gr.Markdown("## The speed log\nThe same page is in the files as `..._logbook.html`: there "
+                    "it also keeps the answers.")
+        log = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
 
@@ -156,7 +164,7 @@ def build_demo() -> gr.Blocks:
         demo.load(**preview_io, api_visibility="private")
         run.click(analyse,
                   inputs=[*calibration_inputs, limit, confidence, weights, max_seconds],
-                  outputs=[result_video, table, files, vehicles], api_name="analyse")
+                  outputs=[result_video, table, files, vehicles, log], api_name="analyse")
     return demo
 
 

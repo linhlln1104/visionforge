@@ -291,6 +291,14 @@ class SpeedEstimator:
         speeds = np.asarray(track.smoothed[:len(positions)], dtype=np.float64)
         return speeds * MS_TO_KMH, positions
 
+    def course(self, tracker_id: int) -> tuple[list[int], np.ndarray, np.ndarray]:
+        """What the final result of a vehicle was worked out from: the frames that were kept, its
+        smoothed speeds in km/h (only the known ones) and its road position on each frame."""
+        track = self.tracks[int(tracker_id)]
+        speeds, positions = self._speeds(track, trim_end=True)
+        frames = track.frames[self.skip:self.skip + len(positions)]
+        return frames, speeds[~np.isnan(speeds)], positions
+
     def current_speed(self, tracker_id: int) -> float | None:
         """The running mean speed (km/h) of a track so far, for live display; ``None`` while
         it is still unknown."""

@@ -17,7 +17,7 @@ road with a perspective transform → speed from the distance travelled over a s
 window, smoothed with a running median ([`logic.py`](logic.py)). The transform comes from a
 rectangle on the road whose real size is known; on the sample it is read off the lane markings.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The logbook](#the-logbook) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -37,6 +37,7 @@ uses (it is not duplicated), downloading the model weights (6.7 MB) on first run
 | `sample_summary.json` | settings, the calibration used (points, size, image-to-road homography), per-direction and per-class statistics, a 10 km/h speed histogram (overall and per direction), and every measured vehicle |
 | `sample_summary.csv` | one row per direction and class, plus an `all` row per direction: `direction,class,vehicles,mean_kmh,median_kmh,min_kmh,max_kmh,over_limit` (statistics over the vehicles' mean speeds) |
 | `sample_vehicles.csv` | one row per vehicle: `tracker_id,class,direction,mean_kmh,median_kmh,max_kmh,frames_observed,samples_used,first_time_s,last_time_s,distance_m,over_limit` |
+| `sample_logbook.html` | the speed log, a page to open in the browser: see [The logbook](#the-logbook) |
 
 In the video, each vehicle is coloured by state (grey: not measured yet, blue: driving away,
 green: driving towards the camera, red: above the threshold) and labelled with its running mean
@@ -75,7 +76,47 @@ calibration belongs to a camera, so it starts on the sample with the calibration
 enter the four corners of a known rectangle on its road and its real size (*Preview
 calibration* redraws it), set the threshold, model and confidence, then get the annotated
 video, the per-direction table, the per-vehicle table and the JSON/CSV files. The measurement
-zone of `config.yaml` is only used for the sample; other videos are measured everywhere.
+zone of `config.yaml` is only used for the sample; other videos are measured everywhere. The
+[speed log](#the-logbook) is shown below the results.
+
+## The logbook
+
+<p align="center"><img src="../../assets/speed-estimation/logbook.jpg" alt="The speed log: the mean per kind of vehicle, a dot per vehicle against the threshold, and the clip of the chosen one"></p>
+
+Every run also writes `sample_logbook.html`, the speed log for whoever does the survey: one file
+with the video inside, opened with a double click. On the sample it says:
+
+- **23 vehicles measured.** The mean is 107.0 km/h for cars going away, 41.3 km/h for cars and 52.8
+  km/h for trucks coming towards the camera. The fastest reads 114.5 km/h.
+- **4 above 110 km/h, 3 of them too close to call.** "Too close" is within 3 % of the threshold,
+  about what the calibration is worth. Those wait under "To check".
+- **One dot per vehicle** over time, a colour per direction, with the threshold as a dashed line.
+- **One record per vehicle**: its part of the annotated video, a close-up, its way over the road
+  with a dot each half second, mean and median, the lowest and highest reading along the way, and
+  the distance and time it was measured over.
+
+**To check** holds the vehicles the measurement itself is unsure of, 7 on the sample:
+
+| Reason | Vehicles |
+|---|---|
+| within 3 % of the threshold, on either side | #11, #12, #14, #22 |
+| the readings lie further apart than half the mean speed | #6, #8 |
+| measured for less than 1.5 windows (1.5 s) | #23 |
+
+#6 and #8 are worth a look. A red sign on the median covers their wheels at the far end of the zone.
+The box then ends at the sign, the contact point stands still for about a second, and the speed
+drops to 6 and 11 km/h while the car drives on. Their means, 36.5 and 33.5 km/h, are therefore too
+low, and so is the lowest speed of the queue in the table above. The program does not correct this.
+
+Leave such a vehicle out, or correct its kind, and the count, the means, the number above the
+threshold and the table follow. A speed cannot be typed: nobody can read it off a picture. `Y` and `N` answer, `J` and `K` go down and
+up. *Table* shows the vehicles per kind and one by one, to save as CSV. Answers stay in that
+browser; *Save answers* writes them to a file.
+
+**Limits.** A vehicle the program missed cannot be added, as it would have no speed. The page is a
+survey and [no evidence](#limitations). In the sample no plate can be read and no driver recognised;
+a sharper camera changes that, so blur both before you pass the page on. `--set page=null` leaves it
+out.
 
 ## Configuration
 
@@ -101,6 +142,8 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `speed.limit_kmh` | `110` | threshold: vehicles whose mean speed is above it are flagged and drawn red; `null` turns it off. 110 is an arbitrary demo value, not the road's legal limit |
 | `speed.directions` | `[away, towards]` | names of travel from corners 1-2 towards 3-4, and back |
 | `panel` | `top-left` | corner of the statistics panel |
+| `page.title`, `page.note`, `page.question` | see the file | words of the [speed log](#the-logbook); the note about the sample is dropped with `--source`. Without the `page` section no log is written |
+| `page.embed_mb` | `40` | a larger video is not put into the page but played from the folder next to it |
 | `annotation.palette` | grey, blue, green, red | colours for: not measured yet, first direction, second direction, over the threshold |
 | `tracker.*`, `annotation.*` | | other ByteTrack and drawing settings |
 
@@ -303,6 +346,46 @@ to 0.1 km/h.
   not the legal limit of this road (the signs in the clip are too small to read), and being
   above it means nothing beyond "above the configured threshold".
 - Speed is bounded by full-resolution mask handling and video encoding, not only by the network.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| City road departments | where and when people drive too fast, before a speed bump is paid for |
+| Residents, schools | a number for the complaint, from a camera set up for a week |
+| Plants, ports, building sites | the pace on their own roads, by vehicle type and shift |
+
+**Features a product needs**
+
+1. **A speed survey**: mean, share above the limit and the speed 85 % of drivers stay under, by
+   hour, weekday and direction. The [logbook](#the-logbook) has the first version, without a server:
+   the means per kind and direction of one recording.
+2. **Guided calibration.** Click a known rectangle, drive through with a GPS logger, and the page
+   states the error it found and when to repeat this.
+3. **Before and after** a sign, a bump or a new limit, with the same hours compared.
+4. **Limits by class and hour**: lorries, school hours, night. There is one threshold today.
+5. **A display at the roadside** that shows drivers their speed and stores nothing.
+6. **Results with their margin**: "112 km/h, ± 3", and no flag when the margin reaches the limit.
+
+**Before it can be trusted**
+
+- Truck speeds are probably 5 to 8 % too high, because the box ends at the bumper and not on the
+  road.
+- Of the 4 cars above the threshold, 3 are above it by less than 3 km/h, which is inside the
+  measurement uncertainty.
+- Six vehicles were timed by hand, all within 2.2 %. That is one camera and 20 seconds.
+- Moving the two far corners by 2 px changes single vehicles by up to 4.6 %.
+
+**First pilot.** One straight road next to a radar or loop counter, one week. Compare 300 vehicles
+one by one, 50 of them lorries. Go on if 95 % of the cars are within 3 km/h; stop if lorries stay
+more than 5 % too fast after a correction for bumper height.
+
+**Check first.** This is no legal evidence: fines need an approved instrument that is checked
+regularly. Keep it a survey, with numbers per vehicle and no plates or pictures of drivers. The
+column `over_limit` only means "above the configured threshold"; say so in every report.
 
 ## Sample video
 
