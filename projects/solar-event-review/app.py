@@ -7,8 +7,9 @@ import pandas as pd
 from logic import gaps, load_meter
 from pipeline import SolarConfig, SolarEventPipeline
 
-from core.app import launch, run_upload
+from core.app import launch, page_frame, run_upload
 from core.config import load_config
+from core.review import matches_sample
 
 DEFAULTS = load_config(Path(__file__).with_name("config.yaml"), SolarConfig)
 HEADERS = [
@@ -44,6 +45,16 @@ def choose_event(name, cards):
     return (cards or {}).get(name)
 
 
+def logbook_settings(video, meter):
+    """The page's note describes the sample: leave it out for any other video or meter file."""
+    sample = Path(meter).read_bytes() == DEFAULTS.meter.read_bytes() and matches_sample(
+        Path(video), load_meter(DEFAULTS.meter)[1]
+    )
+    if sample or DEFAULTS.page is None:
+        return DEFAULTS.page
+    return DEFAULTS.page.model_copy(update={"note": ""})
+
+
 def analyse(video, meter, threshold, progress=gr.Progress()):
     if not video or not meter:
         raise gr.Error("Choose both the recording and its meter CSV.")
@@ -53,6 +64,7 @@ def analyse(video, meter, threshold, progress=gr.Progress()):
             meter=Path(meter),
             output_dir=DEFAULTS.output_dir,
             threshold_kw=threshold,
+            page=logbook_settings(video, meter),
         )
         pipeline = SolarEventPipeline(config)
         result = run_upload(pipeline, video, progress=progress)
@@ -94,6 +106,9 @@ def analyse(video, meter, threshold, progress=gr.Progress()):
         choose_event(first, cards),
         pd.DataFrame(result.table, columns=HEADERS),
         [str(p) for p in files],
+        page_frame(result.extras["logbook"], "Solar plant logbook")
+        if "logbook" in result.extras
+        else "",
     )
 
 
@@ -106,6 +121,7 @@ def clear(message=""):
         None,
         pd.DataFrame(columns=HEADERS),
         [],
+        "",
     )
 
 
@@ -158,7 +174,12 @@ def build_demo():
             headers=HEADERS, interactive=False, label="Measured drops in time order"
         )
         files = gr.File(interactive=False, label="Download tables, summary and comparisons")
-        outputs = [output, note, event, cards, pair, table, files]
+        gr.Markdown(
+            "## The logbook\nThe same page is in the files as `..._logbook.html`. "
+            "There it also keeps the answers."
+        )
+        page = gr.HTML()
+        outputs = [output, note, event, cards, pair, table, files, page]
         run.click(analyse, [video, meter, threshold], outputs, api_name="review_solar_events")
         event.input(choose_event, [event, cards], pair)
         video.input(lambda: (None, *clear()), outputs=[meter, *outputs], queue=False)

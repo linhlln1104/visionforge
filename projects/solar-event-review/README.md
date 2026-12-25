@@ -23,11 +23,42 @@ python projects/solar-event-review/app.py
 ```
 
 The CLI writes an annotated MP4, a JSON summary, one CSV row per event, a second CSV with every
-reading and window status, and a comparison JPEG per event under `outputs/solar-event-review/`.
+reading and window status, a comparison JPEG per event and the [logbook](#the-logbook) page
+`sample_logbook.html` under `outputs/solar-event-review/`.
 Frame indices start at zero. The app offers the same results for download. The annotated video
 shows the full recording, the current minute's mean power and the change since five minutes
 earlier. Orange dots mark the **start** of each selected comparison. Rows below the trace
 show the full loss across each listed interval. All comparisons use recorded data.
+
+## The logbook
+
+<p align="center"><img src="../../assets/solar-event-review/logbook.jpg" alt="The logbook page: the power curve over the clock with five marked drops, the list of drops, and the sky before and after the largest one next to the question about its cause"></p>
+
+Every run also writes `sample_logbook.html`, a page for whoever looks after the plant: one file
+with the pictures inside, opened with a double click. On the sample it holds the 5 drops, the
+largest 11.47 kW, under the power curve from 11:37 to 13:10.
+
+- **One record per drop**: the sky before and after side by side, the six pictures minute by
+  minute, how much power was lost, after how many minutes it was down by the limit, the steepest
+  minute, and when the power was back. After drops 1 and 4 it was back at 12:19 and 12:46, after
+  the other three not before the recording ends.
+- **The cause is yours.** The program does not know it, so all 5 drops start as *not answered* and
+  wait under **To check**. Press *cloud*, *plant or meter* or *cannot tell* (`1` to `3`), add a
+  note, or press `N` to take a false record out. The numbers at the top follow. The search field, the
+  filter and the table then go by cause. `J` and `K` go down and up.
+- **Possibly one fall**: drop 4 starts in the minute in which drop 3 ends, and its record says so.
+- **Gaps** in the meter data are shaded on the curve and counted at the top. A recording over
+  several days also gets a table per day.
+
+Answers stay in that browser. *Save answers* writes them to a file, *Save table* writes a CSV.
+Each record covers the five minutes of the [rule below](#how-a-drop-is-counted), so "5 min" is
+not the length of the whole fall. How much energy was lost is not worked out.
+
+| Key in `config.yaml` | Default | Meaning |
+|---|---|---|
+| `page.title` / `page.note` | about the sample | the heading and the line under it. `--source` and `--meter` leave the note out |
+| `page.question` | `What caused this drop?` | asked at every record |
+| `page` | on | `--set page=null` writes no page |
 
 ## Read the clocks
 
@@ -150,6 +181,48 @@ The bundled [CSV](../../assets/solar-event-review/meter.csv) uses this guard so 
 silently accompany an unrelated upload. Without a checksum, verify the clock and recording
 yourself. Equal frame counts alone cannot establish that the files belong together.
 
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Operators of solar parks | a sudden loss is opened together with the sky: a cloud, or send somebody? |
+| Sites with a battery or a generator | how often and how fast the power falls, before the next one is bought |
+
+**Features a product needs**
+
+1. **A year of events, not 94 minutes**: filter by loss, month and hour, with the two pictures one
+   click away.
+2. **A cause, given by a person**, that stays with the event and can be searched. The
+   [logbook](#the-logbook) has the first version, without a server. Shade, snow and the inverter
+   need their own answers.
+3. **Several inverters side by side.** A drop on all of them in the same minute points to the sky, a
+   drop on one to the equipment.
+4. **Until it came back**: the logbook says when the power was back; the energy lost is missing.
+5. **Drops per month** by size and speed, as a table for whoever plans the battery.
+6. **Gaps with an owner.** The demo lists missing minutes; somebody has to note whether camera,
+   meter or network was down.
+
+**Before it can be trusted**
+
+- The arithmetic was checked on one midday, with 94 readings and 5 events. The 3 kW limit does not
+  suit a plant of another size.
+- One long fall can appear as two events: number 3 ends at 12:32 with 16.27 kW, and number 4 starts
+  there.
+- The meter gives one value a minute and the camera clock runs up to 2 s ahead of it. The meter's
+  sensor was not checked.
+
+**First pilot.** One plant with at least two inverters, three months. Switch one inverter off for
+ten minutes on 20 days without telling the reviewer. Go on if 18 of the 20 are found and named as
+equipment; stop if more than 20 events a day pile up.
+
+**Check first.** No weights are used; pictures and power data need their credit (see
+[Data and licence](#data-and-licence)). Promise no warning: the earlier forecasting experiment
+missed all 32 events it was tested on. The pictures do not prove a cause, so no claim against a
+supplier should rest on them.
+
 ## Data and licence
 
 Nie, Y., Li, X., Scott, A., Sun, Y., Venugopal, V. and Brandt, A. (2022).
@@ -168,5 +241,5 @@ are used.
 To rebuild these inputs, place `2017_12_images_raw.tar` and `2017_pv_raw.csv` in one
 folder and run `python projects/solar-event-review/prepare_sample.py PATH_TO_FOLDER`.
 This replaces both sample files. The MP4 checksum can depend on the encoder version.
-Run `python -m pytest tests/test_solar_event_review.py` for the rule, input validation,
-sample, short-run, app and synthetic image-pair checks.
+Run `python -m pytest tests/test_solar_event_review.py tests/test_solar_event_review_logbook.py`
+for the rule, input validation, sample, short-run, app, synthetic image-pair and logbook checks.

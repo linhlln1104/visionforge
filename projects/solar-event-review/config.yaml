@@ -3,3 +3,12 @@ source: ../../assets/solar-event-review/sample.mp4
 meter: ../../assets/solar-event-review/meter.csv
 output_dir: ../../outputs/solar-event-review
 threshold_kw: 3.0  # minimum measured drop over a complete five-minute window
+
+# The logbook of the plant, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Solar plant logbook
+  note: >-
+    94 minutes at Stanford University on 25 December 2017: one mean power value and one sky picture
+    per minute. The page shows that the power fell, not why. Data: Nie et al., SKIPP'D dataset
+    (Stanford Raw), CC BY 4.0, https://purl.stanford.edu/sm043zf7254, pictures made smaller.
+  question: What caused this drop?

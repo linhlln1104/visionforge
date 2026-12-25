@@ -195,7 +195,7 @@ def test_real_file_partial_run_cannot_peek_at_future_event(tmp_path):
     assert result.summary["video_checksum_verified"]
     assert result.summary["valid_windows"] == 1
     assert result.summary["last_timestamp"] == "2017-12-25T11:42:00"
-    assert result.table == [] and set(result.extras) == {"readings"}
+    assert result.table == [] and set(result.extras) == {"readings", "logbook"}
 
 
 def test_own_recording_meter_missing_and_matched_card(tmp_path):

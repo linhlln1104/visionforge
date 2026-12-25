@@ -3,10 +3,12 @@
 from pathlib import Path
 
 from display import comparison, dashboard, photo, trace
+from logbook_page import sky_photo, write_page
 from logic import SPAN, gaps, load_meter, measure
 from pydantic import Field
 
 from core.config import ConfigPath, StrictModel
+from core.logbook import LogbookPage
 from core.offline import OfflinePipeline, replay_frames
 from core.review import matches_sample, save_image
 from core.runner import write_table
@@ -20,6 +22,8 @@ class SolarConfig(StrictModel):
     threshold_kw: float = Field(default=3, gt=0, allow_inf_nan=False)
     max_frames: int | None = Field(None, ge=1)
     show: bool = False
+    page: LogbookPage | None = None
+    """Also write the logbook, ``<stem>_logbook.html`` (``logbook_page.py``)."""
 
 
 class SolarEventPipeline(OfflinePipeline):
@@ -37,6 +41,7 @@ class SolarEventPipeline(OfflinePipeline):
             )
         self.count = 0
         self.pairs = {}
+        self.sky = {}
 
     def observe(self, frame, index, time_s):
         self.count += 1
@@ -54,9 +59,14 @@ class SolarEventPipeline(OfflinePipeline):
         self.gaps = gaps(self.readings)
         chart = trace(self.readings, self.drops, self.gaps)
         needed = {index for event in self.drops for index in (event.peak, event.after)}
+        shown = set()
+        if self.config.page:
+            shown = {i for event in self.drops for i in range(event.peak, event.after + 1)}
         for i, frame in enumerate(replay_frames(source, self.count)):
             if i in needed:
                 self.pairs[i] = photo(frame)
+            if i in shown:
+                self.sky[i] = sky_photo(frame)
             yield dashboard(frame, i, self.readings, self.losses, self.drops, chart)
 
     def table(self):
@@ -153,4 +163,8 @@ class SolarEventPipeline(OfflinePipeline):
             card = comparison(event, number, self.pairs, self.readings, self.losses[event.peak])
             label = f"drop_{number:02d}"
             extras[label] = save_image(output_dir / f"{stem}_{label}.jpg", card)
+        if self.config.page:
+            extras["logbook"] = write_page(
+                output_dir / f"{stem}_logbook.html", self.config.page, self.readings,
+                self.losses, self.drops, self.gaps, self.sky, self.config.threshold_kw)
         return extras

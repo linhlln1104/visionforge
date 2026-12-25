@@ -24,6 +24,8 @@ def main():
         overrides["meter"] = args.meter.resolve()
     try:
         config = load_config(args.config, SolarConfig, overrides)
+        if (args.source or args.meter) and config.page and "page.note" not in overrides:
+            config.page.note = ""  # the note is about the sample
         result = run_pipeline(
             SolarEventPipeline(config),
             config.source,
@@ -42,6 +44,8 @@ def main():
         f"{summary['skipped_windows']} skipped due to missing inputs."
     )
     print_result(result)
+    if "logbook" in result.extras:
+        print(f"open     {result.extras['logbook']}")
 
 
 if __name__ == "__main__":
