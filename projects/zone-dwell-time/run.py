@@ -2,6 +2,7 @@
 
     python projects/zone-dwell-time/run.py                     # sample video, default config
     python projects/zone-dwell-time/run.py --source my.mp4 --zones my_zones.yaml --min-dwell 2
+    python projects/zone-dwell-time/run.py --config projects/zone-dwell-time/config-tables.yaml
 """
 
 from __future__ import annotations
@@ -38,6 +39,10 @@ def main() -> None:
         zones = parse_zones(args.zones.read_text(encoding="utf-8"))
         overrides["zones"] = [zone.model_dump() for zone in zones]
     config = load_config(args.config, ZoneDwellConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
+    if args.source and config.tables and "tables.page.note" not in overrides:
+        config.tables.page.note = ""
 
     print(f"source  {config.source}")
     print(f"zones   {', '.join(zone.name for zone in config.zones)}")
@@ -46,6 +51,9 @@ def main() -> None:
     result = run_pipeline(pipeline, config.source, config.output_dir, max_frames=config.max_frames,
                           show=config.show, progress=print_progress)
     print_result(result)
+    for page in ("logbook", "tables"):
+        if page in result.extras:
+            print(f"open    {result.extras[page]}")
 
 
 if __name__ == "__main__":

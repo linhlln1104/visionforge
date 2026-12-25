@@ -32,6 +32,17 @@ dwell:
   grace_seconds: 1.0           # a dropout or step out up to this long does not split a visit
   min_dwell_seconds: 1.0       # shorter stays are passers-by, not visits
 
+# The visit log, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Visit log
+  note: >-
+    Twenty seconds at the entrance of a supermarket in Ljubljana. Video: "Christmas Shopping Centre
+    in Ljubljana; Christmas - shopping trollies part 2" by Sounds of Changes (video: Barbara Rezar
+    Grilc, sound: Dušan Oblak), via Wikimedia Commons, CC BY 3.0,
+    https://creativecommons.org/licenses/by/3.0/, shortened, without sound.
+  question: Is this visit right?
+  embed_mb: 40                 # a video up to this size is put into the page itself
+
 panel: bottom-left             # corner of the statistics panel
 
 annotation:

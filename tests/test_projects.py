@@ -41,9 +41,10 @@ def test_all_in_one_app_builds_a_tab_per_project_and_survives_a_broken_one():
         sys.path.remove(str(REPO_ROOT))
 
     hub = build_hub(["vehicle-counting", "zone-dwell-time", "no-such-project"])
-    tabs = [block for block in hub.blocks.values() if isinstance(block, gr.Tab)]
-    assert [tab.label for tab in tabs] == ["Vehicle counting", "Zone dwell time",
-                                           "No such project", "Draw lines and zones"]
+    tabs = [block.label for block in hub.blocks.values() if isinstance(block, gr.Tab)]
+    assert [label for label in tabs if label not in ("Time the visits", "Manage the tables")] == [
+        "Vehicle counting", "Zone dwell time", "No such project", "Draw lines and zones"]
+    assert "Manage the tables" in tabs, "an app's own tabs are there too"
     buttons = {block.value for block in hub.blocks.values() if isinstance(block, gr.Button)}
     assert {"Count vehicles", "Measure dwell time"} <= buttons, "both apps were rendered"
     assert "Use these points" in buttons, "the drawing tool is the last tab"

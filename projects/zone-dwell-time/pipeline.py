@@ -8,14 +8,17 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 import cv2
 import numpy as np
 import supervision as sv
 import yaml
+from logbook_page import ZoneLog, write_page
 from logic import ANCHORS, DwellAnalytics
-from pydantic import Field, TypeAdapter, field_validator
+from pydantic import Field, TypeAdapter, field_validator, model_validator
+from tables_page import TableRecorder, TablesConfig
 
 from core.annotate import (
     BLACK,
@@ -28,7 +31,9 @@ from core.annotate import (
     text_scale,
 )
 from core.config import AnchorName, PolygonConfig, ProjectConfig, StrictModel
+from core.logbook import LogbookPage
 from core.models import Segmenter, build_segmenter
+from core.recording import hms
 from core.tracking import Tracker
 from core.video import VideoInfo
 
@@ -56,6 +61,10 @@ class ZoneDwellConfig(ProjectConfig):
 
     zones: list[PolygonConfig] = Field(min_length=1)
     dwell: DwellConfig = Field(default_factory=DwellConfig)
+    page: LogbookPage | None = None
+    """Also write the visit log, ``<stem>_logbook.html`` (``logbook_page.py``)."""
+    tables: TablesConfig | None = None
+    """Follow people who sit for a long time (``config-tables.yaml``, ``tables_page.py``)."""
     panel: PanelAnchor = "bottom-left"
     """Corner of the statistics panel (top-left, top-right, bottom-left, bottom-right)."""
 
@@ -67,6 +76,16 @@ class ZoneDwellConfig(ProjectConfig):
         if duplicates:
             raise ValueError(f"zone names must be unique; repeated: {duplicates}")
         return zones
+
+    @model_validator(mode="after")
+    def _one_page(self) -> ZoneDwellConfig:
+        if self.tables is not None:
+            if self.page is not None:
+                raise ValueError("either page (the visit log) or tables (the table manager)")
+            unknown = set(self.tables.seats) - {z.name for z in self.zones}
+            if unknown:
+                raise ValueError(f"tables: no such zone: {', '.join(sorted(unknown))}")
+        return self
 
 
 _ZONES = TypeAdapter(list[PolygonConfig])
@@ -170,12 +189,23 @@ class ZoneDwellPipeline:
         self.tracker = Tracker(info.fps, self.config.tracker)
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, self.config.annotation)
         self.dot_radius = max(3, round(min(info.width, info.height) / 160))
+        self.log = None if self.config.page is None else ZoneLog(info.resolution_wh)
+        self.tables = None if self.config.tables is None else TableRecorder(
+            self.config.tables, info, list(zip(self.zone_names, self.polygons, strict=True)))
+        self.part = 0
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         detections = self.segmenter.predict(frame)
+        if self.tables is not None and self.tables.clock.part(index / self.fps) != self.part:
+            self.part = self.tables.clock.part(index / self.fps)
+            self.tracker = Tracker(self.fps, self.config.tracker)  # nobody is followed over a break
         tracked = self.tracker.update(detections)
         membership = self.analytics.update(tracked, index)
         zone_of = self._zone_of(tracked, membership)
+        if self.log is not None:
+            self.log.add(index, tracked, membership, self.analytics.dwell)
+        if self.tables is not None:
+            self.tables.add(frame, index, tracked)
 
         # Zones first, so masks and labels are drawn on top of them and stay readable.
         counts = [self.analytics.dwell[name].occupancy for name in self.zone_names]
@@ -184,13 +214,22 @@ class ZoneDwellPipeline:
                                     self._labels(tracked, zone_of))
         self._draw_anchors(scene, tracked, zone_of)
         draw_zones(scene, self.polygons, self.zone_names, counts, outlines=False)
+        self._draw_panel(scene, index)
+        return scene
+
+    def _draw_panel(self, scene: np.ndarray, index: int) -> None:
+        if self.tables is not None:  # the stays are only known at the end: see tables_page.py
+            now = hms(self.tables.clock.day_time(index / self.fps))
+            draw_panel(scene, [[name, self.analytics.dwell[name].occupancy]
+                               for name in self.zone_names], title=f"People at {now}",
+                       anchor=self.config.panel)
+            return
         rows = [[row["zone"], self.analytics.dwell[row["zone"]].occupancy, row["visitors"],
                  f"{row['avg_dwell_s']:.1f}", f"{row['max_dwell_s']:.1f}"]
                 for row in self.analytics.table()]
         draw_panel(scene, rows, title=f"Dwell time   t = {index / self.fps:.1f} s",
                    header=["zone", "now", "visitors", "avg s", "max s"],
                    anchor=self.config.panel)
-        return scene
 
     def _zone_of(self, tracked: sv.Detections, membership: dict[str, np.ndarray]) -> np.ndarray:
         """Index of the first zone (config order) each detection stands in, or -1."""
@@ -238,9 +277,11 @@ class ZoneDwellPipeline:
             cv2.circle(scene, centre, self.dot_radius, colour, -1, cv2.LINE_AA)
 
     def table(self) -> list[dict]:
-        return self.analytics.table()
+        return self.analytics.table() if self.tables is None else self.tables.table()
 
     def summary(self) -> dict:
+        measured = self.analytics.summary() if self.tables is None else {
+            "zones": self.tables.summary(), "stays": self.tables.table()}
         return {
             "model": {
                 "backend": self.config.model.backend,
@@ -248,5 +289,14 @@ class ZoneDwellPipeline:
                 "confidence": self.config.model.confidence,
                 "device": self.segmenter.device,
             },
-            **self.analytics.summary(),
+            **measured,
         }
+
+    def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
+        if self.tables is not None:
+            return self.tables.finish(output_dir, stem)
+        if self.log is None:
+            return {}
+        return {"logbook": write_page(
+            output_dir / f"{stem}_logbook.html", self.config.page, self.analytics.visits(),
+            self.analytics.dwell, self.log, self.fps, output_dir / f"{stem}_annotated.mp4")}

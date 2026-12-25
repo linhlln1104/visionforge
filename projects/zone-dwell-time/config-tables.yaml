@@ -1,0 +1,53 @@
+# Table manager - who sits at which table and for how long, over an hour in a school cafe.
+# config.yaml times short visits to a zone; README.md says when to use which.
+#     python projects/zone-dwell-time/run.py --config projects/zone-dwell-time/config-tables.yaml
+
+source: ../../assets/zone-dwell-time/sample-hour.mp4
+output_dir: ../../outputs/zone-dwell-time
+
+model:
+  backend: yolo-seg
+  weights: yolo26m-seg.pt      # fewer wrong lines than the small model: 6 against 10 (README)
+  confidence: 0.1              # half hidden people score low; the tracker keeps the weak ones only
+  imgsz: 960                   # where a sure one was before
+  classes: [person]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  high_conf_det_threshold: 0.4
+  lost_track_buffer: 90        # 3 s; seats.py joins longer gaps by the place, not by the tracker
+
+zones:                         # the floor under each table and its chairs, as fractions of the frame
+  - name: Counter table
+    points: [[0.1458, 0.4813], [0.2135, 0.4813], [0.2729, 0.5410], [0.2729, 0.6940], [0.1979, 0.6940], [0.1542, 0.6063]]
+  - name: Middle table
+    points: [[0.2969, 0.4478], [0.4063, 0.4888], [0.4115, 0.6530], [0.3490, 0.6530], [0.2969, 0.6007]]
+  - name: Window table
+    points: [[0.4125, 0.4011], [0.5260, 0.4664], [0.5260, 0.5634], [0.4479, 0.5634], [0.4125, 0.5504]]
+
+dwell:
+  anchor: bottom_center        # the feet, or the lowest part that can be seen
+
+tables:                        # this section turns the table manager on
+  seats: {Counter table: 2, Middle table: 2, Window table: 2}
+  clock:                       # the recording has a break
+    - {at: 0, time: "14:50:00"}
+    - {at: 1800, time: "15:30:00"}
+  page:
+    title: School cafe, 15 March 2018
+    note: >-
+      Camera G421 of the Multiview Extended Video with Activities (MEVA) dataset by Kitware Inc.
+      and IARPA, https://mevadata.org/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/,
+      made smaller and blurred. Nothing was recorded from 15:20 to 15:30.
+    limit_minutes: 15
+
+panel: top-right
+
+annotation:
+  color_by: class
+  show_masks: true
+  show_boxes: false
+  show_traces: false
+  show_labels: false           # a number would change whenever somebody walks past
+  mask_opacity: 0.45

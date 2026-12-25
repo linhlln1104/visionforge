@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table manager</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.led{display:flex;gap:26px} .led b{display:block;font:680 34px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums} .led small{color:var(--soft);font-size:13px}
+.warn{margin:8px 0 0;color:var(--pink);min-height:21px}
+.table{border-bottom:1px solid var(--edge);padding:12px 16px} .table h3{margin:0;font-size:14px;font-weight:600;color:var(--ink)}
+.row{display:flex;align-items:center;gap:10px} .row .t{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink);text-align:right} .row .t small{display:block;color:var(--soft)}
+.chairs{display:inline-flex;gap:4px} .chairs i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--lit)} .chairs i.on{background:var(--violet);border-color:var(--violet)} .chairs i.over{background:var(--pink);border-color:var(--pink)}
+.over{color:var(--pink)!important}
+ul.people{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px} ul.people button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:10px;padding:5px 10px 5px 5px;background:none;border-color:transparent} ul.people button:hover{background:var(--raise)!important;border-color:var(--lit)!important}
+ul.people .t{margin-left:auto}
+img.p,i.p{width:33px;height:44px;border-radius:5px;object-fit:cover;background:var(--well);display:block;flex:none}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:10px} .head b{font-size:19px;color:var(--ink)}
+.rec{display:grid;grid-template-columns:auto 1fr;gap:14px} .shots{display:flex;gap:6px} .shots figure{margin:0} .shots img{width:99px;height:132px;border-radius:8px;object-fit:cover;display:block} .shots figcaption{font-size:12px;color:var(--soft);margin-top:3px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;align-content:start} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.steps{display:block;width:100%;height:26px;margin:12px 0 0}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} .ask{border:1px solid var(--lit);border-radius:10px;padding:10px 12px;margin-top:10px} .ask b{color:var(--ink)} .ask p{margin:2px 0 0;color:var(--soft)}
+label.f{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px;margin-top:8px;color:var(--soft)}
+tbody tr[data-i]{cursor:pointer} tbody tr[data-i]:hover{background:var(--raise)} td.n{white-space:normal;min-width:120px} td .p{margin:-3px 0}
+</style>
+</head>
+<body>
+<header><h1>Table manager<i>.</i></h1>
+  <nav><button data-go="floor" aria-current="page">Tables</button><button data-go="list">Stays</button><button data-go="past">Report</button></nav>
+  <span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="floor" class="split">
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;top:12px"><button id="m-people" aria-pressed="true">People</button><button id="m-tables" aria-pressed="true">Tables</button></div></div>
+      <div class="key"><span><i style="background:#6f45f2"></i>table in use</span><span><i style="background:#f8608d"></i><span id="key-limit"></span></span><span><i style="border:1.5px solid #cbc7df"></i>free</span></div></div>
+    <aside><section><div class="led"><div><b id="led"></b><small id="led-of"></small></div><div><b id="led-free"></b><small id="led-free-of"></small></div></div><p class="warn" id="warn" role="status"></p></section><div id="panel"></div></aside>
+  </div>
+  <div id="list" class="page" hidden>
+    <div class="filters"><input id="q" type="search" placeholder="Number, table or note" aria-label="Search" style="width:220px">
+      <label>Table <select id="f-table"><option value="">all</option></select></label>
+      <label>Show <select id="f-show"><option value="all">all so far</option><option value="here">sitting now</option><option value="over">over the limit</option><option value="check">to check</option><option value="out">left out</option></select></label>
+      <span class="muted" id="list-count"></span><button id="csv" class="x">Save as CSV</button></div>
+    <div class="wrap"><table><thead><tr id="list-head"></tr></thead><tbody id="list-body"></tbody></table></div>
+  </div>
+  <div id="past" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="cols">
+      <div class="plot"><h2>Every stay, by table</h2><div class="leg"><span><i style="background:#6f45f2"></i>sitting</span><span><i style="background:#f8608d"></i><span id="leg-limit"></span></span><span><i style="background:#3a2a78"></i>hidden behind somebody</span></div><svg id="gantt" role="img" aria-label="Every stay as a bar, one group for each table"></svg><p class="cap">Click a bar to open the stay.</p></div>
+      <div class="plot"><h2>Seats taken</h2><svg id="seats" role="img" aria-label="Seats taken over time"></svg></div>
+      <div class="wrap"><table><thead><tr><th>Table</th><th>In use</th><th>Times taken</th><th>Stays</th><th>Average stay</th><th>Longest stay</th><th>Longest free</th></tr></thead><tbody id="tables"></tbody></table></div>
+    </div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<dialog id="card"></dialog>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by tables_page.py
+/*PLAYER.JS*/
+const TABLES=DATA.tables, EACH=TABLES.map((t,i)=>i), SEATS=sum(TABLES.map(t=>t.seats)), STEP=DATA.step, FREE_GAP=60;
+const VIOLET="#6f45f2", PINK="#f8608d", HIDDEN="#3a2a78";
+let limit=DATA.limit*60, sel="", page="floor", sort=["from",-1], showPeople=true, showTables=true;
+
+/* ---- one record per stay. What a person answered: note, out (not a guest), table, same (yes / no: the person of the stay before), split (yes / no: two people, changed over while the seat was hidden) ---- */
+const store=memory("table-manager:"+DATA.key), said=id=>store.all[id]||{};
+const tell=(id,what)=>{ const next={...said(id),...what}; for(const k in next) if(next[k]===""||next[k]===false||next[k]===undefined) delete next[k]; if(Object.keys(next).length) store.all[id]=next; else delete store.all[id]; store.keep(); build(); };
+const urls=new Map(DATA.stays.map(s=>[s.n,s.photos.map(pictureUrl)]));
+let stays=[], byId=new Map();
+function build(){ stays=[]; for(const r of DATA.stays){ const hole=r.gaps.reduce((a,g)=>!a||g[1]-g[0]>a[1]-a[0]?g:a,null), ask=hole&&hole[1]-hole[0]>=DATA.ask?hole:null, id=`S-${two(r.n)}`, shots=urls.get(r.n), base={n:r.n,t0:r.start,box:r.box,gaps:r.gaps,seen:r.seen};
+    const add=x=>{ const a=said(x.id); stays.push({...base,...x,note:a.note||"",out:!!a.out,table:TABLES[a.table]?a.table:r.table,same:x.prev?a.same||"ask":null}); };
+    if(ask&&said(id).split==="yes"){ add({id,start:r.start,end:ask[0],early:r.early,cut:false,prev:r.prev,shots:shots.slice(0,1),hole:ask,split:"yes"}); add({id:id+"b",start:ask[1],end:r.end,early:false,cut:r.cut,prev:0,shots:shots.slice(-1),hole:null,split:null}); }
+    else add({id,start:r.start,end:r.end,early:r.early,cut:r.cut,prev:r.prev,shots,hole:ask,split:ask?said(id).split||"ask":null}); }
+  byId=new Map(stays.map(s=>[s.id,s])); }
+build();
+const before=s=>byId.get(`S-${two(s.prev)}b`)||byId.get(`S-${two(s.prev)}`);
+let T=0; const seen=s=>!s.out&&T>=s.start, here=s=>seen(s)&&T<s.end, spent=s=>Math.max(0,Math.min(T,s.end)-s.start), late=s=>spent(s)>limit;
+const check=s=>seen(s)&&(s.split==="ask"&&T>=s.hole[1]||s.same==="ask"&&before(s)&&!before(s).out);
+const at=i=>stays.filter(s=>s.table===i&&here(s)).sort((a,b)=>a.start-b.start);
+const people=(l=stays.filter(seen))=>l.length-l.filter(s=>s.same==="yes"&&l.includes(before(s))).length;
+/* a table is in use from the first person until it has been empty for a minute; a break of the recording ends it */
+function uses(i,until=T){ const l=stays.filter(s=>s.table===i&&!s.out&&s.start<=until).sort((a,b)=>a.start-b.start), r=[]; for(const s of l){ const e=Math.min(until,s.end), last=r[r.length-1]; if(last&&s.start-last[1]<=FREE_GAP&&P.R.part(s.start)===P.R.part(last[0])) last[1]=Math.max(last[1],e); else r.push([s.start,e]); } return r; }
+const partStart=()=>P.R.parts[P.R.part(T)][0];
+function status(i){ const l=at(i), u=uses(i), last=u[u.length-1]; if(l.length) return {l,since:last[0],used:true,over:l.some(late)}; const from=last&&last[0]>=partStart()?last[1]:partStart(); return {l,since:from,used:false,atLeast:from===partStart()}; }
+const photo=(s,k=0)=>s.shots.length?`<img class="p" src="${s.shots[Math.min(k,s.shots.length-1)]}" alt="${s.id}">`:'<i class="p"></i>';
+const stayText=s=>(s.early?"over ":"")+dur(spent(s))+(s.cut&&T>=s.end-1?" or longer":""), minutes=s=>`${+(s/60).toFixed(1)} min`;
+
+/* ---- picture ---- */
+const boxAt=s=>{ const f=(T-s.t0)/STEP, i=Math.floor(f), a=s.box[i], b=s.box[i+1], g=f-i; return a&&b?a.map((q,k)=>q+(b[k]-q)*g):a||b||null; };
+const lastBox=s=>{ for(let i=Math.min(s.box.length-1,Math.floor((T-s.t0)/STEP));i>=0;i--) if(s.box[i]) return s.box[i]; return null; };
+const middle=q=>[mean(q.map(c=>c[0])),mean(q.map(c=>c[1]))];
+const P=player({data:DATA,clip:CLIP,label:"The room seen by the camera. Click a person to open the stay.",leap:30,speeds:[1,10,30,60,120],speed:2,
+  jump:["Next arrival",()=>stays.map(s=>s.start).filter(t=>t>T+1).sort((a,b)=>a-b)[0]??null].map((f,i)=>i?()=>{ const t=f(); return t===null?null:t+2; }:f),
+  tick(){ T=P.T; render(); },
+  pick(q){ if(!showPeople) return null; let best=null, size=1e9; for(const s of stays.filter(here)){ const b=boxAt(s)||lastBox(s); if(b&&q[0]>=b[0]&&q[0]<=b[2]&&q[1]>=b[1]-10&&q[1]<=b[3]){ const a=(b[2]-b[0])*(b[3]-b[1]); if(a<size){size=a;best=s.id;} } } return best; },
+  name:id=>{ const s=byId.get(id); return `${id}, ${TABLES[s.table].name}: ${dur(spent(s))}`; },
+  choose:id=>choose(id||""),
+  paint(p){ T=p.T; const c=p.ctx, small=p.cw<620;
+    if(showTables) TABLES.forEach((t,i)=>{ const st=status(i), col=st.used?(st.over?PINK:VIOLET):"#cbc7df"; p.outline(t.area); if(st.used){ c.globalAlpha=.34; c.fillStyle=col; c.fill(); c.globalAlpha=1; } c.lineWidth=2; c.strokeStyle=col; c.stroke(); });
+    if(showPeople) for(const s of stays.filter(here).sort((a,b)=>(a.id===sel)-(b.id===sel))){ const b=boxAt(s), old=b||lastBox(s), on=s.id===sel||s.id===p.hover, col=on?"#f1eefb":late(s)?PINK:"#a58ef9"; if(!old) continue; c.globalAlpha=b?1:.45; p.corners(old,col,on); c.globalAlpha=1; const [x,y]=p.scr([(old[0]+old[2])/2,old[1]]); p.pill(small?dur(spent(s)):`${s.id}  ${dur(spent(s))}`,x,y-5,late(s)?PINK:"#a58ef9"); }
+    if(showTables) TABLES.forEach((t,i)=>{ const q=t.area.reduce((a,b)=>b[1]>a[1]?b:a), [x,y]=p.scr([middle(t.area)[0],q[1]]), st=status(i), h=small?20:24; p.pill(`${t.name}${st.used?` ${st.l.length}/${t.seats}`:" free"}`,x,y+h,st.used?(st.over?PINK:VIOLET):"#cbc7df",st.used&&!st.over?"#fff":"#0b0814"); });
+  },
+  strip(X){ const cell=Math.max(1,P.R.len/500); let d=""; for(let v=0;v<P.R.len;v+=cell){ const t=P.R.day(v+cell/2), n=stays.filter(s=>!s.out&&s.start<=t&&t<s.end).length; if(n) d+=`M${X(v).toFixed(1)} 28v${(-n*26/Math.max(SEATS,1)).toFixed(1)}h${(X(cell)-X(0)+.4).toFixed(2)}v${(n*26/Math.max(SEATS,1)).toFixed(1)}z`; } return `<path d="${d}" fill="${VIOLET}"/>`; }});
+$("m-people").onclick=e=>{ showPeople=!showPeople; e.target.setAttribute("aria-pressed",showPeople); P.draw(); }; $("m-tables").onclick=e=>{ showTables=!showTables; e.target.setAttribute("aria-pressed",showTables); P.draw(); };
+for(const n of ["panel","list","past"]) $(n).addEventListener("pointerdown",()=>P.video.pause());   // a list that is being used must not move
+
+/* ---- a stay ---- */
+function steps(s){ const w=400, end=here(s)?T:s.end, X=t=>w*(t-s.start)/Math.max(20,end-s.start), seg=(a,b,c,n)=>{ b=Math.min(b,T); return b>a?`<rect x="${X(a)}" y="2" width="${Math.max(1.5,X(b)-X(a))}" height="22" fill="${c}"><title>${n}, ${dur(b-a)}</title></rect>`:""; };
+  return `<svg class="steps" viewBox="0 0 ${w} 26" preserveAspectRatio="none" role="img" aria-label="The stay: seen and hidden"><rect y="2" width="${w}" height="22" fill="#181229"/>${seg(s.start,Math.min(s.end,s.start+limit),VIOLET,"Sitting")}${s.end>s.start+limit?seg(s.start+limit,s.end,PINK,"Sitting, over the limit"):""}${s.gaps.filter(g=>g[0]>=s.start&&g[1]<=s.end).map(g=>seg(g[0],g[1],HIDDEN,"Hidden behind somebody")).join("")}</svg>`; }
+function ask(s){ let h="";
+  if(s.split&&T>=s.hole[1]) h+=`<div class="ask"><b>${s.split==="ask"?"One person or two?":s.split==="yes"?"Two people":"One person"}</b><p>Nobody could be seen at this seat from ${hms(s.hole[0])} to ${hms(s.hole[1])}, because others stood in front. Compare the pictures from before and after.</p><div class="stack">${s.split!=="no"&&s.split!=="yes"?`<button data-split="no" data-id="${s.id}">Same person</button><button data-split="yes" data-id="${s.id}">Two people</button>`:`<button data-split="" data-id="${s.id}">Take the answer back</button>`}<button data-seek="${s.hole[0]-3}">Watch it</button></div></div>`;
+  const b=s.prev&&before(s); if(b&&!b.out) h+=`<div class="ask"><div class="row">${photo(b,1)}${photo(s)}<div><b>${{ask:"Back again?",yes:"Back again",no:"Somebody else"}[s.same]}</b><p><button data-open="${b.id}" style="padding:0 7px">${b.id}</button> left this seat ${dur(s.start-b.end)} earlier.</p></div></div><div class="stack">${s.same==="ask"?`<button data-same="yes" data-id="${s.id}">Same person</button><button data-same="no" data-id="${s.id}">Somebody else</button>`:`<button data-same="" data-id="${s.id}">Take the answer back</button>`}</div></div>`;
+  return h; }
+function record(s,where){ const cap=s.shots.length>1?["near the start","near the end"]:[""], known=s.shots.slice(0,T>=s.end-30?2:1);
+  return `<div class="head"><b>${s.id}</b><span class="${late(s)?"over":"muted"}">${s.out?"left out":!seen(s)?"not here yet":here(s)?(late(s)?"over the limit":"sitting now"):"has left"}</span><button class="x" data-close aria-label="Close the record">✕</button></div>
+  <div class="rec"><div class="shots">${known.map((u,i)=>`<figure><img src="${u}" alt="${s.id} ${cap[i]||""}"><figcaption>${known.length>1?cap[i]:""}</figcaption></figure>`).join("")}</div><dl><dt>Stay</dt><dd class="${late(s)?"over":""}"><strong data-live>${stayText(s)}</strong></dd><dt>From</dt><dd>${s.early?"before ":""}${hms(s.start)}</dd><dt>To</dt><dd>${T>=s.end?(s.cut?"after ":"")+hms(s.end):"still here"}</dd><dt>Found</dt><dd>${Math.round(s.seen*100)}% of the time</dd></dl></div>
+  ${steps(s)}<label class="f">Table <select data-table="${s.id}">${EACH.map(i=>`<option value="${i}"${i===s.table?" selected":""}>${esc(TABLES[i].name)}</option>`).join("")}</select></label><label class="f">Note <input data-note="${s.id}" value="${esc(s.note)}" placeholder="Reserved, asked for the bill, …" maxlength="80"></label>${s.out?"":ask(s)}
+  <div class="stack"><button data-seek="${s.start+2}">${s.early?"First picture":"Sits down"}, ${hms(s.start)}</button>${T>=s.end?`<button data-seek="${s.end-3}">Leaves, ${hms(s.end)}</button>`:""}${where==="card"&&!s.out?`<button class="go" data-show="${s.id}">Show in the video</button>`:""}<button data-out="${s.id}">${s.out?"Count it after all":"Leave it out"}</button></div>`; }
+const item=s=>`<li><button data-open="${s.id}">${photo(s,here(s)?0:1)}<span><b>${s.id}</b>${s.note?`<br><small class="muted">${esc(s.note)}</small>`:""}</span><span class="row t ${late(s)?"over":""}" data-t="${s.id}">${dur(spent(s))}</span></button></li>`;
+let sig="";
+function panel(){ const box=$("panel"), s=byId.get(sel), open=stays.filter(check).reverse();
+  const mark=s?["r",s.id,here(s),late(s),T>=s.end-30,T>=s.end,s.same,s.split,s.out,s.table,seen(s),s.hole&&T>=s.hole[1]].join():["l",...EACH.map(i=>status(i).l.map(q=>q.id+late(q)).join()+uses(i).length),open.map(q=>q.id),limit].join("|");
+  if(mark===sig&&box.firstChild){ if(s){ const n=box.querySelector("[data-live]"); n.textContent=stayText(s); if(here(s)) box.querySelector(".steps").outerHTML=steps(s); } else { for(const n of box.querySelectorAll("[data-t]")) n.textContent=dur(spent(byId.get(n.dataset.t))); for(const n of box.querySelectorAll("[data-since]")) n.innerHTML=since(+n.dataset.since); } return; }
+  sig=mark;
+  if(s){ box.innerHTML=`<section>${record(s,"panel")}</section>`; return; }
+  box.innerHTML=`<section style="padding-bottom:10px"><div class="row"><h2 style="margin:0">Tables</h2><label class="t muted">Limit <input id="limit" type="number" min="1" max="600" step="1" value="${+(limit/60).toFixed(1)}" style="width:62px"> min</label></div></section>`+
+    EACH.map(i=>{ const t=TABLES[i], st=status(i); return `<div class="table"><div class="row"><h3>${esc(t.name)}</h3><span class="chairs" title="${st.l.length} of ${t.seats} seats taken">${Array.from({length:Math.max(t.seats,st.l.length)},(_,k)=>`<i class="${st.l[k]?(late(st.l[k])?"over":"on"):""}"></i>`).join("")}</span><span class="t" data-since="${i}">${since(i)}</span></div>${st.l.length?`<ul class="people">${st.l.map(item).join("")}</ul>`:""}</div>`; }).join("")+
+    (open.length?`<section><h2>To check</h2>${open.slice(0,2).map(q=>`<div style="margin-bottom:14px"><button data-open="${q.id}">${q.id}, ${esc(TABLES[q.table].name)}</button>${ask(q)}</div>`).join("")}${open.length>2?`<p class="cap">and ${open.length-2} more, in Stays</p>`:""}</section>`:"");
+  $("limit").onchange=e=>{ limit=Math.min(600,Math.max(1,+e.target.value||DATA.limit))*60; e.target.blur(); words(); sig=""; render(); P.draw(); }; }
+function since(i){ const st=status(i), d=dur(T-st.since); return st.used?`<span class="${st.over?"over":""}">${d}</span><small>in use</small>`:`${st.atLeast?"over ":""}${d}<small>free</small>`; }
+function act(e,where){ const q=k=>e.target.closest(`[data-${k}]`); let b; const refresh=id=>{ sig=""; P.strip(); if(where==="card") byId.get(id)?card(byId.get(id)):$("card").close(); render(); P.draw(); };
+  if(b=q("out")){ const s=byId.get(b.dataset.out); tell(s.id,{out:!s.out}); if(where==="panel") sel=""; refresh(s.id); return; }
+  if(b=q("same")){ tell(b.dataset.id,{same:b.dataset.same}); refresh(where==="card"?$("card").dataset.id:""); return; }
+  if(b=q("split")){ tell(b.dataset.id,{split:b.dataset.split}); refresh(where==="card"?$("card").dataset.id:""); return; }
+  if(b=q("open")){ const s=byId.get(b.dataset.open); where==="card"?card(s):choose(s.id); return; }
+  if(b=q("seek")){ const id=where==="card"?$("card").dataset.id:sel; if(where==="card"){ $("card").close(); go("floor"); } P.go(+b.dataset.seek); choose(id); return; }
+  if(b=q("show")){ const s=byId.get(b.dataset.show); $("card").close(); go("floor"); if(!here(s)) P.go(s.start+Math.min(20,(s.end-s.start)/2)); choose(s.id); return; }
+  if(q("close")) where==="card"?$("card").close():choose(""); }
+$("panel").onclick=e=>act(e,"panel"); $("card").onclick=e=>act(e,"card");
+for(const n of [$("panel"),$("card")]){ n.addEventListener("input",e=>{ const k=e.target.dataset.note; if(k) tell(k,{note:e.target.value}); }); n.addEventListener("change",e=>{ const k=e.target.dataset.table; if(k){ tell(k,{table:+e.target.value}); sig=""; render(); P.draw(); } }); }
+$("card").addEventListener("close",()=>render());
+function choose(id){ sel=id; sig=""; if(page==="floor"){ panel(); P.draw(); } }
+function card(s){ const d=$("card"); d.dataset.id=s.id; d.innerHTML=record(s,"card"); if(!d.open) d.showModal(); }
+
+/* ---- stays ---- */
+const COLS=[["",null],["Stay",s=>s.id],["Table",s=>TABLES[s.table].name],["From",s=>s.start],["To",s=>T>=s.end?s.end:1e9],["Time",spent],["Person",s=>s.same==="yes"?1:0],["Note",s=>s.note]];
+function listed(){ const q=$("q").value.trim().toLowerCase(), show=$("f-show").value, table=$("f-table").value, get=COLS.find(c=>c[0].toLowerCase()===sort[0])[1];
+  return stays.filter(s=>(show==="out"?s.out:seen(s))&&(show==="all"||show==="out"||show==="here"&&here(s)||show==="over"&&late(s)||show==="check"&&check(s))&&(table===""||s.table===+table)&&(!q||[s.id,s.note,TABLES[s.table].name].some(t=>t.toLowerCase().includes(q)))).sort((a,b)=>{ const x=get(a), y=get(b); return (x<y?-1:x>y?1:a.start-b.start)*sort[1]; }); }
+const personText=s=>check(s)?"to check":s.same==="yes"?`same as ${before(s).id}`:"";
+function listPage(){ $("list-head").innerHTML=COLS.map(([n,f])=>f?`<th aria-sort="${sort[0]===n.toLowerCase()?(sort[1]>0?"ascending":"descending"):"none"}"><button data-k="${n.toLowerCase()}">${n}${sort[0]===n.toLowerCase()?(sort[1]>0?" ▲":" ▼"):""}</button></th>`:"<th></th>").join("");
+  const l=listed(); $("list-count").textContent=`${l.length} ${l.length===1?"stay":"stays"} at ${hm(T)}`;
+  $("list-body").innerHTML=l.map(s=>`<tr tabindex="0" data-i="${s.id}"><td>${photo(s)}</td><td><b>${s.id}</b></td><td>${esc(TABLES[s.table].name)}</td><td>${s.early?"before ":""}${hms(s.start)}</td><td>${T>=s.end?(s.cut?"after ":"")+hms(s.end):'<span class="muted">still here</span>'}</td><td class="${late(s)?"over":""}">${dur(spent(s))}</td><td>${personText(s)}</td><td class="n">${esc(s.note)}</td></tr>`).join("")||`<tr><td colspan="${COLS.length}" class="muted">No stay matches.</td></tr>`; }
+$("list-head").onclick=e=>{ const k=e.target.closest("[data-k]")?.dataset.k; if(k){ sort=[k,sort[0]===k?-sort[1]:/stay|table|from|note/.test(k)?1:-1]; listPage(); } };
+const openRow=e=>{ const r=e.target.closest("[data-i]"); if(r) card(byId.get(r.dataset.i)); }; $("list-body").onclick=openRow; $("list-body").onkeydown=e=>{ if(e.key==="Enter") openRow(e); };
+$("q").oninput=$("f-show").onchange=$("f-table").onchange=listPage; $("f-table").insertAdjacentHTML("beforeend",EACH.map(i=>`<option value="${i}">${esc(TABLES[i].name)}</option>`).join(""));
+$("csv").onclick=()=>saveCsv(`stays-${hm(T).replace(":","")}.csv`,[["stay","table","from","to","minutes","person","note"],...listed().map(s=>[s.id,TABLES[s.table].name,(s.early?"before ":"")+hms(s.start),T>=s.end?(s.cut?"after ":"")+hms(s.end):"",(spent(s)/60).toFixed(1),personText(s),s.note])]);
+
+/* ---- report ---- */
+function pastPage(){ const all=stays.filter(seen), done=all.filter(s=>T>=s.end&&!s.early&&!s.cut), top=all.reduce((a,s)=>!a||spent(s)>spent(a)?s:a,null), so=sum(P.R.parts.map(([a,b])=>Math.max(0,Math.min(b,T)-a)))||1, f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`, over=all.filter(late).length;
+  $("facts").innerHTML=f(all.length,`stays by ${hm(T)}, ${all.some(check)?`${all.filter(check).length} to check`:`${people(all)} ${people(all)===1?"person":"people"}`}`)+f(done.length?dur(mean(done.map(spent))):"none yet",`average of the ${done.length} stays seen from start to end`)+f(top?dur(spent(top)):"none yet",top?`longest so far, ${top.id} at the ${esc(TABLES[top.table].name)}`:"longest")+f(over,`over ${minutes(limit)}`)+f(Math.round(100*sum(all.map(spent))/so/SEATS)+"%","of the seat time was used");
+  gantt(); seatChart();
+  $("tables").innerHTML=EACH.map(i=>{ const l=all.filter(s=>s.table===i), u=uses(i), gaps=[]; for(const [a,b] of P.R.parts){ let t=a; for(const q of u.filter(q=>q[0]>=a&&q[0]<b)){ gaps.push(q[0]-t); t=q[1]; } if(T>a) gaps.push(Math.min(b,T)-t); } return `<tr><td><b>${esc(TABLES[i].name)}</b></td><td>${Math.round(100*sum(u.map(q=>q[1]-q[0]))/so)}%</td><td>${u.length}</td><td>${l.length}</td><td>${l.length?dur(mean(l.map(spent))):""}</td><td>${l.length?dur(Math.max(...l.map(spent))):""}</td><td>${dur(Math.max(0,...gaps))}</td></tr>`; }).join(""); }
+function gantt(){ const v=$("gantt"), rh=20, l=112, r=12, rows=[]; for(const i of EACH){ const mine=stays.filter(s=>s.table===i&&seen(s)).sort((a,b)=>a.start-b.start), lanes=[]; for(const s of mine){ let k=lanes.findIndex(e=>e<=s.start); if(k<0) k=lanes.push(0)-1; lanes[k]=s.end; rows.push([i,k,s]); } rows.push([i,Math.max(lanes.length,1),null]); }
+  const tops=new Map(); let y=0; for(const i of EACH){ tops.set(i,y); y+=rows.find(q=>q[0]===i&&!q[2])[1]*rh+12; } const h=y+20, w=svgBox(v,h), X=c=>l+(w-l-r)*c/P.R.len; let g=P.R.axis(X,h-4,0,P.R.len,w<560?4:8)+P.R.breaks(X,h-18);
+  for(const i of EACH){ const t=tops.get(i); g+=`<text x="0" y="${t+15}" fill="#f1eefb">${esc(TABLES[i].name)}</text>`+(t?`<line x1="0" x2="${w}" y1="${t-6}" y2="${t-6}" stroke="#2a2340"/>`:""); }
+  for(const [i,k,s] of rows.filter(q=>q[2])){ const yy=tops.get(i)+k*rh, seg=(a,b,c)=>{ b=Math.min(b,T); const x=X(P.R.clip(a)); return b>a?`<rect x="${x}" y="${yy+2}" width="${Math.max(2,X(P.R.clip(a)+b-a)-x-1)}" height="${rh-4}" rx="2" fill="${c}"/>`:""; };
+    g+=`<g data-i="${s.id}" style="cursor:pointer">${seg(s.start,Math.min(s.end,s.start+limit),VIOLET)}${s.end>s.start+limit?seg(s.start+limit,s.end,PINK):""}${s.gaps.filter(q=>q[0]>=s.start&&q[1]<=s.end&&q[1]-q[0]>=15).map(q=>seg(q[0],q[1],HIDDEN)).join("")}</g>`; }
+  v.innerHTML=`<g ${FONT}>${g}</g>`; hoverable(v,id=>{ const s=byId.get(id); return `${id}: ${hm(s.start)} to ${T>=s.end?hm(s.end):"now"}, ${dur(spent(s))}`; },id=>card(byId.get(id))); }
+/* a step curve of n(t) */
+function curve(v,h,top,n,colour,limitLine){ const w=svgBox(v,h), l=26, r=12, b=22, tp=10, X=c=>l+(w-l-r)*c/P.R.len, Y=k=>tp+(h-tp-b)*(1-k/top), cell=Math.max(5,P.R.len/400); let g=P.R.axis(X,h-4,0,P.R.len,w<560?4:8)+P.R.breaks(X,h-b), d=""; const step=top>8?Math.ceil(top/4):top>4?2:1; for(let k=0;k<=top;k+=step) g+=`<line x1="${l}" x2="${w-r}" y1="${Y(k)}" y2="${Y(k)}" stroke="#2a2340"/><text x="${l-7}" y="${Y(k)+4}" text-anchor="end">${k}</text>`;
+  for(let c=0;c<P.R.len;c+=cell){ const t=P.R.day(c+cell/2); if(t>T) break; const k=n(t); if(k) d+=`M${X(c).toFixed(1)} ${Y(0)}V${Y(k).toFixed(1)}h${(X(cell)-X(0)+.3).toFixed(2)}V${Y(0)}z`; } v.innerHTML=`<g ${FONT}>${g}<path d="${d}" fill="${colour}"/></g>`; }
+const seatChart=()=>curve($("seats"),150,SEATS,t=>stays.filter(s=>!s.out&&s.start<=t&&t<s.end).length,VIOLET);
+
+/* ---- shell ---- */
+function words(){ const t=`over ${minutes(limit)}`; $("key-limit").textContent=t; $("leg-limit").textContent=t; }
+function render(){ const now=sum(EACH.map(i=>at(i).length)), free=EACH.filter(i=>!at(i).length).length, over=stays.filter(s=>here(s)&&late(s));
+  $("led").textContent=now; $("led-of").textContent=`of ${SEATS} seats taken`; $("led-free").textContent=free; $("led-free-of").textContent=`of ${EACH.length} tables free`;
+  const warn=over.length?`${over.map(s=>s.id).join(", ")} over ${minutes(limit)}`:""; if($("warn").textContent!==warn) $("warn").textContent=warn;
+  if(page==="floor") panel(); if(page==="list") listPage(); if(page==="past"&&(P.video.paused||Math.floor(T)%5===0)) pastPage(); }
+const go=pages(["floor","list","past"],id=>{ page=id; sig=""; render(); P.draw(); if(id==="past") pastPage(); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&page==="floor"&&!$("card").open) choose(""); }); addEventListener("resize",()=>{ if(page==="past") pastPage(); });
+words(); P.start();
+</script>
+</body>
+</html>
