@@ -548,6 +548,28 @@ what the run gets wrong and why. If settings were tuned on this clip, say so.
 TODO: what it cannot do - occlusion, camera angle, classes the model does not know, what a
 different camera needs.
 
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| TODO | TODO |
+| TODO | TODO |
+
+**Features a product needs**
+
+1. TODO: what a user does with it every day: records, history, alerts with an answer, export.
+
+**Before it can be trusted**
+
+- TODO: the measured weakness that has to go first, with its number.
+
+**First pilot.** TODO: where, how long, what to label by hand, which result means go on or stop.
+
+**Check first.** TODO: licences, privacy, claims not to make.
+
 ## Sample video
 
 TODO: the default `source` is still the `vehicle-counting` sample (see the root README for
