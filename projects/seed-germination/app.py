@@ -5,12 +5,13 @@ from pathlib import Path
 import cv2
 import gradio as gr
 import pandas as pd
-from pipeline import SeedConfig, SeedPipeline
+from pipeline import DIGEST, SeedConfig, SeedPipeline
 from prepare import runtime
 from worker import detector
 
-from core.app import launch, preview_frame, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, run_upload, to_rgb
 from core.config import load_config
+from core.review import matches_sample
 
 DEFAULTS = load_config(Path(__file__).with_name("config.yaml"), SeedConfig)
 
@@ -77,18 +78,22 @@ def refresh(state, selection, step):
 
 def clear_results():
     # Clear server-side paths and the selected patch along with the visible results.
-    return None, "", None, [], None, None, None, None, [], ""
+    return None, "", None, [], None, None, None, None, [], "", ""
 
 
 def analyse(video, minutes, limit, step=1, progress=gr.Progress()):
     if not video:
         raise gr.Error("Choose the sample or upload one time lapse.")
+    page = DEFAULTS.page
+    if page is not None and not matches_sample(Path(video), DIGEST, size=5533133):
+        page = page.model_copy(update={"note": ""})  # the note is about the sample
     try:
         config = SeedConfig(
             source=Path(video),
             output_dir=DEFAULTS.output_dir,
             minutes_per_image=None if minutes == 0 else minutes,
             review_limit=DEFAULTS.review_limit,
+            page=page,
         )
         config.interval()
         progress(0, desc="Starting the maize detector")
@@ -99,18 +104,20 @@ def analyse(video, minutes, limit, step=1, progress=gr.Progress()):
         raise gr.Error(str(exc)) from exc
 
     s = result.summary
+    stills = [path for name, path in result.extras.items() if name != "logbook"]
+    logbook = result.extras.get("logbook")
     note = (
         f"**{result.frames} images** across {s['hours']:g} capture hours. "
         f"**{s['review_frames']} flagged**, including {s['count_change_or_gap']} changes or gaps. "
         f"The count fell {s['count_drops']} times. "
-        f"The gallery shows the first {len(result.extras)} flagged frames."
+        f"The gallery shows the first {len(stills)} flagged frames."
     )
     gallery = [
         (str(p), f"{row['hours']:g} h / {row['review']}")
-        for p, i in zip(result.extras.values(), s["saved_frames"], strict=True)
+        for p, i in zip(stills, s["saved_frames"], strict=True)
         for row in [result.table[i]]
     ]
-    files = [str(result.table_path), str(result.summary_path)]
+    files = [str(p) for p in (result.table_path, result.summary_path, logbook) if p]
     state = dict(
         source=str(video),
         rows=result.table,
@@ -126,6 +133,7 @@ def analyse(video, minutes, limit, step=1, progress=gr.Progress()):
         files,
         state,
         *inspect_image(state, index, step),
+        page_frame(logbook, "Seed logbook") if logbook else "",
     )
 
 
@@ -182,8 +190,14 @@ def build_demo():
             interactive=False,
             format="png",
         )
+        gr.Markdown(
+            "## The logbook\n"
+            "One record per seed. The same page is in the result files as `..._logbook.html`: "
+            "there it also keeps the answers."
+        )
+        page = gr.HTML()
         inspection = [selection, selected, zoom, message]
-        outputs = [result, note, table, gallery, files, state, *inspection]
+        outputs = [result, note, table, gallery, files, state, *inspection, page]
         job = run.click(
             analyse,
             [video, minutes, limit, step],

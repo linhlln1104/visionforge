@@ -3,3 +3,13 @@ output_dir: ../../outputs/seed-germination
 # The original sample has a verified interval. Set this for any other time lapse.
 minutes_per_image: null
 review_limit: 24
+
+# The logbook, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Seed germination
+  note: >-
+    One dish with ten maize seeds, 97 photos over 48 hours. The program often sees a small root
+    some hours late: look at the photos before the first one it counted. Images: Genze and Grimm,
+    https://data.mendeley.com/datasets/4wkt6thgp6/1, CC BY 4.0,
+    https://creativecommons.org/licenses/by/4.0/, turned into a video, cut out and marked here.
+  question: Is this right?

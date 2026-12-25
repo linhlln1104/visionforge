@@ -193,4 +193,4 @@ def test_zoom_uses_matching_coordinates_and_available_times(monkeypatch):
     _, _, first, _ = app.inspect_image(state, 0, 1, (0, 0))
     assert len(first) == 2 and first[0][1].startswith("Selected")
     assert not np.any(first[0][0])
-    assert app.clear_results() == (None, "", None, [], None, None, None, None, [], "")
+    assert app.clear_results() == (None, "", None, [], None, None, None, None, [], "", "")

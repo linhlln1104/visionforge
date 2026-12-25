@@ -3,11 +3,13 @@
 from pathlib import Path
 
 import display
+from logbook_page import write_page
 from logic import Dish, Seed, review_context, select
 from pydantic import Field
 from roots import pale_tip
 
 from core.config import ConfigPath, StrictModel
+from core.logbook import LogbookPage
 from core.offline import OfflinePipeline
 from core.review import matches_sample, save_image
 from core.video import read_frames
@@ -22,6 +24,8 @@ class SeedConfig(StrictModel):
     max_frames: int | None = Field(None, ge=1)
     show: bool = False
     review_limit: int = Field(24, ge=1, le=100)
+    page: LogbookPage | None = None
+    """Also write the logbook, ``<stem>_logbook.html`` (``logbook_page.py``)."""
 
     def interval(self):
         if matches_sample(self.source, DIGEST, size=5533133):
@@ -113,4 +117,13 @@ class SeedPipeline(OfflinePipeline):
                     saved[f"frame {i}"] = save_image(target, frame)
         if len(saved) != len(wanted):
             raise RuntimeError("Some flagged frames could not be exported.")
+        if self.config.page is not None:
+            saved["logbook"] = write_page(
+                output_dir / f"{stem}_logbook.html",
+                self.config.page,
+                self.config.source,
+                self.readings,
+                self.detections,
+                self.tips,
+            )
         return saved

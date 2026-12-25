@@ -35,6 +35,37 @@ The CSV contains one row per image with a zero-based frame index, playback secon
 elapsed capture hours, counts, percentage and review reason. The JSON lists flagged frames.
 The `sample_review/` folder contains stills of the first 24 flags by default. The evaluator
 writes `sample_scored.csv`, including the source JPEG name and signed percentage-point error.
+`sample_logbook.html` is the page to work with, see [The logbook](#the-logbook).
+
+## The logbook
+
+<p align="center"><img src="../../assets/seed-germination/logbook.jpg" alt="The logbook: sprouted seeds over 48 hours, one record per seed, and twelve photos of one seed around the hour it was first counted"></p>
+
+Every run also writes `sample_logbook.html`, one file that opens with a double click: the count
+over the hours, and **one record per seed**.
+
+- **On the sample**: 10 seeds, 5 sprouted (50 %), the first at 30.0 h and the latest at 38.5 h, when
+  half of the seeds were counted. The shaded hours hold the 20 of 97 photos worth opening.
+- **A record** shows the photo before and the first one counted, twelve photos around that hour, and
+  the place on the dish. Correct the result or the hour, say yes, or leave the seed out.
+  Count, share, first and latest sprout follow at once. Keys: `Y`, `N`, up and down.
+- **To check: the 5 sprouted seeds**, each with the program's own reason: a possible root tip or an
+  unsure box before the first count, a later photo in which the seed was not counted, or only the
+  rise itself, because small roots are easily missed just before it.
+- **Table** lists all seeds and saves them as CSV with the measured and the corrected values.
+
+**The hours are often late.** The authors' labels reach one to five sprouted seeds at 26.0, 29.0,
+33.0, 33.5 and 35.0 h. The first counts on the page are at 30.0, 30.5, 33.5, 34.5 and 38.5 h. So go back
+through the twelve photos before you accept an hour.
+
+The count itself still reads every photo on its own. For the page, [the boxes are put on the
+places](logbook_page.py) of the first photo with seeds, which works because camera and dish stand
+still. On the sample every box overlaps its own place by at least 0.40 and any other place by at most
+0.05 (intersection over union). A seed that rolls away, or one that is missing in that first photo,
+gets no correct record. The hour in "Half of the seeds, as counted" comes from the count and does
+not follow corrections. Answers stay in that browser; *Save answers* writes them to a file. Delete
+the `page:` section of [config.yaml](config.yaml) to skip the page. Its `title`, `note` and
+`question` are the texts; the note is about the sample and is dropped with `--source`.
 
 ## Try your own time lapse
 
@@ -50,7 +81,7 @@ so camera or seed movement can change what appears in a crop.
 
 At frame 59 the dish count is still zero. The pale area close to the lower edge of the
 seed is worth checking across the three images. The playback cap defaults to 30 seconds.
-Set it to zero to process the full video.
+Set it to zero to process the full video. The logbook is at the end of the app.
 
 ```bash
 python projects/seed-germination/run.py --source maize.mp4 --minutes-per-image 20
@@ -83,9 +114,9 @@ The first applicable reason is shown, with changes and gaps taking priority. The
 `possible_tips` field counts all amber outlines, even on frames that also have other flags.
 
 The baseline itself may be wrong if seeds are touching, obscured or missing in the first
-image. A correct count can also hide errors at individual locations. There is no tracking
-of individual seeds, estimate of their onset times or automatic estimate of the time
-to 50% germination.
+image. A correct count can also hide errors at individual locations. The count does not follow
+individual seeds. The [logbook](#the-logbook) does so by place, and its hours for single seeds
+and for half of the dish are first counts to be checked, not measured onset times.
 
 ## Sample check
 
@@ -165,6 +196,45 @@ container startup. Other jobs were running, so use these as individual observati
 Both Linux runs used an existing interpreter with `tensorflow-cuda13[and-cuda]==2.22.0`
 via `VISIONFORGE_SEED_PYTHON` and the same frozen graph as the Windows runs.
 Use `--device cpu` or `--device cuda:0` to select the device.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Seed companies, testing laboratories | the curve goes on at night and at weekends, when nobody counts |
+| Breeders, plant researchers | varieties are compared on speed, not only on the final share |
+
+**Features a product needs**
+
+1. **Many dishes, one overview**, each with a code for lot, variety, treatment, repeat and start
+   time. The demo reads one dish per video.
+2. **An answer to each flag.** The technician confirms or types the count, and the corrected curve
+   is drawn beside the automatic one.
+3. **A row per seed**: its place and the hour it was first seen sprouted, confirmed by a person. The
+   [logbook](#the-logbook) has the first version, without a server.
+4. **Lots compared**: hours until half of the seeds have sprouted, and how far the repeats differ.
+5. **A report per lot** with the images behind each number, for the laboratory's own system.
+
+**Before it can be trusted**
+
+- On the sample 76 of 97 readings are exact and 21 too low, by up to 20 points. On five other dishes
+  289 of 485 are exact, with 119 too low and 74 too high.
+- Checking is slow: on those dishes 250 of the 485 images have to be opened to see 144 wrong
+  readings, and only 2 of 34 suggested spots matched a labelled sprout.
+- All of it is maize from one source.
+
+**First pilot.** One variety, 20 dishes of 25 seeds in one incubator, one full test, while a
+technician counts twice a day as usual. Go on if the final count is within one seed on 18 dishes;
+stop if more than a third of the images must be opened to get there.
+
+**Check first.** Images and model are CC BY 4.0 and need the authors' credit (see
+[Model and dependencies](#model-and-dependencies)). This is no official germination test: the
+[US seed rules](https://www.govinfo.gov/content/pkg/CFR-2025-title7-vol3/xhtml/CFR-2025-title7-vol3-part201-subjectgroup-id1576.html),
+for example, ask for at least 400 seeds and for the structures of a normal seedling, not for a
+visible root tip.
 
 ## Model and dependencies
 

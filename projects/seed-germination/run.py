@@ -31,6 +31,8 @@ def main():
     changes.pop("model.device", None)
     changes["minutes_per_image"] = args.minutes_per_image
     config = load_config(args.config, SeedConfig, changes)
+    if args.source and config.page is not None:  # the note is about the sample
+        config = config.model_copy(update={"page": config.page.model_copy(update={"note": ""})})
     if not args.prepare_only:
         config.interval()
     backend = runtime(install=True)
@@ -54,8 +56,11 @@ def main():
     )
     for p in (result.video_path, result.table_path, result.summary_path):
         print(p)
-    if result.extras:
-        print("Review stills", next(iter(result.extras.values())).parent)
+    stills = [path for name, path in result.extras.items() if name != "logbook"]
+    if stills:
+        print("Review stills", stills[0].parent)
+    if "logbook" in result.extras:
+        print(f"open    {result.extras['logbook']}")
 
 
 if __name__ == "__main__":
