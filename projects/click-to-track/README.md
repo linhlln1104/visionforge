@@ -20,7 +20,7 @@ box, visible or lost → lost intervals and suspect frames (centroid jump, area 
 return far from where it was last seen) → optional corrections re-prompt an object on a later
 frame.
 
-**Contents:** [Quickstart](#quickstart) · [Picking objects](#picking-objects) · [Corrections](#corrections) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [A second clip: rugby](#a-second-clip-rugby) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Picking objects](#picking-objects) · [Corrections](#corrections) · [Interactive app](#interactive-app) · [The mask check](#the-mask-check) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [A second clip: rugby](#a-second-clip-rugby) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -47,6 +47,7 @@ there, several times more than the nano models of the other demos (see
 | `sample_summary.csv` | one row per object: `object,name,visible,lost_intervals,lost_s,suspect_frames,median_area_px,path_px` |
 | `sample_frames.csv` | one row per frame and object: `frame,time_s,object,visible,area_px,cx,cy,x1,y1,x2,y2,suspect` |
 | `sample_suspects.csv` | one row per suspect flag: `frame,time_s,object,reason,value,detail` |
+| `sample_review.html` | [the mask check](#the-mask-check): a record per object, the places to look at, and corrections pulled on the picture |
 
 Expected result on the sample (GPU; the CPU run finds the same lost intervals and suspect frames, see below):
 
@@ -107,7 +108,7 @@ python projects/click-to-track/run.py --correct 150:2:0.40,0.30,0.60,0.50
 usual, then the new box replaces object N's mask on it and becomes one of the frames the model
 always remembers for that object; the other objects keep their masks. The frames before the
 correction are not changed - run it again with the correction to get a clean video from the
-start. The suspect frames in the JSON are the place to look for where a correction is needed.
+start. [The mask check](#the-mask-check) lists the places to look at and writes the line for you.
 
 ## Interactive app
 
@@ -121,8 +122,35 @@ mode takes two opposite corners, **Include** and **Exclude** take single points 
 **New object** for the next one. Under *Correction on a later frame*, a slider picks the frame
 and two clicks box the object whose number you set. Choose the input size and how many seconds
 to process (8 s by default, about 2 to 3 minutes on a CPU), press **Track**, and get the annotated
-video, the per-object table and all the files. The app also shows the `run.py` flags that
-repeat your clicks.
+video, the per-object table, all the files and, below them, the mask check. The app also shows the
+`run.py` flags that repeat your clicks.
+
+## The mask check
+
+<p align="center"><img src="../../assets/click-to-track/review.jpg" alt="The mask check: the original and the masks on the same frame, the place where fish 1 was lost behind a larger fish, and the list of places to look at"></p>
+
+Every run also writes `sample_review.html`, one file with the video and the masks inside, opened
+with a double click. It is for whoever has to be sure that every mask is on the right object.
+
+On the sample it has **two places to look at**: fish 1 lost for 0.8 s and back 135 px from where it
+was last seen, and fish 2 lost for 0.4 s and back 125 px away. Flags of one object within half a
+second are one place. Both returns are right here, so the answer is *Fine* twice.
+
+- **Review**: the original and the masks on the same frame, with a line to drag across or side by
+  side; one object at a time or all of them; *Only the objects* on a neutral background. Under it
+  the size of each mask over time. Answer *Fine* or *Wrong* with a note. Keys: `1` and `2` answer,
+  `N` next open one, the arrows step frame by frame, `Space` plays.
+- **Correct**: go to a frame that shows the object, press *Correct*, pull a box around it and say
+  which object it is. The page writes the line for `corrections:` in the config and the `--correct`
+  flag for the command line, ready to copy. The masks change when the program runs again.
+- **Objects**: a record per object with pictures from first to last, on how many frames it was seen,
+  how long it was lost, its usual size, the length of its path in the picture and its size over
+  time. Click on the curve to go there.
+- **List**: the same places as a table, to save as CSV.
+
+**Limits.** The list holds what the program flagged itself. A mask that slides slowly onto a
+look-alike is not flagged, as on [the rugby clip](#a-second-clip-rugby): watch the video once, too.
+Answers stay in that browser until they are saved. `--set page=null` leaves the page out.
 
 ## Configuration
 
@@ -146,6 +174,9 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `suspects.min_area` | `100` | masks smaller than this (pixels) skip the jump and area rules |
 | `display.trail_seconds` | `2.0` | length of the centroid trail |
 | `display.mask_video` | `true` | write `<stem>_masks.mp4` |
+| `page.title`, `page.note` | see file | heading of [the mask check](#the-mask-check) and the line under it: what the recording is, credit, licence. With `--source` the note is left out. Without a `page:` section there is no page |
+| `page.width`, `page.crf` | `960`, `26` | width and quality of the copy of the video in the page |
+| `page.embed_mb` | `40` | a larger copy is written next to the page instead of into it |
 | `annotation.palette` | six colours | one per object, in order |
 
 Flags: `--box` (repeatable), `--include N:X,Y`, `--exclude N:X,Y`, `--correct F:N:X1,Y1,X2,Y2`,
@@ -164,6 +195,7 @@ skipped.
 | Measure | [`logic.py`](logic.py) | `mask_stats`: area, centroid (mean of the mask's pixels) and tight box. |
 | Lost, suspect | [`logic.py`](logic.py) | `ObjectLog`: lost intervals; flags when the centroid jumps, the area changes over 2x between frames, or the object comes back far from where it was last seen. Sizes are relative to the object's median box diagonal over its last 15 visible frames. |
 | Draw, write | [`pipeline.py`](pipeline.py) | `core` masks and labels, trails, the panel; the mask video is written alongside, as `background-replace` writes its matte video. |
+| Check | [`review_page.py`](review_page.py), [`core/review_table.py`](../../core/review_table.py) | Joins the flags of an object into places, writes the page and the text for corrections. Tested in [`tests/test_click_to_track_page.py`](../../tests/test_click_to_track_page.py). |
 
 **Fitting SAM 2 into the frame loop.** Every project here gets its frames from
 `core.runner.run_pipeline`, one at a time, from a file, a webcam or a stream. Ultralytics'
@@ -299,6 +331,46 @@ suspect frames and a look at the video matter.
   movement relative to the moving picture, not through the tank.
 - **Relies on Ultralytics internals** (see [How it works](#how-it-works)); checked with
   Ultralytics 8.4.231.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Teams that label video to train their own detector | box an object once and correct, instead of drawing every frame |
+| Biologists who film animals | the path of one fish that no detector has a name for |
+| Video editors | a mask to colour, blur or remove one thing through a shot |
+
+**Features a product needs**
+
+1. **Repair a stretch**: mark a good frame before and after the mistake and redo only what lies
+   between. Today a correction works forward only.
+2. **Objects that come later**: add one on any frame, or end it. Today all are picked on the first
+   frame.
+3. **One work list for all clips**, worst first, with the name of who did it. The
+   [page](#the-mask-check) has the first version for one clip, without a server.
+4. **Export to the labelling tool in use**, for example masks with track numbers in the [MOTS PNG
+   format that CVAT imports](https://docs.cvat.ai/docs/dataset_management/formats/format-mots/).
+5. **A sheet per animal** across recordings: seconds in view, times hidden, path length. The page
+   has it for one recording.
+
+**Before it can be trusted**
+
+- Look-alikes in contact get mixed up, and a swap is not reported as lost: on the rugby clip player
+  #4 becomes a team-mate from about frame 110, even at 1024 px.
+- The suspect list raises false alarms: both returns of the clownfish are flagged although they are
+  right, and the rugby clip has dozens of flags.
+- 24 seconds take 529 s on a CPU and 50 s on a GPU. Nobody waits nine minutes for a correction.
+
+**First pilot.** One labelling team, one week, 20 clips of 30 s that already have masks drawn by
+hand. Go on if the work takes half as long as drawing at a mask IoU of 0.9; stop if more than one
+object in ten ends up on the wrong thing without a flag.
+
+**Check first.** Meta releases the checkpoint under Apache 2.0 but describes its training data as
+meant for research (see [Licence notes](#licence-notes)). The clownfish clip is for personal use
+only. The tool follows whatever is boxed, people too: decide who may do that, and for what purpose.
 
 ## Sample video
 

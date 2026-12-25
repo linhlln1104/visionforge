@@ -47,6 +47,17 @@ display:
   show_panel: true
   mask_video: true             # also write <stem>_masks.mp4: each object's mask in its colour on black
 
+# The mask check, <name>_review.html (review_page.py). Delete this section to skip it.
+page:
+  title: Mask check
+  note: >-
+    "Clown fish, tracking shot" by Kristian Kettner, first 24 seconds, Mixkit Restricted License,
+    for personal use only: https://mixkit.co/free-stock-video/clown-fish-tracking-shot-8544/. Two
+    fish of one kind, both hidden for a moment by a larger one, are the hard case.
+  width: 960
+  crf: 26                      # quality of the copy in the page, lower is better and larger
+  embed_mb: 40                 # the views with masks need the copy inside the page
+
 annotation:
   mask_opacity: 0.45
   palette: ["#ffb020", "#e040e0", "#30c0f0", "#60d060", "#f05050", "#a080ff"]

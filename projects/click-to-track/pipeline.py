@@ -34,9 +34,11 @@ from logic import (
     mask_stats,
 )
 from pydantic import Field, field_validator, model_validator
+from review_page import write as write_page
 
 from core.annotate import FONT, SceneAnnotator, draw_panel, text_scale
 from core.config import ModelConfig, ProjectConfig, StrictModel, Units
+from core.review_table import LayerClip, ReviewPage, pack_masks
 from core.runner import write_table
 from core.video import VideoInfo, VideoWriter
 
@@ -141,6 +143,8 @@ class ClickToTrackConfig(ProjectConfig):
     corrections: list[CorrectionConfig] = Field(default_factory=list)
     suspects: SuspectConfig = Field(default_factory=SuspectConfig)
     display: DisplayConfig = Field(default_factory=DisplayConfig)
+    page: ReviewPage | None = None
+    """Also write the mask check, ``<stem>_review.html`` (``review_page.py``)."""
 
     @field_validator("model", mode="before")
     @classmethod
@@ -234,7 +238,11 @@ class ClickToTrackPipeline:
         self.last_flag: dict[int, tuple[int, str]] = {}
         self.last_correction: dict[int, int] = {}
         palette = self.config.annotation.palette or DEFAULT_PALETTE
-        self.colours = [hex_to_bgr(palette[i % len(palette)]) for i in range(len(objects))]
+        self.hex_colours = [palette[i % len(palette)] for i in range(len(objects))]
+        self.colours = [hex_to_bgr(value) for value in self.hex_colours]
+        page = self.config.page
+        self.clip = LayerClip(info, 1 + -(-len(objects) // 3), page.width, page.crf) \
+            if page else None
         annotation = self.config.annotation.model_copy(update={
             "palette": palette, "color_by": "track", "show_traces": False, "show_boxes": False})
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, annotation)
@@ -286,6 +294,9 @@ class ClickToTrackPipeline:
             self.rows.append(row)
         if self._mask_writer is not None:
             self._mask_writer.write(self._mask_frame(masks))
+        if self.clip is not None:
+            self.clip.add(index, frame, *pack_masks(masks, self.info.resolution_wh,
+                                                    len(self.logs)))
         return self._draw(frame, masks, visible, index)
 
     # --- drawing ----------------------------------------------------------------------------
@@ -471,5 +482,12 @@ class ClickToTrackPipeline:
             target = output_dir / f"{stem}_prompts.jpg"
             cv2.imwrite(str(target), self.prompt_image)
             files["prompts"] = target
+        if self.clip is not None and self.rows:
+            self._close()
+            files.update(write_page(
+                output_dir / f"{stem}_review.html", self.config.page, self.clip, self.config,
+                logs=self.logs, names=self.names, colours=self.hex_colours, rows=self.rows,
+                prompts=self.objects, applied=self.applied, fps=self.info.fps,
+                size_wh=self.info.resolution_wh, from_app=self.prompts is not None))
         return files
 

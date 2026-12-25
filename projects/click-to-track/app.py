@@ -1,5 +1,6 @@
 """Gradio demo: click the objects to follow on the first frame (boxes, or include / exclude
-points), optionally a correction on a later frame, and SAM 2.1 follows each one's mask.
+points), optionally a correction on a later frame, and SAM 2.1 follows each one's mask. The mask
+check below the results shows where it may have gone wrong.
 
     python projects/click-to-track/app.py
 """
@@ -22,7 +23,7 @@ from logic import (
 )
 from pipeline import ClickToTrackConfig, ClickToTrackPipeline, hex_to_bgr
 
-from core.app import launch, preview_frame, result_outputs, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, result_outputs, run_upload, to_rgb
 from core.config import load_config
 from core.video import video_info
 
@@ -229,11 +230,17 @@ def analyse(video: str | None, frame: np.ndarray | None, clicks: ClickPrompts,
                            f"{len(prompts)} objects.")
     progress(0, desc="Loading SAM 2")
     model = get_model(int(imgsz))
-    config = DEFAULTS.model_copy(update={"source": Path(video), "model": model.config})
+    sample = is_sample(video)
+    config = DEFAULTS.model_copy(update={"source": DEFAULTS.source if sample else Path(video),
+                                         "model": model.config})
+    if config.page and not sample:
+        config = config.model_copy(  # the note is about the sample
+            update={"page": config.page.model_copy(update={"note": ""})})
     pipeline = ClickToTrackPipeline(config, model=model, prompts=prompts,
                                     corrections=list(corrections))
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
-    return result_outputs(result)
+    check = page_frame(result.extras["page"], "Mask check") if config.page else ""
+    return *result_outputs(result), check
 
 
 def build_demo() -> gr.Blocks:
@@ -277,8 +284,13 @@ def build_demo() -> gr.Blocks:
             with gr.Column():
                 result_video = gr.Video(label="Annotated result", interactive=False)
                 table = gr.Dataframe(label="Objects", interactive=False)
-                files = gr.File(label="Result files (JSON, CSVs, mask video, prompts image)",
-                                interactive=False)
+                files = gr.File(label="Result files (JSON, CSVs, mask video, prompts image, "
+                                      "check page)", interactive=False)
+        gr.Markdown("## The mask check\nWhere an object was lost or its mask looks wrong, and a "
+                    "record per object. A box pulled there gives the command with the correction. "
+                    "The same page is in the files as `..._review.html`: there it also keeps the "
+                    "answers.")
+        check = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
 
@@ -308,7 +320,7 @@ def build_demo() -> gr.Blocks:
                         show_progress="hidden")
         run.click(analyse, inputs=[video, frame_state, clicks_state, corrections_state, imgsz,
                                    max_seconds],
-                  outputs=[result_video, table, files], concurrency_limit=1)
+                  outputs=[result_video, table, files, check], concurrency_limit=1)
     return demo
 
 

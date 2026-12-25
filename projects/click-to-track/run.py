@@ -65,6 +65,8 @@ def main() -> None:
     overrides.update(prompt_overrides(args))
     overrides["model.imgsz"] = args.imgsz
     config = load_config(args.config, ClickToTrackConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
 
     print(f"source  {config.source}")
     pipeline = ClickToTrackPipeline(config)
@@ -89,6 +91,8 @@ def main() -> None:
     for item in summary["corrections"]["not_reached"]:
         print(f"warning: the correction on frame {item['frame']} (object {item['object']}) was "
               "never reached")
+    if "page" in result.extras:
+        print(f"open    {result.extras['page']}")
 
 
 if __name__ == "__main__":
