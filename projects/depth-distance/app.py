@@ -22,7 +22,7 @@ from pipeline import (
     same_video,
 )
 
-from core.app import launch, result_outputs, run_upload
+from core.app import launch, page_frame, result_outputs, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -59,12 +59,13 @@ def analyse(video: str | None, classes: list[str], alert: float, near: float, fa
         raise gr.Error("Pick at least one class.")
     if near is None or far is None or near <= 0 or near > far:
         raise gr.Error("The near boundary must be positive and not beyond the far one.")
-    hysteresis = DEFAULTS.bands.hysteresis
+    hysteresis, page = DEFAULTS.bands.hysteresis, DEFAULTS.page
     if is_sample(video):
         depth = DEFAULTS.depth.model_copy(update={"every": int(every)})
     else:  # the sample's reference points do not belong to another camera
         depth = DEFAULTS.depth.model_copy(update={"every": int(every), "reference": None,
                                                   "scale": scale if scale else None})
+        page = page and page.for_another_camera()
         if not scale:  # raw units: the hysteresis in metres keeps its share of "near"
             hysteresis = raw_unit_hysteresis(DEFAULTS.bands, near)
     config = DEFAULTS.model_copy(update={
@@ -72,6 +73,7 @@ def analyse(video: str | None, classes: list[str], alert: float, near: float, fa
         "bands": DEFAULTS.bands.model_copy(update={"near": near, "far": far,
                                                    "hysteresis": hysteresis}),
         "alert": DEFAULTS.alert.model_copy(update={"distance": alert if alert else None}),
+        "page": page,
     })
     progress(0, desc="Loading models")
     pipeline = DepthDistancePipeline(
@@ -89,7 +91,8 @@ def analyse(video: str | None, classes: list[str], alert: float, near: float, fa
         note = (f"Scale: **{depth_info['scale_m_per_unit']} m per model unit** "
                 f"({depth_info['scale_source']}). ")
     note += f"{len(result.summary['alert_events'])} alert event(s)."
-    return (*result_outputs(result), alerts, note)
+    approaches = page_frame(result.extras["approach page"], "Close approaches") if page else ""
+    return (*result_outputs(result), alerts, note, approaches)
 
 
 def build_demo() -> gr.Blocks:
@@ -135,13 +138,15 @@ def build_demo() -> gr.Blocks:
                 table = gr.Dataframe(label="Every object: closest approach, mean distance, "
                                            "time in the near band", interactive=False)
                 alerts = gr.Dataframe(label="Alert events", interactive=False)
-                files = gr.File(label="Result files (JSON, CSV)", interactive=False)
+                files = gr.File(label="Result files (JSON, CSV, HTML)", interactive=False)
+        approaches = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
         run.click(analyse,
                   inputs=[video, classes, alert, near, far, scale, every, confidence,
                           max_seconds],
-                  outputs=[result_video, table, files, alerts, note], api_name="analyse")
+                  outputs=[result_video, table, files, alerts, note, approaches],
+                  api_name="analyse")
     return demo
 
 

@@ -64,6 +64,11 @@ def main() -> None:
         overrides["bands.hysteresis"] = args.hysteresis
     config = load_config(args.config, DepthDistanceConfig, overrides)
     file_config = load_config(args.config, DepthDistanceConfig)
+    if config.page and (args.source or args.scale is not None or args.uncalibrated):
+        # Title, note and the checked distances are about the sample and its fitted scale.
+        for field, nothing in (("title", ""), ("note", ""), ("checked", [])):
+            if f"page.{field}" not in overrides:
+                setattr(config.page, field, nothing)
 
     print(f"source  {config.source}")
     foreign = without_foreign_reference(config, load_config(HERE / "config.yaml",
@@ -99,6 +104,8 @@ def main() -> None:
     else:
         print("scale   none - distances are raw model units, not metres")
     print(f"alerts  {len(result.summary['alert_events'])} event(s)")
+    if "approach page" in result.extras:
+        print(f"open    {result.extras['approach page']}")
 
 
 if __name__ == "__main__":

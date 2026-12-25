@@ -13,6 +13,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import supervision as sv
+from approach_page import ApproachPage, ApproachRecorder
 from depth import DepthEstimator, DepthModel
 from logic import (
     BAND_NAMES,
@@ -139,6 +140,8 @@ class DepthDistanceConfig(ProjectConfig):
     alert: AlertConfig = Field(default_factory=AlertConfig)
     inset: InsetConfig = Field(default_factory=InsetConfig)
     panel: PanelAnchor = "top-left"
+    page: ApproachPage | None = None
+    """Also write the close approaches, ``<stem>_approaches.html`` (``approach_page.py``)."""
 
 
 def same_video(video: str | Path | LiveSource, sample: str | Path | LiveSource) -> bool:
@@ -248,6 +251,7 @@ class DepthDistancePipeline:
         )
         self.inset_image: np.ndarray | None = None
         self.inset_range: tuple[float, float] | None = None
+        self.recorder = None if config.page is None else ApproachRecorder(config.page, info)
 
     # ------------------------------------------------------------------ per frame
 
@@ -329,6 +333,8 @@ class DepthDistancePipeline:
             "near_objects": sum(band == NEAR for band in bands),
             "alerts_open": len(open_alerts),
         })
+        if self.recorder is not None:
+            self.recorder.add(frame, index, ids, tracked.xyxy, smoothed, scale, self.depth)
         return self._draw(frame, tracked, ids, classes, smoothed, bands, open_alerts, closest,
                           time_s)
 
@@ -520,13 +526,23 @@ class DepthDistancePipeline:
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """Per-frame timeline next to the standard outputs."""
+        """Per-frame timeline and the page of close approaches next to the standard outputs."""
         path = output_dir / f"{stem}_timeline.csv"
         if self.timeline:
             write_table(path, self.timeline)
         else:
             path.write_text(",".join(TIMELINE_COLUMNS) + "\n", encoding="utf-8")
-        return {"timeline": path}
+        extras = {"timeline": path}
+        if self.recorder is not None:
+            alert, bands = self.config.alert, self.config.bands
+            data = self.recorder.data(self.log.records(), self.class_names, self.scale,
+                                      "m" if self.calibrated else "", alert.distance,
+                                      bands.hysteresis, alert.max_gap_seconds, bands.near,
+                                      self.config.distance.min_samples)
+            written = self.recorder.write(output_dir / f"{stem}_approaches.html", data)
+            names = {"page": "approach page", "video": "approach page video"}
+            extras.update({names[key]: file for key, file in written.items()})
+        return extras
 
 
 __all__ = ["FAR", "MID", "NEAR", "DepthDistanceConfig", "DepthDistancePipeline"]

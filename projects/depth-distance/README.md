@@ -23,7 +23,7 @@ median depth inside its mask, with the mask's edge left out → scaled to metres
 fitted from reference points of known distance → smoothed per object → near / mid / far bands
 with hysteresis → alert events ([`logic.py`](logic.py)).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Close approaches](#close-approaches) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -43,6 +43,7 @@ run, and writes to `outputs/depth-distance/`:
 | `sample_summary.json` | the depth settings used (checkpoint, input size, every N-th frame, device, the fitted scale and the raw depth at each reference point), the distance, band and alert settings, objects per class, the closest approach, every alert event (object, start, end, duration, minimum distance) and every object |
 | `sample_summary.csv` | one row per object: `tracker_id,class,first_seen_s,last_seen_s,min_distance_m,mean_distance_m,closest_at_s,near_s,alerts` (`near_s`: time in the near band) |
 | `sample_timeline.csv` | one row per frame: `time_s,nearest_id,nearest_class,nearest_distance,objects,near_objects,alerts_open` |
+| `sample_approaches.html` | [close approaches](#close-approaches): every object with its closest distance, and an alarm limit that can be moved |
 
 In the video, masks are coloured by band (red near, amber mid, green far, grey not measured yet)
 and labelled `#12 car 63 m`; a `!` and a red frame mark open alerts. A panel shows the nearest
@@ -113,10 +114,61 @@ python projects/depth-distance/app.py
 Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another port). It starts
 on the sample with its reference points. Pick the classes, the alert distance, the band
 boundaries, how often the depth model runs and the confidence, then get the annotated video,
-the per-object table, the alert events and the JSON/CSV files. The sample's reference points
+the per-object table, the alert events, the page of close approaches and the files. The sample's reference points
 belong to its camera; for your own video enter a scale (metres per model unit) if you have one,
 or leave it at 0 to get raw model units - the thresholds are then in raw units too, and the
 band/alert hysteresis is 4 % of the near boundary (as 2 m is of 50 m).
+
+## Close approaches
+
+![The page of close approaches: an alarm in the video, the limit with the number of alarms for every other limit, and the record of the closest car](../../assets/depth-distance/approaches.jpg)
+
+Open `outputs/depth-distance/sample_approaches.html` with a double click. It is one file and needs
+no server. It is there to try out a limit on a recording, not to protect anybody: the page says so
+at the top, whatever video it shows.
+
+- **The limit.** Pull the slider and the alarms follow at once, by the same rule as in the program:
+  6 at 42 m, 11 at 45 m, 17 at 50 m, 22 at 55 m. The bars above the slider show the number for every
+  other limit.
+- **The records.** Every object with its picture at the closest point, the distance and the time,
+  the alarms first. Doubtful ones say why: only just under or above the limit, or cut by the edge of
+  the picture. On the sample all six alarms at 42 m are cars that are already cut by the edge.
+- **The answers.** "Should this set off the alarm?" Yes, no, or measured wrong. Once there is a yes
+  and a no, the page counts needless and missed alarms for every limit and names the limits with the
+  fewest mistakes. An object measured wrong leaves the count.
+- **The picture.** Distances as numbers or as a range (below), or the depth map in place of the
+  video, to see where a distance comes from.
+- **Report.** The distance of the nearest object over time, the alarms for each limit, and a table
+  with the time from an alarm to the closest point: at 42 m it is 0.1 s, at 55 m 0.5 s. Then all 27
+  objects, which **Save as CSV** takes along with the answers and notes.
+
+Answers, notes and the limit stay in the browser. To use a limit in the program, take the `--alert`
+it shows. The page does not change the annotated video.
+
+**What stands behind a reading.** The table of [measured errors](#accuracy-the-54-m-rectangle) starts
+from the true distance. Somebody who reads a distance needs it the other way round, so the same check
+(3,000 measurements of 26 whole vehicles, here with the smoothed distance that is shown) was sorted
+by the reading. The range holds the middle 80 % of the true depths, rounded outwards:
+
+| It reads | It was really | Measurements | Vehicles |
+|---|---|---|---|
+| 45-50 m | 37-46 m | 42 | 8 |
+| 50-55 m | 38-51 m | 119 | 13 |
+| 55-60 m | 38-53 m | 242 | 18 |
+| 60-70 m | 41-63 m | 520 | 21 |
+| 70-80 m | 50-76 m | 478 | 20 |
+| 80-100 m | 65-96 m | 797 | 19 |
+| 100-120 m | 83-114 m | 558 | 18 |
+| 120-150 m | 110-136 m | 202 | 11 |
+
+No whole vehicle reads under 45 m, so the page gives no range there. The measurements of one vehicle
+follow each other and are not independent, and the ranges come from the clip they are shown on: on
+another day they may be wider. They belong to this camera and its fitted scale, and are left out for
+any other `--source`, with `--scale` and with `--uncalibrated`.
+
+During the first 2 s the scale is still being fitted and the shown distances are up to 7 % longer
+than the final ones in the table. The alarms go by what was shown at the time; where that differs by
+half a metre or more, the record says so (cars 0 and 3).
 
 ## Configuration
 
@@ -150,6 +202,10 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `inset.*`, `panel` | top-right, 25 % wide; top-left | depth-map inset and panel placement |
 | `annotation.palette` | red, amber, green, grey | colours for near, mid, far, not measured yet |
 | `tracker.*`, `annotation.*` | | other ByteTrack and drawing settings |
+| `page.title`, `page.note` | the sample | heading and text of [close approaches](#close-approaches). Without the `page` section no page is written |
+| `page.checked` | 8 ranges | what was really there for a reading (`reads`, `really`, `checks`, `objects`); empty = no ranges on the page |
+| `page.width`, `page.depth_width`, `page.fps`, `page.crf` | `960`, `640`, `15`, `28` | the video and the depth maps in the page |
+| `page.embed_mb` | `60` | a larger video is written next to the page instead of into it, and the depth maps are left out |
 
 Command-line flags override the file:
 
@@ -358,6 +414,46 @@ to a third; from every 5th frame single objects' minimum distances move by sever
   harmless for distances.
 - Speed is bounded by two networks per frame (one every third frame) on the CPU, and by
   full-resolution mask handling and video encoding.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Site and yard managers | see where people and machines come close, and move the walkway |
+| Makers of mobile robots | a cheap second opinion next to the real distance sensor |
+
+**Features a product needs**
+
+1. **Set-up on foot.** Somebody stands at 5, 10 and 20 m, the installer clicks their feet, and the
+   page shows the fitted scale and the error left at each point.
+2. **Distances as a range**: "35 to 45 m" on the label and in the files, not "39.6 m". The
+   [page](#close-approaches) can show them, for this camera; the files still hold single numbers.
+3. **A log of close approaches**: which machine, who or what came near, the closest distance,
+   seconds spent near, and the clip. The page has the first version, for one recording.
+4. **Limits per place and job**: one for a reversing loader, another for a parked one. On the page a
+   person finds one limit for the whole picture by answering alarms.
+5. **A map of close approaches** by spot and shift, to compare before and after a barrier is moved.
+6. **A daily check of the scale** against something that never moves, such as a dock post.
+
+**Before it can be trusted**
+
+- Vehicles at 35 to 45 m read 36 % too far, trucks 63 %. That is the dangerous direction: what is
+  close looks further away than it is.
+- Nothing nearer than 35 m and no person was measured, and a yard needs exactly those.
+- What does hold is the order: 97 % of pairs were ranked correctly. "Which is nearest" can be used
+  long before "how many metres".
+
+**First pilot.** One fixed camera over a loading yard, two weeks. Measure 200 distances between 3
+and 20 m with a laser meter, half of them to people. Go on if 90 % are within 15 %; stop if the
+nearest ones still read more than 25 % too far after calibration.
+
+**Check first.** Never the only thing between a machine and a person: stopping a machine needs a
+sensor certified for it. The training data of the depth weights is not named (see [Licence
+notes](#licence-notes)), so ask before selling anything built on them. A log of who walked where is
+a record about employees.
 
 ## Sample video
 

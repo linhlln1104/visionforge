@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Close approaches</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.demo{border:1px solid var(--pink);color:var(--ink);border-radius:999px;padding:3px 12px;font-size:13px;white-space:nowrap}
+.led{display:flex;gap:26px} .led b{display:block;font:680 34px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums} .led small{color:var(--soft);font-size:13px} .led .due b{color:var(--pink)}
+.tabs{display:flex;gap:4px;padding:10px 14px;border-bottom:1px solid var(--edge);position:sticky;top:0;background:var(--panel);z-index:2;align-items:center} .tabs button{padding:5px 13px}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:none;padding:9px 16px;white-space:normal} .item:hover{background:var(--raise)!important} .item b{color:var(--ink);font-weight:600;display:block} .item small{color:var(--soft);font-size:13px;display:block} .item .grow{flex:1;min-width:0} .item .t{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums} .item .t small{font-variant-numeric:tabular-nums}
+.item img{width:83px;height:52px;border-radius:6px;object-fit:cover;background:var(--well);flex:none;display:block}
+.why{color:var(--pink)!important}
+.name{display:flex;align-items:center;gap:8px} .name b{font-size:19px;color:var(--ink)} .name .x{margin-left:auto}
+.shot{width:100%;aspect-ratio:2.1;object-fit:cover;border-radius:10px;display:block;margin:12px 0 0;background:var(--well)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:12px 0 0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.ask{border:1px solid var(--lit);border-radius:10px;padding:12px;margin-top:14px} .ask p{margin:0;color:var(--ink);font-weight:600}
+.limit{display:flex;gap:10px;align-items:baseline;margin-top:10px;color:var(--soft)} .limit b{margin-left:auto;color:var(--ink);font:680 20px/1 var(--sans);font-variant-numeric:tabular-nums}
+#limit{width:100%;padding:0;margin:0;display:block} #steps{display:block;width:100%;cursor:pointer;margin-top:6px} #path{display:block;width:100%;margin-top:12px}
+.sub{padding:12px 16px 6px;color:var(--soft);font-size:13px;margin:0} .hint{margin:10px 0 0;font-size:13px;color:var(--soft)} .hint b{color:var(--ink);font-weight:600} .hint button{padding:2px 10px;font-size:13px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px}
+code{font:13px ui-monospace,Consolas,monospace;color:var(--ink);background:var(--well);border:1px solid var(--edge);border-radius:6px;padding:3px 8px;display:inline-block}
+td b{color:var(--ink)} td img{width:70px;height:44px;border-radius:5px;object-fit:cover;display:block} tr[data-id],tr[data-l]{cursor:pointer} tr[data-id]:hover td,tr[data-l]:hover td{background:var(--raise)} tr.on td{background:#1c1433}
+@media (max-width:460px){ .two{grid-template-columns:minmax(0,1fr)} header{flex-wrap:wrap} .demo{order:9} }
+</style>
+</head>
+<body>
+<header><h1>Close approaches<i>.</i></h1>
+  <nav><button data-go="watch" aria-current="page">Watch</button><button data-go="past">Report</button></nav>
+  <span class="demo">A demonstration, not a safety system</span>
+  <span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="watch" class="split">
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;bottom:12px"><button id="m-tag">Distances</button><button id="m-range">As a range</button><button id="m-depth">Depth map</button></div></div>
+      <div class="key" id="key"></div></div>
+    <aside><section id="top"><div class="led" id="led"></div>
+        <label class="limit" for="limit"><span>Alarm when closer than</span><b id="limit-says"></b></label>
+        <svg id="steps" role="img" aria-label="Number of alarms for each limit"></svg><input type="range" id="limit" aria-label="Alarm limit">
+        <div id="hints"></div></section>
+      <div id="panel"></div></aside>
+  </div>
+  <div id="past" class="page" hidden>
+    <div class="filters"><span class="muted" id="past-title"></span><button id="csv" class="x go">Save as CSV</button></div>
+    <div class="facts" id="facts"></div>
+    <div class="cols">
+      <div class="two">
+        <div class="plot"><h2>Distance of the nearest object</h2><svg id="near" role="img" aria-label="Distance of the nearest object over time"></svg><p class="cap">Dashed: the limit. Click to see that moment.</p></div>
+        <div class="plot"><h2>Alarms for each limit</h2><div class="leg" id="sweep-leg"></div><svg id="sweep" role="img" aria-label="Alarms, needless and missed ones for each limit"></svg><p class="cap">Click to set the limit.</p></div>
+      </div>
+      <div class="wrap"><table><thead><tr><th>Limit</th><th>Alarms</th><th>Time with an alarm</th><th>From alarm to closest point</th><th>Rightly</th><th>Needless</th><th>Missed</th></tr></thead><tbody id="limits"></tbody></table></div>
+      <p class="cap" style="margin-top:-12px">Rightly, needless and missed count your answers, one for each object.</p>
+      <div class="wrap" id="checked"><table><thead><tr><th>When it reads</th><th>It was really, 8 times of 10</th><th>Checks</th></tr></thead><tbody id="checked-rows"></tbody></table></div>
+      <div class="wrap"><table id="all"><thead><tr><th></th><th>Object</th><th>Closest</th><th>At</th><th>On average</th><th>In view</th><th id="near-head"></th><th>Alarms</th><th>To know</th><th>Answer</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by approach_page.py
+/*PLAYER.JS*/
+/* <rule> AlertMonitor of logic.py: what the program would report with this limit */
+function alarms(D,limit){ const open=new Map(), all=[];
+  D.seen.forEach((row,i)=>{ const t=D.frames[i]/D.source_fps;
+    for(const [id,d] of row){ const e=open.get(id); if(!e){ if(d<limit){ const n={id,from:t,to:t,least:d,at:t}; open.set(id,n); all.push(n); } continue; }
+      if(d>limit+D.margin){ open.delete(id); continue; } e.to=t; if(d<e.least){ e.least=d; e.at=t; } }
+    for(const [id,e] of open) if(t-e.to>D.max_gap+1e-9) open.delete(id); }); return all; }
+/* what the answers say about a limit: yes = it should set off an alarm, no = it should not, wrong = left out */
+function judge(events,answers){ const kept=events.filter(e=>answers[e.id]!=="wrong"), ids=new Set(kept.map(e=>e.id)), of=a=>Object.keys(answers).filter(i=>answers[i]===a).map(Number);
+  return {events:kept,ids,right:of("yes").filter(i=>ids.has(i)).length,missed:of("yes").filter(i=>!ids.has(i)).length,needless:of("no").filter(i=>ids.has(i)).length}; }
+/* </rule> */
+const LIGHT="#a58ef9", VIOLET="#6f45f2", SKY="#45a5e0", PINK="#f8608d", INK="#f1eefb", MUTE="#6d6880", W=DATA.width, H=DATA.height, U=DATA.unit?` ${DATA.unit}`:"";
+const store=memory("close-approaches:"+DATA.key), E=store.all; E.answers??={}; E.notes??={};
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1), many=(n,a,b)=>`${n} ${n===1?a:b||a+"s"}`, secs=s=>`${s.toFixed(1)} s`, at=t=>`${hms(t)}.${Math.floor(t*10+1e-6)%10}`, median=l=>{ l=[...l].sort((a,b)=>a-b); const m=l.length>>1; return l.length%2?l[m]:(l[m-1]+l[m])/2; };
+const ALL=DATA.objects, byId=new Map(ALL.map(o=>[o.id,o])), MAIN=ALL.filter(o=>!o.brief); for(const o of ALL){ o.url=pictureUrl(o.picture); o.line=[]; }
+DATA.seen.forEach((row,i)=>{ for(const [id,d] of row) byId.get(id)?.line.push([DATA.frames[i]/DATA.source_fps,d]); }); for(const o of ALL) o.least=Math.min(...o.line.map(q=>q[1]));
+const AT=[]; for(const [id,l] of Object.entries(DATA.boxes)) for(const b of l) (AT[b[0]]??=[]).push({id:+id,b});
+/* limits to choose from: from just under the closest one to where most have set off an alarm */
+const least=ALL.map(o=>o.least).sort((a,b)=>a-b), first=DATA.limit??DATA.near, low=Math.min(first,least[0]??first)*.85, high=Math.max(first*1.3,least[Math.floor(least.length*.8)]??0), STEP=[.01,.02,.05,.1,.2,.5,1,2,5].find(s=>(high-low)/s<=80)||10, DIGITS=STEP<.1?2:STEP<1?1:0, LIMITS=[]; for(let k=Math.floor(low/STEP);k*STEP<=high+STEP;k++) LIMITS.push(+(k*STEP).toFixed(2));
+const SWEEP=LIMITS.map(l=>alarms(DATA,l)), length=v=>`${v.toFixed(1)}${U}`, short=v=>v===null?"":`${v>=10?Math.round(v):v.toFixed(1)}${U}`, limitText=v=>`${+v.toFixed(2)}${U}`;
+const title=o=>`${cap(o.kind)} ${o.id}`, ANSWER={yes:"Yes, too close",no:"No, this is fine",wrong:"Measured wrong"}, band=v=>DATA.checked.find(c=>v>=c.reads[0]&&v<c.reads[1])||null;
+let limit=E.limit??first, res, sel=null, page="watch", tags=true, ranges=false, depth=false, until=null;
+
+/* ---- what a person has to look at: reasons from the program's own signals ---- */
+const inside=(e,t)=>t>=e.from-1e-6&&t<=e.to+1e-6, mine=o=>res.events.filter(e=>e.id===o.id), wrong=o=>E.answers[o.id]==="wrong", missedBy=o=>o.least-limit;
+function why(o){ const l=[], a=res.ids.has(o.id), d=missedBy(o); if(wrong(o)) return l; if(a&&-d<DATA.margin) l.push(`Only ${length(Math.max(.1,-d))} under the limit`); if(!a&&d<DATA.margin) l.push(`${length(Math.max(.1,d))} above the limit, no alarm`); if(o.cut&&(a||d<DATA.margin)) l.push("Cut by the edge of the picture"); return l; }
+const near=()=>MAIN.filter(o=>!res.ids.has(o.id)&&!wrong(o)&&missedBy(o)<DATA.margin), due=()=>[...new Set([...res.events.map(e=>byId.get(e.id)),...near()])].filter(o=>!E.answers[o.id]), order=l=>[...l].sort((a,b)=>a.least-b.least);
+function recount(){ res=judge(alarms(DATA,limit),E.answers); }
+/* the limits with the fewest mistakes, if the answers can tell */
+function best(){ const l=Object.values(E.answers), yes=l.filter(a=>a==="yes").length, no=l.filter(a=>a==="no").length; if(!yes||!no) return null; const m=SWEEP.map(s=>{ const j=judge(s,E.answers); return j.missed+j.needless; }), k=Math.min(...m); let runs=[], a=-1; m.forEach((v,i)=>{ if(v===k){ if(a<0) a=i; if(i===m.length-1||m[i+1]!==k){ runs.push([a,i]); a=-1; } } }); const run=runs.sort((p,q)=>q[1]-q[0]-(p[1]-p[0]))[0]; return {mistakes:k,from:LIMITS[run[0]],to:LIMITS[run[1]],pick:LIMITS[(run[0]+run[1])>>1],n:yes+no}; }
+const keep=()=>{ store.keep(); draw(); }, setLimit=v=>{ limit=v; if(v===first) delete E.limit; else E.limit=v; keep(); };
+
+/* ---- the picture ---- */
+const pic=v=>Math.round(v*DATA.fps), here=()=>AT[pic(P.v)]||[], deep=document.createElement("video"); deep.muted=true; deep.playsInline=true; deep.preload="auto"; if(DATA.depth) deep.src=URL.createObjectURL(new Blob([Uint8Array.from(atob(DATA.depth),c=>c.charCodeAt(0))],{type:"video/mp4"}));
+const label=v=>{ if(v===null) return ""; const c=ranges&&band(v); return c?`${c.really[0]} to ${c.really[1]}${U}`:ranges?`${short(v)}?`:short(v); };
+const P=player({data:DATA,clip:CLIP,label:"The recording with the distance of every object",leap:2,speeds:[.25,.5,1,2],speed:2,
+  still:()=>{ if(!depth) return null; const t=P.video.currentTime; if(Math.abs(deep.currentTime-t)>(P.video.paused?.01:.12)&&!deep.seeking) deep.currentTime=t; return deep.readyState>=2?deep:null; },
+  jump:["Next alarm",()=>{ const l=[...res.events].sort((a,b)=>a.from-b.from); if(!l.length) return null; const e=l.find(e=>e.from>P.v+.05)||l[0]; open(byId.get(e.id),e.from); return null; }],
+  tick(){},
+  pick(q){ let best=null, size=1e9; for(const {id,b} of here()){ const a=(b[3]-b[1])*(b[4]-b[2]); if(q[0]>=b[1]-2&&q[0]<=b[3]+2&&q[1]>=b[2]-2&&q[1]<=b[4]+2&&a<size&&byId.has(id)){ best=id; size=a; } } return best; },
+  name(id){ const o=byId.get(id), d=here().find(q=>q.id===id)?.b[6]; return `${title(o)}${d==null?"":`, ${length(d)} now`}, closest ${length(o.closest)}`; },
+  choose(id){ if(id!==null){ sel=id; draw(); } else if(sel!==null){ sel=null; draw(); } },
+  paint(p){ const c=p.ctx, on=res.events.filter(e=>inside(e,p.v)), hot=new Set(on.map(e=>e.id)); if(on.length){ const [x0,y0]=p.scr([0,0]), [x1,y1]=p.scr([W,H]); c.lineWidth=5; c.strokeStyle=PINK; c.strokeRect(x0+2.5,y0+2.5,x1-x0-5,y1-y0-5); }
+    for(const {id,b} of here()){ const me=id===sel, d=b[6], col=hot.has(id)?PINK:d!==null&&d<DATA.near?LIGHT:SKY; p.corners(b.slice(1,5),me?INK:col,me||p.hover===id); if(d===null||(p.cw<560&&!me&&!hot.has(id)&&d>=DATA.near)) continue; if(tags||me){ const [x,y]=p.scr([(b[1]+b[3])/2,b[2]]); p.pill(label(d),x,y-5,me&&!hot.has(id)?INK:col,"#0b0814",me||hot.has(id)); } }
+    if(until!==null&&p.v>=until&&!p.video.paused){ until=null; p.video.pause(); } },
+  strip(X){ return MAIN.map(o=>`<rect x="${X(o.at)-1}" width="2" y="17" height="9" fill="${res.ids.has(o.id)?PINK:LIGHT}" opacity="${wrong(o)?.25:1}"/>`).join("")+res.events.map(e=>`<rect x="${X(e.from)}" width="${Math.max(2.5,X(e.to)-X(e.from))}" y="3" height="11" fill="${PINK}"/>`).join(""); }});
+deep.addEventListener("seeked",()=>{ if(depth) P.draw(); }); deep.addEventListener("loadeddata",()=>{ if(depth) P.draw(); }); P.video.addEventListener("play",()=>{ if(depth){ deep.playbackRate=P.video.playbackRate; deep.play(); } }); P.video.addEventListener("pause",()=>deep.pause());
+function playPart(o){ const l=mine(o), a=l[0]?.from??o.at, b=l[l.length-1]?.to??o.at; until=null; P.seek(Math.max(0,Math.min(a,o.at)-1)); P.video.addEventListener("seeked",()=>{ until=Math.min(P.R.len-.1,Math.max(b,o.at)+.7); $("play").click(); },{once:true}); }
+function open(o,t=o.at){ sel=o.id; until=null; P.seek(t); draw(); }
+
+/* ---- side panel ---- */
+function draw(){ recount(); headline(); sel===null?list():detail(byId.get(sel)); P.strip(); P.draw(); if(page==="past") past(); }
+function headline(){ const n=due().length; $("led").innerHTML=`<div class="${res.events.length?"due":""}"><b>${res.events.length}</b><small>${res.events.length===1?"alarm":"alarms"}</small></div><div><b>${MAIN.length}</b><small>${many(MAIN.length,"object").replace(/^\d+ /,"")}</small></div><div><b>${n}</b><small>to check</small></div>`;
+  $("limit-says").textContent=limitText(limit); const r=$("limit"); r.min=LIMITS[0]; r.max=LIMITS[LIMITS.length-1]; r.step=STEP; r.value=limit; bars();
+  const c=band(limit), b=best(), lowest=DATA.checked[0]?.reads[0]; let h="";
+  if(!DATA.unit) h+=`<p class="hint">Distances are in units of the model, not in metres.</p>`; if(DATA.limit===null) h+=`<p class="hint">The run itself had no alarm. This limit is only on the page.</p>`;
+  if(DATA.checked.length) h+=`<p class="hint">${c?`When it reads ${limitText(limit)}, it was really <b>${c.really[0]} to ${c.really[1]}${U}</b> away in 8 of 10 checks.`:limit<lowest?`Readings under ${limitText(lowest)} were never checked.`:"Readings this far were never checked."}</p>`;
+  if(res.right+res.needless+res.missed) h+=`<p class="hint">By your answers: ${res.right} rightly, <b>${res.needless}</b> needless, <b>${res.missed}</b> missed.</p>`;
+  if(b) h+=`<p class="hint">Fewest mistakes (${b.mistakes}) with a limit of <b>${b.from===b.to?limitText(b.from):`${+b.from.toFixed(2)} to ${limitText(b.to)}`}</b>${limit>=b.from&&limit<=b.to?"":` <button data-use="${b.pick}">Use ${limitText(b.pick)}</button>`}</p>`;
+  if(limit!==first) h+=`<p class="hint">For the program: <code>--alert ${+limit.toFixed(2)}</code> <button data-use="${first}">Back to ${limitText(first)}</button></p>`; $("hints").innerHTML=h; }
+/* one bar for each limit, as high as its number of alarms; the ends of the bars line up with the slider's thumb */
+function bars(){ const v=$("steps"), h=54, w=svgBox(v,h), n=LIMITS.length, X=i=>8+(w-16)*i/(n-1), m=SWEEP.map(s=>judge(s,E.answers).events.length), top=Math.max(1,...m), on=Math.min(n-1,Math.max(0,Math.round((limit-LIMITS[0])/STEP))), bw=Math.max(1,(w-16)/(n-1)-1); v.innerHTML=m.map((k,i)=>`<rect x="${X(i)-bw/2}" width="${bw}" y="${h-1-(h-4)*k/top}" height="${(h-4)*k/top+1}" fill="${i===on?INK:LIMITS[i]<limit?PINK:"#3b2f6b"}"/>`).join(""); v.onclick=e=>{ const q=v.getBoundingClientRect(); setLimit(LIMITS[Math.min(n-1,Math.max(0,Math.round((e.clientX-q.left-8)/(w-16)*(n-1))))]); }; }
+const row=o=>`<button class="item" data-id="${o.id}">${o.url?`<img src="${o.url}" alt="">`:""}<span class="grow"><b>${esc(title(o))}</b><small class="${E.answers[o.id]?"":"why"}">${E.answers[o.id]?ANSWER[E.answers[o.id]]:why(o).join(". ")}</small></span><span class="t"><b class="${res.ids.has(o.id)?"why":""}">${length(o.closest)}</b><small>${hms(o.at)}</small></span></button>`;
+function list(){ const a=order(ALL.filter(o=>res.ids.has(o.id))), n=order(near()), out=order(ALL.filter(wrong)), rest=order(MAIN.filter(o=>!a.includes(o)&&!n.includes(o)&&!out.includes(o))), part=(t,l)=>l.length?`<p class="sub">${t}</p>${l.map(row).join("")}`:"";
+  $("panel").innerHTML=(a.length?part("Set off an alarm",a):`<p class="sub">Nothing came closer than ${limitText(limit)}.</p>`)+part("Just above the limit",n)+part("Farther away",rest)+part("Measured wrong, not counted",out); }
+function detail(o){ const l=[...order(ALL.filter(q=>res.ids.has(q.id))),...order(near()),...order(MAIN.filter(q=>!res.ids.has(q.id)&&!near().includes(q)))], i=l.indexOf(o), a=E.answers[o.id], ev=mine(o), w=why(o), c=o.cut?null:band(o.closest), go=k=>l[(i+k+l.length)%l.length].id;
+  $("panel").innerHTML=`<section><div class="name"><b>${esc(title(o))}</b><span class="x muted">${i<0?"":`${i+1} of ${l.length}`}</span>${i<0?"":`<button data-id="${go(-1)}" aria-label="The one before">◀</button><button data-id="${go(1)}" aria-label="The next one">▶</button>`}<button data-close aria-label="Back to the list">✕</button></div>
+    ${w.length?`<p class="hint why">${w.join(". ")}${o.cut?", so only the visible part was measured":""}.</p>`:""}${o.url?`<img class="shot" src="${o.url}" alt="${esc(title(o))} at its closest point">`:""}<div class="stack"><button class="go" data-play>Play this part</button><button data-closest>Closest point</button></div>
+    <div class="ask"><p>${a?`You said: ${ANSWER[a].toLowerCase()}`:"Should this set off the alarm?"}</p><div class="stack" style="margin-top:10px">${a?"<button data-undo>Take it back</button>":Object.entries(ANSWER).map(([k,t])=>`<button data-answer="${k}">${t}</button>`).join("")}</div></div>
+    <svg id="path" role="img" aria-label="Its distance over time"></svg>
+    <dl><dt>Closest</dt><dd>${length(o.closest)} at ${at(o.at)}</dd>${DATA.checked.length?`<dt>Really</dt><dd>${c?`${c.really[0]} to ${c.really[1]}${U}, 8 times of 10`:o.cut?"not known, it is cut off":"not checked at this distance"}</dd>`:""}${ev.map(e=>`<dt>Alarm</dt><dd>${at(e.from)}, ${secs(e.to-e.from)} long</dd>`).join("")}<dt>In view</dt><dd>${at(o.from)} to ${at(o.to)}</dd></dl>
+    ${Math.abs(o.shown-o.closest)>=.5?`<p class="hint">The scale was still being fitted: at that moment the program saw ${length(o.shown)}, and the alarm goes by that.</p>`:""}
+    <div class="stack"><input id="note" style="flex:1" maxlength="120" value="${esc(E.notes[o.id]||"")}" placeholder="Note" aria-label="Note on this object"></div></section>`; path(o); }
+/* the object's distance while it was in view, with the limit */
+function path(o){ const v=$("path"), h=96, w=svgBox(v,h), l=o.line; if(!l.length) return; const d=l.map(q=>q[1]), lo=Math.min(limit,...d)*.94, hi=Math.max(limit,...d)*1.03, a=l[0][0], b=Math.max(a+.2,l[l.length-1][0]), X=t=>4+(w-8)*(t-a)/(b-a), Y=q=>h-6-(h-12)*(q-lo)/(hi-lo);
+  v.innerHTML=`<rect width="${w}" height="${h}" rx="6" fill="#0a0713"/><rect x="0" width="${w}" y="${Y(limit)}" height="${h-Y(limit)}" fill="${PINK}" opacity=".12"/><line x1="0" x2="${w}" y1="${Y(limit)}" y2="${Y(limit)}" stroke="${PINK}" stroke-dasharray="4 4"/><polyline points="${l.map(q=>`${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(" ")}" fill="none" stroke="${LIGHT}" stroke-width="2"/><g ${FONT}><text x="${X(a)+4}" y="${Math.min(h-8,Math.max(14,Y(d[0])+(Y(d[0])>h/2?-8:16)))}">${short(d[0])}</text><text x="${w-8}" y="${Math.min(h-8,Math.max(14,Y(d[d.length-1])+(Y(d[d.length-1])>h/2?-8:16)))}" text-anchor="end">${short(d[d.length-1])}</text></g>`; v.onclick=e=>{ const q=v.getBoundingClientRect(); P.seek(a+(e.clientX-q.left-4)/(w-8)*(b-a)); P.draw(); }; v.style.cursor="pointer"; }
+$("panel").onclick=e=>{ const q=k=>e.target.closest(`[data-${k}]`); let b; if(b=q("id")) open(byId.get(+b.dataset.id)); else if(q("close")){ sel=null; draw(); } else if(q("play")) playPart(byId.get(sel)); else if(q("closest")) open(byId.get(sel)); else if(b=q("answer")){ E.answers[sel]=b.dataset.answer; keep(); } else if(q("undo")){ delete E.answers[sel]; keep(); } };
+$("panel").addEventListener("change",e=>{ if(e.target.id==="note"){ const v=e.target.value.trim(); if(v) E.notes[sel]=v; else delete E.notes[sel]; store.keep(); } });
+$("limit").oninput=e=>setLimit(+(+e.target.value).toFixed(2)); $("hints").onclick=e=>{ const b=e.target.closest("[data-use]"); if(b) setLimit(+b.dataset.use); };
+
+/* ---- report ---- */
+const together=l=>{ let s=0, end=-1e9; for(const e of [...l].sort((a,b)=>a.from-b.from)){ const b=e.to+1/DATA.source_fps; s+=Math.max(0,b-Math.max(end,e.from)); end=Math.max(end,b); } return s; };
+const kinds=l=>{ const n={}; for(const o of l) n[o.kind]=(n[o.kind]||0)+1; return Object.entries(n).sort().map(([k,v])=>many(v,k,k==="person"?"people":k==="bus"?"buses":undefined)).join(", "); };
+function past(){ const f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`, c=[...MAIN].sort((a,b)=>a.closest-b.closest)[0];
+  $("past-title").textContent=`The whole recording, ${secs(P.R.len)}`; $("near-head").textContent=`Under ${limitText(DATA.near)}`;
+  $("facts").innerHTML=f(MAIN.length,`objects${MAIN.length?`: ${esc(kinds(MAIN))}`:""}`)+f(res.events.length,`alarms closer than ${limitText(limit)}`)+f(secs(together(res.events)),"with an alarm")+(c?f(length(c.closest),`the closest, ${esc(title(c).toLowerCase())}`):"")+f(due().length,"to check");
+  const told=Object.values(E.answers).some(a=>a!=="wrong"); $("limits").innerHTML=rowsOfLimits().map(q=>`<tr data-l="${q.limit}"${Math.abs(q.limit-limit)<1e-9?' class="on"':""}><td><b>${limitText(q.limit)}</b></td><td>${q.alarms}</td><td>${secs(q.time)}</td><td>${q.ahead===null?"":secs(q.ahead)}</td>${told?`<td>${q.right}</td><td>${q.needless}</td><td>${q.missed}</td>`:"<td></td><td></td><td></td>"}</tr>`).join("");
+  $("checked").hidden=!DATA.checked.length; $("checked-rows").innerHTML=DATA.checked.map(q=>`<tr><td>${q.reads[0]} to ${q.reads[1]}${U}</td><td><b>${q.really[0]} to ${q.really[1]}${U}</b></td><td>${q.checks} on ${many(q.objects,"object")}</td></tr>`).join("");
+  $("rows").innerHTML=[...ALL].sort((a,b)=>a.closest-b.closest).filter(o=>!o.brief||res.ids.has(o.id)).map(o=>`<tr data-id="${o.id}"><td>${o.url?`<img src="${o.url}" alt="">`:""}</td><td><b>${esc(title(o))}</b></td><td class="${res.ids.has(o.id)?"why":""}">${length(o.closest)}</td><td>${at(o.at)}</td><td>${length(o.mean)}</td><td>${at(o.from)} to ${at(o.to)}</td><td>${o.near_s?secs(o.near_s):""}</td><td>${mine(o).length||""}</td><td>${why(o).join(". ")}</td><td>${ANSWER[E.answers[o.id]]||""}</td><td>${esc(E.notes[o.id]||"")}</td></tr>`).join(""); nearest(); sweep(); }
+/* round limits over the whole choice, with the program's and the chosen one */
+function rowsOfLimits(){ const span=LIMITS[LIMITS.length-1]-LIMITS[0], s=[.01,.02,.05,.1,.2,.5,1,2,5,10,20,50].find(q=>span/q<=8)||100, l=new Set([first,limit]); for(let k=Math.ceil(LIMITS[0]/s);k*s<=LIMITS[LIMITS.length-1];k++) l.add(+(k*s).toFixed(2)); return [...l].sort((a,b)=>a-b).map(q=>{ const j=judge(alarms(DATA,q),E.answers); return {limit:q,alarms:j.events.length,time:together(j.events),ahead:j.events.length?median(j.events.map(e=>e.at-e.from)):null,right:j.right,needless:j.needless,missed:j.missed}; }); }
+const grid=(l,w,b,top,Y,unit)=>{ const step=[.1,.2,.5,1,2,5,10,20,50,100].find(s=>top/s<=5)||200; let g=""; for(let q=0;q<=top+1e-9;q+=step) g+=`<line x1="${l}" x2="${w-10}" y1="${Y(q)}" y2="${Y(q)}" stroke="#1f1836"/><text x="${l-6}" y="${Y(q)+4}" text-anchor="end">${+q.toFixed(1)}${unit}</text>`; return g; };
+function nearest(){ const v=$("near"), h=200, w=svgBox(v,h), l=42, b=h-22, pts=DATA.seen.map((r,i)=>{ let m=null; for(const [id,d] of r) if(!m||d<m[1]||d===m[1]&&id<m[0]) m=[id,d]; return [DATA.frames[i]/DATA.source_fps,m]; }), top=Math.max(limit,...pts.map(q=>q[1]?.[1]||0))*1.08, X=t=>l+(w-l-10)*t/P.R.len, Y=q=>b-(b-6)*q/top; let d="", last=null;
+  for(const [t,m] of pts){ if(!m){ last=null; continue; } d+=`${last===null?"M":"L"}${X(t).toFixed(1)} ${Y(m[1]).toFixed(1)}`; last=t; }
+  v.innerHTML=`<g ${FONT}>${grid(l,w,b,top,Y,U)}<line x1="${l}" x2="${w-10}" y1="${Y(limit)}" y2="${Y(limit)}" stroke="${PINK}" stroke-dasharray="4 4"/><g opacity=".2">${res.events.map(e=>`<rect x="${X(e.from)}" width="${Math.max(2,X(e.to)-X(e.from))}" y="6" height="${b-6}" fill="${PINK}"/>`).join("")}</g><path d="${d}" fill="none" stroke="${LIGHT}" stroke-width="2"/>${P.R.axis(X,h-4,0,P.R.len,w<560?3:6)}<rect x="${l}" y="0" width="${w-l-10}" height="${b}" fill="transparent" data-i="0" style="cursor:pointer"/></g>`; let k=0;
+  const spot=e=>{ const q=v.getBoundingClientRect(), t=(e.clientX-q.left-l)/(w-l-10)*P.R.len; k=0; while(k<pts.length-1&&pts[k+1][0]<=t) k++; }; hoverable(v,()=>{ const [t,m]=pts[k]||[0,null]; return m?`${at(t)}  ${title(byId.get(m[0])||{kind:"object",id:m[0]})}, ${length(m[1])}`:at(t); },()=>{ const [t,m]=pts[k]; go("watch"); sel=m&&byId.has(m[0])?m[0]:null; P.seek(t); draw(); }); const move=v.onpointermove; v.onpointermove=e=>{ spot(e); move(e); }; }
+function sweep(){ const v=$("sweep"), h=200, w=svgBox(v,h), l=30, b=h-22, j=SWEEP.map(s=>judge(s,E.answers)), told=j.some(q=>q.needless||q.missed), top=Math.max(1,...j.map(q=>q.events.length))*1.06, n=LIMITS.length, X=i=>l+(w-l-10)*i/(n-1), Y=q=>b-(b-6)*q/top, line=(f,col,x=2)=>`<path d="${j.map((q,i)=>`${i?`H${X(i).toFixed(1)}V`:`M${X(0)} `}${Y(f(q)).toFixed(1)}`).join("")}" fill="none" stroke="${col}" stroke-width="${x}"/>`, S=[1,2,5,10,20,50].map(s=>s*STEP).find(s=>(LIMITS[n-1]-LIMITS[0])/s<=(w<460?5:9))||100*STEP, at0=(limit-LIMITS[0])/(LIMITS[n-1]-LIMITS[0])*(n-1); let g="";
+  LIMITS.forEach((q,i)=>{ if(Math.abs(q/S-Math.round(q/S))<1e-6) g+=`<text x="${X(i)}" y="${h-5}" text-anchor="${i>n-3?"end":"middle"}">${+q.toFixed(2)}${U}</text>`; });
+  $("sweep-leg").innerHTML=`<span><i style="background:${LIGHT}"></i>alarms</span>${told?`<span><i style="background:${PINK}"></i>needless</span><span><i style="background:${SKY}"></i>missed</span>`:""}`;
+  v.innerHTML=`<g ${FONT}>${grid(l,w,b,top,Y,"")}${g}${line(q=>q.events.length,LIGHT)}${told?line(q=>q.needless,PINK)+line(q=>q.missed,SKY):""}<line x1="${X(at0)}" x2="${X(at0)}" y1="0" y2="${b}" stroke="${INK}" stroke-dasharray="4 4"/><rect x="${l}" y="0" width="${w-l-10}" height="${b}" fill="transparent" data-i="0" style="cursor:pointer"/></g>`; let k=0;
+  hoverable(v,()=>`${limitText(LIMITS[k])}: ${many(j[k].events.length,"alarm")}${told?`, ${j[k].needless} needless, ${j[k].missed} missed`:""}`,()=>setLimit(LIMITS[k])); const move=v.onpointermove; v.onpointermove=e=>{ const q=v.getBoundingClientRect(); k=Math.min(n-1,Math.max(0,Math.round((e.clientX-q.left-l)/(w-l-10)*(n-1)))); move(e); }; }
+$("limits").onclick=e=>{ const r=e.target.closest("tr[data-l]"); if(r) setLimit(+r.dataset.l); }; $("all").onclick=e=>{ const r=e.target.closest("tr[data-id]"); if(r){ go("watch"); open(byId.get(+r.dataset.id)); } };
+const table=()=>{ const u=DATA.unit||"raw"; return [["object","class",`closest_${u}`,"closest_at_s",`average_${u}`,"first_seen_s","last_seen_s",`under_${+DATA.near.toFixed(2)}_s`,`limit_${u}`,"alarms","cut_by_the_edge","answer","note"],...ALL.filter(o=>!o.brief||res.ids.has(o.id)).map(o=>[o.id,o.kind,o.closest.toFixed(1),o.at.toFixed(2),o.mean.toFixed(1),o.from.toFixed(2),o.to.toFixed(2),o.near_s.toFixed(2),+limit.toFixed(2),mine(o).length,o.cut?"yes":"",ANSWER[E.answers[o.id]]||"",E.notes[o.id]||""])]; };
+$("csv").onclick=()=>saveCsv("close-approaches.csv",table());
+
+/* ---- shell ---- */
+$("key").innerHTML=`<span><i style="background:${PINK}"></i>alarm</span><span><i style="background:${LIGHT}"></i>under ${limitText(DATA.near)}</span><span><i style="background:${SKY}"></i>farther</span><span id="key-more"></span>`;
+const pressed=()=>{ $("m-tag").setAttribute("aria-pressed",tags); $("m-range").setAttribute("aria-pressed",ranges); $("m-depth").setAttribute("aria-pressed",depth); $("key-more").textContent=depth?"Depth map: bright is near":ranges?"What was really there, 8 times of 10. ?: not checked":""; P.draw(); };
+$("m-range").hidden=!DATA.checked.length; $("m-depth").hidden=!DATA.depth; $("m-tag").onclick=()=>{ tags=!tags; pressed(); }; $("m-range").onclick=()=>{ ranges=!ranges; if(ranges) tags=true; pressed(); }; $("m-depth").onclick=()=>{ depth=!depth; if(depth&&!P.video.paused) deep.play(); pressed(); };
+const go=pages(["watch","past"],id=>{ page=id; if(id==="past"){ P.video.pause(); past(); } $("bar").hidden=id!=="watch"; P.draw(); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&sel!==null&&page==="watch"){ sel=null; draw(); } }); addEventListener("resize",()=>{ page==="past"?past():bars(); });
+recount(); P.start(); draw(); pressed();
+</script>
+</body>
+</html>
