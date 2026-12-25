@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Street sheet</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+#source a{overflow-wrap:anywhere}
+.under{flex:none;border-top:1px solid var(--edge);padding:9px 14px 4px;position:relative} .under svg{display:block;width:100%;cursor:crosshair;touch-action:pan-y} .under h2{margin:0 0 4px;display:flex;gap:6px 16px;align-items:baseline;flex-wrap:wrap} .under h2 span{font-weight:400;color:var(--soft);font-size:13px}
+#street .stage{min-height:200px}
+.led{display:flex;gap:28px;align-items:baseline} .led b{display:block;font:680 34px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums} .led small{color:var(--soft);font-size:13px}
+.row{display:flex;align-items:center;gap:10px} .t{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} aside input:not([type]),aside input[type=text]{width:100%}
+.groups{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px;gap:0 8px;font-variant-numeric:tabular-nums} .groups>span{color:var(--soft);font-size:13px;text-align:right;padding:4px 0} .groups>span.v{color:var(--ink);font-size:14px}
+.sw{display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px 0;color:var(--ink);text-align:left;border-radius:4px;min-width:0} .sw i{width:16px;height:16px;border-radius:4px;border:2px solid var(--c);background:var(--c);flex:none} .sw[aria-pressed]{background:none;border:0;color:var(--ink)} .sw[aria-pressed=false]{color:var(--soft)} .sw[aria-pressed=false] i{background:none} .sw.sub{padding-left:24px;font-size:13px} .sw.sub i{width:12px;height:12px}
+ul.list{margin:0;padding:0;list-style:none} ul.list li{padding:9px 0;border-top:1px solid var(--edge)} ul.list li:first-child{border-top:0;padding-top:0} ul.list b{color:var(--ink);font-weight:600} ul.list .stack{margin-top:6px} ul.list button{padding:3px 10px;font-size:13px}
+.two{height:100%;display:grid;grid-template-columns:minmax(430px,5fr) minmax(0,7fr);gap:0;overflow:hidden} .two>div{overflow-y:auto;padding:16px 20px;min-width:0} .two>div+div{border-left:1px solid var(--edge)}
+.st{display:grid;grid-template-columns:30px 128px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--edge)} .st canvas{width:128px;aspect-ratio:16/9;border-radius:6px;background:var(--well);display:block;cursor:pointer} .st .rank{font:680 20px/1 var(--sans);color:var(--ink);text-align:right} .st b{color:var(--ink)} .st small{color:var(--soft)}
+.gauge{position:relative;height:12px;margin:6px 0 4px;background:var(--raise);border-radius:3px} .gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:3px} .gauge u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.ab{display:flex;flex-direction:column;gap:4px} .ab button{padding:3px 10px;font-size:13px}
+.low{color:var(--pink)} .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px} .pair figure{margin:0;min-width:0} .pair canvas{width:100%;display:block;border-radius:10px;background:var(--well)} .pair figcaption{margin-top:7px;color:var(--soft)} .pair figcaption b{color:var(--ink);display:block;font-size:16px}
+.diff{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 12px;align-items:center;margin-top:16px;font-variant-numeric:tabular-nums} .diff .bars{display:grid;gap:3px} .diff .bars div{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px} .diff .bars i{height:12px;border-radius:0 4px 4px 0;min-width:2px;flex:none} .diff .bars div+div i{opacity:.55} .diff>div{padding:6px 0} .diff .d{text-align:right;color:var(--ink)}
+td.k,th.k{text-align:right} label.f{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px;margin-top:8px;color:var(--soft)} .half{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px}
+.chip{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media (max-width:960px){ .two,.half{display:block;height:auto} .two>div{padding:14px 16px} .two>div+div{border-left:0;border-top:1px solid var(--edge)} .st{grid-template-columns:22px 96px minmax(0,1fr) auto;gap:4px 10px} .st canvas{width:96px} .half>div+div{margin-top:20px} }
+</style>
+</head>
+<body>
+<header><h1>Street sheet<i>.</i></h1>
+  <nav><button data-go="street" aria-current="page">Drive</button><button data-go="ranks">Stretches</button><button data-go="report">Report</button></nav>
+  <span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="street" class="split">
+    <div class="view">
+      <div class="stage" id="stage"><div class="float" style="left:12px;top:12px"><button id="lab-on" data-lab="1" aria-pressed="true">Labels</button><button data-lab="0" aria-pressed="false">Video only</button></div></div>
+      <div class="under"><h2>Share of the picture over the drive<span id="cap"></span></h2><svg id="area" role="img" aria-label="Share of the picture of every group over the drive"></svg><div class="tip"></div></div>
+    </div>
+    <aside><section><div class="led"><div><b id="led-all"></b><small id="led-all-of"></small></div><div><b id="led-now"></b><small>in this picture</small></div></div></section>
+      <section id="picked" hidden></section>
+      <section id="here"></section>
+      <section><h2>In the picture</h2><div class="groups" id="groups"></div></section>
+      <section><h2>To check</h2><ul class="list" id="checks"></ul></section>
+      <section><h2>Not counted</h2><ul class="list" id="outs"></ul></section></aside>
+  </div>
+  <div id="ranks" class="two" hidden>
+    <div><div class="filters"><h2 style="margin:0" id="ranks-title"></h2><label class="x">Limit <input id="limit" type="number" min="0" max="100" step="1" style="width:74px"> %</label></div><p class="cap" id="ranks-says" style="margin:0 0 8px"></p><div id="list"></div></div>
+    <div><div class="filters"><h2 style="margin:0">Side by side</h2><div class="stack x" style="margin-top:0"><button data-lab="1" aria-pressed="true">Labels</button><button data-lab="0" aria-pressed="false">Video only</button></div></div><div class="pair" id="pair"></div><div class="diff" id="diff"></div><p class="cap" id="diff-says"></p></div>
+  </div>
+  <div id="report" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="cols">
+      <div class="wrap"><table id="table"></table></div>
+      <div class="half"><div class="plot"><h2>This drive</h2><div id="record"></div><div class="stack"><button class="go" id="csv">Save the stretches as CSV</button><button id="csv-all">Save every frame as CSV</button></div></div>
+        <div class="plot"><h2>Not counted</h2><div id="report-outs"></div><h2 style="margin-top:16px">What the figures are</h2><ul style="margin:0;padding-left:18px" id="limits"></ul></div></div>
+    </div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by street_page.py
+/*PLAYER.JS*/
+const INK="#f1eefb", N=DATA.frames, RATE=DATA.rate, EVERY=DATA.every, COLS=DATA.columns, HEAD=DATA.headline, OTHER="#6d6880";
+const store=memory("street-sheet:"+DATA.key), A=store.all; A.names=A.names||{}; A.outs=Array.isArray(A.outs)?A.outs:[]; A.right=A.right||{}; A.record=A.record||{}; A.hidden=Array.isArray(A.hidden)?A.hidden:[];
+const clock=t=>{ const q=Math.round(t*10)/10, m=Math.floor(q/60+1e-9), s=(q-60*m).toFixed(1).replace(/\.0$/,""); return `${m}:${s.split(".")[0].padStart(2,"0")}${s.includes(".")?"."+s.split(".")[1]:""}`; }, at=k=>clock(k/RATE), pct=v=>v===null?"none":`${(100*v).toFixed(1)}%`, span=(a,b)=>`${at(a)} to ${at(b)}`, points=v=>{ const t=Math.abs(100*v).toFixed(1); return t==="0.0"?t:(v<0?"−":"+")+t; };
+const OWNER=Object.fromEntries(DATA.classes.map(c=>[c.id,c.group])), NAME=Object.fromEntries(DATA.classes.map(c=>[c.id,c.name]));
+const REST=DATA.classes.filter(c=>!c.group), COLOUR=Object.fromEntries(DATA.groups.map(g=>[g.name,g.color])), DOUBLE=DATA.classes.some(c=>DATA.groups.filter(g=>g.ids.includes(c.id)).length>1);
+/* the stack: every class once, in the group that owns it; the rest and unlabelled pixels last */
+const LAYERS=[...DATA.groups].sort((a,b)=>(b.name===HEAD)-(a.name===HEAD)).map(g=>({name:g.name,color:g.color,ids:g.ids.filter(i=>OWNER[i]===g.name)}));
+
+/* ---- unpacking: pixel counts, and the label map of every picture as runs ---- */
+async function inflate(code){ const raw=Uint8Array.from(atob(code),c=>c.charCodeAt(0)); return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer(); }
+let COUNTS, RUNS, KINDS, LENGTHS, OFFSET, F=0, page="street", ready=false;
+const [LW,LH]=DATA.labels.size, MAP=new Uint8Array(LW*LH), layer=document.createElement("canvas"); layer.width=LW; layer.height=LH; const lctx=layer.getContext("2d"), pixels=lctx.createImageData(LW,LH), PIX=new Uint32Array(pixels.data.buffer);
+const rgba=(hex,a)=>{ const v=parseInt(hex.slice(1),16); return ((a<<24)|((v&255)<<16)|(v&0xff00)|(v>>16))>>>0; };
+let TABLE=new Uint32Array(256); const colours=()=>{ TABLE=new Uint32Array(256); for(const c of DATA.classes) if(!A.hidden.includes(c.id)) TABLE[c.id]=rgba(COLOUR[c.group]||OTHER,138); };
+function decode(k,map){ let i=OFFSET[k], end=OFFSET[k+1], o=0; for(;i<end;i++){ const n=LENGTHS[i], c=KINDS[i]; PIX.fill(TABLE[c],o,o+n); if(map) map.fill(c,o,o+n); o+=n; } lctx.putImageData(pixels,0,0); return layer; }
+const pictureOf=f=>Math.min(RUNS.length-1,Math.floor(f/EVERY));
+
+/* ---- counting: sums over the frames that count ---- */
+let SUMS, SEEN; const MISSING=new Set(DATA.missing);
+function count(){ SUMS=new Float64Array((N+1)*COLS); SEEN=new Uint32Array(N+1); const out=new Uint8Array(N); for(const o of A.outs) out.fill(1,o.a,o.b); for(const k of MISSING) out[k]=1; for(let k=0;k<N;k++){ const on=out[k]?0:1; SEEN[k+1]=SEEN[k]+on; for(let c=0;c<COLS;c++) SUMS[(k+1)*COLS+c]=SUMS[k*COLS+c]+on*COUNTS[k*COLS+c]; } }
+const share=(a,b,ids)=>SEEN[b]===SEEN[a]?null:sum(ids.map(c=>SUMS[b*COLS+c]-SUMS[a*COLS+c]))/DATA.total/(SEEN[b]-SEEN[a]), inFrame=(k,ids)=>MISSING.has(k)?null:sum(ids.map(c=>COUNTS[k*COLS+c]))/DATA.total;
+const group=name=>DATA.groups.find(g=>g.name===name).ids, head=(a,b)=>share(a,b,group(HEAD));
+/* stretches: from cut to cut. At first the rows of the timeline table */
+const even=s=>{ const l=[]; let last=-1; for(let k=0;k<N;k++){ const b=Math.floor(k/RATE/s+1e-9); if(b!==last){ l.push(k); last=b; } } return l; };
+let cuts=Array.isArray(A.cuts)&&A.cuts.length&&A.cuts[0]===0?A.cuts:even(DATA.bin);
+function stretches(){ const l=cuts.map((a,i)=>({a,b:cuts[i+1]??N,i})).map(s=>({...s,name:A.names[s.a]||`Stretch ${s.i+1}`,named:!!A.names[s.a],v:head(s.a,s.b),seen:SEEN[s.b]-SEEN[s.a]})); l.filter(s=>s.v!==null).sort((p,q)=>q.v-p.v).forEach((s,r)=>s.rank=r+1); return l; }
+const limit=()=>A.limit===undefined?DATA.limit:A.limit;
+const verdict=s=>s.v===null?"":Math.abs(100*s.v-limit())<DATA.margin?"too close to the limit to say":100*s.v<limit()?"below the limit":"";
+const setCuts=l=>{ cuts=[...new Set(l)].filter(k=>k>=0&&k<N).sort((a,b)=>a-b); A.cuts=cuts; for(const k of Object.keys(A.names)) if(!cuts.includes(+k)) delete A.names[k]; store.keep(); pair=[null,null]; all(); };
+
+/* ---- the drive ---- */
+let labels=true, picked=null, X0=null;
+const shade=(p,k)=>{ for(const q of DATA.ignored){ p.outline(q); p.ctx.fillStyle="rgba(6,4,14,.62)"; p.ctx.fill(); p.ctx.lineWidth=1; p.ctx.strokeStyle="rgba(241,238,251,.35)"; p.ctx.stroke(); } };
+const PLAY=player({data:DATA,clip:CLIP,label:"The drive with the label of every part of the picture",leap:1,speeds:[.25,.5,1,2],speed:2,
+  tick(){}, pick([x,y]){ if(!ready||x<0||y<0||x>=DATA.width||y>=DATA.height) return null; const c=MAP[Math.floor(y/DATA.height*LH)*LW+Math.floor(x/DATA.width*LW)]; return c; },
+  name:c=>c===DATA.labels.ignored?"not counted":NAME[c]?`${NAME[c]}${OWNER[c]&&OWNER[c]!==NAME[c]?`, ${OWNER[c]}`:""}`:"no label",
+  paint(p){ if(!ready) return; const k=Math.min(N-1,Math.floor(p.v*DATA.fps+.01)*EVERY); decode(pictureOf(k),MAP); if(labels){ p.ctx.imageSmoothingEnabled=true; p.ctx.drawImage(layer,p.view.x,p.view.y,DATA.width*p.view.k,DATA.height*p.view.k); } shade(p); $("now").textContent=at(k); if(k!==F||!X0){ F=k; if(page==="street") moment(); } },
+  strip(X){ if(!ready) return ""; const g=group(HEAD), n=Math.min(N,600), l=Array.from({length:n},(_,i)=>{ const k=Math.floor(i*N/n); return [X(k/RATE),28-26*(inFrame(k,g)||0)]; }); return `<path d="M${X(0)} 28L${l.map(q=>q.map(v=>v.toFixed(1)).join(" ")).join("L")}L${X(N/RATE)} 28z" fill="${COLOUR[HEAD]}" opacity=".7"/>${A.outs.map(o=>`<rect x="${X(o.a/RATE)}" width="${Math.max(2,X(o.b/RATE)-X(o.a/RATE))}" height="28" fill="#181229" opacity=".85"/>`).join("")}`; }});
+PLAY.R.axis=(X,y,a,b,n)=>{ const s=PLAY.R.near(b-a,n), q=b/n<=2?2:b/n<=5?5:s; return Array.from({length:Math.floor(b/q+1e-6)+1},(_,i)=>i*q).map(t=>`<text x="${X(t)}" y="${y}" text-anchor="${t?t>b*.97?"end":"middle":"start"}">${clock(t)}</text>`).join(""); };   // no time of day: time of the drive
+$("bar").querySelector("[data-by]").insertAdjacentHTML("afterend",`<button data-by="${-1/DATA.fps}">−1 frame</button><button data-by="${1/DATA.fps}">+1 frame</button>`);
+const seek=k=>PLAY.seek(Math.min(N-1,Math.max(0,k))/RATE);
+function moment(){ const c=$("cursor"); if(c&&X0){ c.setAttribute("x1",X0(F)); c.setAttribute("x2",X0(F)); } $("led-now").textContent=pct(inFrame(F,group(HEAD))); document.querySelectorAll("[data-now]").forEach(e=>{ e.textContent=pct(inFrame(F,e.dataset.now.split(",").map(Number))); }); const s=stretchAt(F); if(s.a!==hereAt) here(); }
+const stretchAt=k=>{ const l=stretches(); return l.findLast(s=>s.a<=k); };
+
+/* stacked areas over the drive, the headline group at the bottom so that its height can be read */
+function area(){ const v=$("area"), h=innerWidth<560?170:186, w=svgBox(v,h), l=40, r=8, tp=22, b=20, iw=w-l-r, X=k=>l+iw*k/N, Y=q=>tp+(h-tp-b)*(1-q), n=Math.min(N,Math.max(60,Math.floor(iw/2))); X0=X;
+  const bins=Array.from({length:n},(_,i)=>[Math.floor(i*N/n),Math.max(Math.floor(i*N/n)+1,Math.floor((i+1)*N/n))]), raw=(a,b,ids)=>{ let t=0, m=0; for(let k=a;k<b;k++){ if(MISSING.has(k)) continue; m++; for(const c of ids) t+=COUNTS[k*COLS+c]; } return m?t/m/DATA.total:0; }; let low=bins.map(()=>0), g="";
+  for(const q of LAYERS){ const up=bins.map(([a,b],i)=>low[i]+raw(a,b,q.ids)), x=i=>X((bins[i][0]+bins[i][1])/2); g+=`<path d="M${X(0)} ${Y(up[0]).toFixed(1)}${up.map((u,i)=>`L${x(i).toFixed(1)} ${Y(u).toFixed(1)}`).join("")}L${X(N)} ${Y(up[n-1]).toFixed(1)}L${X(N)} ${Y(low[n-1]).toFixed(1)}${low.map((_,i)=>`L${x(n-1-i).toFixed(1)} ${Y(low[n-1-i]).toFixed(1)}`).join("")}L${X(0)} ${Y(low[0]).toFixed(1)}z" fill="${q.color}" stroke="#060606" stroke-width=".8"/>`; low=up; }
+  g=`<rect x="${l}" y="${tp}" width="${iw}" height="${h-tp-b}" fill="${OTHER}"/>`+g+[0,.5,1].map(q=>`<text x="${l-6}" y="${Y(q)+4}" text-anchor="end">${100*q}%</text>`).join("");
+  const s=stretches(), here=stretchAt(F); g+=s.map(q=>`${q.a?`<line x1="${X(q.a)}" x2="${X(q.a)}" y1="${tp-16}" y2="${h-b}" stroke="#060606" stroke-width="2"/><line x1="${X(q.a)}" x2="${X(q.a)}" y1="${tp-16}" y2="${tp}" stroke="#6d6880"/>`:""}${X(q.b)-X(q.a)>26?`<text x="${(X(q.a)+X(q.b))/2}" y="${tp-7}" text-anchor="middle" fill="${verdict(q)==="below the limit"?"#f8608d":INK}">${esc(fit(q,X(q.b)-X(q.a)))}</text>`:""}`).join("");
+  g+=A.outs.map(o=>`<rect x="${X(o.a)}" y="${tp}" width="${Math.max(2,X(o.b)-X(o.a))}" height="${h-tp-b}" fill="#060606" opacity=".78"/><path d="M${X(o.a)} ${tp}V${h-b}M${X(o.b)} ${tp}V${h-b}" stroke="${INK}" stroke-dasharray="2 3"/>`).join("");
+  g+=`<line x1="${l}" x2="${w-r}" y1="${Y(limit()/100)}" y2="${Y(limit()/100)}" stroke="#060606" stroke-width="3.5"/><line x1="${l}" x2="${w-r}" y1="${Y(limit()/100)}" y2="${Y(limit()/100)}" stroke="${INK}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  if(picked) g+=`<rect x="${X(picked.a)}" y="${tp}" width="${Math.max(2,X(picked.b)-X(picked.a))}" height="${h-tp-b}" fill="${INK}" opacity=".22" stroke="${INK}" stroke-width="1.5"/>`;
+  v.innerHTML=`<g ${FONT}>${g}${PLAY.R.axis(t=>X(t*RATE),h-5,0,N/RATE,w<560?4:7)}<line id="cursor" x1="${X(F)}" x2="${X(F)}" y1="${tp}" y2="${h-b}" stroke="${INK}" stroke-width="2"/></g>`;
+  $("cap").innerHTML=`${LAYERS.map(q=>`<i class="chip" style="background:${q.color}"></i>${esc(q.name)}`).join(" &nbsp; ")} &nbsp; <i class="chip" style="background:${OTHER}"></i>other &nbsp; dashed: ${limit()}% ${esc(HEAD)}. Pull over it to choose frames.${DOUBLE?" A class of two groups is drawn in the last one.":""}`; }
+const fit=(q,w)=>{ const t=q.named?q.name:String(q.i+1), n=Math.floor(w/7); return t.length>n?t.slice(0,Math.max(1,n-1))+"…":t; };
+{ const v=$("area"), tip=v.parentElement.querySelector(".tip"), frame=e=>{ const q=v.getBoundingClientRect(); return Math.round((e.clientX-q.left-40)/(q.width-48)*N); }; let from=null, x0=0;
+  v.onpointerdown=e=>{ from=Math.min(N,Math.max(0,frame(e))); x0=e.clientX; v.setPointerCapture(e.pointerId); };
+  v.onpointermove=e=>{ const k=Math.min(N,Math.max(0,frame(e))); if(from!==null&&Math.abs(e.clientX-x0)>5){ picked={a:Math.min(from,k),b:Math.max(from,k)}; tip.style.display="none"; area(); return; } const f=Math.min(N-1,k); tip.innerHTML=`<b>${at(f)}</b>${A.outs.some(o=>f>=o.a&&f<o.b)?", not counted":""}${LAYERS.map(q=>`<br><i class="chip" style="background:${q.color}"></i>${esc(q.name)} ${pct(inFrame(f,q.ids))}`).join("")}`; tip.style.display="block"; const p=v.parentElement.getBoundingClientRect(), x=e.clientX-p.left; tip.style.left=(x+16+tip.offsetWidth>p.width?x-tip.offsetWidth-14:x+16)+"px"; tip.style.top=Math.min(p.height-tip.offsetHeight-4,e.clientY-p.top-70)+"px"; };
+  v.onpointerup=e=>{ if(from===null) return; const was=from; from=null; if(Math.abs(e.clientX-x0)<=5){ picked=null; seek(Math.min(N-1,was)); area(); } else if(picked&&picked.b>picked.a) seek(picked.a); else picked=null; choice(); }; v.onpointerleave=()=>tip.style.display="none"; }
+const WHY=["something in front of the lens","wiper","wrong labels","standing still"];
+function choice(){ const s=$("picked"), p=picked; s.hidden=!p; if(!p) return; s.innerHTML=`<div class="row"><h2 style="margin:0">Chosen: ${span(p.a,p.b)}</h2><button class="x" id="p-no" aria-label="Drop the choice">✕</button></div><p class="cap">${p.b-p.a} frames, ${esc(HEAD)} ${pct(head(p.a,p.b))}</p><input id="p-why" list="whys" placeholder="Why should they not count?" aria-label="Reason" style="margin-top:8px"><datalist id="whys">${WHY.map(w=>`<option value="${w}">`).join("")}</datalist><div class="stack"><button class="go" id="p-out">Do not count them</button><button id="p-cut">Make it a stretch</button></div>`;
+  $("p-no").onclick=()=>{ picked=null; choice(); area(); }; $("p-out").onclick=()=>leave(p.a,p.b,$("p-why").value.trim()||"no reason typed"); $("p-cut").onclick=()=>{ picked=null; setCuts([...cuts.filter(k=>k<=p.a||k>=p.b),p.a,p.b]); }; }
+function leave(a,b,why){ A.outs.push({a,b,why}); A.outs.sort((p,q)=>p.a-q.a); picked=null; store.keep(); all(); }
+let hereAt=-1;
+function here(){ const s=stretchAt(F); hereAt=s.a; $("here").innerHTML=`<div class="row"><h2 style="margin:0">${span(s.a,s.b)}</h2><b class="t">${pct(s.v)} ${esc(HEAD)}</b></div><p class="cap">${s.rank?`Number ${s.rank} of ${stretches().filter(q=>q.rank).length}${verdict(s)?`, <span class="low">${verdict(s)}</span>`:""}`:"None of its frames count"}${s.seen<s.b-s.a&&s.seen?`, ${s.seen} of ${s.b-s.a} frames count`:""}</p><input id="name" maxlength="60" placeholder="Name of this stretch, such as the street" value="${esc(s.named?s.name:"")}" aria-label="Name of this stretch" style="margin-top:8px"><div class="stack"><button id="cut"${F===s.a?" disabled":""}>Cut here</button>${s.i<cuts.length-1?'<button id="join">Join with the next</button>':""}${A.cuts?`<button id="again">Every ${DATA.bin} s again</button>`:""}</div>`;
+  $("name").oninput=e=>{ const v=e.target.value.trim(); if(v) A.names[s.a]=v; else delete A.names[s.a]; store.keep(); area(); }; $("cut").onclick=()=>setCuts([...cuts,F]); if($("join")) $("join").onclick=()=>setCuts(cuts.filter(k=>k!==cuts[s.i+1])); if($("again")) $("again").onclick=()=>{ delete A.cuts; cuts=even(DATA.bin); for(const k of Object.keys(A.names)) if(!cuts.includes(+k)) delete A.names[k]; store.keep(); pair=[null,null]; all(); }; }
+let open=null;
+function groupList(){ const line=(name,ids,color,sub)=>{ const on=ids.some(i=>!A.hidden.includes(i)); return `<button class="sw${sub?" sub":""}" aria-pressed="${on}" data-ids="${ids}" style="--c:${color}"><i></i>${esc(name)}</button><span class="v" data-now="${ids}">${pct(inFrame(F,ids))}</span><span class="v">${pct(share(0,N,ids))}</span>`; }, sets=DATA.groups.map(g=>[g.name,g.ids,g.color]).concat(REST.length?[["other",REST.map(c=>c.id),OTHER]]:[]);
+  $("groups").innerHTML=`<span style="text-align:left">click to show or hide</span><span>now</span><span>drive</span>`+sets.map(([n,ids,c])=>line(n,ids,c)+(open&&ids.length>1?ids.map(i=>line(NAME[i],[i],c,true)).join(""):"")).join("")+`<button id="more" class="sw" style="color:var(--accent)">${open?"Fewer":"Every class"}</button>`; $("more").onclick=()=>{ open=!open; groupList(); }; }
+$("groups").onclick=e=>{ const b=e.target.closest("[data-ids]"); if(!b) return; const ids=b.dataset.ids.split(",").map(Number), on=ids.some(i=>!A.hidden.includes(i)); A.hidden=A.hidden.filter(i=>!ids.includes(i)).concat(on?ids:[]); store.keep(); colours(); groupList(); PLAY.draw(); };
+const covers=j=>A.outs.some(o=>o.a<=j.start&&o.b>j.end);
+function checks(){ const l=DATA.jumps.map((j,i)=>({...j,i})).filter(j=>!A.right[j.start]&&!covers(j)); $("checks").innerHTML=l.map(j=>{ const m=Object.entries(j.moved).sort((p,q)=>Math.abs(q[1])-Math.abs(p[1])).slice(0,2).map(([n,v])=>`${esc(n)} ${points(v/100)}`).join(", "), wide=j.end>j.start; return `<li><b>${wide?span(j.start,j.end):at(j.start)}</b><br>${wide?`${j.times} jumps`:"Jumps"} from one frame to the next: ${m} points.${j.moved[HEAD]===undefined?` ${esc(HEAD[0].toUpperCase()+HEAD.slice(1))} itself does not jump.`:""}<div class="stack"><button data-see="${j.i}">Look</button>${wide?`<button data-out="${j.i}">Do not count</button>`:""}<button data-ok="${j.i}">It is right</button></div></li>`; }).join("")||"<li>Nothing.</li>"; }
+$("checks").onclick=e=>{ const d=e.target.dataset, j=DATA.jumps[d.see??d.out??d.ok]; if(!j) return; if(d.see!==undefined){ seek(j.start); if(j.end>j.start){ picked={a:j.start,b:j.end+1}; choice(); area(); } } else if(d.out!==undefined) leave(j.start,j.end+1,"wrong labels"); else { A.right[j.start]=1; store.keep(); checks(); } };
+const outLine=(o,i,button)=>`<li><b>${span(o.a,o.b)}</b>, ${esc(o.why)}${button?`<div class="stack"><button data-see="${i}">Look</button><button data-back="${i}">Count again</button></div>`:""}</li>`;
+function outs(){ $("outs").innerHTML=A.outs.map((o,i)=>outLine(o,i,true)).join("")||`<li>Every frame counts. Pull over the chart to leave some out.</li>`; }
+$("outs").onclick=e=>{ const d=e.target.dataset; if(d.see!==undefined) seek(A.outs[d.see].a); if(d.back!==undefined){ A.outs.splice(+d.back,1); store.keep(); all(); } };
+function drive(){ $("led-all").textContent=pct(head(0,N)); $("led-all-of").textContent=`${HEAD}, ${SEEN[N]===N?"whole drive":`${((N-SEEN[N])/RATE).toFixed(1)} s left out`}`; groupList(); checks(); outs(); here(); choice(); area(); moment(); PLAY.strip(); }
+
+/* ---- pictures of a stretch: the frame closest to its mean, from a second copy of the video ---- */
+const still=document.createElement("video"), shots=new Map(), wanted=[]; still.muted=true; still.preload="auto"; let busy=false;
+function typical(s){ const g=DATA.groups.map(q=>share(s.a,s.b,q.ids)); let best=s.a, d=1e9; if(g[0]===null) return Math.floor((s.a+s.b)/2/EVERY)*EVERY; for(let k=Math.ceil(s.a/EVERY)*EVERY;k<s.b;k+=EVERY){ if(SEEN[k+1]===SEEN[k]) continue; const e=sum(DATA.groups.map((q,i)=>Math.abs(inFrame(k,q.ids)-g[i]))); if(e<d){ d=e; best=k; } } return best; }
+function picture(c,k,shown=labels){ const w=Math.max(200,Math.round(c.clientWidth*Math.min(2,devicePixelRatio||1))); c.width=w; c.height=Math.round(w*DATA.height/DATA.width); c.dataset.k=k; const put=()=>{ if(+c.dataset.k!==k) return; const x=c.getContext("2d"); x.drawImage(shots.get(k),0,0,c.width,c.height); if(shown){ x.drawImage(decode(pictureOf(k),null),0,0,c.width,c.height); } const f=c.width/DATA.width; x.fillStyle="rgba(6,4,14,.62)"; for(const q of DATA.ignored){ x.beginPath(); q.forEach(([u,v],i)=>i?x.lineTo(u*f,v*f):x.moveTo(u*f,v*f)); x.fill(); } }; if(shots.has(k)) put(); else { wanted.push([k,put]); next(); } }
+function next(){ if(busy||!wanted.length||still.readyState<1) return; busy=true; const [k,put]=wanted.shift(), done=()=>{ if(!shots.has(k)){ const c=document.createElement("canvas"); c.width=DATA.width; c.height=DATA.height; c.getContext("2d").drawImage(still,0,0); shots.set(k,c); if(shots.size>120) shots.delete(shots.keys().next().value); } put(); busy=false; next(); }; if(shots.has(k)) return done(); still.onseeked=done; still.currentTime=(pictureOf(k)+.5)/DATA.fps; }
+still.onloadeddata=()=>{ busy=false; next(); };
+
+/* ---- stretches: ranked, two side by side ---- */
+let pair=[null,null];
+function ranks(){ const l=stretches(), r=l.filter(s=>s.rank).sort((p,q)=>p.rank-q.rank), rest=l.filter(s=>!s.rank), low=r.filter(s=>verdict(s)==="below the limit"), close=r.filter(s=>verdict(s).startsWith("too")); if(pair[0]===null||!l.some(s=>s.a===pair[0])) pair[0]=r[0]?.a??null; if(pair[1]===null||!l.some(s=>s.a===pair[1])) pair[1]=r.length>1?r.at(-1).a:null;
+  $("ranks-title").textContent=`Most ${HEAD} first`; $("ranks-says").innerHTML=`<b style="color:var(--ink)">${low.length} of ${r.length}</b> below ${limit()}%${close.length?`, ${close.length} too close to say (within ${DATA.margin} points)`:""}. The limit is yours to set.`;
+  $("list").innerHTML=r.concat(rest).map(s=>`<div class="st"><span class="rank">${s.rank||""}</span><canvas data-shot="${s.a}" role="img" aria-label="${esc(s.name)}"></canvas><div><div class="row"><b>${esc(s.name)}</b><b class="t">${pct(s.v)}</b></div><div class="gauge"><i style="width:${100*(s.v||0)}%;background:${COLOUR[HEAD]}"></i><u style="left:${limit()}%"></u></div><small>${span(s.a,s.b)}${s.seen<s.b-s.a?`, ${s.seen} of ${s.b-s.a} frames count`:""}${verdict(s)?`, <span class="low">${verdict(s)}</span>`:""}</small></div><div class="ab"><button data-side="0" data-of="${s.a}" aria-pressed="${pair[0]===s.a}">Left</button><button data-side="1" data-of="${s.a}" aria-pressed="${pair[1]===s.a}">Right</button></div></div>`).join("");
+  $("list").querySelectorAll("canvas").forEach(c=>picture(c,typical(l.find(s=>s.a===+c.dataset.shot)))); both(l); }
+function both(l){ const two=pair.map(a=>l.find(s=>s.a===a)); $("pair").innerHTML=two.map(s=>s?`<figure><canvas style="aspect-ratio:${DATA.width}/${DATA.height}" aria-label="${esc(s.name)}" role="img"></canvas><figcaption><b>${esc(s.name)}</b>${s.rank?`number ${s.rank}, `:""}${span(s.a,s.b)}, picture from ${at(typical(s))}</figcaption></figure>`:"<figure></figure>").join(""); [...$("pair").children].forEach((f,i)=>{ if(two[i]) picture(f.querySelector("canvas"),typical(two[i])); });
+  if(two[0]&&two[1]){ const sets=DATA.groups.concat(REST.length?[{name:"other",ids:REST.map(c=>c.id),color:OTHER}]:[]), v=sets.map(g=>two.map(s=>share(s.a,s.b,g.ids))), most=Math.max(.01,...v.flat().map(q=>q||0)); $("diff").innerHTML=`<div class="muted">group</div><div class="muted">upper bar left, lower bar right</div><div class="d muted">right against left</div>`+sets.map((g,i)=>`<div><i class="chip" style="background:${g.color}"></i>${esc(g.name)}</div><div class="bars">${v[i].map(q=>`<div><i style="width:${82*(q||0)/most}%;background:${g.color}"></i>${pct(q)}</div>`).join("")}</div><div class="d">${v[i][0]===null||v[i][1]===null?"":`${points(v[i][1]-v[i][0])} points`}</div>`).join(""); $("diff-says").textContent="Each picture is the frame closest to the mean of its stretch."; } else { $("diff").innerHTML=""; $("diff-says").textContent=l.length<2?"Cut the drive into two stretches to compare them.":"Choose a stretch for each side."; } }
+$("list").onclick=e=>{ const b=e.target.closest("[data-side]"), c=e.target.closest("canvas"); if(b){ pair[+b.dataset.side]=+b.dataset.of; ranks(); } else if(c){ go("street"); seek(+c.dataset.k); } };
+$("limit").value=limit(); $("limit").oninput=e=>{ const v=+e.target.value; if(e.target.value===""||!(v>=0&&v<=100)) return; A.limit=v; store.keep(); ranks(); };
+
+/* ---- report ---- */
+const sorted=()=>stretches();
+function report(){ const l=sorted(), r=l.filter(s=>s.rank), by=[...r].sort((p,q)=>p.rank-q.rank), low=r.filter(s=>verdict(s)==="below the limit"), f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`; $("facts").innerHTML=f(pct(head(0,N)),`${esc(HEAD)}, ${(SEEN[N]/RATE).toFixed(1)} of ${(N/RATE).toFixed(1)} s counted`)+f(`${low.length} of ${r.length}`,`stretches below ${limit()}%`)+(by.length?f(pct(by[0].v),`most: ${esc(by[0].name)}, ${span(by[0].a,by[0].b)}`)+f(pct(by.at(-1).v),`least: ${esc(by.at(-1).name)}, ${span(by.at(-1).a,by.at(-1).b)}`):"");
+  $("table").innerHTML=`<thead><tr><th>Stretch</th><th>Time</th><th class="k">Rank</th>${DATA.groups.map(g=>`<th class="k"><i class="chip" style="background:${g.color}"></i>${esc(g.name)}</th>`).join("")}<th class="k">Frames</th><th>Remark</th></tr></thead><tbody>${l.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${span(s.a,s.b)}</td><td class="k">${s.rank||""}</td>${DATA.groups.map(g=>`<td class="k">${pct(share(s.a,s.b,g.ids))}</td>`).join("")}<td class="k">${s.seen<s.b-s.a?`${s.seen} of ${s.b-s.a}`:s.seen}</td><td>${verdict(s)}</td></tr>`).join("")}<tr><td><b>Whole drive</b></td><td>${span(0,N)}</td><td></td>${DATA.groups.map(g=>`<td class="k"><b>${pct(share(0,N,g.ids))}</b></td>`).join("")}<td class="k">${SEEN[N]<N?`${SEEN[N]} of ${N}`:N}</td><td></td></tr></tbody>`;
+  const todo=DATA.jumps.filter(j=>!A.right[j.start]&&!covers(j)).length; $("report-outs").innerHTML=`<ul class="list">${A.outs.map((o,i)=>outLine(o,i,false)).join("")||"<li>Every frame counts.</li>"}</ul>${todo?`<p class="low">${todo} ${todo===1?"jump is":"jumps are"} still to be checked.</p>`:""}`;
+  $("limits").innerHTML=[`Shares of the picture${DATA.whole>DATA.total?`, without the ${(100-100*DATA.total/DATA.whole).toFixed(1)}% that are covered by the car or the windscreen`:""}. They are not areas on the ground.`,"Averages over time. Where the car stands still, the same view counts again and again.","Labels of a model. Nobody has checked every frame."].map(t=>`<li>${t}</li>`).join(""); }
+$("record").innerHTML=[["street","Street or route"],["date","Date"],["by","Checked by"],["note","Note"]].map(([k,t])=>`<label class="f">${t} <input data-field="${k}" ${k==="date"?'type="date"':'maxlength="300"'} value="${esc(A.record[k]||"")}"></label>`).join(""); $("record").oninput=e=>{ const k=e.target.dataset.field; if(e.target.value.trim()) A.record[k]=e.target.value.trim(); else delete A.record[k]; store.keep(); };
+const two2=v=>v===null?"":(100*v).toFixed(2), file=end=>`${(A.record.street||"street").replace(/[^\w-]+/g,"-").toLowerCase()}-${end}.csv`;
+$("csv").onclick=()=>saveCsv(file("stretches"),[["stretch","start_s","end_s","rank","frames","frames_counted",...DATA.groups.map(g=>`${g.name}_pct`),"remark"],...sorted().map(s=>[s.name,+(s.a/RATE).toFixed(3),+(s.b/RATE).toFixed(3),s.rank||"",s.b-s.a,s.seen,...DATA.groups.map(g=>two2(share(s.a,s.b,g.ids))),verdict(s)]),["whole drive",0,+(N/RATE).toFixed(3),"",N,SEEN[N],...DATA.groups.map(g=>two2(share(0,N,g.ids))),""],...A.outs.map(o=>["not counted",+(o.a/RATE).toFixed(3),+(o.b/RATE).toFixed(3),"",o.b-o.a,0,...DATA.groups.map(()=>""),o.why])]);
+$("csv-all").onclick=()=>saveCsv(file("frames"),[["time_s","counted",...DATA.classes.map(c=>`${c.name}_pct`)],...Array.from({length:N},(_,k)=>[(k/RATE).toFixed(3),SEEN[k+1]-SEEN[k],...DATA.classes.map(c=>two2(inFrame(k,[c.id])))])]);
+
+/* ---- shell ---- */
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-lab]"); if(!b) return; labels=b.dataset.lab==="1"; document.querySelectorAll("[data-lab]").forEach(q=>q.setAttribute("aria-pressed",String((q.dataset.lab==="1")===labels))); PLAY.draw(); if(page==="ranks") ranks(); });
+function all(){ if(!ready) return; count(); hereAt=-1; if(page==="street") drive(); if(page==="ranks") ranks(); if(page==="report") report(); if(page!=="street") PLAY.strip(); }
+const go=pages(["street","ranks","report"],id=>{ page=id; $("stage").parentElement.offsetWidth; if(id==="ranks"||id==="report") PLAY.video.pause(); all(); });
+addEventListener("resize",()=>all()); addEventListener("keydown",e=>{ if(e.key==="Escape"&&picked){ picked=null; choice(); area(); } });
+(async()=>{ const L=DATA.labels, [c,n,k,l]=await Promise.all([DATA.counts,L.runs,L.kinds,L.lengths].map(inflate)); COUNTS=new Uint32Array(c); RUNS=new Uint32Array(n); KINDS=new Uint8Array(k); LENGTHS=new Uint16Array(l); OFFSET=new Uint32Array(RUNS.length+1); RUNS.forEach((q,i)=>{ OFFSET[i+1]=OFFSET[i]+q; }); ready=true; colours(); count(); PLAY.start(); still.src=PLAY.video.src; all(); })().catch(e=>{ $("led-all").textContent="This browser cannot open the labels"; $("led-all-of").textContent="Use a current Chrome, Edge, Firefox or Safari."; throw e; });
+</script>
+</body>
+</html>

@@ -28,6 +28,7 @@ from logic import (
 )
 from pydantic import Field, field_validator
 from semantic_model import SceneParser, SemanticParser
+from street_page import StreetPage, StreetRecorder
 
 from core.annotate import FONT, WHITE, draw_panel, text_scale
 from core.config import PolygonConfig, ProjectConfig, StrictModel
@@ -93,6 +94,8 @@ class SceneParsingConfig(ProjectConfig):
     """Centred moving average applied to the per-frame series before taking minimum, maximum
     and drawing the chart (0 = off). Means and time bins always use the raw values."""
     overlay: OverlayConfig = Field(default_factory=OverlayConfig)
+    page: StreetPage | None = None
+    """Also write the street sheet, ``<stem>_street.html`` (``street_page.py``)."""
 
     @field_validator("ignore_regions", mode="before")
     @classmethod
@@ -154,6 +157,9 @@ class SceneParsingPipeline:
         self.times: list[float] = []
         self.shares: list[np.ndarray] = []
         self._running_sum = np.zeros(self.num_classes)
+        page = self.config.page
+        self.recorder = StreetRecorder(page, info, self.class_names, self.ignore,
+                                       self.ignore_px) if page else None
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         class_map = self.parser.predict(frame)
@@ -164,6 +170,8 @@ class SceneParsingPipeline:
         self.times.append(index / self.info.fps)
         self.shares.append(shares)
         self._running_sum += shares
+        if self.recorder:
+            self.recorder.add(frame, index, class_map, shares)
 
         scene = colour_overlay(frame, class_map, self.lut, opacity=self.config.overlay.opacity,
                                num_classes=self.num_classes, skip=self.ignore)
@@ -247,7 +255,13 @@ class SceneParsingPipeline:
         chart = output_dir / f"{stem}_chart.png"
         if not cv2.imwrite(str(chart), self.render_chart()):
             raise OSError(f"Could not write {chart}")
-        return {"timeline": timeline, "chart": chart}
+        files = {"timeline": timeline, "chart": chart}
+        if self.recorder and self.shares:
+            colours = {name: f"#{red:02x}{green:02x}{blue:02x}"
+                       for name, (blue, green, red) in self.group_colours.items()}
+            files |= self.recorder.finish(output_dir, stem, self.groups, colours,
+                                          self.config.bin_seconds)
+        return files
 
     def timeline(self) -> list[dict]:
         """One row per time bin: the mean share of every group and every class (percent)."""

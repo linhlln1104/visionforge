@@ -43,3 +43,18 @@ overlay:
   opacity: 0.5                 # 0 = video only, 1 = class colours only
   show_legend: true            # colour key along the bottom of the frame
   colors: {}                   # per-class overrides, e.g. {car: "#ff8800"}; default Cityscapes colours
+
+# The street sheet, <name>_street.html (street_page.py). Delete this section to skip the page.
+page:
+  title: Drive through Kranj, Slovenia
+  note: >-
+    From On the Road: Driving through Kranj by Renato Lozinšek, CC BY 3.0,
+    https://commons.wikimedia.org/wiki/File:On_the_Road-_Driving_through_Kranj.webm, shortened to
+    20 seconds. The weights were trained on Cityscapes: not for commercial use. The figures are
+    shares of the picture, not areas on the ground.
+  headline: green              # the group the stretches are ranked by
+  limit_pct: 30                # an example, not a standard: type your own on the page
+  margin_pct: 1.2              # closer to the limit is too close to say (largest difference to
+                               # the vegetation drawn by hand on three frames, see README.md)
+  jump_pct: 10                 # a larger change from one frame to the next is listed to check
+  embed_mb: 60                 # a larger video is written next to the page

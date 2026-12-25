@@ -33,6 +33,8 @@ def main() -> None:
     if args.no_ignore:
         overrides["ignore_regions"] = []
     config = load_config(args.config, SceneParsingConfig, overrides)
+    if args.source and config.page:
+        config.page = config.page.for_other_video(overrides)
 
     print(f"source  {config.source}")
     pipeline = SceneParsingPipeline(config)
@@ -45,6 +47,8 @@ def main() -> None:
     if headline:
         print("headline " + ", ".join(f"{key.removesuffix('_pct')} {value}%"
                                       for key, value in headline.items()))
+    if "street sheet" in result.extras:
+        print(f"open    {result.extras['street sheet']}")
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ from pipeline import SceneParsingConfig, SceneParsingPipeline
 from semantic_model import SemanticParser
 
 from core.annotate import draw_polygon
-from core.app import launch, preview_frame, result_outputs, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, result_outputs, run_upload, to_rgb
 from core.config import PolygonConfig, load_config
 
 HERE = Path(__file__).resolve().parent
@@ -68,7 +68,11 @@ def analyse(video: str | None, use_default: bool, bottom: float, bin_seconds: fl
             imgsz: int, max_seconds: float, progress=gr.Progress()):
     if not video:
         raise gr.Error("Upload a video (or click the example) first.")
+    page = DEFAULTS.page
+    if page and not is_sample(video):
+        page = page.for_other_video()
     config = DEFAULTS.model_copy(update={
+        "page": page,
         "ignore_regions": make_regions(use_default, bottom),
         "bin_seconds": float(bin_seconds),
         "model": DEFAULTS.model.model_copy(update={"imgsz": int(imgsz)}),
@@ -81,7 +85,9 @@ def analyse(video: str | None, use_default: bool, bottom: float, bin_seconds: fl
     headline = result.summary.get("headline", {})
     text = " | ".join(f"**{key.removesuffix('_pct').replace('_', ' ')}** {value:.1f}%"
                       for key, value in headline.items())
-    return video_path, str(result.extras["chart"]), text, table, files
+    sheet = result.extras.get("street sheet")
+    return (video_path, str(result.extras["chart"]), text, table, files,
+            page_frame(sheet, "Street sheet") if sheet else "")
 
 
 def build_demo() -> gr.Blocks:
@@ -125,6 +131,11 @@ def build_demo() -> gr.Blocks:
                 files = gr.File(label="Summary files (JSON, CSV, timeline CSV, chart)",
                                 interactive=False)
 
+        gr.Markdown("## The street sheet\nThe drive in stretches: ranked, compared, with frames "
+                    "left out by hand. The same page is in the files as `..._street.html`: there "
+                    "it also keeps what you change.")
+        page = gr.HTML()
+
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
 
         video.change(regions_default, inputs=[video], outputs=[use_default])
@@ -134,7 +145,7 @@ def build_demo() -> gr.Blocks:
                              show_progress="hidden")
         run.click(analyse,
                   inputs=[*region_inputs, bin_seconds, imgsz, max_seconds],
-                  outputs=[result_video, chart, headline, table, files])
+                  outputs=[result_video, chart, headline, table, files, page])
     return demo
 
 

@@ -19,7 +19,7 @@ the sky view and the road share.
 minimum / maximum and time bins. Unlike the other projects there is nothing to detect or track:
 every pixel gets one of 19 labels.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The street sheet](#the-street-sheet) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -39,6 +39,7 @@ weights (3.5 MB) on first run, and writes to `outputs/scene-parsing/`:
 | `sample_summary.csv` | one row per class: `class,group,mean_pct,min_pct,max_pct` |
 | `sample_timeline.csv` | one row per 2-second bin: the mean share of every group (`group_*_pct`) and every class (`class_*_pct`) |
 | `sample_chart.png` | the group shares over time, drawn with OpenCV |
+| `sample_street.html` | [the street sheet](#the-street-sheet): the drive with its labels, ranked stretches and a report, with the video inside |
 
 All shares are percentages of the *analysed* pixels: the frame minus the ignore regions (on the
 sample, the dashboard and a toll sticker on the windscreen: 23.9 % of the frame).
@@ -91,6 +92,39 @@ or click the sample, choose what to ignore (the sample's dashboard and windscree
 ticked when the sample is loaded; a strip along the bottom; or nothing - a preview shows it), the time bin and the model input size,
 then get the annotated video, the headline figures, the chart, the per-class table and all files.
 
+## The street sheet
+
+The run also writes `sample_street.html`, one file that opens with a double click and needs no
+server. The app shows the same page below its results. It answers the question behind the average:
+which part of the drive is green, which is bare, and which frames should not be in the figure.
+
+<p align="center"><img src="../../assets/scene-parsing/street.jpg" alt="Ten stretches of the drive ranked by green share with a limit at 30 percent, and beside them the greenest and the barest one with their labels and the share of every group. The 1.4 seconds with wrong labels are left out."></p>
+
+- **Drive.** The video with its labels. Every group and every class can be shown or hidden, and
+  the class under the pointer is named. Below it the shares of all groups over the drive.
+- **Stretches.** The drive starts out in the 2-second rows of the timeline table. Cut it where a
+  street ends, join two parts, give them names. They are ranked by green share, each with the frame
+  closest to its mean. Here 0:04 to 0:06 is the greenest with 63.9 % and 0:14 to 0:16 the barest
+  with 0.3 %.
+- **A limit.** 4 of the 10 stretches are below 30 %. The limit is an example, not a standard: type
+  your own. A stretch within 1.2 points of it is called too close to say, because that was the
+  largest difference to the vegetation drawn by hand.
+- **Side by side.** Any two stretches, with the difference for every group.
+- **To check.** Moments at which a group changes by more than 10 points from one frame to the next.
+  The sample has three. One of them, 0:14.9 to 0:16.3, is the facade that is read as cars.
+- **Not counted.** Pull over the chart to choose frames, type why they should not count, and every
+  figure follows. Without those 1.4 seconds vehicles fall from 2.7 to 2.0 %. Green rises from 35.1
+  to 37.7 %, although no tree was mislabelled: the old town now has less weight. So the page also
+  says when green itself does not jump.
+- **Report.** All stretches with all groups, what was left out and why, and two CSV files, one per
+  stretch and one per frame.
+
+Names, cuts and frames left out stay in your browser. The labels in the page are a copy at 640 × 360
+for looking at; the shares are the pixel counts of the full frame, so an untouched page shows the
+numbers of `sample_summary.json` and `sample_timeline.csv`. The page is 6.4 MB for 20 seconds. A
+drive of more than 200 seconds gets fewer pictures a second, and `--set page.fps=5` makes any page
+smaller. The shares always use every frame.
+
 ## Configuration
 
 Everything lives in [`config.yaml`](config.yaml); the main keys:
@@ -107,6 +141,15 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `groups.<name>.color` | | colour of the group's line in the chart |
 | `bin_seconds` | `2` | length of one row of the timeline CSV |
 | `smoothing_seconds` | `0` | centred moving average before minimum, maximum and chart (means and bins always use raw values) |
+| `page` | on | [the street sheet](#the-street-sheet); delete the section, or use `--set page=null`, to skip it |
+| `page.title`, `page.note` | the sample | shown at the top; dropped with `--source` |
+| `page.headline` | `green` | the group the stretches are ranked by; `null` = the first group |
+| `page.limit_pct`, `page.margin_pct` | `30`, `1.2` | the limit, and how close to it is too close to say |
+| `page.jump_pct` | `10` | a larger change from one frame to the next is listed to be checked |
+| `page.colors` | | colours of the groups on the page, `{green: "#a8e06a"}`; the default ones stay apart for colour-blind readers |
+| `page.fps`, `page.pictures` | `30`, `6000` | most pictures a second and in all in the page |
+| `page.width`, `page.label_width` | `960`, `640` | size of the video and of the labels in the page |
+| `page.crf`, `page.embed_mb` | `28`, `60` | quality of that video; a larger file is written beside the page |
 | `overlay.opacity` | `0.5` | blend of the class colours over the video |
 | `overlay.show_legend` | `true` | colour key along the bottom of the frame |
 | `overlay.colors` | `{}` | per-class colour overrides; the rest use the official Cityscapes colours |
@@ -236,6 +279,47 @@ are reported, and available as `smoothing_seconds`.
   road seen through the windscreen just above the dashboard, as a car (see above).
 - Thin structures (poles, traffic lights, fences) are mostly missed by the nano model; the larger
   `yolo26s-sem.pt` ... `yolo26x-sem.pt` checkpoints score higher on Cityscapes (not tested here).
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| City green and climate offices | which streets have little green at eye level, to decide where to plant next |
+| Planners and landscape architects | a street before and after a redesign, in the same measure |
+
+**Features a product needs**
+
+1. **A map instead of a timeline**: every frame gets its position from the GPS track, and streets
+   are coloured by green view.
+2. **One value per street**, measured every few metres. The demo averages over time, so a red light
+   under a tree makes the street greener.
+3. **The same route next year**: change per street, only between drives of the same season.
+4. **Frames left out, with the reason**: a van beside the car, a wiper, a jump that cannot be true.
+   The user can put them back. The [street sheet](#the-street-sheet) has the first version: it lists
+   the jumps, a person decides.
+5. **A ranked list** of the streets below a target, each with its picture, exported to the city's
+   map system. The sheet ranks the stretches of one drive and saves a CSV, without places.
+
+**Before it can be trusted**
+
+- For almost two seconds a shaded facade is read as a car, up to 30 % of the pixels. Such jumps have
+  to be caught before an average is published.
+- Vegetation was within 1.2 points of the hand drawing and sky up to 2.6 points low, on three frames
+  of one summer drive.
+- Bare winter crowns count as full ones, so summer and winter cannot be compared.
+- Dashboard and sticker, 23.9 % of the picture, are cut out by polygons drawn for this one car.
+
+**First pilot.** Ten streets the city knows well, one dry summer week, each driven twice. Outline
+the crowns by hand in 100 frames. Go on if the green view is within 3 points of the hand drawing on
+average; stop if the second drive moves more than two streets by three places in the ranking.
+
+**Check first.** The weights were trained on Cityscapes, whose licence excludes commercial use and
+counts trained models as derived from it (see [Licence notes](#licence-notes)): paid work needs
+other weights. The figure is a share of the picture. It counts no trees and says nothing by itself
+about heat or health.
 
 ## Sample video
 
