@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import cv2
+import logbook_page
 import numpy as np
 import supervision as sv
 from logic import (
@@ -64,6 +65,7 @@ from core.annotate import (
     draw_tag,
 )
 from core.config import PolygonConfig, ProjectConfig, StrictModel
+from core.logbook import LogbookPage
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
@@ -138,7 +140,7 @@ class ReidLinkingConfig(ProjectConfig):
     """``config.yaml`` schema. ``clips`` holds one entry per sample (source, model, tracker,
     zones); ``clip`` picks one and its entry is merged under the top-level keys (as in
     tracker-comparison), so ``--set model.imgsz=640`` still overrides the clip. A ``source``
-    given on top (``--source``) is another video: the clip's zones are dropped."""
+    given on top (``--source``) is another video: the clip's zones and note are dropped."""
 
     clip: str | None = None
     clips: dict[str, dict[str, Any]] = Field(default_factory=dict)
@@ -155,6 +157,9 @@ class ReidLinkingConfig(ProjectConfig):
     contact_sheet: bool = True
     """Write ``<stem>_links.jpg``: the crops on both sides of every link."""
     panel: PanelAnchor = "top-left"
+    page: LogbookPage | None = None
+    """Also write the link review, ``<stem>_logbook.html`` (``logbook_page.py``). The note of
+    a sample is in its clip."""
 
     @model_validator(mode="before")
     @classmethod
@@ -168,9 +173,13 @@ class ReidLinkingConfig(ProjectConfig):
         if name not in clips:
             raise ValueError(f"unknown clip {name!r}; choose from {sorted(clips)}")
         merged = _deep_merge(clips[name], dict(data))
+        page = data.get("page")
+        if page is None:   # the note of a clip alone asks for no page
+            merged["page"] = None
         if "source" in data:   # another video: the clip's zones and credit do not apply
             merged["zones"] = data.get("zones") or []
             merged["from_project"] = data.get("from_project")
+            merged["page"] = page
         return merged
 
     @property
@@ -385,6 +394,13 @@ class ReidLinkingPipeline:
         self.seen_ids: set[int] = set()
         self.seen_people: set[int] = set()
         self.links_shown = 0
+        self.album = None if self.config.page is None else logbook_page.Album(
+            self.analysis, self.candidate_rows(), self._linked())
+
+    def _linked(self) -> set[tuple[int, int]]:
+        """The pairs linked by the linker drawn in the video."""
+        assert self.analysis is not None
+        return {(f.old, f.new) for f in self.analysis.links[self.config.link.linker]}
 
     def _label(self, track_id: int) -> str:
         root = self.ident.get(track_id, track_id)
@@ -393,6 +409,8 @@ class ReidLinkingPipeline:
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         analysis = self.analysis
         assert analysis is not None
+        if self.album is not None:
+            self.album.look(frame, index)
         scene = frame.copy()
         if self.polygons:
             draw_polygons(scene, self.polygons, colors=(0, 200, 255), fill_opacity=0.08,
@@ -608,6 +626,11 @@ class ReidLinkingPipeline:
             sheet = output_dir / f"{stem}_links.jpg"
             cv2.imwrite(str(sheet), self.contact_sheet(), [cv2.IMWRITE_JPEG_QUALITY, 90])
             files["contact_sheet"] = sheet
+        if self.album is not None:
+            files["logbook"] = logbook_page.write_page(
+                output_dir / f"{stem}_logbook.html", self.config.page, self.analysis,
+                self.candidate_rows(), self.config.link, self.album,
+                output_dir / f"{stem}_annotated.mp4")
         return files
 
     def contact_sheet(self, height: int = 180, per_row: int = 3) -> np.ndarray:

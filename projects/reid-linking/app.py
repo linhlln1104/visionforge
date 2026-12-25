@@ -18,7 +18,7 @@ import pandas as pd
 from pipeline import ReidLinkingConfig, ReidLinkingPipeline
 from reid_model import ReidEncoder
 
-from core.app import launch
+from core.app import launch, page_frame
 from core.config import ModelConfig, load_config
 from core.models import Segmenter, build_segmenter
 from core.runner import run_pipeline
@@ -67,6 +67,9 @@ def analyse(video: str | None, clip_name: str, threshold: float, max_gap: float,
     else:                   # another video: the chosen clip's detector and tracker, no zones
         config = CLIPS[clip_name].model_copy(update={"zones": [], "from_project": None,
                                                      "clip": None})
+        if config.page is not None:   # the note is about the sample
+            config = config.model_copy(
+                update={"page": config.page.model_copy(update={"note": ""})})
     config = config.model_copy(update={
         "source": Path(video),
         "link": config.link.model_copy(update={"threshold": float(threshold),
@@ -103,8 +106,9 @@ def analyse(video: str | None, clip_name: str, threshold: float, max_gap: float,
             + ("Not one of the samples: nobody has checked these links by eye."
                if found is None else
                f"Sample from **{found}**; see the README for the links checked by eye."))
+    page = page_frame(result.extras["logbook"], "Link review") if config.page else ""
     return (str(result.video_path), links, pd.DataFrame(result.table),
-            [str(path) for path in files], note)
+            [str(path) for path in files], note, page)
 
 
 def build_demo() -> gr.Blocks:
@@ -141,12 +145,17 @@ def build_demo() -> gr.Blocks:
                                      interactive=False)
                 table = gr.Dataframe(label="Before / after: people and dwell per linker",
                                      interactive=False)
-                files = gr.File(label="Result files (JSON, CSV, chart, contact sheet)",
+                files = gr.File(label="Result files (JSON, CSV, chart, contact sheet, page)",
                                 interactive=False)
+
+        gr.Markdown("## The link review\nEvery break with both people side by side. The same "
+                    "page is in the result files as `..._logbook.html`: there it also keeps the "
+                    "answers.")
+        page = gr.HTML()
 
         clip.change(pick_clip, inputs=clip, outputs=video, api_visibility="private")
         run.click(analyse, inputs=[video, clip, threshold, max_gap, linker, max_seconds],
-                  outputs=[result_video, links, table, files, note], api_name="link")
+                  outputs=[result_video, links, table, files, note, page], api_name="link")
     return demo
 
 

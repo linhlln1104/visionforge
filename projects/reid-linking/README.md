@@ -28,7 +28,7 @@ be) → three linkers compared: **none**, **motion only** (the rule of
 one-to-one assignment → the video drawn again with the linked identities, and the dwell rule of
 [zone-dwell-time](../zone-dwell-time) before and after.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-videos) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The logbook](#the-logbook) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-videos) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
 
 This is **re-identification within one short clip, to repair tracks**. It does not recognise
 anybody: there are no names and no identities, only "#12 again", within one video. It is not,
@@ -62,6 +62,7 @@ writes to `outputs/reid-linking/`:
 | `zone-dwell-time_visits.csv` | every visit per linker: person, zone, the tracker ids it is made of, enter / exit time, dwell |
 | `zone-dwell-time_similarity.png` | histogram of the similarity of the candidates inside the appearance gate, linked and rejected, with the threshold |
 | `zone-dwell-time_links.jpg` | contact sheet: for every link, the crop the encoder saw on each side, the similarity, time and gap - for checking the links by eye |
+| `zone-dwell-time_logbook.html` | the [logbook](#the-logbook): every break with both people side by side, to answer and correct |
 
 Expected result on the sample (the same links and table on CPU and GPU):
 
@@ -97,9 +98,44 @@ python projects/reid-linking/app.py
 
 Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another port): pick a
 sample clip or upload a video, set the similarity threshold, the longest break and the linker
-drawn, and get the video, the links table, the before / after table and the files. Your own
+drawn, and get the video, the links table, the before / after table, the files and the
+[logbook](#the-logbook). Your own
 video uses the chosen clip's detector and tracker settings, no zones (dwell = time in view), and
 its links have been checked by nobody.
+
+## The logbook
+
+<p align="center"><img src="../../assets/reid-linking/logbook.jpg" alt="The link review: links, ids and people at the top, how alike the two people of each pair look over time with the limit, the list of pairs, and one pair side by side before and after the break"></p>
+
+Every run also writes `<clip>_logbook.html`, a page for whoever checks the links: one file with the
+video inside, opened with a double click. The app shows the same page below the results. Each track
+that started near a lost one is a record: the link that was made or, without a link, the lost track
+that came closest. On the sample that is 8 pairs:
+
+- **3 the same person, 5 another person.** 18 tracker ids become 15 people. The link that is least
+  alike has a similarity of 0.65, and the longest break that was closed lasts 2.1 s.
+- **How alike the two look**, over time, with the limit of 0.60 as a dashed line.
+- **One record per pair**: the clip of the break, both people side by side, the cut-outs the encoder
+  compared, how long the break was, how far off the old path the new track started, the next best
+  candidate, and what [position alone](#how-it-works) would have linked.
+
+**To check** holds the pairs the program itself is unsure of, with the reason: the similarity is
+within 0.05 of the limit, a second candidate looks about as alike, a pair was alike enough but its
+track already had another link, or a link rests on a side without one clear picture. On the sample
+those are 2 of the 3 links: `#9 and #12` (no clear picture of #12) and `#10 and #11` (0.65).
+
+**Your answer** is one button: *same person* (`1`), *other person* (`2`) or *cannot tell* (`3`). The
+links, the number of people, the least alike link and the longest break follow at once: each new track
+has one record, so the people are the tracker ids minus the links. For a missed link of a track that
+has a record, change its answer; for any other, press *Add a missed pair* and write the two numbers
+into the name. `N` takes a pair out, `J` and `K` go down and up. *Table* shows all pairs,
+to save as CSV. Answers stay in that browser; *Save answers* writes them to a file.
+
+**Limits.** The page compares clothes within one recording and names nobody. *To check* does not find
+every mistake. Against the [links checked by eye](#every-link-of-the-default-threshold-checked-by-eye),
+both wrong links of team-tracking are among its 14 pairs to check (of 28). Of the four links of
+footfall-heatmap that a strict reading calls wrong, one is among its 14 (of 70). The page holds
+pictures of people, so treat it like the video; `--set page=null` leaves it out.
 
 ## Configuration
 
@@ -125,6 +161,9 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `dwell.anchor`, `grace_seconds`, `min_dwell_seconds` | `bottom_center`, `1.0`, `1.0` | zone-dwell-time's visit rule |
 | `flash_seconds` | `1.5` | how long the video shows a new link |
 | `contact_sheet` | `true` | write `<clip>_links.jpg` |
+| `page.title`, `page.question` | `Link review`, ... | texts of the [logbook](#the-logbook); without the `page` section it is not written |
+| `clips.<name>.page.note` | credit of the clip | the line under the title; left out for `--source` and uploads (`page.note` sets your own) |
+| `page.embed_mb` | `40` | a video up to this size (MB) is put into the page itself, a larger one is played from its folder |
 
 Command-line flags override the file (`--source`, `--weights`, `--confidence`, `--device`,
 `--max-frames`, `--set KEY=VALUE` from the shared `core.cli` flags, plus `--clip`,
@@ -148,6 +187,7 @@ python projects/reid-linking/run.py --source my.mp4 --set "zones=[{name: door, p
 | People | `logic.identities` | Chains of links: A → B → C are one person, labelled with the first id, A. |
 | Dwell | `logic.visits`, `identity_samples`, `dwell_rows` | zone-dwell-time's rule (visit continues through gaps ≤ grace, reported if ≥ min dwell, dwell = exit − enter + 1 frames), per tracker id (none) and per person (motion, appearance). At a link whose two ends are in the same zone, the hidden frames count as inside: the person was there, behind something. With no zones, the zone is "in view". |
 | Pass 2 | `pipeline.py` `start` / `process` / `finish` | `core.runner.run_pipeline` decodes the video again; every frame is drawn from the cache with the final identities; the CSVs, chart and contact sheet are written at the end. |
+| Logbook | [`logbook_page.py`](logbook_page.py) | picks the pairs, says why one is in doubt, and keeps the pictures of both sides while pass 2 draws; the page itself is `core/logbook.py`. |
 
 All decisions are in [`logic.py`](logic.py) and unit-tested on synthetic tracks and embeddings in
 [`tests/test_reid_linking.py`](../../tests/test_reid_linking.py), with a fake encoder; the
@@ -315,6 +355,48 @@ Linking repairs breaks; it cannot repair switches.
 - **Offline only.** The whole video is needed before the first frame can be drawn.
 - **Busy scenes.** Two links at the same moment draw their tags on top of each other (on the
   default clip at 14.4 s); the links CSV and the contact sheet have them all.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| A team that builds or tunes a tracker | they see which ids break, and what a repair would change, before choosing a rule |
+| People who label tracks | they confirm a suggested pair instead of hunting for the lost person |
+
+It is a workbench for recorded video, and its encoder is for research only.
+
+**Features a product needs**
+
+1. **Yes, no or unclear on every link**. The [logbook](#the-logbook) has the first version, without a
+   server; the people count does not follow the answers yet.
+2. **Cut a track in two** where it slid onto somebody else. Linking repairs breaks, not switches.
+3. **A threshold per scene**, proposed from the answers of feature 1.
+4. **Two trackers or encoders on the same clip**: right, wrong and missing links side by side, saved
+   with their settings.
+5. **Groups never linked by appearance**: staff in the same shirt, players of one team.
+6. **Export of the repaired tracks** to the labelling tool, with who confirmed what. The logbook
+   saves the answers, not the tracks.
+
+**Before it can be trusted**
+
+- Another encoder comes first, trained on data that allows the use, and every figure here must then
+  be measured again.
+- The threshold of 0.60 rests on 16 and 75 labelled pairs from two clips, labelled by one person.
+  Read strictly, it gives 7 right and 3 wrong pairs on the busy clip.
+- Same clothes defeat it: of 13 links on the rugby clip 4 were right, 2 wrong and 7 could not be
+  checked.
+
+**First pilot.** One hour from a camera the team already works with. Two people label 200 breaks;
+the threshold is set on the first half and tested on the second. Go on if 95 % of the links are
+right and half of the true breaks are closed; stop below 90 %, because a wrong link merges two
+people.
+
+**Check first.** The encoder was trained on MSMT17, for academic research only (see [Licence
+notes](#licence-notes)). Keep it within one clip: finding a person again across cameras or days is
+another purpose with other rules. Do not publish "people" as a count of persons.
 
 ## Sample videos
 

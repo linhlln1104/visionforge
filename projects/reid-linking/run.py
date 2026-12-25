@@ -59,6 +59,8 @@ def report(pipeline: ReidLinkingPipeline, result: RunResult, seconds: float) -> 
     print(f"time       pass 1 (detect, track, embed, link) {analysis['seconds']:.1f} s, pass 2 "
           f"(draw, encode) {result.seconds:.1f} s; total {seconds:.1f} s for {result.frames} "
           f"frames ({result.frames / seconds:.1f} fps)")
+    if "logbook" in result.extras:
+        print(f"open       {result.extras['logbook']}")
 
 
 def main() -> None:

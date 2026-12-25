@@ -40,6 +40,13 @@ flash_seconds: 1.5              # how long a new link is shown (line, flashing r
 contact_sheet: true             # write <clip>_links.jpg (crops on both sides of every link)
 panel: top-left
 
+# The link review, <clip>_logbook.html (logbook_page.py). Delete this section to skip it. The
+# note about a sample is in its entry of `clips`; another video (--source) has none.
+page:
+  title: Link review
+  question: Are these two the same person?
+  embed_mb: 40                  # a video up to this size is put into the page itself
+
 annotation:
   color_by: track               # one colour per person; linked ids share it (pipeline passes color_index)
   show_masks: true
@@ -52,6 +59,11 @@ clips:
   zone-dwell-time:
     # From projects/zone-dwell-time/config.yaml: model, tracker, zones and dwell rule.
     from_project: zone-dwell-time
+    page:
+      note: >-
+        Twenty seconds at the entrance of a shopping centre. Video: "Christmas Shopping Centre in
+        Ljubljana; Christmas - shopping trollies part 2" by Sounds of Changes, via Wikimedia
+        Commons, CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, shortened.
     source: ../../assets/zone-dwell-time/sample.mp4
     model:
       backend: yolo-seg
@@ -78,6 +90,11 @@ clips:
     # From projects/footfall-heatmap/config.yaml: model and tracker. No zones: dwell = time
     # in view per person, with zone-dwell-time's rule.
     from_project: footfall-heatmap
+    page:
+      note: >-
+        Thirteen seconds of a busy boulevard in Caracas. Video: "Sabana Grande Caracas. People
+        walking on the Boulevard of Sabana Grande" by QuinteroP, via Wikimedia Commons, CC BY 3.0,
+        https://creativecommons.org/licenses/by/3.0/, without sound.
     source: ../../assets/footfall-heatmap/sample.mp4
     model:
       backend: yolo-seg
@@ -96,6 +113,12 @@ clips:
     # From projects/team-tracking/config.yaml: model and tracker. The hard case: players of
     # one team wear the same kit. No zones: dwell = time in view per person.
     from_project: team-tracking
+    page:
+      note: >-
+        Eighteen seconds of rugby. Players of one team wear the same kit, so expect wrong links.
+        Video: "2024 World Rugby Sevens Challenger Montevideo - Men's Sunday V1" by NaBUru38, via
+        Wikimedia Commons, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/,
+        shortened. The pictures here are shared under the same licence.
     source: ../../assets/team-tracking/sample.mp4
     model:
       backend: yolo-seg
