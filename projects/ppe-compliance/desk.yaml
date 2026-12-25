@@ -1,0 +1,22 @@
+# Words of the event desk (core.desk): the page a safety officer uses to work through this run.
+title: Site safety desk
+note: A demo. It reads clothing by its colour and shape, so look at the clip before you act.
+question: Was protective gear missing?
+decisions:
+  - {id: missing, label: "Yes, gear was missing", right: true}
+  - {id: worn, label: "No, it was worn", right: false}
+  - {id: not_needed, label: "Not needed in this place", right: false}
+  - {id: unsure, label: "Cannot tell from the clip"}
+steps:                         # an example: write your own procedure here
+  - Stop the work and speak to the worker
+  - Hand out the missing gear
+  - Tell the foreman of the crew
+subject: {one: person, many: people}
+types:
+  ppe_violation: Gear missing
+facts:
+  missing: {label: Missing}
+  duration_s: {label: Without it for, unit: s}
+  ended_by: {label: Ended by}
+columns: [missing, ended_by]
+measure: {value: duration_s, label: Time without gear, unit: s}

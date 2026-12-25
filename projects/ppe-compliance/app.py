@@ -12,7 +12,7 @@ import gradio as gr
 import pandas as pd
 from pipeline import PPECompliancePipeline, PPEConfig
 
-from core.app import launch, run_upload
+from core.app import desk_frame, desk_place, launch, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -67,7 +67,8 @@ def analyse(video: str | None, require: list[str], weights: str, vest_share: flo
     files = [result.summary_path, result.table_path,
              *(path for path in result.extras.values() if path.is_file())]
     return (str(result.video_path), headline, pd.DataFrame(result.table), violations,
-            str(result.extras["sheet"]), timeline, [str(path) for path in files])
+            str(result.extras["sheet"]), timeline, [str(path) for path in files],
+            desk_frame(result))
 
 
 def build_demo() -> gr.Blocks:
@@ -111,11 +112,15 @@ def build_demo() -> gr.Blocks:
                                        label="Compliance over time (%, per second)",
                                        y_lim=[0, 100])
                 files = gr.File(label="Result files (JSON, CSV, PNG)", interactive=False)
+
+        desk = desk_place()
+
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample")
         run.click(analyse,
                   inputs=[video, require, weights, vest_share, scene_cuts, confidence,
                           max_seconds],
-                  outputs=[result_video, headline, people, violations, sheet, timeline, files],
+                  outputs=[result_video, headline, people, violations, sheet, timeline, files,
+                           desk],
                   api_name="analyse")
     return demo
 

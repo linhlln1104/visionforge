@@ -79,6 +79,7 @@ annotation:
 # and a clip of each violation in sample_evidence/, and a webhook (see README.md, "Events").
 # Remove this section (or --set events=null) to turn it all off.
 events:
+  desk: desk.yaml              # also write <stem>_desk.html, the page to work through alarms
   evidence:
     min_severity: warning      # each violation; not its end
     before_s: 5

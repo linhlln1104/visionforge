@@ -21,7 +21,7 @@ crop names what is on the head (safety helmet, helmet, cap, hair ...), and the s
 fluorescent yellow/lime or orange pixels in the person's mask on the torso decides the vest →
 per-person vote over 1.5 s → compliance share over time, violation log with a snapshot each.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -139,6 +139,26 @@ change either way). The snapshots and clips show the workers' faces; they stay i
 folder (the webhook carries only their file names), each run replaces those of the previous
 run, and nothing else deletes them: delete `outputs/ppe-compliance/` when you no longer need them.
 More in [Events](../README.md#events) of the projects guide.
+
+### The event desk
+
+<p align="center"><img src="../../assets/ppe-compliance/desk.jpg" alt="The event desk of this project: the list of alarms, the clip of one, and the question to answer"></p>
+
+Every run also writes `sample_desk.html`, a page for a safety officer to work through the
+alarms: one file with the clips inside, opened with a double click. The app shows the same page
+below the results. On the sample it holds 4 violations.
+
+- **To check**: the clip around the moment, what the camera saw step by step, and one question,
+  "Was protective gear missing?", with its answers, a note and who handled it. Keys: `1` to `9`
+  answer, `N` next open one, `J` and `K` down and up.
+- **Records**: time without gear per person, to search, sort and save as CSV.
+- **Report**: the alarms along the recording, and how many of those judged were right. That
+  share is the accuracy at your own site, by your own people.
+
+Answers stay in that browser; *Save answers* writes them to a file for the next shift. The words
+are in [`desk.yaml`](desk.yaml). Several cameras on one desk: `python -m core.desk --project
+ppe-compliance outputs/gate-1 outputs/gate-2`. The page holds the same pictures of people as the
+evidence folder, so treat it the same way; `--set events.desk=null` leaves it out.
 
 ## Configuration
 
@@ -290,6 +310,46 @@ panel field" (32 s, a gimbal shot walking with three people in the sun), run the
 - Thresholds were fitted to the sample and one other clip (see above); new cameras, uniforms or
   lighting may need `vest.min_share`, the hi-vis colours or `hat.min_confidence`.
 - It does not read gloves, glasses, boots or harnesses, and it does not identify anybody.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Construction sites | a missing hat is noticed at the gate, not on the scaffold |
+| Factories, ports, depots | in which area and at what hour equipment is missing |
+| Safety officers of contractors | a record of every check and of what was done about it |
+
+**Features a product needs**
+
+1. **A check at the gate.** The worker stops, sees green or the missing item, puts it on and goes
+   in. There people are also large enough in the picture to be judged.
+2. **Rules per zone**: hat under the crane, vest on the site road, neither in the office.
+3. **A record per worker or firm**: checks, minutes without an item, what was said. The link to a
+   person comes from the site pass, not from the face.
+4. **An answer to every violation**: item handed out, exempt with a reason, wrong alarm. The [event
+   desk](../../core/desk.py) has the first version, for one run and without a server.
+5. **The week by zone, firm and hour**, with the gaps that come back, for the site meeting.
+6. **A search** by zone, month and item, with pictures, for the safety file.
+
+**Before it can be trusted**
+
+- On the harder outdoor clip 4 of 6 violations were false, all "no vest" on people whose vest was
+  against the light or turned away. A colour rule is not enough there.
+- On that clip hats were right on 87.9 % of person-frames with the default model and 96.7 % with the
+  larger one. White helmets against the sky are the weak spot.
+- One man got two violations because the camera swung round, so minutes per worker cannot be added
+  up yet.
+
+**First pilot.** One gate with a camera at head height, four weeks in shadow mode. Label 1,000
+passages by hand. Go on if at most 20 people are judged wrongly; stop at more than 50.
+
+**Check first.** The head model was trained on data for academic and non-commercial use, and the
+sample clips are for personal use only: neither belongs in a product or a sales demo (see [Licence
+notes](#licence-notes)). A bright colour does not prove that a vest meets the site's standard. No
+warning letter should rest on a picture alone.
 
 ## Sample video
 
