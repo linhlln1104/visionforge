@@ -28,6 +28,8 @@ def main() -> None:
     for key in ("model.weights", "model.confidence", "model.device"):
         overrides.pop(key, None)
     config = load_config(args.config, GaugeReadingConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # it is about the sample
 
     pipeline = GaugeReadingPipeline(config)
     print(f"source  {config.source}")
@@ -53,6 +55,8 @@ def main() -> None:
     print(f"\nreading cost: {cost['mean']:.1f} ms per frame for "
           f"{len(config.gauges)} gauge(s) (median {cost['median']:.1f}); the rest of the time "
           "is decoding, drawing and encoding")
+    if "logbook" in result.extras:
+        print(f"open    {result.extras['logbook']}")
 
 
 if __name__ == "__main__":

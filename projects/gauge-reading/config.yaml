@@ -80,3 +80,16 @@ gauges:
 overlay:
   sparkline_seconds: 10        # history shown in each gauge's sparkline
   needle: true                 # draw the fitted needle, the tick circle and the pivot
+
+# The logbook, <name>_logbook.html (logbook_page.py). Delete the page section to skip it.
+page:
+  title: Gauge log
+  question: Is this reading right?
+  note: >-
+    A car's dashboard at night, revving while it stands still: "Speedometer of an accelerating car"
+    by Ruben Velasco, https://mixkit.co/free-stock-video/speedometer-of-an-accelerating-car-2675/,
+    Mixkit Stock Video Free License, with drawings added. The second half is the first played
+    backwards, so the one alarm is there twice. No safety device: a fast needle was up to 76 rpm off.
+  embed_mb: 40                 # a video up to this size is put into the page itself
+page_every_seconds: 2          # one regular reading of every gauge in this time (60 on a real site)
+page_readings: 120             # at most this many of them; with more, every second round is left out

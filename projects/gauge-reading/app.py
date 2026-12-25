@@ -18,7 +18,7 @@ from find_dial import dial_yaml, draw_protractor, median_still
 from logic import Dial, find_dials
 from pipeline import EVENT_COLUMNS, GaugeReadingConfig, GaugeReadingPipeline
 
-from core.app import launch, run_upload, to_rgb
+from core.app import launch, page_frame, run_upload, to_rgb
 from core.config import load_config
 
 HERE = Path(__file__).resolve().parent
@@ -90,6 +90,8 @@ def analyse(video: str | None, mode: str, max_seconds: float, *values,
         config = GaugeReadingConfig.model_validate(data)
     except ValueError as error:
         raise gr.Error(f"Invalid settings: {error}") from error
+    if config.page and not is_bundled_sample(video):
+        config.page.note = ""  # it is about the sample
     pipeline = GaugeReadingPipeline(config)
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     events = pipeline.event_rows()
@@ -104,7 +106,8 @@ def analyse(video: str | None, mode: str, max_seconds: float, *values,
     files = [result.summary_path, result.table_path, *result.extras.values()]
     return (str(result.video_path), "\n\n".join(note), pd.DataFrame(result.table),
             pd.DataFrame(events, columns=list(EVENT_COLUMNS)), str(result.extras["chart"]),
-            [str(path) for path in files])
+            [str(path) for path in files],
+            page_frame(result.extras["logbook"], "Gauge log") if config.page else "")
 
 
 def build_demo() -> gr.Blocks:
@@ -161,13 +164,18 @@ def build_demo() -> gr.Blocks:
                 table = gr.Dataframe(label="Gauges", interactive=False)
                 events = gr.Dataframe(label="Alarm events", interactive=False)
                 chart = gr.Image(label="Readings over time", interactive=False)
-                files = gr.File(label="Result files (JSON, CSV, PNG)", interactive=False)
+                files = gr.File(label="Result files (JSON, CSV, PNG, gauge log)",
+                                interactive=False)
+        gr.Markdown("## The gauge log\nThe same page is in the files as `..._logbook.html`: "
+                    "there it also keeps the answers.")
+        log = gr.HTML()
         find.click(find_circles, inputs=[video, sensitivity],
                    outputs=[still, found_note, cx, cy, radius, found_yaml])
         gauge_inputs = [cx, cy, radius, polarity, unit, angle1, value1, angle2, value2,
                         direction, alarm_kind, level, clear, hold]
         run.click(analyse, inputs=[video, mode, max_seconds, *gauge_inputs],
-                  outputs=[result_video, note, table, events, chart, files], api_name="analyse")
+                  outputs=[result_video, note, table, events, chart, files, log],
+                  api_name="analyse")
     return demo
 
 

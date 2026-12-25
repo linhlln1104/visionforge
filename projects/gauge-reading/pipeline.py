@@ -7,6 +7,7 @@ OpenCV and numpy, see ``logic.py``), after an optional camera-shift compensation
 
 This file holds the config schema, wires those parts together and draws the video: each
 dial's tick circle and fitted needle, its reading, the alarm banner and a sparkline per gauge.
+With a ``page:`` section it also writes the logbook (``logbook_page.py``).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from typing import Literal
 import cv2
 import numpy as np
 from chart import SERIES_BGR, draw_chart
+from logbook_page import Album, write_page
 from logic import (
     Alarm,
     AlarmEvent,
@@ -36,6 +38,7 @@ from pydantic import Field, model_validator
 
 from core.annotate import BLACK, FONT, WHITE
 from core.config import ConfigPath, Point2, StrictModel, Units, VideoSource, scale_points
+from core.logbook import LogbookPage
 from core.runner import write_table
 from core.video import VideoInfo
 
@@ -191,6 +194,12 @@ class GaugeReadingConfig(StrictModel):
     """Follow camera shake by phase correlation around each dial."""
     gauges: list[GaugeConfig] = Field(min_length=1)
     overlay: OverlayConfig = Field(default_factory=OverlayConfig)
+    page: LogbookPage | None = None
+    """Also write the logbook, ``<stem>_logbook.html`` (``logbook_page.py``)."""
+    page_every_seconds: float = Field(60.0, gt=0)
+    """One regular reading of every gauge per this many seconds goes into the logbook."""
+    page_readings: int = Field(120, ge=1)
+    """At most this many regular readings there: with more, every second round is left out."""
 
     @model_validator(mode="after")
     def _validate(self) -> GaugeReadingConfig:
@@ -476,6 +485,8 @@ class GaugeReadingPipeline:
         self.gauges = [GaugeState(g, info, self.config.track_shift)
                        for g in self.config.gauges]
         self.overlay = Overlay(info, self.config)
+        self.album = None if self.config.page is None else Album(
+            self.gauges, info.fps, self.config.page_every_seconds, self.config.page_readings)
         self.rows: list[dict] = []
         self.cost_s: list[float] = []
         self._events: list[AlarmEvent] | None = None
@@ -490,6 +501,8 @@ class GaugeReadingPipeline:
             row.update(g.update(frame, t))
         self.cost_s.append(time.perf_counter() - started)
         self.rows.append(row)
+        if self.album is not None:
+            self.album.add(frame, t)
         return self.overlay.draw(frame.copy(), self.gauges, t)
 
     # ------------------------------------------------------------------ results
@@ -556,7 +569,7 @@ class GaugeReadingPipeline:
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """The readings (one row per frame), the alarm events and the chart."""
+        """The readings (one row per frame), the alarm events, the chart and the logbook."""
         files: dict[str, Path] = {}
         readings = output_dir / f"{stem}_readings.csv"
         write_table(readings, self.rows)
@@ -577,4 +590,9 @@ class GaugeReadingPipeline:
               "decimals": g.config.decimals} for g in self.gauges],
             self.event_rows(), max(self.last_t, 1e-6), f"Gauge readings of {stem}"))
         files["chart"] = chart
+        if self.album is not None:
+            files["logbook"] = write_page(
+                output_dir / f"{stem}_logbook.html", self.config.page, self.album,
+                self.events(), self.last_t + 1 / self.info.fps,
+                output_dir / f"{stem}_annotated.mp4")
         return files

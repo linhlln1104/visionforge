@@ -20,7 +20,7 @@ where that line crosses the tick circle, through a calibration of two marks or a
 marks → a confidence → alarms with a threshold, hysteresis and hold time
 ([`logic.py`](logic.py)).
 
-**Contents:** [Quickstart](#quickstart) · [Setting up a new gauge](#setting-up-a-new-gauge) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Setting up a new gauge](#setting-up-a-new-gauge) · [Interactive app](#interactive-app) · [The logbook](#the-logbook) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -52,6 +52,7 @@ Nothing is downloaded: there are no weights. It writes to `outputs/gauge-reading
 | `sample_readings.csv` | one row per frame: `time_s,frame` and per gauge `<name>_value,_confidence,_angle_deg,_shift_x,_shift_y,_alarm` |
 | `sample_events.csv` | one row per alarm event: `gauge,alarm,rule,start_s,raised_s,end_s,duration_s,peak,open` |
 | `sample_chart.png` | each gauge over time with its alarm levels and events (below) |
+| `sample_logbook.html` | the gauge log, a page to open in the browser: see [The logbook](#the-logbook) |
 
 An event is dated from when the reading first went beyond the level (`start_s`); `raised_s` is
 when the alarm went up (after the hold time); `end_s` is when the reading came back past the
@@ -128,15 +129,51 @@ bundled sample it reads the two gauges of `config.yaml`. For your own video, ope
 *Find dial circles* shows the Hough candidates with the protractor and fills in the first one;
 correct the centre and radius, choose the needle's polarity, type two marks (clock angle and
 value) and optionally an alarm (above or below a level, a clear level and a hold time), and
-read it. You get the annotated video, the gauges' table, the alarm events, the chart and the
-files.
+read it. You get the annotated video, the gauges' table, the alarm events, the chart, the files
+and the gauge log below.
+
+## The logbook
+
+<p align="center"><img src="../../assets/gauge-reading/logbook.jpg" alt="The gauge log: the curves of the tachometer and the speedometer with their alarm limits, the list of alarms and readings, and the dial close up with the needle as it was read"></p>
+
+Every run also writes `sample_logbook.html`, the gauge log for whoever is on duty: one file that
+opens with a double click. On the sample it has 18 records:
+
+- **2 alarms**, both `high revs` on the tachometer: 0.9 s with a peak of 5617 rpm and 0.7 s with
+  5616 rpm, 1.6 s in all. Each has its clip and the dial at its worst moment.
+- **16 regular readings**, both gauges every 2 seconds, like the rounds of a plant. The picture
+  shows the dial close up with the marks it is read by, a thin line along the needle and a ring
+  where that line crosses the ticks. *The dial alone* is the same picture without the drawing, to
+  read it yourself.
+- **The curve of each gauge** with its alarm limit as a dashed line, one chart per unit.
+
+**4 records wait under "To check".** An alarm stays there until you say whether it was real or
+false; a false one leaves the totals. The other two are readings the program doubts itself: 727 rpm
+at the start lies under the lowest mark it was given (1000), so the scale is only continued there,
+and at 0:10 the needle was moving fast. Say yes, type the right value or leave the reading out. `Y`
+and `N` answer, `J` and `K` go down and up.
+
+Your own video can bring two more kinds. *Not read* is a stretch of 0.2 s or more in which the
+needle was not found or was unclear: it is shaded in the chart and waits for a value. *Jump* is a
+change no needle makes, with the dial before and after it. The sample has neither.
+
+*By gauge* lists the alarms per gauge and all records, to save as CSV. Answers stay in that browser;
+*Save answers* writes them to a file.
+
+**Limits.** The highest value of each gauge comes from all frames and does not change when you correct
+a record. Only what the program doubts is marked, and a confident reading can be wrong as well: compare
+some of those too. Delete the `page:` section, or pass `--set page=null`, to skip the page.
 
 ## Configuration
 
 Everything lives in [`config.yaml`](config.yaml), which comments every key. There is no model,
 so there is no `model:`, `tracker:` or `annotation:` section. The top level has `source`,
-`output_dir`, `track_shift` (follow camera shake around each dial, default `true`) and
-`overlay` (`sparkline_seconds`, `needle`); each entry of `gauges` has:
+`output_dir`, `track_shift` (follow camera shake around each dial, default `true`),
+`overlay` (`sparkline_seconds`, `needle`) and the keys of the [gauge log](#the-logbook):
+`page.title`, `page.note` (about the sample, dropped with `--source`), `page.question`,
+`page.embed_mb` (`40`: a larger video is played from its folder, not put into the page),
+`page_every_seconds` (`2`; one regular reading of every gauge in this time) and `page_readings`
+(`120` at most, then every second round is left out). Each entry of `gauges` has:
 
 | Key | Sample (tachometer) | Meaning |
 |---|---|---|
@@ -213,11 +250,11 @@ OpenCV, [`find_dial.py`](find_dial.py) is the setup helper.
    below `min_confidence` change nothing. The event is dated from when the reading first went
    beyond the level.
 
-**Why no background learned over time.** The scout's version subtracted a per-angle median
+**Why no background learned over time.** An earlier version subtracted a per-angle median
 over the whole clip, as background subtraction usually does. That erases a needle that does
 not move - the speedometer here, or a gauge that holds its value for minutes - and needs the
 future of the video. The background along the angle needs neither, and reads the tachometer as
-well on this clip (mean 27 rpm on the scout's 32 eye readings; his version: 26 rpm).
+well on this clip (mean 27 rpm on the first 32 eye readings; the earlier version: 26 rpm).
 
 The tests in [`tests/test_gauge_reading.py`](../../tests/test_gauge_reading.py) need no model
 and no sample video: dials drawn with OpenCV at known angles (a light needle and a dark
@@ -244,14 +281,14 @@ environment. Reading both gauges costs about 11-12 ms per frame (printed by ever
 is decoding, drawing and encoding.
 
 **Tachometer against the eye.** The needle was read by eye on 52 frames, against the printed
-ticks (every 250 rpm, so readings to about 25-50 rpm): 32 frames read by the scout before the
+ticks (every 250 rpm, so readings to about 25-50 rpm): 32 frames read before the
 project was built (every 28th frame) and 20 other frames read for this README from zoomed crops
 of the raw video, without the program's values in view. Error of the default command (two-mark
 calibration at "1" and "8"):
 
 | Eye readings | Frames | Mean | Median | Max | Over 100 rpm |
 |---|---|---|---|---|---|
-| scout's, every 28th frame | 32 | 27 rpm (0.9°) | 23 rpm | 73 rpm | 0 |
+| first set, every 28th frame | 32 | 27 rpm (0.9°) | 23 rpm | 73 rpm | 0 |
 | new, read for this README | 20 | 20 rpm (0.7°) | 12 rpm | 76 rpm | 0 |
 | all | 52 | 24 rpm (0.8°) | 20 rpm | 76 rpm | 0 |
 | all within the first half (frames 0-446) | 36 | 26 rpm | 21 rpm | 76 rpm | 0 |
@@ -278,7 +315,7 @@ The largest errors are during the fastest sweeps (frames 18 and 45, where the ne
 motion-blurred) and at idle (frame 0, eye 800, program 727: the needle rests between
 ticks, where the eye has nothing close to read against). The second half of the clip is the
 first played backwards; the program reads mirrored frames within 6.5 rpm of each other. The
-eye readings are mine and the scout's, not ground truth: a reading by eye is itself good to
+eye readings are ours, not ground truth: a reading by eye is itself good to
 about 25 rpm here.
 
 **Calibration.** The two marks ("1" and "8") predict the angles of the six marks between them
@@ -300,7 +337,7 @@ the centre of its printed scale: the camera is to the left of this gauge and the
 above the dial face, so the needle is seen shifted against its scale (parallax). Read where the
 line crosses the tick circle, as for the tachometer, the speedometer says -3.8 km/h; read by
 the line's direction (`read: direction`, the default for this gauge) it says 1 km/h, which
-leaves 1 km/h, or 0.75 degrees, unexplained (the needle may rest a little above zero, or the
+leaves 1 km/h, or about 1.2 degrees, unexplained (the needle may rest a little above zero, or the
 extrapolated zero may be off). The tachometer's needle shows the same shift, smaller (its
 pivot is 8.6 px right of its scale's centre, about 4.7 % of its radius). There it is read at
 the tick circle, which matches how a person reads the video (mean 24 rpm against the eye);
@@ -340,6 +377,48 @@ the tests and then left alone.
 - **Cost.** About 6 ms per gauge and frame on this machine (half of it the shift
   compensation); reading every second or third frame would be enough for most gauges, but
   every frame is read.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Boiler rooms, pump stations | a reading every minute from the gauges that are there, not two a day |
+| Building services | falling heating pressure is seen before the tenants call |
+
+**Features a product needs**
+
+1. **A page per gauge**: photo, place, unit, normal range, last reading, and when somebody last
+   compared it with the real dial.
+2. **Weeks and years**: a slow drift towards the limit, or two gauges in one chart, such as the
+   pressure before and after a filter.
+3. **An alarm with the dial in it.** Whoever is on duty confirms the value or types the right one.
+   The [logbook](#the-logbook) has the first version, without a server.
+4. **The round sheet, filled in** at the hours the plant already uses. Gauges with low confidence
+   stay blank and are the only ones to walk to. The logbook only takes readings at a fixed
+   interval.
+5. **Setup with a test**: after the two marks the user types three readings from other photos, and
+   the gauge goes live only when the program agrees.
+6. **Values for the plant's control system**, marked as read by camera.
+
+**Before it can be trusted**
+
+- One dashboard at night was measured, with white needles on black faces. Glare, dirty glass and
+  slanted views were not tested, dark needles only on drawn dials.
+- The mean error is 24 rpm and the largest 76 rpm, against 52 readings by eye that are good to about
+  25 rpm themselves.
+- One of the two needles, seen from the side, is up to 6 degrees off unless `read: direction` is
+  chosen by hand.
+
+**First pilot.** Ten gauges of different makes in one plant room, four weeks, one reading a minute.
+Staff note each gauge twice a day, standing in front of it. Go on if 95 % of the confident readings
+are within one small division; stop if more than 1 % are over two divisions off.
+
+**Check first.** No weights are used; the sample clip must not be passed on unaltered as stock
+footage (see [Licence notes](#licence-notes)). This is no safety device: pressure switches, relief
+valves and their inspections stay. Do not bill anybody from a meter read this way.
 
 ## Sample video
 

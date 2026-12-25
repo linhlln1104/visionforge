@@ -645,6 +645,12 @@ class Alarm:
     def active(self) -> bool:
         return self.event is not None
 
+    @property
+    def peak(self) -> float | None:
+        """The worst reading so far of the alarm that is on, or of the readings beyond the level
+        that may still raise it; ``None`` while there are none."""
+        return self._pending_peak if self.event is None else self.event.peak
+
     def _beyond(self, value: float) -> bool:
         return value > self.above if self.above is not None else value < self.below
 
