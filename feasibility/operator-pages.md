@@ -23,6 +23,7 @@ Mọi dự án đã có mục **Towards production** trong README.
 | Giấy tờ, ảnh, bàn tay (trang riêng) | `document-capture`: duyệt trang giấy, che thông tin; `scan-coverage`: đứng ở đâu để chụp thêm; `paper-geometry`: tiết học cắt khối lập phương; `hand-gestures`: thử lệnh bằng tay |
 | Buổi tập (trang riêng) | `lifting-posture`: từng lần nâng, từng người, so hai lần nâng cạnh nhau, so với buổi trước. `basketball-shots`: cả buổi ném ở một rổ, sơ đồ sân theo mét, từng hiệp, phần trăm theo thời gian. `exercise-counter`: cả buổi tập, tự tìm bài và hiệp, hỏi lại lần chưa rõ, nhập mức tạ, so các hiệp của một bài |
 | Sổ hành lý (trang riêng) | `conveyor-counting`: từng vali trên băng chuyền với ảnh, màu, cỡ; băng chuyền trải phẳng để kéo xem; tìm vali thất lạc theo mô tả, giữ phiếu báo mất và số thẻ |
+| Kiểm đàn (trang riêng) | `livestock-counting`: đàn bò nhìn từ drone, mỗi con một số, ảnh, màu lông và chỗ đứng; thiếu con nào, con nào ngoài hàng rào hoặc đứng tách đàn; sổ đàn theo số tai, lịch sử các lần kiểm |
 | Bản kê đoàn tàu (trang riêng) | `text-reading`: từng toa với ảnh, số hiệu, loại, chiều dài; cả đoàn trải phẳng để kéo xem; đối chiếu với danh sách bãi tàu chờ nhận: toa thiếu, toa lạ, sai chỗ; giữ toa để kiểm tra |
 | Tìm hành động, xem lại cảnh báo (trang riêng) | `action-recognition`: tìm đoạn theo hành động, sửa tên; `alert-review`: xem cả cảnh báo bị gạt ra |
 
@@ -37,6 +38,7 @@ Sổ ghi vẽ đường đo theo thời gian và giữ một hồ sơ cho từng
 | `exercise-counter` | tách hiệp theo quãng nghỉ, tên người tập, lịch sử nhiều buổi; trang cả buổi tập 29 phút, 9 bài, 26 hiệp | người thứ ba ở góc máy khác; phòng tập có nhiều người và gương |
 | `conveyor-counting` | sổ hành lý 74 giây, 23 vali, có người đứng che | một băng khác để thử lại ngưỡng màu và vị trí; đoạn dài đủ để vali quay lại vòng hai |
 | `text-reading` | bản kê 25 giây, 25 toa; cả đoàn 186 toa chạy thử từ clip gốc: đúng 135 trên 167 số mắt đọc được, 3 số sai không được đánh dấu | một đoàn tàu khác, góc máy khác để thử lại hai bộ lọc bánh xe và loại toa |
+| `livestock-counting` | kiểm đàn 35 giây từ drone, đúng 35 trên 35 con | một đàn khác để thử lại các ngưỡng; hai lần bay thật của cùng một đàn; đồng cỏ rộng hơn một khung hình |
 | `climb-replay` | so hai lần leo cạnh nhau, tính từ điểm bám chung đầu tiên | hai lần leo của cùng một người: hiện so hai người khác nhau |
 | `lifting-posture` | lịch sử nhiều bản ghi; trang buổi tập với bốn người, 16 lần nâng | 30 phút ở một chỗ làm; hai buổi tập thật của cùng một người để thử phần so theo thời gian |
 | `ball-trajectory` | sơ đồ sân theo mét, vị trí 1 đến 6 của từng lần chạm bóng | một trận dài, danh sách cầu thủ |

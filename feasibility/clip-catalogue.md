@@ -25,7 +25,7 @@ Gợi ý dựa trên hình ảnh, trừ các clip có trong [Kết quả chạy 
 | `turning-counts`, `path-patterns` | Gau-Bischofsheim | [18119259](https://www.pexels.com/video/shenzhen-chegongmiao-in-heavy-rain-18119259/), [13258883](https://www.pexels.com/video/traffic-and-people-on-street-13258883/) | Đủ hướng rẽ trong một khung. 9322364 đã thử, quá ngắn |
 | `parking-occupancy` | Camera BLK-HDPTZ12 | [4196207](https://www.pexels.com/video/drone-shot-of-a-busy-carpark-4196207/), [9010418](https://www.pexels.com/video/aerial-footage-of-a-parking-lot-9010418/) | Cả bãi trong khung, ô đỗ rõ. 4196207 đã đưa vào demo |
 | `conveyor-counting` | Băng hành lý Heathrow | [13876734](https://www.pexels.com/video/belt-conveyor-at-airport-13876734/), [16668719](https://www.pexels.com/video/a-large-luggage-cart-in-an-airport-with-people-standing-around-it-16668719/), [9716408](https://www.pexels.com/video/a-close-up-at-cheese-production-9716408/) | Có clip 73 giây và clip vật rời nhau. Clip 73 giây có người che băng quanh giây 36 và 48 |
-| `livestock-counting` | Đàn bò Montbéliarde | [32992989](https://www.pexels.com/video/aerial-4k-view-of-sheep-grazing-on-lush-green-fields-32992989/), [2766950](https://www.pexels.com/video/a-herd-of-cattle-feeding-on-the-pasture-grass-2766950/), [19504273](https://www.pexels.com/video/daglardaki-hayat-19504273/) | Cừu, bò, dê nhìn từ trên hoặc từ xa |
+| `livestock-counting` | Đàn bò Montbéliarde | [32992989](https://www.pexels.com/video/aerial-4k-view-of-sheep-grazing-on-lush-green-fields-32992989/), [2766950](https://www.pexels.com/video/a-herd-of-cattle-feeding-on-the-pasture-grass-2766950/), [19504273](https://www.pexels.com/video/daglardaki-hayat-19504273/) | Cừu, bò, dê nhìn từ trên hoặc từ xa. 2766950 đã đưa vào demo |
 | `fruit-counting` | Cây chanh | [5479199](https://www.pexels.com/video/tree-laden-with-apples-5479199/), [7002252](https://www.pexels.com/video/close-up-shot-of-tomato-plants-7002252/), [35152445](https://www.pexels.com/video/lush-green-apples-on-tree-in-summer-breeze-35152445/) | Nhiều quả hơn, có cà chua đủ mức chín |
 | `ppe-compliance` | Clip Mixkit | [20109885](https://www.pexels.com/video/workers-are-working-on-a-concrete-slab-20109885/), [13921036](https://www.pexels.com/video/workers-with-shovels-at-construction-site-13921036/), [32244799](https://www.pexels.com/video/construction-workers-on-an-elevated-platform-32244799/) | Công trường thật, nhiều thợ |
 | `footfall-heatmap`, `zone-dwell-time` | Phố Sabana Grande, chợ Ljubljana | [6641527](https://www.pexels.com/video/people-going-inside-a-store-with-automatic-sliding-doors-6641527/), [14393753](https://www.pexels.com/video/shopping-mall-escalator-in-mall-14393753/), [39240097](https://www.pexels.com/video/busy-supermarket-aisle-with-shoppers-39240097/) | Cửa ra vào và gian hàng thật |
@@ -46,7 +46,7 @@ Chạy ngày 23 và 24/12/2026, giữ nguyên mã của demo, chỉ đổi clip,
 |---|---|---|---|---|
 | [6641527](https://www.pexels.com/video/people-going-inside-a-store-with-automatic-sliding-doors-6641527/) | `footfall-heatmap` | 4 vào, 1 ra | 4 vào, 1 ra, đúng cả thời điểm | Dùng được ngay |
 | [6641527](https://www.pexels.com/video/people-going-inside-a-store-with-automatic-sliding-doors-6641527/) | `zone-dwell-time` | 5 người qua thảm cửa | 5 lượt | Dùng được ngay |
-| [2766950](https://www.pexels.com/video/a-herd-of-cattle-feeding-on-the-pasture-grass-2766950/) | `livestock-counting` | 35 bò | Mặc định: 0. `yolo26x-seg` ở 1920: 35 | Dùng được với mô hình lớn. Mới chạy 8 giây đầu |
+| [2766950](https://www.pexels.com/video/a-herd-of-cattle-feeding-on-the-pasture-grass-2766950/) | `livestock-counting` | 35 bò | Mặc định: 0. `yolo26x-seg` ở 1920: 35 | Dùng được với mô hình lớn. Đã đưa vào demo, cả clip: 35 trên 35 |
 | [12982741](https://www.pexels.com/video/highway-and-city-in-background-12982741/) | `vehicle-counting` | 14 ô tô và xe tải, 5 xe máy | Mặc định: 14 ô tô và xe tải, 0 xe máy. `yolo26m-seg` ở 1280: 14 và 4 | Dùng được với mô hình cỡ m, còn sót 1 xe máy |
 | [10263047](https://www.pexels.com/video/cargo-train-going-through-level-crossing-10263047/) | `vehicle-counting` | 5 xe sau khi tàu qua | 5 xe, đúng thời điểm | Dùng được ngay |
 | [10263047](https://www.pexels.com/video/cargo-train-going-through-level-crossing-10263047/) | `text-reading` | Chưa đếm đủ mọi chữ trong cảnh | 10 dòng, cả 10 khớp ảnh cắt: STOP, SCHNEIDER, Hub Group, 53'… | Đọc được tên hãng. Số container chỉ đọc được từng phần. Mới chạy 7 giây |
@@ -66,23 +66,23 @@ Nằm trong `feasibility/clips/<số clip>.mp4`, tổng 815 MB. Git bỏ qua th�
 
 Cột **Lệch** là độ dời lớn nhất của khung hình so với đầu clip, tính theo chiều rộng, đo ở 7 thời điểm và lấy điểm dời xa nhất trong khung. Bản trước chỉ đo ở giữa khung nên thấp hơn, ví dụ 4196207 ghi 0,2% trong khi mép khung dời 1,8% ở cùng phép đo (2,6% nếu tính tận góc và tới cuối clip). Clip có chữ “không đo được chắc” là do cảnh ít chi tiết để so khớp. Ngoài 9 clip đã chạy thử, nhận xét là xem bằng mắt.
 
-### Đã đưa vào demo · 1
+### Đã đưa vào demo · 2
 
 Làm clip mẫu của demo đang có.
 
 | Clip | Dùng cho | Lệch | Nhận xét |
 |---|---|---|---|
 | [4196207](https://www.pexels.com/video/drone-shot-of-a-busy-carpark-4196207/) | `parking-occupancy` | 2,6% | 208 ô thường trong khung. Góc khung dời tới 49 pixel, demo đã bù được |
+| [2766950](https://www.pexels.com/video/a-herd-of-cattle-feeding-on-the-pasture-grass-2766950/) | `livestock-counting` | 2,8% | 35 bò nhìn từ trên. Màu ảnh đổi giữa clip, demo đã bù trôi và bỏ phần bóng đổ |
 
-### Dùng được ngay · 4
+### Dùng được ngay · 3
 
-Đã chạy thử, số đếm khớp đếm tay, riêng 12982741 sót 1 xe máy. 2766950 và 12982741 cần mô hình lớn hơn mặc định.
+Đã chạy thử, số đếm khớp đếm tay, riêng 12982741 sót 1 xe máy. 12982741 cần mô hình lớn hơn mặc định.
 
 | Clip | Dùng cho | Lệch | Nhận xét |
 |---|---|---|---|
 | [10263047](https://www.pexels.com/video/cargo-train-going-through-level-crossing-10263047/) | Đường ngang tàu hỏa (demo mới), `train-manifest`, `text-reading` | 0,5% | Clip tốt nhất cho demo mới. Thanh chắn hạ, tàu dài đi qua, thanh chắn nâng, xe đi tiếp |
 | [6641527](https://www.pexels.com/video/people-going-inside-a-store-with-automatic-sliding-doors-6641527/) | `footfall-heatmap`, `zone-dwell-time` | 0% | Ít người, dễ kiểm tra bằng mắt |
-| [2766950](https://www.pexels.com/video/a-herd-of-cattle-feeding-on-the-pasture-grass-2766950/) | `livestock-counting` | 2,8% | Màu ảnh đổi giữa clip |
 | [12982741](https://www.pexels.com/video/highway-and-city-in-background-12982741/) | `vehicle-counting` | 0% | File chỉ 720p, mờ dần ở đầu và cuối nên cắt bỏ. Bản 12982739 cùng cảnh có 1080p |
 
 ### Dùng được nếu sửa demo · 3
