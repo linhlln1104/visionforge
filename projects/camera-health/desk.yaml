@@ -1,0 +1,27 @@
+# Words of the event desk (core.desk): the page technicians use to work through this run.
+title: Camera service desk
+note: "A demo. Alarms marked STAGED were put into the picture on purpose."
+question: Does somebody have to go there?
+decisions:
+  - {id: visit, label: "Yes, send a technician", right: true}
+  - {id: remote, label: "A real fault, fixed from here", right: true}
+  - {id: fine, label: "No, the camera is fine", right: false}
+steps:                         # an example: write your own procedure here
+  - Open the live picture
+  - Restart the camera
+  - Clean or turn the lens
+subject: {one: camera, many: cameras, id: camera}
+types:
+  camera_blocked: Covered
+  camera_blur: Blurred
+  camera_frozen: Frozen
+  camera_dark: Too dark
+  camera_bright: Too bright
+  camera_moved: Moved
+facts:
+  measure: {label: Measured by}
+  value: {label: Value}
+  unit: {label: Unit}
+  since_s: {label: Since second}
+test_values: [simulated_fault]
+test_label: STAGED

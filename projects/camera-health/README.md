@@ -26,7 +26,7 @@ first 2 s and then following slow changes (clouds, dusk) only while nothing is w
 **debounced state with hysteresis** per fault kind (hold 0.5 s to raise, clear 1 s to end) →
 events with a start, an end and a worst value ([`logic.py`](logic.py)).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -168,6 +168,26 @@ output
 folder (the webhook carries only their file names), each run replaces those of the previous
 run, and nothing else deletes them: delete `outputs/camera-health/` when you no longer need them.
 More in [Events](../README.md#events) of the projects guide.
+
+### The event desk
+
+<p align="center"><img src="../../assets/camera-health/desk.jpg" alt="The event desk of this project: the list of alarms, the clip of one, and the question to answer"></p>
+
+Every run also writes `sample_desk.html`, a page for a technician to work through the alarms:
+one file with the clips inside, opened with a double click. The app shows the same page below
+the results. On the sample it holds 4 staged faults, marked STAGED.
+
+- **To check**: the clip around the moment, what the camera saw step by step, and one question,
+  "Does somebody have to go there?", with its answers, a note and who handled it. Keys: `1` to
+  `9` answer, `N` next open one, `J` and `K` down and up.
+- **Records**: all alarms per camera, to search, sort and save as CSV.
+- **Report**: the alarms along the recording, and how many of those judged were right. That
+  share is the accuracy at your own site, by your own people.
+
+Answers stay in that browser; *Save answers* writes them to a file for the next shift. The words
+are in [`desk.yaml`](desk.yaml). Several cameras on one desk: `python -m core.desk --project
+camera-health outputs/gate-1 outputs/gate-2`. The page holds copies of the evidence, so treat it
+the same way; `--set events.desk=null` leaves it out.
 
 ## Configuration
 
@@ -382,6 +402,48 @@ date strips raise nothing.
 - **Cost.** The measures take about 5 ms per frame on an idle CPU (15-50 ms on a busy one), a
   small share of the 33-40 ms a frame lasts at 25-30 fps, so one CPU core can watch several
   streams. Analysing every second or third frame would be enough for most of these faults.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Security firms with many cameras | learn that one is blind before its recording is needed |
+| Cities, railways, motorways | send somebody who knows whether to clean, focus or turn |
+| Teams that sell counts from cameras | know which hours of a count to leave out |
+
+**Features a product needs**
+
+1. **A wall of all cameras**, worst first: fine, fault since when, no picture. A stream that goes
+   silent is a fault of its own; today it ends the run.
+2. **A ticket per fault**, the good picture next to the present one, closed by the technician with
+   what was done; the repaired view becomes the reference. The [event desk](../../core/desk.py)
+   already asks whether somebody has to go there, for one run.
+3. **Dated reference pictures**, day and night, kept for months, to show dirt that grows over weeks.
+   The present baseline follows it and stays quiet.
+4. **Announced work**: mute a camera while it is cleaned, then check that it looks at the same
+   place.
+5. **A record per camera**: usable hours, faults by kind, days until repair, against the maintenance
+   contract.
+
+**Before it can be trusted**
+
+- 24 of 24 faults were named correctly, but all were simulated. Real dirt, webs, condensation and
+  night noise are untried; only movement and cuts were checked on real video.
+- A veil over the lens is found only when about 90 % opaque, and a cover under about 20 % of the
+  picture is not reported.
+- No false alarm on four fixed clips, but they last 13 to 20 seconds. They say nothing about dusk,
+  rain or the switch to infrared.
+
+**First pilot.** Twenty cameras of one site, six weeks, day and night. A technician smears, covers,
+turns or unplugs 40 of them at times nobody else knows. Go on if 36 are reported within a minute
+with at most one false alarm per camera and month; stop if fewer than 25 are.
+
+**Check first.** There are no weights and so no model licence to clear. Reference pictures can show
+people and number plates: keep them small and for a limited time. It judges the picture, not the
+recorder, so never promise that a recording exists.
 
 ## Sample videos
 

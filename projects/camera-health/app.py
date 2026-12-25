@@ -17,7 +17,7 @@ import pandas as pd
 from logic import FAULT_KINDS
 from pipeline import FAULT_COLUMNS, CameraHealthConfig, CameraHealthPipeline, FaultConfig
 
-from core.app import launch, run_upload
+from core.app import desk_frame, desk_place, launch, run_upload
 from core.config import load_config
 from core.paths import ASSETS_DIR
 
@@ -110,7 +110,8 @@ def analyse(video: str | None, mode: str, max_seconds: float, *fault_values,
     files = [result.summary_path, result.table_path, *result.extras.values()]
     return (str(result.video_path), note, frame_table(result.table, EVENT_COLUMNS),
             frame_table(comparison, [c for c in FAULT_COLUMNS if c != "worst"]),
-            str(result.extras["chart"]), [str(path) for path in files])
+            str(result.extras["chart"]), [str(path) for path in files],
+            desk_frame(result))
 
 
 def build_demo() -> gr.Blocks:
@@ -162,9 +163,11 @@ def build_demo() -> gr.Blocks:
                                           interactive=False)
                 chart = gr.Image(label="Measures over time", interactive=False)
                 files = gr.File(label="Result files (JSON, CSV, PNG)", interactive=False)
+        desk = desk_place()
+
         video.change(mode_for, inputs=[video, mode], outputs=[mode])
         run.click(analyse, inputs=[video, mode, max_seconds, *slider_inputs],
-                  outputs=[result_video, note, events, comparison, chart, files],
+                  outputs=[result_video, note, events, comparison, chart, files, desk],
                   api_name="analyse")
     return demo
 

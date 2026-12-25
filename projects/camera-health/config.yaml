@@ -87,6 +87,7 @@ overlay:
 # and a clip of each alarm in sample_evidence/, and a webhook (see README.md, "Events").
 # Remove this section (or --set events=null) to turn it all off.
 events:
+  desk: desk.yaml              # also write <stem>_desk.html, the page to work through alarms
   evidence:
     min_severity: warning      # every alarm; not when it clears
     before_s: 5
