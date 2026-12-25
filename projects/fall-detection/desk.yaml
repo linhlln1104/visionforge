@@ -1,0 +1,24 @@
+# Words of the event desk (core.desk): the page staff use to work through this run's alarms.
+title: Fall response
+note: A demo, not a medical or safety device. It must not replace call buttons or rounds.
+question: Did this person need help?
+decisions:
+  - {id: help, label: "Yes, help was needed", right: true}
+  - {id: got_up, label: "A fall, got up alone", right: true}
+  - {id: no_fall, label: "No fall", right: false}
+  - {id: unsure, label: "Cannot tell from the clip"}
+steps:                         # an example: write your own procedure here
+  - Speak to the person
+  - Send the nearest colleague
+  - Write down what caused it
+subject: {one: person, many: people}
+types:
+  down_too_long: On the floor too long
+  fall: Fall
+  found_down: Found on the floor
+facts:
+  time_down_s: {label: Time on the floor, unit: s}
+  descent_s: {label: The fall took, unit: s}
+  status: {label: How it ended}
+columns: [status]
+measure: {value: time_down_s, label: Time on the floor, unit: s}

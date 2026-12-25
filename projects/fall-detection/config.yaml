@@ -59,6 +59,7 @@ annotation:
 # warning or alarm in sample_evidence/, and a webhook (see README.md, "Events").
 # Remove this section (or --set events=null) to turn it all off.
 events:
+  desk: desk.yaml              # also write <stem>_desk.html, the page to work through alarms
   evidence:
     min_severity: warning      # fall, found down, down too long; not got down / down ended
     before_s: 5                # clip: 5 s before the event ...

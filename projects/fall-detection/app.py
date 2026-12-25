@@ -14,7 +14,14 @@ import pandas as pd
 from logic import EVENT_COLUMNS
 from pipeline import FallDetectionConfig, FallDetectionPipeline
 
-from core.app import event_gallery, launch, result_outputs, run_upload
+from core.app import (
+    desk_frame,
+    desk_place,
+    event_gallery,
+    launch,
+    result_outputs,
+    run_upload,
+)
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -48,7 +55,7 @@ def analyse(video: str | None, alert_seconds: float, fall_max_seconds: float,
     result_video, people, files = result_outputs(result)
     events = pd.DataFrame(pipeline.event_table(), columns=list(EVENT_COLUMNS))
     return (result_video, people, events, str(result.extras["chart"]), event_gallery(result),
-            files)
+            files, desk_frame(result))
 
 
 def build_demo() -> gr.Blocks:
@@ -95,11 +102,13 @@ def build_demo() -> gr.Blocks:
                 files = gr.File(label="Files (JSON, CSV, events, per-frame signals, chart)",
                                 interactive=False)
 
+        desk = desk_place()
+
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
         run.click(analyse,
                   inputs=[video, alert, fall_max, torso_down, use_height, confidence, weights,
                           max_seconds],
-                  outputs=[result_video, people, events, chart, snapshots, files])
+                  outputs=[result_video, people, events, chart, snapshots, files, desk])
     return demo
 
 

@@ -23,7 +23,7 @@ posture per frame from the torso angle, the box shape and the legs → debounced
 person (upright → low → down → sat up / got up) → events, with broken tracks linked back to the
 person who fell.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [How well it works](#how-well-it-works) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [How well it works](#how-well-it-works) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -151,6 +151,26 @@ change either way). The snapshots and clips show the people in the video; they s
 folder (the webhook carries only their file names), each run replaces those of the previous
 run, and nothing else deletes them: delete `outputs/fall-detection/` when you no longer need them.
 More in [Events](../README.md#events) of the projects guide.
+
+### The event desk
+
+<p align="center"><img src="../../assets/fall-detection/desk.gif" alt="The event desk of this project: the list of alarms, the clip of one, and the question to answer"></p>
+
+Every run also writes `sample_desk.html`, a page for staff who answer calls for help to work
+through the alarms: one file with the clips inside, opened with a double click. The app shows
+the same page below the results. On the sample it holds 9 falls and people found on the floor.
+
+- **To check**: the clip around the moment, what the camera saw step by step, and one question,
+  "Did this person need help?", with its answers, a note and who handled it. Keys: `1` to `9`
+  answer, `N` next open one, `J` and `K` down and up.
+- **Records**: seconds on the floor per person, to search, sort and save as CSV.
+- **Report**: the alarms along the recording, and how many of those judged were right. That
+  share is the accuracy at your own site, by your own people.
+
+Answers stay in that browser; *Save answers* writes them to a file for the next shift. The words
+are in [`desk.yaml`](desk.yaml). Several cameras on one desk: `python -m core.desk --project
+fall-detection outputs/gate-1 outputs/gate-2`. The page holds the same pictures of people as the
+evidence folder, so treat it the same way; `--set events.desk=null` leaves it out.
 
 ## Configuration
 
@@ -320,6 +340,44 @@ more pan and no zoom, and its pin is visible.
   (being led down in an arm lock, for example) reads as lying. In the 88-122 s stretch this
   confirmed one fall 1 s before the person reached the floor.
 - **Kneeling seen from behind looks upright.** The knee and leg checks need the legs to be visible.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Care homes, hospital wards | staff reach somebody on the floor sooner, above all at night |
+| Warehouses, plant rooms, lone-worker areas | somebody lies still where no colleague would see it |
+| Stations, shopping centres | first aid is sent to the right spot, with a picture |
+
+**Features a product needs**
+
+1. **Escalation.** A fall goes to the nearest carer; unanswered after a set time, to the next one.
+   The demo only knows "on the ground longer than 3 s".
+2. **Rooms, beds and hours.** Lying on a bed or a sofa is normal, lying next to it is not: furniture
+   zones, and other rules at night.
+3. **A record per fall**: what happened just before, minutes on the floor, who came and when, what
+   they found. The [event desk](#the-event-desk) has the first version, without a server.
+4. **Patterns over weeks**: falls by room, hour and cause, so that a lamp or a rail can be fixed.
+5. **Pictures nobody has to be shy about**: skeleton-only clips by default, the real picture only
+   for named staff and for a limited time.
+
+**Before it can be trusted**
+
+- People lying on the floor are the weak spot: median confidence is 0.38 for them against 0.85
+  upright, and a person who is not detected cannot raise an alarm. It needs a pose model trained on
+  people lying down, seen from ceiling height.
+- 7 of 9 throws were found, by trained people, on the clip the thresholds were tuned on. Slow falls
+  of older people are untested.
+
+**First pilot.** One corridor or day room with a fixed camera, four weeks in shadow mode, plus 50
+falls acted by adults on mats in the same room. Go on with at least 45 of the 50 found and at most
+one false alarm per camera and day; stop if people on the floor are missed for longer than a minute.
+
+**Check first.** This is no medical device and must not replace call buttons or rounds. Cameras in
+rooms where people live need their consent, or that of whoever speaks for them.
 
 ## Sample video
 
