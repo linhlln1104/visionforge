@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo plan</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.pill{margin-left:auto;border:1px solid var(--lit);border-radius:999px;padding:5px 14px;color:var(--ink)} .pill b{margin-left:6px}
+#map{position:relative;flex:1;min-height:300px;background:var(--well);overflow:hidden} #map svg{position:absolute;inset:0;width:100%;height:100%;display:block} #map [data-p],#map [data-shot]{cursor:pointer}
+.rounds{position:absolute;left:12px;top:12px;display:flex;gap:4px;flex-wrap:wrap} .rounds button{background:rgba(14,10,26,.86)} .rounds button[aria-pressed=true]{background:var(--ink)}
+.peek{position:absolute;pointer-events:none;display:none;background:var(--panel);border:1px solid var(--lit);border-radius:10px;padding:6px;font-size:13px;z-index:3} .peek img{display:block;max-width:190px;max-height:170px;border-radius:6px;margin-bottom:4px}
+.led>b{display:block;font:680 40px/1.05 var(--sans);letter-spacing:-.02em;color:var(--ink)} .led>b.wide{color:var(--pink)} .led p{margin:4px 0 0}
+label.aim{display:grid;grid-template-columns:auto 1fr 40px;gap:10px;align-items:center;margin-top:12px;color:var(--soft)} label.aim b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums} input[type=range]{padding:0;width:100%}
+.gap{border:1px solid var(--edge);border-radius:12px;background:var(--raise);padding:12px;margin-top:10px} .gap h3{margin:0;font-size:15px;font-weight:600;color:var(--ink)} .gap p{margin:2px 0 8px;color:var(--soft)}
+.pair{display:flex;gap:8px;align-items:flex-end} .pair button{border:0;background:none;padding:0;border-radius:6px;font-size:13px;color:var(--soft);text-align:left} .pair img{display:block;height:92px;max-width:150px;border-radius:6px;object-fit:cover} .pair span{flex:1;border-top:2px dashed var(--pink);margin-bottom:66px}
+.todo{display:flex;gap:10px;align-items:flex-start;padding:6px 0 0} .todo input{margin:4px 0 0} .todo small{display:block;color:var(--soft)} .todo.done{color:var(--soft)} .todo.done b{font-weight:400;text-decoration:line-through} .todo b{font-weight:500;color:var(--ink)}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:10px} .head b{font-size:19px;color:var(--ink)}
+.shot{position:relative;display:block;margin:0 auto;max-width:100%;border-radius:10px;overflow:hidden;background:var(--well);width:fit-content} .shot img{display:block;max-width:100%;max-height:min(46vh,420px)} .shot canvas{position:absolute;inset:0;width:100%;height:100%}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:12px 0 0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);text-align:right}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px} .bad{color:var(--pink)} ul.why{margin:10px 0 0;padding:0;list-style:none;color:var(--pink)}
+label.f{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:8px;margin-top:8px;color:var(--soft)} label.f input{color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px} .card{border-radius:12px;padding:8px;text-align:left;white-space:normal;line-height:1.35;background:var(--panel);display:flex;flex-direction:column;gap:2px} .card>span{display:grid;place-content:center;height:150px;background:var(--well);border-radius:8px;overflow:hidden;margin-bottom:6px} .card img{max-width:100%;max-height:150px;display:block} .card b{color:var(--ink)} .card small{color:var(--soft)} .card small.bad{color:var(--pink)} .card.off img{opacity:.35}
+.two{display:grid;grid-template-columns:minmax(260px,380px) minmax(0,1fr);gap:24px;align-items:start} .two .plot{margin:0}
+#gone{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;background:var(--well)} #gone b{font-size:20px;color:var(--ink)}
+@media (max-width:960px){ #map{flex:none;height:104vw} .two{grid-template-columns:minmax(0,1fr)} }
+</style>
+</head>
+<body>
+<header><h1>Photo plan<i>.</i></h1>
+  <nav><button data-go="plan" aria-current="page">Where to stand</button><button data-go="photos">Photos</button><button data-go="object">Object</button></nav>
+  <span class="pill" id="pill"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="plan" class="split">
+    <div class="view"><div id="map"><svg id="svg" role="img" aria-label="The object and the places of the camera, seen from above"></svg><div class="rounds" id="rounds"></div><div class="peek" id="peek"></div><div id="gone" hidden></div></div>
+      <div class="key" id="key"></div></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="photos" class="page" hidden>
+    <div class="filters"><label>Show <select id="f-show"></select></label><label>Sort <select id="f-sort"><option value="id">by number</option><option value="angle">around the object</option><option value="points">fewest shared points first</option></select></label><span class="muted" id="count"></span><button id="csv-photos" class="x">Save as CSV</button></div>
+    <div class="cards" id="cards"></div>
+  </div>
+  <div id="object" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="two"><div class="plot"><h2>The object</h2><label class="f">Name <input data-o="name" maxlength="120"></label><label class="f">Number <input data-o="number" maxlength="60"></label><label class="f">Photos by <input data-o="by" maxlength="80"></label><label class="f">Date <input data-o="date" type="date"></label><label class="f">Note <input data-o="note" maxlength="240"></label><div class="row"><button id="csv-list" class="go">Save the work list</button></div><p class="cap">The name and number go into the saved lists.</p></div>
+      <div class="plot"><h2>Around the object</h2><div class="leg"><span><i style="background:#a58ef9"></i>photo on the ring</span><span><i style="background:#f8608d"></i><span id="leg-wide"></span></span></div><svg id="around" role="img" aria-label="Photos and gaps around the object, one line for each round"></svg><p class="cap" id="around-cap"></p></div></div>
+  </div>
+</main>
+<dialog id="card" style="width:min(560px,94vw)"></dialog>
+<span id="now" hidden></span>
+<script>
+"use strict";
+const DATA=/*DATA*/null;   // filled in by plan_page.py
+/*PLAYER.JS*/
+const VIOLET="#a58ef9", PINK="#f8608d", MUTE="#6d6880", INK="#f1eefb", R=DATA.rounds, PHOTO=new Map(DATA.photos.map(p=>[p.id,p]));
+const urls=new Map(DATA.photos.map(p=>[p.id,pictureUrl(p.jpg)])), deg=v=>`${Math.round(v)}°`, many=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+/* rule of logic.largest_gap: every gap between neighbours on the ring, past 360 degrees included */
+function gapsOf(spots){ const l=spots.map(([id,a])=>[id,(a%360+360)%360]).sort((p,q)=>p[1]-q[1]); return l.map(([id,a],i)=>{ const next=l[i+1]||[l[0][0],l[0][1]+360]; return {a:id,b:next[0],start:a,gap:next[1]-a}; }); }
+/* the places to photograph from, so that no step inside the gap is wider than the target. taken: angles already done */
+function shotsOf(g,target,taken){ const ends=[g.start,...taken.map(t=>t<g.start?t+360:t).filter(t=>t>g.start&&t<g.start+g.gap).sort((a,b)=>a-b),g.start+g.gap], out=[]; ends.slice(1).forEach((end,i)=>{ const from=ends[i], n=Math.ceil((end-from)/target-1e-9)-1; for(let k=1;k<=n;k++) out.push(from+(end-from)*k/(n+1)); }); return out; }
+/* end of the rules */
+const store=memory("photo-plan:"+DATA.key), all=store.all; for(const k of ["out","again","fine","note","object"]) all[k]=all[k]||{}; all.taken=all.taken||[]; all.target=all.target||DATA.target;
+let at=0, page="plan", sel=null, showMask=false;
+const round=()=>R[at], place=id=>round().places[id], onRing=id=>round().ring.includes(id), spots=(r=round())=>r.ring.filter(i=>r.places[i]&&!all.out[i]).map(i=>[i,r.places[i][0]]);
+const gaps=(r=round())=>r.gap===null||!spots(r).length?[]:gapsOf(spots(r)), widest=l=>l.reduce((a,g)=>!a||g.gap>a.gap?g:a,null), wide=l=>l.filter(g=>g.gap>all.target+1e-6).sort((a,b)=>b.gap-a.gap);
+const work=(r=round())=>wide(gaps(r)).map(g=>({...g,done:all.taken.filter(t=>{ const u=t<g.start?t+360:t; return u>g.start&&u<g.start+g.gap; }),todo:shotsOf(g,all.target,all.taken)}));
+const again=()=>Object.keys(all.again).map(Number).filter(i=>round().photos.includes(i)), todo=()=>sum(work().map(g=>g.todo.length))+again().length, expected=()=>widest(gapsOf([...spots(),...all.taken.filter(t=>work().some(g=>g.done.includes(t))).map(t=>[0,t])]));
+/* why a photo is worth a look, from what the reconstruction and the masks say */
+function doubts(id){ const p=PHOTO.get(id), r=round(), l=[]; if(!r.photos.includes(id)) return l; if(!r.placed.includes(id)) l.push("Could not be placed among the others"); if(p.object===0) l.push("The object was not found in it"); else if(p.cut) l.push("The object touches the edge of the picture"); if(r.weak.includes(id)) l.push(`Shares only ${r.points[id]||0} points with the others`); return l; }
+const open=id=>doubts(id).length&&!all.fine[id]&&!all.again[id]&&!all.out[id], against=(a,b)=>((a-b+540)%360)-180;
+/* the place in words, from the nearest photo on the ring. The angle grows to the photographer's right */
+function stand(angle){ const near=spots().map(([i,a])=>[i,against(angle,a)]).sort((p,q)=>Math.abs(p[1])-Math.abs(q[1]))[0]; return near?`${deg(Math.abs(near[1]))} to the ${near[1]<0?"left":"right"} of photo ${near[0]}`:deg(angle); }
+const where=id=>{ const p=place(id); if(!p) return "not placed"; if(id===1) return "the starting point"; const a=against(p[0],0); return `${deg(Math.abs(a))} to the ${a<0?"left":"right"} of photo 1`; };
+const high=v=>Math.abs(v)<15?"level with the middle":`${deg(Math.abs(v))} ${v<0?"below":"above"} the middle`;
+
+/* ---- the map: seen from above, photo 1 at the bottom, so that right is right for somebody who stands there ---- */
+const xy=(a,d)=>[Math.sin(a*Math.PI/180)*d,Math.cos(a*Math.PI/180)*d], far=()=>Math.max(1.25,...Object.values(round().places).map(p=>p[2]))*1.09;
+const wedge=(from,gap,inner,outer)=>{ const n=Math.max(2,Math.ceil(gap/3)), arc=(d,back)=>Array.from({length:n+1},(_,i)=>xy(from+gap*(back?n-i:i)/n,d).map(v=>v.toFixed(4)).join(" ")); return `M${arc(outer).join("L")}L${arc(inner,true).join("L")}Z`; };
+function map(){ const r=round(), v=$("svg"); $("gone").hidden=r.gap!==null; if(r.gap===null){ v.innerHTML=""; $("gone").innerHTML=`<b>No map for these photos</b><p>${esc(r.status)}. ${r.placed.length} of ${r.photos.length} photos could be placed.</p>`; return; }
+  const w=v.clientWidth||700, h=v.clientHeight||600, s=far(), k=2*s/Math.min(w,h), px=n=>n*k; v.setAttribute("viewBox",`${-w*k/2} ${-h*k/2} ${w*k} ${h*k}`); let g=`<circle r="1" fill="none" stroke="#2a2340" stroke-width="${px(1.5)}"/>`;
+  const list=work(); for(const q of list) g+=`<path d="${wedge(q.start,q.gap,r.reach*.9,1.12)}" fill="${PINK}" fill-opacity=".16" stroke="${PINK}" stroke-opacity=".6" stroke-width="${px(1)}"/>`;
+  g+=`<image href="data:image/png;base64,${r.above}" x="${-r.reach}" y="${-r.reach}" width="${2*r.reach}" height="${2*r.reach}"/>`;
+  const text=(x,y,t,c,big)=>`<text x="${x}" y="${y}" font-size="${px(big||12)}" text-anchor="middle" dominant-baseline="central" fill="${c}" font-family="Inter,Segoe UI,sans-serif">${t}</text>`;
+  for(const q of list){ const [x,y]=xy(q.start+q.gap/2,.66); g+=text(x,y,deg(q.gap),INK,q.gap>60?20:14); }
+  const ids=Object.keys(r.places).map(Number).sort((a,b)=>onRing(a)-onRing(b)||(a===sel)-(b===sel)); for(const i of ids){ const [a,,d]=r.places[i], [x,y]=xy(a,d), ring=onRing(i), out=all.out[i], size=i===sel?9:ring?6.5:4.5; g+=`<g data-p="${i}"><circle cx="${x}" cy="${y}" r="${px(size+6)}" fill="transparent"/>${i===sel?`<circle cx="${x}" cy="${y}" r="${px(13)}" fill="none" stroke="${INK}" stroke-width="${px(2)}"/>`:""}<circle cx="${x}" cy="${y}" r="${px(size)}" fill="${out?"#030206":ring?VIOLET:MUTE}" stroke="${out?MUTE:open(i)?PINK:"#030206"}" stroke-width="${px(out||open(i)?2:1)}"/>`; if(ring||i===sel){ const [u,t]=xy(a,d+px(ring?17:15)); g+=text(u,t,i,i===sel?INK:"#cbc7df",i===sel?15:12); } g+="</g>"; }
+  let n=0; for(const q of list){ for(const t of q.done){ const [x,y]=xy(t,1); g+=`<g data-shot="${t}"><circle cx="${x}" cy="${y}" r="${px(11)}" fill="#0e0a1a" stroke="${VIOLET}" stroke-width="${px(2)}"/>${text(x,y,"✓",VIOLET,13)}</g>`; } for(const t of q.todo){ const [x,y]=xy(t,1); g+=`<g data-shot="${t}"><circle cx="${x}" cy="${y}" r="${px(13)}" fill="${PINK}"/>${text(x,y,++n,"#0b0814",14)}</g>`; } }
+  v.innerHTML=g; $("key").innerHTML=`<span><i style="background:${VIOLET};border-radius:50%;width:12px"></i>photo on the ring</span><span><i style="background:${MUTE};border-radius:50%;width:12px"></i>photo from higher up</span>${list.length?`<span><i style="background:${PINK};border-radius:50%;width:12px"></i>stand here</span>`:""}${DATA.photos.some(p=>open(p.id))?`<span><i style="border:2px solid ${PINK};border-radius:50%;width:12px"></i>to check</span>`:""}<span class="x">Seen from above</span>`; }
+$("svg").onclick=e=>{ const p=e.target.closest("[data-p]"), t=e.target.closest("[data-shot]"); if(p) choose(+p.dataset.p); else if(t) tick(+t.dataset.shot); else choose(null); };
+$("svg").onpointermove=e=>{ const p=e.target.closest("[data-p]"), t=e.target.closest("[data-shot]"), k=$("peek"); if(!p&&!t){ k.style.display="none"; return; } const id=p&&+p.dataset.p; k.innerHTML=p?`<img src="${urls.get(id)}" alt="">Photo ${id}${all.out[id]?", left out":""}`:`${stand(+t.dataset.shot)}`; k.style.display="block"; const r=$("map").getBoundingClientRect(); k.style.left=Math.min(e.clientX-r.left+16,r.width-k.offsetWidth-6)+"px"; k.style.top=Math.max(6,Math.min(e.clientY-r.top-40,r.height-k.offsetHeight-6))+"px"; };
+$("svg").onpointerleave=()=>$("peek").style.display="none";
+
+/* ---- beside the map: the work list, or one photo ---- */
+function tick(t){ const i=all.taken.findIndex(q=>Math.abs(q-(t%360))<1e-6||Math.abs(q-t)<1e-6); if(i<0) all.taken.push(t%360); else all.taken.splice(i,1); keep(); }
+const thumb=id=>`<button data-open="${id}"><img src="${urls.get(id)}" alt="Photo ${id}">Photo ${id}</button>`;
+function closed(){ if(!at||R[0].gap===null) return ""; const l=wide(gaps(R[0])).map(g=>({...g,by:spots(R[1]).filter(([i,a])=>DATA.added.includes(i)&&!all.out[i]&&((a-g.start+360)%360)<g.gap)})).filter(g=>g.by.length); return l.length?`<section><h2>Closed by the second round</h2>${l.map(g=>`<div class="todo done"><span>✓</span><div>${deg(g.gap)} between photos ${g.a} and ${g.b}<small>by ${g.by.sort((p,q)=>against(p[1],g.start)-against(q[1],g.start)).map(b=>b[0]).join(", ")}</small></div></div>`).join("")}</section>`:""; }
+function panel(){ const r=round(), box=$("panel"); if(sel&&PHOTO.has(sel)){ box.innerHTML=`<section>${record(sel)}</section>`; veil(box,sel); return; }
+  const l=work(), big=widest(gaps()), after=l.some(g=>g.done.length)?expected():null, redo=again(), check=DATA.photos.filter(p=>open(p.id)); let n=0;
+  box.innerHTML=(big?`<section class="led"><b class="${big.gap>all.target?"wide":""}">${big.gap.toFixed(1)}°</b><p>${spots().length<2?"Only one photo is left on the ring.":`the widest gap on the ring, between photos ${big.a} and ${big.b}`}</p>${after?`<p>${after.gap.toFixed(1)}° with the photos you ticked off</p>`:""}<label class="aim">No gap over <input type="range" id="target" min="10" max="90" step="1" value="${all.target}"><b>${deg(all.target)}</b></label></section>`:"")+
+  `<section><h2>Work list${l.length||redo.length?`, ${many(todo(),"photo")} to take`:""}</h2>${!l.length&&!redo.length?`<p class="muted" style="margin:0">${r.gap===null?"There is no ring to measure.":`No gap is wider than ${deg(all.target)}.`}</p>`:""}
+  ${l.map(g=>{ const rows=[...g.done.map(t=>[t,1]),...g.todo.map(t=>[t,0])].sort((p,q)=>((p[0]-g.start+360)%360)-((q[0]-g.start+360)%360)), one=g.gap/(rows.length+1); return `<div class="gap"><h3>${deg(g.gap)} without a photo</h3><p>${g.todo.length?`${rows.length===1?"1 more, halfway":`${g.todo.length} more, about ${deg(one)} apart`}, as far away and as high as these two`:"All taken. They count once they are in the reconstruction."}</p><div class="pair">${thumb(g.a)}<span></span>${thumb(g.b)}</div>${rows.map(([t,done])=>`<label class="todo ${done?"done":""}"><input type="checkbox" data-tick="${t}" ${done?"checked":""}><div><b>${done?"":`${++n}. `}${stand(t)}</b></div></label>`).join("")}</div>`; }).join("")}
+  ${redo.map(i=>`<div class="todo"><button data-open="${i}" style="padding:2px 10px">Photo ${i}</button><div><b>Take it again</b><small>${esc(all.note[i]||doubts(i).join(". ")||"asked for by you")}</small></div></div>`).join("")}</section>${closed()}`+
+  (check.length?`<section><h2>To check, ${many(check.length,"photo")}</h2>${check.slice(0,4).map(p=>`<div class="todo"><button data-open="${p.id}" style="padding:2px 10px">Photo ${p.id}</button><div>${esc(doubts(p.id).join(". "))}</div></div>`).join("")}${check.length>4?'<div class="row"><button data-check>Show all</button></div>':""}</section>`:"");
+  const t=$("target"); if(t){ t.oninput=()=>{ all.target=+t.value; t.nextElementSibling.textContent=deg(all.target); map(); }; t.onchange=()=>keep(); } }
+function record(id){ const p=PHOTO.get(id), r=round(), q=r.places[id], ring=onRing(id), d=doubts(id), mine=ring&&!all.out[id]?gaps().filter(g=>g.a===id||g.b===id):[], leftGap=mine.find(g=>g.b===id), rightGap=mine.find(g=>g.a===id);
+  return `<div class="head"><b>Photo ${id}</b><span class="muted">${all.out[id]?"left out":!r.photos.includes(id)?"not taken yet":DATA.added.includes(id)?"second round":""}</span><button class="x" data-close aria-label="Close">✕</button></div>
+  <div class="shot"><img src="${urls.get(id)}" width="${p.w}" height="${p.h}" style="height:auto" alt="Photo ${id}">${p.mask?"<canvas hidden></canvas>":""}</div>
+  ${d.length?`<ul class="why">${d.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
+  <dl><dt>Place</dt><dd>${where(id)}</dd>${q?`<dt>Height</dt><dd>${high(q[1])}</dd>`:""}<dt>On the ring</dt><dd>${ring?"yes":"no, it does not count for the gaps"}</dd>${leftGap&&rightGap?`<dt>Next photos</dt><dd>${deg(leftGap.gap)} to the left, ${deg(rightGap.gap)} to the right</dd>`:""}<dt>Shared points</dt><dd>${r.points[id]||0}</dd>${p.object!==undefined?`<dt>Object fills</dt><dd>${Math.round(p.object*100)}% of the picture</dd>`:""}</dl>
+  <label class="f">Note <input data-note="${id}" value="${esc(all.note[id]||"")}" maxlength="160"></label>
+  <div class="row">${p.mask?`<button data-mask aria-pressed="${showMask}">What was used</button>`:""}<button data-again="${id}" aria-pressed="${!!all.again[id]}">Take it again</button>${d.length?`<button data-fine="${id}" aria-pressed="${!!all.fine[id]}">Good as it is</button>`:""}<button data-out="${id}" aria-pressed="${!!all.out[id]}">Leave it out</button></div>${all.out[id]&&ring?'<p class="cap" style="margin-top:8px">The other cameras stay where they were found. A new reconstruction without it can move them a little.</p>':""}`; }
+/* what the program used of the photo: the rest is dark */
+function veil(box,id){ const c=box.querySelector(".shot canvas"), p=PHOTO.get(id); if(!c) return; c.hidden=!showMask; if(!showMask) return; const bits=Uint8Array.from(atob(p.mask),q=>q.charCodeAt(0)); c.width=p.mw; c.height=p.mh; const x=c.getContext("2d"), im=x.createImageData(p.mw,p.mh); for(let i=0;i<p.mw*p.mh;i++) if(!(bits[i>>3]>>(7-i%8)&1)) im.data[4*i+3]=205; x.putImageData(im,0,0); }
+function choose(id){ sel=id; if(page==="plan"){ panel(); map(); } }
+function card(id){ const d=$("card"); d.dataset.id=id; d.innerHTML=record(id); veil(d,id); if(!d.open) d.showModal(); }
+function act(e,where){ const q=k=>e.target.closest(`[data-${k}]`), flip=(what,id)=>{ if(all[what][id]) delete all[what][id]; else { all[what][id]=true; for(const k of ["fine","again","out"]) if(k!==what) delete all[k][id]; } }; let b;
+  if(b=q("open")) return where==="card"?card(+b.dataset.open):choose(+b.dataset.open);
+  if(q("close")) return where==="card"?$("card").close():choose(null);
+  if(q("check")){ $("f-show").value="check"; return go("photos"); }
+  if(q("mask")) showMask=!showMask; else if(b=q("again")) flip("again",b.dataset.again); else if(b=q("fine")) flip("fine",b.dataset.fine); else if(b=q("out")) flip("out",b.dataset.out); else return;
+  keep(); if(where==="card") card(+$("card").dataset.id); }
+for(const [n,w] of [["panel","panel"],["card","card"]]){ $(n).onclick=e=>act(e,w); $(n).addEventListener("input",e=>{ const i=e.target.dataset.note; if(i){ if(e.target.value) all.note[i]=e.target.value; else delete all.note[i]; store.keep(); } }); }
+$("panel").addEventListener("change",e=>{ const t=e.target.dataset.tick; if(t!==undefined) tick(+t); });
+
+/* ---- photos ---- */
+const SHOW={all:["all photos",()=>true],ring:["on the ring",p=>onRing(p.id)],check:["to check",p=>open(p.id)],again:["to take again",p=>all.again[p.id]],out:["left out",p=>all.out[p.id]],...(DATA.added.length?{added:["second round",p=>DATA.added.includes(p.id)]}:{})};
+$("f-show").innerHTML=Object.entries(SHOW).map(([k,[t]])=>`<option value="${k}">${t}</option>`).join("");
+function listed(){ const s=$("f-sort").value, key={id:p=>p.id,angle:p=>place(p.id)?.[0]??999,points:p=>round().points[p.id]||0}[s]; return DATA.photos.filter(p=>round().photos.includes(p.id)&&SHOW[$("f-show").value][1](p)).sort((a,b)=>key(a)-key(b)||a.id-b.id); }
+function photos(){ const l=listed(); $("count").textContent=`${many(l.length,"photo")} of ${round().photos.length}`; $("cards").innerHTML=l.map(p=>`<button class="card ${all.out[p.id]?"off":""}" data-i="${p.id}"><span><img src="${urls.get(p.id)}" alt="" loading="lazy"></span><b>Photo ${p.id}</b><small>${where(p.id)}${onRing(p.id)?"":place(p.id)?`, ${deg(place(p.id)[1])} up`:""}</small>${all.out[p.id]?"<small>left out</small>":all.again[p.id]?'<small class="bad">take it again</small>':open(p.id)?`<small class="bad">${esc(doubts(p.id)[0])}</small>`:""}</button>`).join("")||'<p class="muted">No photo matches.</p>'; }
+$("f-show").onchange=$("f-sort").onchange=photos; $("cards").onclick=e=>{ const b=e.target.closest("[data-i]"); if(b) card(+b.dataset.i); };
+const stem=()=>([all.object.number,all.object.name].filter(Boolean).join("-")||"photo-plan").replace(/[\\/:*?"<>|\s]+/g,"-"), who=()=>[all.object.name||"",all.object.number||""];
+$("csv-photos").onclick=()=>saveCsv(`${stem()}-photos.csv`,[["object","object_number","photo","on_ring","angle_deg","height_deg","shared_points","object_share","remark","decision","note"],...listed().map(p=>{ const q=place(p.id); return [...who(),p.id,onRing(p.id)?"yes":"no",q?q[0].toFixed(1):"",q?q[1]:"",round().points[p.id]||0,p.object??"",doubts(p.id).join(". "),all.out[p.id]?"left out":all.again[p.id]?"take again":all.fine[p.id]?"good":"",all.note[p.id]||""]; })]);
+$("csv-list").onclick=()=>saveCsv(`${stem()}-work-list.csv`,[["object","object_number","what","where","angle_deg","between","done","note"],...work().flatMap(g=>[...g.done.map(t=>[t,"yes"]),...g.todo.map(t=>[t,"no"])].map(([t,d])=>[...who(),"new photo",stand(t),(t%360).toFixed(1),`${g.a} and ${g.b}`,d,""])),...again().map(i=>[...who(),`take photo ${i} again`,where(i),place(i)?place(i)[0].toFixed(1):"","","no",all.note[i]||doubts(+i).join(". ")])]);
+
+/* ---- the object ---- */
+function object(){ const r=round(), big=widest(gaps()), f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`, off=Object.keys(all.out).filter(i=>r.photos.includes(+i)).length;
+  $("facts").innerHTML=f(r.photos.length,`photos, ${r.placed.length===r.photos.length?"all placed":`${r.placed.length} placed`}${off?`, ${off} left out by you`:""}`)+f(spots().length,"on the ring around the object")+f(big?big.gap.toFixed(1)+"°":"none",big?`widest gap, photos ${big.a} and ${big.b}`:"no ring to measure")+f(todo(),`photos to take for ${deg(all.target)}`);
+  for(const n of document.querySelectorAll("[data-o]")) n.value=all.object[n.dataset.o]||""; $("leg-wide").textContent=`gap over ${deg(all.target)}`;
+  const ok=R.filter(q=>q.gap!==null), v=$("around"), lane=46, h=ok.length*lane+24, w=svgBox(v,h), l=w<520?6:112, X=a=>l+(w-l-10)*a/360; let g=""; for(let a=0;a<=360;a+=90) g+=`<line x1="${X(a)}" x2="${X(a)}" y1="0" y2="${h-20}" stroke="#2a2340"/><text x="${X(a)}" y="${h-4}" text-anchor="${a?a===360?"end":"middle":"start"}">${a}°</text>`;
+  ok.forEach((q,i)=>{ const y=i*lane+20, n=q.photos.length; if(w>=520) g+=`<text x="0" y="${y+5}" fill="#f1eefb">${n} photos</text>`; g+=`<rect x="${l}" y="${y-1}" width="${w-l-10}" height="2" fill="#2a2340"/>`; for(const s of wide(gaps(q))) for(const [a,b] of s.start+s.gap>360?[[s.start,360],[0,s.start+s.gap-360]]:[[s.start,s.start+s.gap]]) g+=`<rect x="${X(a)}" y="${y-10}" width="${Math.max(1,X(b)-X(a))}" height="20" rx="3" fill="${PINK}" fill-opacity=".55"/><text x="${(X(a)+X(b))/2}" y="${y+4}" text-anchor="middle" fill="#fff">${X(b)-X(a)>34?deg(s.gap):""}</text>`; for(const [,a] of spots(q)) g+=`<rect x="${X(a)-1.5}" y="${y-9}" width="3" height="18" rx="1" fill="${VIOLET}"/>`; });
+  v.innerHTML=`<g ${FONT}>${g}</g>`; $("around-cap").textContent=ok.length?"Degrees to the right of photo 1.":"Neither round could be placed."; }
+for(const n of document.querySelectorAll("[data-o]")) n.oninput=()=>{ all.object[n.dataset.o]=n.value; store.keep(); words(); };
+
+/* ---- shell ---- */
+$("source").innerHTML=`<b>${esc(DATA.title)}</b> ${esc(DATA.note)}`; $("source").hidden=!(DATA.title||DATA.note);
+function words(){ $("pill").innerHTML=`${all.object.name?esc(all.object.name)+", to":"To"} take <b>${todo()}</b>`; document.title=`Photo plan${DATA.title?`, ${DATA.title}`:""}`; }
+$("rounds").innerHTML=R.map((r,i)=>`<button data-r="${i}">${i?`All ${r.photos.length} photos`:`First ${r.photos.length} photos`}</button>`).join(""); $("rounds").onclick=e=>{ const b=e.target.closest("[data-r]"); if(!b) return; at=+b.dataset.r; if(sel&&!round().photos.includes(sel)) sel=null; render(); };
+function render(){ document.querySelectorAll("[data-r]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.r===at)); words(); if(page==="plan"){ panel(); map(); } if(page==="photos") photos(); if(page==="object") object(); }
+const keep=()=>{ store.keep(); render(); };
+const go=pages(["plan","photos","object"],id=>{ page=id; render(); }); $("card").addEventListener("close",render);
+new ResizeObserver(()=>{ if(page==="plan") map(); }).observe($("map")); addEventListener("resize",()=>{ if(page==="object") object(); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&page==="plan"&&!$("card").open) choose(null); });
+render();
+</script>
+</body>
+</html>

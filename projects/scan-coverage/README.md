@@ -24,10 +24,42 @@ circles mark measured image features. Toggle **Dim excluded pixels** to check a
 match against the camera frame. Expand **Inspect all foreground masks** and move
 the slider to audit any photo, even if both solves failed.
 
+The [photo plan](#the-photo-plan) turns the gap into a list of places to stand. In the app it is
+in the first tab.
+
 The CLI also writes an eight-second rotating MP4, a summary JSON, a two-row summary
 CSV and a CSV of ring angles by photo ID. Photo IDs start at 1. The input MP4 is a
 5 fps reel of the original photos in numerical order. Some photos were stored
 sideways. The viewer rotates selected thumbnails and their markers together.
+
+## The photo plan
+
+<p align="center"><img src="../../assets/scan-coverage/plan.jpg" alt="The cameras around the plaster head seen from above, the widest gap in pink with two places to stand and one ticked off, and the work list beside it"></p>
+
+`outputs/scan-coverage/sample_plan.html` is for the photographer who goes back to the object. On
+the sample it says for the first 57 photos: **103.1° without a photo, between photos 48 and 45. Take
+3 more, about 26° apart**, each place described from the nearest photo. With all 67 photos the
+widest gap is 26.7° and nothing is left to take.
+
+- **Where to stand** shows the cameras from above. Tick a place off when the photo is taken: the
+  list gets shorter, and the page says how wide the gap should then be (77.3° after the first one).
+  Choose another limit with **No gap over**.
+- **To check** lists photos worth a second look: the object touches the edge of the picture, the
+  photo shares few points with the others, or it could not be placed. There are 10 in the first
+  round and 11 with all photos. Mark one to take again, call it good, or leave it out and see at
+  once whether a gap opens.
+- **Photos** is the record of every photo with its place, its points and a note, to filter, sort and
+  save as CSV.
+- **Object** keeps name, number, photographer, date and the gap of each round.
+
+**Limits.** The expected gap assumes that the new photo is taken where the plan says and that it can
+be placed; only a new reconstruction measures it. The plan looks at the ring alone. An even ring
+does not mean that the surface was seen. *Few points* means less than a third of the usual number
+in that round. What you tick or write stays in that browser.
+
+`page.target_deg` in [config.yaml](config.yaml) sets the first limit, 30°. `page.title` and
+`page.note` are the words above the plan and are left out with `--source`. With `--set page=null` no
+plan is written.
 
 ## What the comparison measures
 
@@ -192,6 +224,47 @@ CUDA when requested. SfM and angle measurement stay on CPU. The rotating MP4,
 viewer HTML and both CSVs matched byte for byte across runs. Chrome checks covered the
 Gradio and offline viewers, toggling masks, selecting points, switching
 reconstructions and inspecting a rejected capture.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Museums, archives, archaeologists | the gap is found while the object is still on the table, not back in storage |
+| Studios that make 3D models of products | fewer objects ordered in a second time |
+| Courses on photogrammetry | students see what ten missing photos do to a reconstruction |
+
+**Features a product needs**
+
+1. **A check while shooting**: photos arrive from the camera, and after each round the plan shows
+   where to stand next. The [photo plan](#the-photo-plan) does this, but only afterwards.
+2. **Several rings, found by themselves**: low, middle and high. The demo has one, listed by hand.
+3. **A look at each photo**: blurred, too dark, zoom changed. The plan finds objects cut by the edge
+   and photos with few points, and keeps the wish to take one again.
+4. **A record per object**: the plan has the first version, in one browser. Next year's photos of
+   the same object should go beside it.
+5. **Handover** of the accepted photos, masks and camera positions to the program that builds the
+   dense model.
+
+**Before it can be trusted**
+
+- Open frames fail: on the wooden box six of 36 masks were empty and none of the 36 photos could be
+  placed. Without masks 15 were placed, none of them on the low ring.
+- An even ring of cameras does not mean that the surface was seen. Undercuts and the top need a
+  measure of their own.
+- The gap was made by leaving out ten photos of one statue, and the ring was chosen with the full
+  reconstruction in hand.
+
+**First pilot.** One collection, two weeks, 20 objects shot as usual, some of them open or shiny. A
+photographer marks the holes in each finished model. Go on if the tool had pointed at eight of ten
+holes; stop if more than five of the 20 objects cannot be reconstructed at all.
+
+**Check first.** Never print "complete" on a report: the angle describes where the camera stood.
+Masking uses the Ultralytics copy of SAM 2.1; Meta's original checkpoints are Apache 2.0 (see
+[Credits](#credits)). The Buddha photos need their credit, and pictures of museum objects may need
+permission.
 
 ## Credits
 

@@ -9,6 +9,7 @@ import numpy as np
 from display import card, mask_preview
 from foreground import decode_preview
 from logic import UnreliableOrbit, measure, selections
+from plan_page import PlanPage, photo_record, write_plan
 from pydantic import Field
 
 from core.config import ConfigPath, StrictModel
@@ -68,6 +69,8 @@ class ScanConfig(StrictModel):
     device: str = "cpu"
     max_frames: int | None = Field(None, ge=1)
     show: bool = False
+    page: PlanPage | None = None
+    """Also write the photo plan, ``<stem>_plan.html`` (``plan_page.py``)."""
 
 
 def cloud(points, orbit):
@@ -187,6 +190,7 @@ class ScanPipeline(OfflinePipeline):
         self.upright = BUDDHA_PORTRAIT if self.scan["source"] == "buddha" else set()
         self.groups = selections(count, self.scan["ring"], self.scan["added"])
         self.photos = [None]
+        self.records = []
         self.foreground = self.scan.get("foreground")
         self.masked = None
         if self.foreground:
@@ -207,9 +211,14 @@ class ScanPipeline(OfflinePipeline):
             raise ValueError("More frames than poses in the photo reel")
         self.aspect = frame.shape[1] / frame.shape[0]
         self.photos.append(cv2.resize(frame, (220, 124), interpolation=cv2.INTER_AREA))
+        mask = None
         if self.masked is not None:
             mask = decode_preview(self.foreground["masks"][index])
             self.masked.append(mask_preview(self.photos[-1], mask))
+        if self.config.page is not None:
+            self.records.append(
+                photo_record(index + 1, frame, mask, index + 1 in self.upright, self.config.page)
+            )
 
     def render_fps(self, info):
         return 15.0
@@ -274,4 +283,12 @@ class ScanPipeline(OfflinePipeline):
         files = {"viewer": html}
         if angles:
             files["ring"] = write_table(output_dir / f"{stem}_ring.csv", angles)
+        if self.config.page is not None:
+            files["page"] = write_plan(
+                output_dir / f"{stem}_plan.html",
+                self.config.page,
+                self.scan,
+                self.groups,
+                self.records,
+            )
         return files

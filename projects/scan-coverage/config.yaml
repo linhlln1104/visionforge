@@ -4,3 +4,13 @@ output_dir: ../../outputs/scan-coverage
 device: cpu
 max_frames: null
 show: false
+
+# The photo plan, <name>_plan.html (plan_page.py). Delete this section to skip it.
+page:
+  title: Plaster head
+  note: >-
+    Buddha Dataset v1.0 by Simone Gasparini, Fabien Castan and Yann Lanthony,
+    doi.org/10.5281/zenodo.1203283, CC BY 4.0, photos turned and made smaller. The gap of the
+    first round was made on purpose, by leaving out ten photos. The angles say where the camera
+    stood, not that the surface was seen.
+  target_deg: 30               # a wider gap goes on the work list

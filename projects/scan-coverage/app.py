@@ -6,7 +6,7 @@ from pathlib import Path
 import gradio as gr
 from pipeline import ScanConfig, ScanPipeline
 
-from core.app import launch, result_outputs, run_upload
+from core.app import launch, page_frame, result_outputs, run_upload
 from core.config import load_config
 
 DEFAULTS = load_config(Path(__file__).with_name("config.yaml"), ScanConfig)
@@ -24,7 +24,8 @@ def analyse(progress=gr.Progress()):
         + html.escape(report, quote=True)
         + '"></iframe>'
     )
-    return frame, *result_outputs(result)
+    plan = page_frame(result.extras["page"], "Photo plan") if "page" in result.extras else ""
+    return plan, frame, *result_outputs(result)
 
 
 def build_demo():
@@ -44,16 +45,25 @@ def build_demo():
                 "Run prepare.py with numbered photos and edit both paths in config.yaml."
             )
         run = gr.Button("Compare camera rings", variant="primary")
-        report = gr.HTML()
-        gr.Markdown(
-            "Drag the reconstruction to rotate. Click a point to see where it was observed. "
-            "Open **Inspect all foreground masks** to check the selection for each photo. "
-            "You can also download the HTML below and open it offline."
-        )
+        with gr.Tab("Photo plan"):
+            gr.Markdown(
+                "Nothing you enter here is kept. Open `..._plan.html` from the result files "
+                "to keep it."
+            )
+            plan = gr.HTML()
+        with gr.Tab("Reconstruction"):
+            gr.Markdown(
+                "Drag the reconstruction to rotate. Click a point to see where it was observed. "
+                "Open **Inspect all foreground masks** to check the selection for each photo. "
+                "You can also download the HTML below and open it offline."
+            )
+            report = gr.HTML()
         video = gr.Video(interactive=False, label="Before and after")
         table = gr.Dataframe(interactive=False, label="Capture measurements")
         files = gr.File(interactive=False, label="Interactive HTML, ring angles and summaries")
-        run.click(analyse, outputs=[report, video, table, files], api_name="compare_scan_coverage")
+        run.click(
+            analyse, outputs=[plan, report, video, table, files], api_name="compare_scan_coverage"
+        )
     return demo
 
 

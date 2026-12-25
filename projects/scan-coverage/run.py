@@ -24,6 +24,9 @@ def main():
         overrides["reconstruction"] = args.reconstruction.resolve()
     try:
         config = load_config(args.config, ScanConfig, overrides)
+        if args.source and config.page:
+            for name in {"title", "note"} - {key.removeprefix("page.") for key in overrides}:
+                setattr(config.page, name, "")  # both are about the sample
         result = run_pipeline(
             ScanPipeline(config),
             config.source,
@@ -39,6 +42,8 @@ def main():
             row["stage"], f"{row['gap_deg']} deg" if row["gap_deg"] is not None else row["status"]
         )
     print_result(result)
+    if "page" in result.extras:
+        print(f"open     {result.extras['page']}")
 
 
 if __name__ == "__main__":
