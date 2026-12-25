@@ -1,0 +1,95 @@
+# Soccer with a still camera that sees the whole pitch: people are followed on the ground, in
+# metres, and put together into players (soccer.py, pitch.py, squad.py). The `pitch:` section
+# selects that. Relative paths are resolved against this file's folder.
+
+source: ../../assets/team-tracking/sample-soccer.mp4
+output_dir: ../../outputs/team-tracking
+
+model:
+  backend: yolo-seg
+  weights: yolo26s-seg.pt      # nano misses one to two of the 25 people on most pictures
+  confidence: 0.25
+  imgsz: 4096                  # the far players are 30 pixels tall: no shrinking
+  classes: [person]
+  device: auto
+
+# Where the painted lines cross, in pixels of the picture; "near" is the side of the camera. A
+# lens that keeps lines straight needs 4 marks (lens: flat), a stitched panorama 8. More marks
+# are better: the summary says in metres how far each one is from the fitted pitch.
+pitch:
+  length: 105
+  width: 68
+  lens: panorama
+  margin: 1.5                  # people further outside the lines are left out: bench, spectators
+  marks:
+    left-corner-near: [108.6, 526.6]
+    left-corner-far: [1156, 145]
+    left-box-near-line: [433.6, 402.3]
+    left-box-near-corner: [712.9, 381.6]
+    left-box-far-corner: [1294, 151.6]
+    left-area-near-line: [648.6, 323]
+    left-area-near-corner: [727, 312.3]
+    left-area-far-corner: [992.9, 215.9]
+    right-corner-near: [3937, 478]
+    right-corner-far: [2895.7, 125]
+    right-box-near-corner: [3364.3, 349.4]
+    right-box-near-line: [3621.4, 363.7]
+    right-box-far-corner: [2778.6, 135]
+    right-box-far-line: [3015.7, 160]
+    right-area-near-corner: [3335.7, 282.3]
+    right-area-near-line: [3417.9, 290]
+    right-area-far-corner: [3066.4, 191.6]
+    right-area-far-line: [3145, 199.4]
+    half-far: [2034, 82.5]
+    circle-far: [2044, 138.5]
+    circle-near: [2059, 223.9]
+    half-near: [2130, 640]
+
+# The shirts of this match, copied from the page (it shows the measured colour of everybody).
+# Several per kit: the far left corner lies in the shade.
+kits:
+  names: {A: grey, B: red}
+  limit: 30
+  colours:
+    A: ["#908d6e", "#4f5c59", "#bfbca5"]
+    B: ["#811823", "#681222", "#521d3e"]
+    keeper A: ["#8a7f50"]
+    keeper B: ["#164f4b"]
+    official: ["#0a1836", "#08151a", "#1d1c2a"]
+
+follow:
+  people: {A: 10, B: 10, keeper A: 1, keeper B: 1, official: 3}   # at most; the rest is put aside
+  start: 0.4                   # confidence a new person needs
+  keep_seconds: 1.0            # somebody not found is carried on for this long
+  least_seconds: 0.4           # shorter stretches are dropped
+  sure: 8                      # a join dearer than this is made, but asked about on the page
+  limit: 40                    # the dearest join that is made at all
+
+teams:
+  band: [0.15, 0.5]
+  drop_green: true
+  lightness_weight: 0.5
+  min_pixels: 6                # a far shirt has few pixels
+  switch_seconds: 1.0
+
+positions:
+  sigma: 0.025
+
+panel: top-left
+
+# The match page, <name>_pitch.html (pitch_page.py). Delete this section to skip it.
+page:
+  title: Match on the pitch
+  note: >-
+    100 seconds of match 118577 of SoccerTrack v2, https://huggingface.co/datasets/trackbench/soccertrack_v2,
+    CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, cropped, every second picture, with a
+    still background and blurred surroundings. Players are named by letters until somebody types a
+    shirt number.
+  tags: [Shot, Corner, Throw-in, Free kick, Press, Counter]
+  enough: 8                    # length and width of a team need this many outfield players
+  embed_mb: 40
+
+annotation:
+  show_masks: false
+  show_boxes: true
+  show_traces: false

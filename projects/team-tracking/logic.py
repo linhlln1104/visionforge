@@ -364,6 +364,40 @@ def fit_teams(features: np.ndarray, *, outlier_factor: float = 3.5, min_radius: 
 # -- per-track vote -------------------------------------------------------------------------
 
 
+class KitSheet:
+    """Who wears what, told instead of learned: some shirt colours for each team, for the two
+    goalkeepers and for the officials. In soccer all five differ, and one kit can need several
+    colours when the sun lights one end of the pitch and not the other. The nearest colour
+    decides; from ``limit`` (Lab units, lightness weighted) on it is nobody on the list.
+
+    Has the parts of :class:`TeamModel` the rest of the code reads (``centres``, ``assign``).
+    """
+
+    def __init__(self, kits: Sequence[tuple[str, str]], lightness_weight: float = 0.5,
+                 limit: float = 30.0) -> None:
+        self.kinds = [kind for kind, _ in kits]
+        self.limit = limit
+        rgb = [[int(colour[i:i + 2], 16) for i in (5, 3, 1)] for _, colour in kits]
+        self.colours = to_lab(np.array(rgb, dtype=np.uint8)) * (lightness_weight, 1.0, 1.0)
+        # The first colour named for a team stands for it in tables and drawings.
+        self.centres = np.array([self.colours[self.kinds.index(team)] for team in "AB"])
+
+    def nearest(self, features: np.ndarray) -> np.ndarray:
+        """The index of the nearest colour on the sheet, -1 beyond ``limit``."""
+        gaps = np.linalg.norm(np.asarray(features, dtype=float)[:, None] - self.colours, axis=2)
+        return np.where(gaps.min(axis=1) <= self.limit, gaps.argmin(axis=1), -1)
+
+    def assign(self, features: np.ndarray) -> np.ndarray:
+        """``TEAM_A``, ``TEAM_B``, or ``OTHER`` for goalkeepers, officials and strangers."""
+        team = [{"A": TEAM_A, "B": TEAM_B}.get(kind, OTHER) for kind in self.kinds] + [OTHER]
+        return np.array(team)[self.nearest(features)]
+
+    def kind(self, features: Sequence[np.ndarray]) -> str:
+        """What most of one person's pictures say: an entry of ``kinds``, or ``""``."""
+        votes = Counter(self.kinds[k] if k >= 0 else "" for k in self.nearest(np.array(features)))
+        return votes.most_common(1)[0][0]
+
+
 @dataclass
 class TeamVoter:
     """Each track's team is the majority of its per-frame votes (``TEAM_A``, ``TEAM_B``,
@@ -458,7 +492,7 @@ class TeamAssigner:
     def __init__(self, fit_frames: int, *, min_samples: int = 40, min_tracks: int = 4,
                  refit_every: int = 5, outlier_factor: float = 3.5, min_radius: float = 5.0,
                  min_share: float = 0.2, switch_window: int = 0, seed: int = 0,
-                 max_fit_frames: int | None = None) -> None:
+                 max_fit_frames: int | None = None, sheet: KitSheet | None = None) -> None:
         self.fit_frames = max(1, int(fit_frames))
         self.max_fit_frames = max(self.fit_frames, int(max_fit_frames)
                                   if max_fit_frames is not None else 3 * self.fit_frames)
@@ -469,10 +503,11 @@ class TeamAssigner:
         self.min_radius = min_radius
         self.min_share = min_share
         self.seed = seed
-        self.model: TeamModel | None = None
-        self.frozen = False
+        self.model: TeamModel | KitSheet | None = sheet
+        self.frozen = sheet is not None  # told, not learned: nothing to fit
         self.frozen_at: int | None = None
         self.voter = TeamVoter(window=switch_window)
+        self.voter.recording = self.frozen
         self._samples: list[tuple[int, int, np.ndarray]] = []  # frame, track, feature
         self._refit_period: int | None = None  # frame_index // refit_every of the last refit
 

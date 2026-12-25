@@ -37,6 +37,20 @@ positions:
 
 panel: top-left
 
+# The match review page, <name>_match.html (match_page.py). Delete this section to skip it.
+page:
+  title: Match review
+  note: >-
+    Eighteen seconds of "2024 World Rugby Sevens Challenger Montevideo - Men's Sunday V1" by
+    NaBUru38, via Wikimedia Commons, CC BY-SA 4.0,
+    https://creativecommons.org/licenses/by-sa/4.0/, shortened. Positions are places in the
+    picture, not on the pitch: the camera turns and zooms.
+  tags: [Tackle, Ruck, Scrum, Line-out, Pass, Kick]   # buttons for marking a moment
+  join_seconds: 1.5            # ask "same player?" when one track ends and another of the team
+  join_heights: 0.7            # begins this soon after it and this near to it (body heights)
+  unsure_share: 0.7            # ask about the team when fewer of a player's pictures show it
+  embed_mb: 40                 # a video up to this size is put into the page itself
+
 annotation:
   show_masks: true
   show_boxes: false

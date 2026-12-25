@@ -30,6 +30,7 @@ from logic import (
     tint,
     to_lab,
 )
+from match_page import MatchPage, MatchRecorder
 from pydantic import Field, field_validator
 
 from core.annotate import BLACK, WHITE, PanelAnchor, SceneAnnotator, draw_panel, draw_tag
@@ -98,10 +99,13 @@ class TeamTrackingConfig(ProjectConfig):
     teams: TeamsConfig = Field(default_factory=TeamsConfig)
     positions: PositionsConfig = Field(default_factory=PositionsConfig)
     panel: PanelAnchor = "top-left"
+    page: MatchPage | None = None
+    """Also write the match review page, ``<stem>_match.html`` (``match_page.py``)."""
 
 
 class TeamTrackingPipeline:
-    """Implements ``core.runner.FramePipeline``; ``finish`` writes the position map."""
+    """Implements ``core.runner.FramePipeline``; ``finish`` writes the position map and the
+    match review page."""
 
     def __init__(self, config: TeamTrackingConfig, segmenter: Segmenter | None = None) -> None:
         self.config = config
@@ -135,6 +139,7 @@ class TeamTrackingPipeline:
         self._samples: list[np.ndarray] = []
         total = info.total_frames or round(info.fps * 60)
         self._sample_every = max(1, total // _BACKGROUND_SAMPLES)
+        self.recorder = MatchRecorder(self.config.page, info) if self.config.page else None
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         teams_config = self.config.teams
@@ -150,6 +155,8 @@ class TeamTrackingPipeline:
                                            lightness_weight=teams_config.lightness_weight,
                                            min_pixels=teams_config.min_pixels))
         teams = self.assigner.observe(index, track_ids, features)
+        if self.recorder:
+            self.recorder.add(frame, index, tracked, features)
 
         feet = (tracked.get_anchors_coordinates(_POSITIONS[self.config.positions.anchor])
                 if len(tracked) else np.empty((0, 2)))
@@ -233,12 +240,18 @@ class TeamTrackingPipeline:
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        if not self.config.positions.enabled:
-            return {}
-        path = Path(output_dir) / f"{stem}_positions.png"
-        if not cv2.imwrite(str(path), self.render_positions()):
-            raise OSError(f"Could not write {path}")
-        return {"positions": path}
+        files = {}
+        if self.config.positions.enabled:
+            files["positions"] = path = Path(output_dir) / f"{stem}_positions.png"
+            if not cv2.imwrite(str(path), self.render_positions()):
+                raise OSError(f"Could not write {path}")
+        if self.recorder:
+            data = self.recorder.page_data(self.assigner.team_at, self.assigner.model,
+                                           self._team_stats(), self.config.teams.min_track_seconds)
+            written = self.recorder.finish(Path(output_dir) / f"{stem}_match.html", data)
+            names = {"page": "match review", "video": "match review video"}
+            files |= {names[key]: path for key, path in written.items()}
+        return files
 
     # -- results -------------------------------------------------------------------------
 

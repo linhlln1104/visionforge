@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match review</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.led{display:flex;gap:26px} .led b{display:block;font:680 30px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums} .led small{color:var(--soft);font-size:13px}
+.led i,.team i,.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
+.pillnote{display:inline-flex;align-items:center;gap:8px} .pillnote b{color:var(--ink)} .pillnote i{width:8px;height:8px;border-radius:50%;background:var(--pink)}
+.row{display:flex;align-items:center;gap:10px} .row h2{margin:0} .filters .row{flex-wrap:wrap}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} .stack button{padding:5px 12px}
+img.p{width:36px;height:48px;border-radius:5px;object-fit:cover;display:block;background:var(--well)}
+.pair{display:flex;gap:8px;margin-top:10px} .pair figure{margin:0;flex:none} .pair img{width:84px;height:112px;border-radius:8px;object-fit:cover;display:block} .pair figcaption{font-size:12px;color:var(--soft);margin-top:3px;font-variant-numeric:tabular-nums} .pair p{margin:0;color:var(--soft)}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:12px} .head b{font-size:19px;color:var(--ink)}
+.rec{display:grid;grid-template-columns:auto 1fr;gap:14px} .rec .pair{margin:0} .rec .pair img{width:75px;height:100px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;align-content:start} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+label.f{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px;margin-top:8px;color:var(--soft)} .two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.span{display:block;width:100%;height:30px;margin-top:12px;cursor:pointer}
+canvas.map{display:block;width:100%;border-radius:8px;background:var(--well)}
+.parts{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px} .parts li{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums} .parts button{padding:2px 10px;font-size:13px} .parts .x{margin-left:auto}
+.moments{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px} .moments button{display:flex;gap:10px;width:100%;text-align:left;background:none;border-color:transparent;border-radius:10px;padding:5px 8px;white-space:normal} .moments b{color:var(--ink);flex:none;width:52px;font-variant-numeric:tabular-nums}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px} .card{background:var(--panel);border:1px solid var(--edge);border-radius:12px;overflow:hidden} .card>img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--well)} .card>div{padding:10px 12px;display:grid;gap:8px} .card .row b{color:var(--ink)}
+td .p{margin:-3px 0} td canvas{width:88px;display:block} td input{width:100%;padding:4px 8px} td select{padding:4px 6px} td.num input{width:58px} tbody tr[data-i]{cursor:pointer} tbody tr[data-i]:hover{background:var(--raise)} tr.short td{color:var(--soft)}
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:18px} .ends{display:grid;grid-template-columns:auto 1fr 58px;gap:4px 10px;align-items:center;margin:8px 0 12px;font-variant-numeric:tabular-nums} .ends input{width:100%;padding:0;border:0;background:none}
+.teams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin-bottom:16px} .teams>div{border-top:2px solid var(--c);padding-top:9px} .teams input{font-weight:600;color:var(--ink);background:none;border-color:transparent;padding:2px 4px;margin-left:-4px;width:100%} .teams input:hover{border-color:var(--edge)} .teams strong{display:block;color:var(--ink);font-weight:600;padding:3px 0} .teams b{font:680 26px/1.2 var(--sans);color:var(--ink)}
+.squads{margin:0 0 16px} .squads summary{cursor:pointer;font-weight:600;color:var(--ink);padding:6px 0} .squads .sides{gap:12px 24px;margin-top:8px} .squads textarea{width:100%;min-height:116px;resize:vertical} .squads td.none{color:var(--soft)} .squads .wrap{margin-top:10px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#0b0814;border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;z-index:9;max-width:94vw} .toast button{background:#0b0814;color:var(--ink);padding:3px 12px} .toast span{padding-right:8px}
+.empty{color:var(--soft);padding:30px 0;max-width:52ch}
+@media (max-width:700px){ .sides,.teams{grid-template-columns:minmax(0,1fr)} .rec .pair img{width:64px;height:85px} }
+</style>
+</head>
+<body>
+<header><h1><span id="name">Match review</span><i>.</i></h1>
+  <nav><button data-go="floor" aria-current="page">Video</button><button data-go="list">Players</button><button data-go="marks">Moments</button><button data-go="both">Compare</button></nav>
+  <button id="checks" class="pillnote"></button><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="floor" class="split">
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;top:12px"><button id="m-A" aria-pressed="true"></button><button id="m-B" aria-pressed="true"></button><button id="m-no" aria-pressed="false">Not players</button></div></div>
+      <div class="key" id="key"></div></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="list" class="page" hidden>
+    <div class="teams" id="teams"></div>
+    <details class="squads" id="squads"><summary>Squad lists</summary><p class="cap">One player per line, the number first: 7 Ann Lee. A shirt number typed for a player then brings the name.</p><div class="sides"><div id="squad-A"></div><div id="squad-B"></div></div></details><datalist id="shirts-A"></datalist><datalist id="shirts-B"></datalist>
+    <div class="filters"><input id="q" type="search" placeholder="Name, shirt, track or note" aria-label="Search" style="width:220px">
+      <label>Team <select id="f-team"></select></label>
+      <label>Show <select id="f-show"><option value="counted">followed for 1 s or more</option><option value="all">all, short ones too</option><option value="check">to check</option></select></label>
+      <span class="muted" id="list-count"></span><span class="x row"><button id="work-save">Save my work</button><button id="work-open">Open saved work</button><button id="csv">Save as CSV</button></span><input id="work-file" type="file" accept=".json" hidden></div>
+    <div class="wrap"><table><thead><tr id="list-head"></tr></thead><tbody id="list-body"></tbody></table></div>
+    <p class="cap">Place is where in the picture the player was, top is the far side. The camera turns and zooms, so it is not a place on the pitch.</p>
+  </div>
+  <div id="marks" class="page" hidden>
+    <div class="filters"><label>Tag <select id="f-tag"></select></label><span class="muted" id="marks-count"></span><button id="reel" class="go">Play them all</button><button id="marks-csv" class="x">Save as CSV</button></div>
+    <div class="cards" id="cards"></div>
+  </div>
+  <div id="both" class="page" hidden>
+    <div class="filters"><label>Who <select id="c-who"></select></label><button id="c-half">Split in the middle</button><span class="muted">Two stretches of this recording, on the same picture.</span></div>
+    <div class="sides"><div class="plot" id="side-0"></div><div class="plot" id="side-1"></div></div>
+    <div class="wrap"><table><thead><tr id="cmp-head"></tr></thead><tbody id="cmp-body"></tbody></table></div>
+    <p class="cap">Bright: where the players were most of the time. A dot is the average place of one player. All of it is measured in the picture, not in metres on the pitch: when the camera turns or zooms, places and widths change too.</p>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by match_page.py
+/*PLAYER.JS*/
+const FPS=DATA.fps, LEN=DATA.parts[0][1], LAST=Math.max(0,Math.round(LEN*FPS)-1), MIN=DATA.min_seconds, COL={A:"#45a5e0",B:"#f8608d",no:"#9890b4"}, TEAMS=["A","B","no"];
+const at=v=>{ const m=Math.floor(v/60); return LEN<60?`${v.toFixed(1)} s`:`${m}:${(v-60*m).toFixed(1).padStart(4,"0")}`; }, secs=n=>`${(n/FPS).toFixed(1)} s`, frameOf=v=>Math.min(LAST,Math.max(0,Math.floor(v*FPS+1e-3)));
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):"";
+
+/* the two colours of the page go to the kits they look like most: a red kit is never drawn in blue next to a blue one */
+{ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), far=(t,c)=>Math.hypot(...rgb(DATA.kits[t].hex).map((v,i)=>v-rgb(c)[i])); if(["A","B"].every(t=>/^#[0-9a-f]{6}$/i.test(DATA.kits[t].hex))&&far("A",COL.B)+far("B",COL.A)<far("A",COL.A)+far("B",COL.B)) [COL.A,COL.B]=[COL.B,COL.A]; }
+/* ---- what a person decided ---- cut: {piece: [frames]}, groups: [[part, ...]] joined by hand, who: {part: team, num, name, note},
+   no: {"a|b": 1} two different players, ok: {piece: 1} the team is right, names: {A, B}, squad: {A, B} as typed, marks: moments ---- */
+const store=memory("match-review:"+DATA.key), S=store.all, EMPTY=()=>({cut:{},groups:[],who:{},no:{},ok:{},names:{},squad:{},marks:[]});
+for(const [k,v] of Object.entries(EMPTY())) S[k]??=v;
+let undo=[], sel="", page="floor", joining="", team={A:true,B:true,no:false}, reel=null, sort=["from",1], cmp={who:"AB",ends:[[0,LEN/2],[LEN/2,LEN]]};
+function change(f,said){ undo.push(JSON.stringify(S)); if(undo.length>30) undo.shift(); f(); store.keep(); refresh(); if(said) toast(said,true); }
+function restore(text){ const old=JSON.parse(text); for(const k in S) delete S[k]; Object.assign(S,EMPTY(),old); store.keep(); refresh(); }
+function toast(text,back){ document.querySelector(".toast")?.remove(); const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.innerHTML=`<span>${esc(text)}</span>${back?"<button>Undo</button>":""}`; document.body.append(t); t.querySelector("button")?.addEventListener("click",()=>{ if(undo.length) restore(undo.pop()); t.remove(); }); setTimeout(()=>t.remove(),6000); }
+
+/* ---- parts and players ---- a part is a piece of a track, or what a cut left of it; a player is one part or several joined ---- */
+const urls=new Map(DATA.pieces.map(p=>[p.id,p.photos.map(pictureUrl)]));
+/* the pictures of a part: near its beginning and near its end, when it was not cut there */
+const shotsOf=p=>{ const u=urls.get(p.piece.id); return p.head&&p.tail?u:p.head?u.slice(0,1):p.tail?u.slice(-1):[]; };
+/* the squad list, one player per line, "7 Ann Lee": number -> name */
+const readSquad=text=>new Map((text||"").split(/\n/).map(l=>l.match(/^\s*(?:No\.?\s*|#)?(\d{1,3})(?!\d)[\s.,;:)\-]*(.*?)\s*$/i)).filter(Boolean).map(m=>[String(+m[1]),m[2]]));
+const shirt=s=>/^\d+$/.test(s)?String(+s):s;
+let squads={A:new Map(),B:new Map()};
+let parts=new Map(), players=[], byId=new Map(), of=new Map(), counts={};
+function build(){ squads={A:readSquad(S.squad.A),B:readSquad(S.squad.B)}; parts=new Map(); of=new Map();
+  for(const p of DATA.pieces){ const ends=[0,...(S.cut[p.id]||[]).map(f=>f-p.from).filter(f=>f>0&&f<p.box.length).sort((a,b)=>a-b),p.box.length];
+    for(let i=0;i+1<ends.length;i++){ let a=ends[i], b=ends[i+1]-1; while(a<=b&&!p.box[a]) a++; while(b>=a&&!p.box[b]) b--; if(a>b) continue; let n=0; for(let k=a;k<=b;k++) if(p.box[k]) n++; const id=i?`${p.id}/${p.from+ends[i]}`:p.id; parts.set(id,{id,piece:p,a:p.from+a,b:p.from+b,n,head:i===0,tail:i+2===ends.length}); } }
+  const groups=S.groups.map(g=>g.filter(id=>parts.has(id))).filter(g=>g.length>1), used=new Set(groups.flat());
+  players=[...groups,...[...parts.keys()].filter(id=>!used.has(id)).map(id=>[id])].map(ids=>{ const l=ids.map(id=>parts.get(id)).sort((a,b)=>a.a-b.a), info=k=>l.map(p=>S.who[p.id]?.[k]).find(v=>v), n=sum(l.map(p=>p.n)), votes={}; for(const p of l){ const t=p.piece.team==="other"?"no":p.piece.team; votes[t]=(votes[t]||0)+p.n; }
+    const said=info("team"), q={id:l[0].id,parts:l,n,a:l[0].a,b:l[l.length-1].b,said:!!said,team:said||Object.keys(votes).sort((x,y)=>votes[y]-votes[x])[0],num:info("num")||"",typed:info("name")||"",name:"",note:info("note")||"",short:n/FPS<MIN-1e-6}; q.name=q.typed||squads[q.team]?.get(shirt(q.num))||""; for(const p of l) of.set(p.id,q); return q; }).sort((x,y)=>x.a-y.a);
+  byId=new Map(players.map(q=>[q.id,q])); counts={A:new Uint8Array(LAST+1),B:new Uint8Array(LAST+1),no:new Uint8Array(LAST+1)};
+  for(const q of players) for(const p of q.parts) for(let f=p.a;f<=p.b&&f<=LAST;f++) if(p.piece.box[f-p.piece.from]) counts[q.team][f]++; }
+const teamName=t=>t==="no"?"Not a player":S.names[t]||cap(DATA.kits[t].colour)||`Team ${t}`, track=id=>"#"+id.split("/")[0]+(id.includes("/")?"*":""), nameOf=q=>q.name?(q.num?`${q.num} ${q.name}`:q.name):q.num?`No. ${q.num}`:track(q.id);
+/* where a part is on a frame; between two sightings the box is carried over */
+function place(p,f){ if(f<p.a||f>p.b) return null; const l=p.piece.box, k=f-p.piece.from; if(l[k]) return {b:l[k],seen:true}; let i=k, j=k; while(!l[i]) i--; while(!l[j]) j++; const g=(k-i)/(j-i); return {b:l[i].map((v,c)=>v+(l[j][c]-v)*g),seen:false}; }
+const here=(q,f)=>{ for(const p of q.parts){ const w=place(p,f); if(w) return w; } return null; };
+/* the first frame on which both were found: then they cannot be one player */
+function together(x,y){ let n=0; for(const p of x.parts) for(const r of y.parts) for(let f=Math.max(p.a,r.a);f<=Math.min(p.b,r.b);f++) if(p.piece.box[f-p.piece.from]&&r.piece.box[f-r.piece.from]&&++n>3) return f; return -1; }
+
+/* ---- to check: pieces that may be one player, players whose kit was unclear ---- */
+const partAt=(id,last)=>{ const l=[...parts.values()].filter(p=>p.piece.id===id); return last?l[l.length-1]:l[0]; };
+function joins(){ return DATA.joins.map(j=>{ const a=partAt(j.a,true), b=partAt(j.b,false), x=a&&of.get(a.id), y=b&&of.get(b.id); return {...j,kind:"join",key:`${j.a}|${j.b}`,a,b,x,y,at:j.gap}; }).filter(j=>j.x&&j.y&&j.x!==j.y&&!S.no[j.key]&&j.x.team===j.y.team&&together(j.x,j.y)<0); }
+/* the same shirt typed for two records of one team: one player seen twice, unless both are in the picture */
+const sameShirt=q=>q.num&&q.team!=="no"?players.filter(r=>r!==q&&r.team===q.team&&shirt(r.num)===shirt(q.num)):[];
+const unclear=()=>players.filter(q=>!q.said&&!q.short).flatMap(q=>q.parts.filter(p=>p.head&&p.piece.share!==null&&p.piece.share<DATA.unsure&&!S.ok[p.piece.id]).slice(0,1).map(p=>({kind:"team",q,p})));
+const open=()=>[...joins().filter(j=>j.x.team!=="no"),...unclear()].sort((x,y)=>(x.kind==="join"?x.b.a:x.p.a)-(y.kind==="join"?y.b.a:y.p.a));
+const kitWord=t=>t==="other"?"neither kit":cap(DATA.kits[t].colour||t).toLowerCase();
+function joinCard(j){ const u=shotsOf(j.a), w=shotsOf(j.b); return `<div data-join="${j.key}"><h2>Same player?</h2><div class="pair"><figure><img src="${u[u.length-1]||""}" alt="${track(j.a.id)}"><figcaption>${esc(nameOf(j.x))}, to ${at(j.a.b/FPS)}</figcaption></figure><figure><img src="${w[0]||""}" alt="${track(j.b.id)}"><figcaption>${esc(nameOf(j.y))}, from ${at(j.b.a/FPS)}</figcaption></figure><p>${esc(teamName(j.x.team))}. One is lost and the other is found ${j.gap.toFixed(1)} s later, ${j.away<.15?"at the same place":`${j.away.toFixed(1)} body heights away`}.</p></div><div class="stack"><button data-yes="${j.key}">Same player</button><button data-no="${j.key}">Two players</button><button data-watch="${j.a.b/FPS}">Watch it</button></div></div>`; }
+function teamCard(c){ const {q,p}=c, u=urls.get(p.piece.id); return `<div><h2>Which team?</h2><div class="pair">${u.map(s=>`<figure><img src="${s}" alt="${track(p.id)}"></figure>`).join("")}<p><button data-open="${q.id}" style="padding:0 8px">${esc(nameOf(q))}</button><br>Only ${Math.round(100*p.piece.share)}% of the pictures say ${kitWord(p.piece.team)}.</p></div><div class="stack">${TEAMS.map(t=>`<button data-team="${t}" data-q="${q.id}" data-ok="${p.piece.id}">${esc(teamName(t))}</button>`).join("")}<button data-watch="${p.a/FPS}">Watch it</button></div></div>`; }
+
+/* the question in the panel: the one last gone to; once it is answered, the next open one after it */
+let asked="", askedAt=0;
+const askKey=c=>c.kind==="join"?c.key:"team "+c.p.id, askTime=c=>(c.kind==="join"?c.a.b:c.p.a)/FPS, current=l=>l.find(c=>askKey(c)===asked)||l.find(c=>askTime(c)>askedAt)||l[0], ask=c=>{ asked=askKey(c); askedAt=askTime(c); panel(); };
+function nextCheck(){ const l=open(); if(!l.length) return null; const c=l[(l.indexOf(current(l))+1)%l.length]; sel=""; joining=""; ask(c); return askTime(c); }
+
+/* ---- the picture ---- */
+let F=0;
+const shown=q=>team[q.team]||q.id===sel;
+const P=player({data:{...DATA,title:""},clip:CLIP,label:"The match. Click a player to open their record.",leap:2,speeds:[.25,.5,1,2],speed:2,
+  tick(){}, jump:["Next check",nextCheck],
+  pick([x,y]){ let best=null, size=1e9; for(const q of players){ if(!shown(q)&&!joining) continue; const w=here(q,F); if(!w) continue; const b=w.b, a=(b[2]-b[0])*(b[3]-b[1]); if(x>=b[0]-3&&x<=b[2]+3&&y>=b[1]-3&&y<=b[3]+3&&a<size){ size=a; best=q.id; } } return best; },
+  name:id=>{ const q=byId.get(id); return q?`${nameOf(q)}, ${teamName(q.team)}`:""; },
+  choose(id){ if(joining&&id&&id!==joining) return joinTo(byId.get(joining),byId.get(id)); if(!joining) choose(id||""); },
+  paint(p){ F=frameOf(p.v); const c=p.ctx, small=p.cw<620, list=[];
+    for(const q of players){ if(!shown(q)) continue; const w=here(q,F); if(w) list.push([q,w]); }
+    list.sort((a,b)=>(a[0].id===sel)-(b[0].id===sel)||a[1].b[3]-b[1].b[3]);
+    for(const [q,{b,seen}] of list){ const on=q.id===sel, far=sel&&!on&&!joining, [x,y]=p.scr([(b[0]+b[2])/2,b[3]]), r=Math.max(9,(b[3]-b[1])*p.view.k*.22); c.globalAlpha=(seen?1:.5)*(far?.45:1);
+      c.beginPath(); c.ellipse(x,y,r,r*.36,0,0,7); c.fillStyle=COL[q.team]+"55"; c.fill(); c.lineWidth=on?5:4; c.strokeStyle="rgba(0,0,0,.5)"; c.stroke(); c.lineWidth=on?3:2.2; c.strokeStyle=on?"#f1eefb":COL[q.team]; c.stroke(); if(on||q.id===p.hover) p.corners(b,"#f1eefb",on); }
+    for(const [q,{b}] of [...list].reverse()){ const on=q.id===sel, [x,y]=p.scr([(b[0]+b[2])/2,b[1]]); if(small&&!on&&!q.name&&!q.num) continue; c.globalAlpha=sel&&!on&&!joining?.45:1; p.pill(small?(q.num||nameOf(q)):nameOf(q),x,y-4,COL[q.team],"#0b0814",on); }
+    c.globalAlpha=1; live(p.v); if(reel&&p.v>=reel.until&&!p.video.paused) nextClip(); },
+  strip(X,w){ const cell=LEN/Math.min(180,Math.max(40,w/5)); let g=""; for(const [t,up] of [["A",1],["B",0]]){ let d=""; for(let v=0;v<LEN-1e-6;v+=cell){ const k=counts[t][frameOf(v+cell/2)]; if(k) d+=`M${X(v).toFixed(1)} 14v${(up?-1:1)*Math.min(13,k*1.7)}h${(X(cell)-X(0)-.6).toFixed(2)}V14z`; } g+=`<path d="${d}" fill="${COL[t]}"/>`; }
+    const q=byId.get(sel); if(q) g+=`<rect x="0" y="0" width="${w}" height="28" fill="rgba(6,6,6,.62)"/>`+q.parts.map(p=>`<rect x="${X(p.a/FPS)}" width="${Math.max(2,X(p.b/FPS)-X(p.a/FPS))}" y="9" height="10" rx="2" fill="${COL[q.team]}"/>`).join("");
+    return g+S.marks.map(m=>`<path d="M${X(m.v)-5} 0h10l-5 8z" fill="#f1eefb"><title>${esc(m.tag)}</title></path>`).join(""); }});
+$("bar").querySelector(".track").insertAdjacentHTML("beforebegin",`<span style="white-space:nowrap"><button data-by="${-1/FPS}" aria-label="One picture back" title="One picture back">‹</button><button data-by="${1/FPS}" aria-label="One picture on" title="One picture on">›</button></span>`);
+function live(v){ $("now").textContent=at(v); const t=$("panel"); for(const k of TEAMS){ const n=t.querySelector(`[data-led="${k}"]`); if(n) n.textContent=counts[k][F]; } const bar=t.querySelector("[data-cursor]"); if(bar){ const x=100*v/LEN; bar.setAttribute("x1",x); bar.setAttribute("x2",x); }
+  const cut=t.querySelector("[data-cut]"); if(cut){ const q=byId.get(sel), p=q&&q.parts.find(p=>F>p.a&&F<=p.b); cut.disabled=!p; } }
+for(const t of TEAMS) $("m-"+t).onclick=()=>{ team[t]=!team[t]; $("m-"+t).setAttribute("aria-pressed",team[t]); P.draw(); };
+
+/* ---- maps in the picture's own space ---- */
+const sprites={}; function sprite(c){ if(!sprites[c]){ const s=document.createElement("canvas"); s.width=s.height=64; const x=s.getContext("2d"), g=x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,c+"ff"); g.addColorStop(.4,c+"77"); g.addColorStop(1,c+"00"); x.fillStyle=g; x.fillRect(0,0,64,64); sprites[c]=s; } return sprites[c]; }
+/* the map leaves out the top of the picture, where nobody ever stood */
+const TOP=DATA.height*Math.max(0,Math.min(.6,Math.min(1,...DATA.pieces.flatMap(p=>p.box.filter(Boolean).map(b=>b[3]/DATA.height)))-.06));
+function drawMap(v,list,a=0,b=LAST,names=true){ const w=v.clientWidth||80, k=w/DATA.width, h=(DATA.height-TOP)*k, d=devicePixelRatio||1; v.width=w*d; v.height=h*d; const c=v.getContext("2d"); c.scale(d,d); c.fillStyle="#0a0713"; c.fillRect(0,0,w,h); c.strokeStyle="#2a2340"; c.lineWidth=1; if(w>150) for(const x of [1/4,1/2,3/4]){ c.beginPath(); c.moveTo(w*x,0); c.lineTo(w*x,h); c.moveTo(0,h*x); c.lineTo(w,h*x); c.stroke(); }
+  const dots=[], r=w*(w>150?.045:.1), step=3; let total=0; for(const q of list) for(const p of q.parts) total+=Math.max(0,Math.min(b,p.b)-Math.max(a,p.a));
+  c.globalAlpha=Math.min(.4,Math.max(.05,16/Math.max(1,total/step))); c.globalCompositeOperation="lighter";
+  for(const q of list){ let sx=0, sy=0, n=0; for(const p of q.parts) for(let f=Math.max(a,p.a);f<=Math.min(b,p.b);f++){ const o=p.piece.box[f-p.piece.from]; if(!o) continue; const x=(o[0]+o[2])/2*k, y=(o[3]-TOP)*k; sx+=x; sy+=y; n++; if(f%step===0) c.drawImage(sprite(COL[q.team]),x-r,y-r*.7,2*r,1.4*r); } if(n>=FPS/2) dots.push([q,sx/n,sy/n]); }
+  c.globalCompositeOperation="source-over"; c.globalAlpha=1; if(!names) return; c.font='600 12px Inter,"Segoe UI",sans-serif'; c.textBaseline="middle"; const said=[];
+  for(const [q,x,y] of dots){ c.beginPath(); c.arc(x,y,4.5,0,7); c.fillStyle=COL[q.team]; c.fill(); c.lineWidth=2; c.strokeStyle="#0b0814"; c.stroke(); const t=nameOf(q), m=c.measureText(t).width, l=x+9+m>w?x-9-m:x+9; if(said.some(s=>l<s[0]+s[2]+4&&l+m+4>s[0]&&Math.abs(y-s[1])<13)) continue; said.push([l,y,m]); c.lineWidth=3; c.strokeText(t,l,y); c.fillStyle="#f1eefb"; c.fillText(t,l,y); }
+  c.fillStyle="#9890b4"; c.font='12px Inter,"Segoe UI",sans-serif'; c.textAlign="right"; c.fillText("far side",w-8,12); c.fillText("near side",w-8,h-10); }
+
+/* ---- the panel beside the picture ---- */
+function overview(){ const l=open(), first=current(l); return `<section><div class="led">${TEAMS.map(t=>`<div style="--c:${COL[t]}"><b data-led="${t}"></b><small><i></i>${t==="no"?"not players":esc(teamName(t))}</small></div>`).join("")}</div></section>
+  <section><h2>Mark this moment</h2><div class="stack" style="margin-top:0">${DATA.tags.map((t,i)=>`<button data-tag="${esc(t)}" title="Key ${i+1}">${esc(t)}</button>`).join("")}</div><label class="f" style="grid-template-columns:1fr auto"><input id="own" placeholder="Another word" maxlength="40" aria-label="Another word for the moment"><button data-own>Mark</button></label>
+  ${S.marks.length?`<ul class="moments">${[...S.marks].sort((a,b)=>a.v-b.v).map(m=>`<li><button data-mark="${m.id}"><b>${at(m.v)}</b><span>${esc(m.tag)}${m.who.length?`, ${m.who.map(whoName).map(esc).join(", ")}`:""}${m.note?`<br><small class="muted">${esc(m.note)}</small>`:""}</span></button></li>`).join("")}</ul>`:""}</section>
+  ${first?`<section>${first.kind==="join"?joinCard(first):teamCard(first)}<p class="cap" style="margin-top:12px">${l.length>1?`${l.indexOf(first)+1} of ${l.length}`:"1"} to check. The tracker loses players in a heap and gives them a new number.</p></section>`:`<section><h2>Nothing to check</h2><p class="cap">Every question about players and teams is answered.</p></section>`}`; }
+const whoName=id=>of.has(id)?nameOf(of.get(id)):track(id);
+function record(q){ const shots=[shotsOf(q.parts[0])[0],shotsOf(q.parts[q.parts.length-1]).slice(-1)[0]], ask=joins().filter(j=>j.x===q||j.y===q), un=unclear().filter(c=>c.q===q), was=q.parts[0].piece.after;
+  return `<section><div class="head"><span class="dot" style="--c:${COL[q.team]}"></span><b>${esc(nameOf(q))}</b><span class="muted">${esc(teamName(q.team))}</span><button class="x" data-close aria-label="Close the record">✕</button></div>
+  <div class="rec"><div class="pair">${shots.filter((s,i)=>s&&(i===0||s!==shots[0])).map((s,i)=>`<figure><img src="${s}" alt="${track(q.id)}"><figcaption>${i?"last":"first"} seen</figcaption></figure>`).join("")}</div><dl><dt>Followed</dt><dd>${secs(q.n)}</dd><dt>From</dt><dd>${at(q.a/FPS)}</dd><dt>To</dt><dd>${at(q.b/FPS)}</dd><dt>Tracks</dt><dd>${q.parts.length}</dd></dl></div>
+  <svg class="span" viewBox="0 0 100 30" preserveAspectRatio="none" data-span role="img" aria-label="When this player was followed"><rect y="6" width="100" height="18" fill="#181229"/>${q.parts.map(p=>`<rect x="${100*p.a/FPS/LEN}" width="${Math.max(.6,100*(p.b-p.a)/FPS/LEN)}" y="6" height="18" fill="${COL[q.team]}"/>`).join("")}<line data-cursor y1="1" y2="29" stroke="#f1eefb" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+  <label class="f">Team <select data-set="team">${TEAMS.map(t=>`<option value="${t}"${t===q.team?" selected":""}>${esc(teamName(t))}${t==="no"?" (referee, spectator)":""}</option>`).join("")}</select></label>
+  <div class="two"><label class="f">Shirt <input data-set="num" value="${esc(q.num)}" maxlength="3" inputmode="numeric" list="shirts-${q.team}"></label><label class="f">Name <input data-set="name" value="${esc(q.name)}" maxlength="40"></label></div><label class="f">Note <input data-set="note" value="${esc(q.note)}" maxlength="120"></label>
+  <div class="stack"><button data-watch="${q.a/FPS}">First seen</button><button data-watch="${q.b/FPS}">Last seen</button><button data-cut title="From the shown picture on this is another player">Another player from here on</button><button data-join-with>${joining?"Cancel":"Join with another"}</button></div>
+  ${joining?`<p class="cap" style="color:var(--ink)">Go to where this player is seen again and click them in the picture.</p>`:""}
+  ${sameShirt(q).map(r=>{ const f=together(q,r); return `<p class="cap" style="color:var(--ink)">${f<0?`Shirt ${esc(q.num)} is typed for another record too, from ${at(r.a/FPS)} to ${at(r.b/FPS)}.`:`Shirt ${esc(q.num)} is typed for two people who are both in the picture at ${at(f/FPS)}: one of them is wrong.`}</p><div class="stack">${f<0?`<button data-same="${r.id}">Join them</button>`:""}<button data-open="${r.id}">Open the other</button></div>`; }).join("")}
+  ${was?`<p class="cap">The tracker used number ${track(was)} for somebody else before.</p>`:""}
+  ${q.parts.length>1||q.id.includes("/")?`<ul class="parts">${q.parts.map(p=>`<li><button data-watch="${p.a/FPS}">${track(p.id)}</button><span class="muted">${at(p.a/FPS)} to ${at(p.b/FPS)}</span>${q.parts.length>1?`<button class="x" data-out="${p.id}">Take out</button>`:p.id.includes("/")?`<button class="x" data-heal="${p.id}">Undo the cut</button>`:""}</li>`).join("")}</ul>`:""}</section>
+  ${un.map(c=>`<section>${teamCard(c)}</section>`).join("")}${ask.map(j=>`<section>${joinCard(j)}</section>`).join("")}
+  <section><h2>Place in the picture</h2><canvas class="map" id="own-map"></canvas><p class="cap">The camera turns and zooms: this is not the pitch.</p></section>`; }
+function panel(){ const q=byId.get(sel); if(!q) sel=""; $("panel").innerHTML=q?record(q):overview(); if(q) drawMap($("own-map"),[q],0,LAST,false); }
+function choose(id){ sel=of.get(id)?.id||""; joining=""; panel(); P.strip(); P.draw(); $("panel").scrollTop=0; }
+function joinTo(x,y){ const f=together(x,y); if(f>=0){ toast(`Both are in the picture at ${at(f/FPS)}, so they are two players.`); return; } joining=""; change(()=>{ const ids=[...x.parts,...y.parts].map(p=>p.id), info={}; for(const k of ["team","num","name","note"]){ const from=k==="name"?"typed":k, v=x.said||k!=="team"?(x[from]||y[from]):y.said?y.team:""; if(v) info[k]=v; } if(!x.said&&!y.said&&x.team!==y.team) info.team=x.team==="no"?y.team:x.team; S.groups=S.groups.filter(g=>!g.some(id=>ids.includes(id))); S.groups.push(ids); for(const id of ids) delete S.who[id]; const root=[...x.parts,...y.parts].sort((a,b)=>a.a-b.a)[0].id; if(Object.keys(info).length) S.who[root]=info; sel=sel?root:""; },`${nameOf(x)} and ${nameOf(y)} are one player`); }
+function setInfo(q,k,v){ change(()=>{ for(const p of q.parts) if(S.who[p.id]) delete S.who[p.id][k]; if(v) (S.who[q.id]??={})[k]=v; }); }
+function act(e){ const g=k=>e.target.closest(`[data-${k}]`); let b;
+  if(b=g("yes")){ const j=joins().find(j=>j.key===b.dataset.yes); if(j) joinTo(j.x,j.y); return; }
+  if(b=g("no")){ change(()=>S.no[b.dataset.no]=1,"Kept as two players"); return; }
+  if(b=g("team")){ change(()=>{ const q=byId.get(b.dataset.q); if(b.dataset.team!==q.team) (S.who[q.id]??={}).team=b.dataset.team; S.ok[b.dataset.ok]=1; },`${nameOf(byId.get(b.dataset.q))}: ${teamName(b.dataset.team)}`); return; }
+  if(b=g("watch")){ P.seek(+b.dataset.watch); return; }
+  if(b=g("same")){ joinTo(byId.get(sel),byId.get(b.dataset.same)); return; }
+  if(b=g("open")){ choose(b.dataset.open); return; }
+  if(b=g("tag")){ mark(b.dataset.tag); return; }
+  if(g("own")){ const t=$("own").value.trim(); if(t) mark(t); return; }
+  if(b=g("mark")){ P.seek(S.marks.find(m=>m.id===+b.dataset.mark).v); return; }
+  if(g("close")){ choose(""); return; }
+  if(g("join-with")){ joining=joining?"":sel; panel(); P.draw(); return; }
+  if(g("cut")){ const q=byId.get(sel), p=q.parts.find(p=>F>p.a&&F<=p.b); if(p) change(()=>{ (S.cut[p.piece.id]??=[]).push(F); const g=S.groups.find(g=>g.includes(p.id)); if(g){ const k=q.parts.indexOf(p), later=q.parts.slice(k+1).map(r=>r.id); S.groups=S.groups.filter(h=>h!==g); S.groups.push(q.parts.slice(0,k+1).map(r=>r.id),[`${p.piece.id}/${F}`,...later]); } },`Two players from ${at(F/FPS)} on`); return; }
+  if(b=g("heal")){ const [piece,f]=b.dataset.heal.split("/"); change(()=>{ S.cut[piece]=S.cut[piece].filter(x=>x!==+f); if(!S.cut[piece].length) delete S.cut[piece]; sel=piece; },"One player again"); return; }
+  if(b=g("out")){ change(()=>{ S.groups=S.groups.map(g=>g.filter(id=>id!==b.dataset.out)).filter(g=>g.length>1); },`${track(b.dataset.out)} taken out`); return; }
+  if(b=g("span")){ const r=b.getBoundingClientRect(); P.seek(LEN*(e.clientX-r.left)/r.width); } }
+$("panel").onclick=act; $("panel").addEventListener("change",e=>{ const k=e.target.dataset.set, q=byId.get(sel); if(k&&q) setInfo(q,k,e.target.value.trim()); });
+$("panel").addEventListener("keydown",e=>{ if(e.key==="Enter"){ if(e.target.id==="own") act({target:$("panel").querySelector("[data-own]")}); else e.target.blur(); } });
+
+/* ---- moments ---- */
+function mark(tag){ const c=document.createElement("canvas"); c.width=320; c.height=Math.round(320*DATA.height/DATA.width); let shot=""; if(P.video.readyState>=2){ c.getContext("2d").drawImage(P.video,0,0,c.width,c.height); shot=c.toDataURL("image/jpeg",.72); } change(()=>S.marks.push({id:Math.max(0,...S.marks.map(m=>m.id))+1,v:P.v,tag,note:"",who:sel?[sel]:[],shot}),`${tag} at ${at(P.v)}`); }
+const tagged=()=>S.marks.filter(m=>!$("f-tag").value||m.tag===$("f-tag").value).sort((a,b)=>a.v-b.v);
+function marksPage(){ const tags=[...new Set(S.marks.map(m=>m.tag))], old=$("f-tag").value; $("f-tag").innerHTML='<option value="">all</option>'+tags.map(t=>`<option${t===old?" selected":""}>${esc(t)}</option>`).join(""); const l=tagged(); $("marks-count").textContent=l.length?`${l.length} ${l.length===1?"moment":"moments"}`:""; $("reel").disabled=$("marks-csv").disabled=!l.length;
+  $("cards").innerHTML=l.map(m=>`<div class="card" data-m="${m.id}"><img src="${m.shot}" alt="${esc(m.tag)} at ${at(m.v)}"><div><div class="row"><b>${esc(m.tag)}</b><span class="muted">${at(m.v)}</span><button class="x" data-play="${m.id}">Play</button><button data-del="${m.id}" aria-label="Delete">✕</button></div>${m.who.length?`<span class="muted">${m.who.map(whoName).map(esc).join(", ")}</span>`:""}<input data-say="${m.id}" value="${esc(m.note)}" placeholder="Note" maxlength="160" aria-label="Note"></div></div>`).join("")||`<p class="empty">No moment marked yet. Stop the video where something happens and press Tackle, Ruck or another tag beside it. A chosen player is noted with it.</p>`; }
+$("f-tag").onchange=marksPage;
+$("cards").onclick=e=>{ const b=e.target.closest("[data-play],[data-del]"); if(!b) return; if(b.dataset.play) play([S.marks.find(m=>m.id===+b.dataset.play)]); else change(()=>S.marks=S.marks.filter(m=>m.id!==+b.dataset.del),"Moment deleted"); };
+$("cards").addEventListener("change",e=>{ const id=+e.target.dataset.say; if(id) change(()=>S.marks.find(m=>m.id===id).note=e.target.value.trim()); });
+/* plays from 1.5 s before to 2.5 s after every moment, one after the other */
+function play(list){ go("floor"); reel={list:[...list],until:0}; nextClip(); }
+function nextClip(){ const m=reel.list.shift(); if(!m){ reel=null; P.video.pause(); return; } reel.until=Math.min(LEN-.1,m.v+2.5); P.seek(Math.max(0,m.v-1.5)); toast(`${m.tag}, ${at(m.v)}${m.note?`: ${m.note}`:""}`); P.video.addEventListener("seeked",()=>{ if(reel) P.video.play(); },{once:true}); }
+$("reel").onclick=()=>play(tagged());
+$("marks-csv").onclick=()=>saveCsv("moments.csv",[["time_s","tag","players","note"],...tagged().map(m=>[m.v.toFixed(2),m.tag,m.who.map(whoName).join(", "),m.note])]);
+
+/* ---- players ---- */
+const COLS=[["",null],["Player",q=>q.num?+q.num||q.num:1e6+q.a],["Shirt",null],["Name",null],["Team",q=>TEAMS.indexOf(q.team)],["Followed",q=>q.n],["From",q=>q.a],["To",q=>q.b],["Tracks",q=>q.parts.length],["Place",null],["Note",null]];
+const doubted=()=>new Set(open().flatMap(c=>c.kind==="join"?[c.x,c.y]:[c.q]));
+function listed(){ const w=$("q").value.trim().toLowerCase(), t=$("f-team").value, show=$("f-show").value, doubt=show==="check"?doubted():null, get=COLS.find(c=>c[0].toLowerCase()===sort[0])[1];
+  return players.filter(q=>(show==="counted"?!q.short:show==="check"?doubt.has(q):true)&&(!t||q.team===t)&&(!w||[nameOf(q),q.num,q.name,q.note,...q.parts.map(p=>track(p.id))].some(s=>s.toLowerCase().includes(w)))).sort((x,y)=>{ const a=get(x), b=get(y); return (a<b?-1:a>b?1:x.a-y.a)*sort[1]; }); }
+function listPage(){ const counted=players.filter(q=>!q.short); $("teams").innerHTML=TEAMS.map(t=>{ const l=counted.filter(q=>q.team===t), c=counts[t], k=t==="no"?null:DATA.kits[t]; return `<div style="--c:${COL[t]}">${k?`<input data-name="${t}" value="${esc(teamName(t))}" maxlength="30" aria-label="Name of the team">`:"<strong>Not players</strong>"}<div><b>${l.length}</b> <span class="muted">${l.length===1?"person":"people"} followed for 1 s or more, at most ${Math.max(0,...c)} at once, ${mean([...c]).toFixed(1)} on average</span></div></div>`; }).join("");
+  const old=$("f-team").value; $("f-team").innerHTML='<option value="">all</option>'+TEAMS.map(t=>`<option value="${t}"${t===old?" selected":""}>${esc(teamName(t))}</option>`).join("");
+  $("list-head").innerHTML=COLS.map(([n,f])=>f?`<th aria-sort="${sort[0]===n.toLowerCase()?(sort[1]>0?"ascending":"descending"):"none"}"><button data-k="${n.toLowerCase()}">${n}${sort[0]===n.toLowerCase()?(sort[1]>0?" ▲":" ▼"):""}</button></th>`:`<th>${n}</th>`).join("");
+  const l=listed(); $("list-count").textContent=`${l.length} of ${players.length}`;
+  $("list-body").innerHTML=l.map(q=>`<tr tabindex="0" data-i="${q.id}"${q.short?' class="short"':""}><td><img class="p" src="${q.parts.flatMap(shotsOf)[0]||""}" alt=""></td><td><span class="dot" style="--c:${COL[q.team]}"></span><b>${esc(nameOf(q))}</b></td><td class="num"><input data-set="num" value="${esc(q.num)}" maxlength="3" list="shirts-${q.team}" aria-label="Shirt number"></td><td><input data-set="name" value="${esc(q.name)}" maxlength="40" aria-label="Name"></td><td><select data-set="team" aria-label="Team">${TEAMS.map(t=>`<option value="${t}"${t===q.team?" selected":""}>${esc(teamName(t))}</option>`).join("")}</select></td><td>${secs(q.n)}</td><td>${at(q.a/FPS)}</td><td>${at(q.b/FPS)}</td><td title="${q.parts.map(p=>track(p.id)).join(", ")}">${q.parts.length}</td><td><canvas></canvas></td><td><input data-set="note" value="${esc(q.note)}" maxlength="120" aria-label="Note"></td></tr>`).join("")||`<tr><td colspan="${COLS.length}" class="muted">No player matches.</td></tr>`;
+  $("list-body").querySelectorAll("canvas").forEach((v,i)=>drawMap(v,[l[i]],0,LAST,false)); }
+$("list-head").onclick=e=>{ const k=e.target.closest("[data-k]")?.dataset.k; if(k){ sort=[k,sort[0]===k?-sort[1]:/followed|tracks/.test(k)?-1:1]; listPage(); } };
+function openRow(e){ if(/INPUT|SELECT|OPTION/.test(e.target.tagName)) return; const r=e.target.closest("[data-i]"); if(r){ const q=byId.get(r.dataset.i); go("floor"); choose(q.id); P.seek((q.a+Math.min(FPS,(q.b-q.a)/2))/FPS); } }
+$("list-body").onclick=openRow; $("list-body").onkeydown=e=>{ if(e.key==="Enter") openRow(e); };
+$("list-body").addEventListener("change",e=>{ const k=e.target.dataset.set, q=byId.get(e.target.closest("[data-i]")?.dataset.i); if(k&&q) setInfo(q,k,e.target.value.trim()); });
+$("teams").addEventListener("change",e=>{ const t=e.target.dataset.name; if(t) change(()=>S.names[t]=e.target.value.trim()); });
+/* who of the squad was seen: every record with that shirt counts, joined or not */
+function squadRows(t){ const seen=new Map(); for(const q of players) if(q.team===t&&q.num) (seen.get(shirt(q.num))||seen.set(shirt(q.num),[]).get(shirt(q.num))).push(q);
+  return [...new Set([...squads[t].keys(),...seen.keys()])].sort((a,b)=>a-b||(a<b?-1:1)).map(num=>{ const l=seen.get(num)||[], frames=new Set(); for(const q of l) for(const p of q.parts) for(let f=p.a;f<=p.b;f++) if(p.piece.box[f-p.piece.from]) frames.add(f); return {num,name:l.find(q=>q.typed)?.typed||squads[t].get(num)||"",listed:squads[t].has(num),l,n:frames.size,marks:S.marks.filter(m=>m.who.some(id=>l.includes(of.get(id)))).length}; }); }
+function squadPage(){ for(const t of ["A","B"]){ $("shirts-"+t).innerHTML=[...squads[t]].map(([n,name])=>`<option value="${n}">${esc(name)}</option>`).join(""); if(page!=="list") continue; const rows=squadRows(t), lines=(S.squad[t]||"").split(/\n/).filter(l=>l.trim()).length;
+  $("squad-"+t).innerHTML=`<label>${esc(teamName(t))}<textarea data-squad="${t}" maxlength="4000" spellcheck="false">${esc(S.squad[t]||"")}</textarea></label>${lines>squads[t].size?`<p class="cap" style="color:var(--ink)">${lines-squads[t].size} of ${lines} lines not used: a line needs a number of its own at the beginning.</p>`:""}${rows.length?`<div class="wrap"><table><thead><tr><th>Shirt</th><th>Name</th><th>Followed</th><th>Records</th><th>Moments</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.num)}</td><td>${esc(r.name)}${r.listed||!squads[t].size?"":` <small class="muted">not on the list</small>`}</td>${r.l.length?`<td>${secs(r.n)}</td><td>${r.l.map(q=>`<button data-open="${q.id}">${track(q.id)}</button>`).join(" ")}</td><td>${r.marks||""}</td>`:`<td class="none" colspan="3">no record has this shirt yet</td>`}</tr>`).join("")}</tbody></table></div>`:""}`; } }
+$("squads").addEventListener("change",e=>{ const t=e.target.dataset.squad; if(t) change(()=>S.squad[t]=e.target.value); });
+$("squads").addEventListener("click",e=>{ const b=e.target.closest("[data-open]"); if(b){ const q=byId.get(b.dataset.open); go("floor"); choose(q.id); P.seek((q.a+Math.min(FPS,(q.b-q.a)/2))/FPS); } });
+$("q").oninput=$("f-team").onchange=$("f-show").onchange=listPage;
+$("csv").onclick=()=>saveCsv("players.csv",[["player","team","shirt","name","seconds","from_s","to_s","tracks","note"],...listed().map(q=>[nameOf(q),teamName(q.team),q.num,q.name,(q.n/FPS).toFixed(2),(q.a/FPS).toFixed(2),(q.b/FPS).toFixed(2),q.parts.map(p=>track(p.id)).join(" "),q.note])]);
+$("work-save").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify({recording:DATA.key,work:S})],{type:"application/json"})); a.download="match-review.json"; a.click(); };
+$("work-open").onclick=()=>$("work-file").click();
+$("work-file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; let d=null; try{ d=JSON.parse(await f.text()); }catch{} if(d?.recording!==DATA.key){ toast("This file belongs to another recording."); return; } undo.push(JSON.stringify(S)); restore(JSON.stringify(d.work)); toast("Your saved work is back",true); };
+
+/* ---- two stretches ---- */
+const chosen=()=>players.filter(q=>!q.short&&(cmp.who==="AB"?q.team!=="no":TEAMS.includes(cmp.who)?q.team===cmp.who:q.id===cmp.who));
+function measures(t,a,b){ const l=players.filter(q=>q.team===t), n=[], wide=[], mid=[]; for(let f=a;f<=b;f++){ const xs=[]; for(const q of l) for(const p of q.parts){ const o=f>=p.a&&f<=p.b&&p.piece.box[f-p.piece.from]; if(o) xs.push((o[0]+o[2])/2/DATA.width); } n.push(xs.length); if(xs.length>1) wide.push(Math.max(...xs)-Math.min(...xs)); if(xs.length) mid.push(mean(xs)); } const pc=l=>l.length?Math.round(100*mean(l))+"%":"none"; return [mean(n).toFixed(1),Math.max(0,...n),pc(wide),pc(mid)]; }
+function bothPage(){ $("c-who").innerHTML=[["AB","both teams"],["A",teamName("A")],["B",teamName("B")],...players.filter(q=>q.team!=="no"&&!q.short&&(q.name||q.num)).map(q=>[q.id,nameOf(q)])].map(([v,t])=>`<option value="${esc(v)}"${v===cmp.who?" selected":""}>${esc(t)}</option>`).join(""); cmp.who=$("c-who").value;
+  cmp.ends.forEach((e,i)=>{ $("side-"+i).innerHTML=`<h2>${i?"Second":"First"} stretch, ${at(e[0])} to ${at(e[1])}</h2><canvas class="map"></canvas><div class="ends"><span>From</span><input type="range" data-end="${i}0" min="0" max="${LEN}" step="0.1" value="${e[0]}" aria-label="Start"><span>${at(e[0])}</span><span>To</span><input type="range" data-end="${i}1" min="0" max="${LEN}" step="0.1" value="${e[1]}" aria-label="End"><span>${at(e[1])}</span></div><button data-see="${i}">Watch this stretch</button>`; }); sides(); }
+function sides(){ const span=cmp.ends.map(e=>[frameOf(e[0]),frameOf(e[1]-1/FPS)]); span.forEach(([a,b],i)=>drawMap($("side-"+i).querySelector("canvas"),chosen(),a,b)); $("cmp-head").innerHTML=`<th></th><th>First stretch</th><th>Second stretch</th>`;
+  const one=byId.get(cmp.who), rows=[]; if(one) rows.push(["Followed",...span.map(([a,b])=>{ let n=0; for(const p of one.parts) for(let f=Math.max(a,p.a);f<=Math.min(b,p.b);f++) if(p.piece.box[f-p.piece.from]) n++; return secs(n); })]);
+  else for(const t of cmp.who==="AB"?["A","B"]:[cmp.who]){ const m=span.map(([a,b])=>measures(t,a,b)); ["Players in the picture, average","Players in the picture, at most","Width of the team, share of the picture","Middle of the team, from the left edge"].forEach((n,k)=>rows.push([`<span class="dot" style="--c:${COL[t]}"></span>${esc(teamName(t))}: ${n[0].toLowerCase()+n.slice(1)}`,m[0][k],m[1][k]])); }
+  $("cmp-body").innerHTML=rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join(""); }
+$("c-who").onchange=e=>{ cmp.who=e.target.value; sides(); }; $("c-half").onclick=()=>{ cmp.ends=[[0,LEN/2],[LEN/2,LEN]]; bothPage(); };
+$("both").addEventListener("input",e=>{ const k=e.target.dataset.end; if(!k) return; const e0=cmp.ends[+k[0]], v=+e.target.value; if(k[1]==="0") e0[0]=Math.min(v,e0[1]-.5); else e0[1]=Math.max(v,e0[0]+.5); e.target.value=e0[+k[1]]; e.target.nextElementSibling.textContent=at(e0[+k[1]]); $("side-"+k[0]).querySelector("h2").textContent=`${+k[0]?"Second":"First"} stretch, ${at(e0[0])} to ${at(e0[1])}`; sides(); });
+$("both").addEventListener("click",e=>{ const b=e.target.closest("[data-see]"); if(!b) return; const [a,z]=cmp.ends[+b.dataset.see]; go("floor"); reel={list:[],until:z-.05}; P.seek(a); P.video.addEventListener("seeked",()=>P.video.play(),{once:true}); });
+
+/* ---- shell ---- */
+function refresh(){ const kept=sel; build(); sel=kept&&of.get(kept)?.id||(kept&&byId.has(kept)?kept:""); const n=open().length; $("checks").innerHTML=`${n?"<i></i>":""}To check <b>${n}</b>`; for(const t of ["A","B"]) $("m-"+t).textContent=teamName(t);
+  $("key").innerHTML=["A","B"].map(t=>`<span><i style="background:${COL[t]}"></i>${esc(teamName(t))}${DATA.kits[t].hex&&DATA.kits[t].hex!=="-"?`, kit <i style="background:${DATA.kits[t].hex};margin:0 0 0 2px"></i>`:""}</span>`).join("")+`<span><i style="background:${COL.no}"></i>not players</span><span>Numbers are the tracker's, until you type the shirt number.</span>`;
+  P.strip(); if(page==="floor") panel(); squadPage(); if(page==="list") listPage(); if(page==="marks") marksPage(); if(page==="both") bothPage(); P.draw(); }
+const go=pages(["floor","list","marks","both"],id=>{ page=id; scrollTo(0,0); $("bar").hidden=id!=="floor"; if(id!=="floor"){ P.video.pause(); reel=null; } refresh(); });
+$("checks").onclick=()=>{ sel=""; joining=""; go("floor"); const c=current(open()); if(c){ ask(c); P.seek(askTime(c)); } };
+$("play").addEventListener("click",()=>{ if(!P.video.paused) reel=null; },true); $("scrub").addEventListener("input",()=>reel=null);
+addEventListener("keydown",e=>{ if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey) return; if(e.key==="Escape"&&page==="floor") choose(""); const t=DATA.tags[+e.key-1]; if(t&&page==="floor") mark(t); });
+addEventListener("resize",()=>{ if(page==="both") sides(); });
+document.title=$("name").textContent=DATA.title||"Match review";
+refresh(); P.start();
+</script>
+</body>
+</html>
