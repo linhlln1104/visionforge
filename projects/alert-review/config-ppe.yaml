@@ -35,6 +35,20 @@ model:
 panel: top-right
 show_s: 2.5
 
+# The second look page, <name>_second_look.html (second_look_page.py): a person goes through what
+# was set aside and what was sent on. Delete this section to skip it.
+page:
+  title: Second look
+  note: >-                       # about the sample; dropped with --source
+    Stock clips 1440, 1436 and 4648 from Mixkit, https://mixkit.co (Mixkit Stock Video Free
+    License). The rules were tuned on these clips, so they show how it works,
+    not how good it is. Not a safety device: the model sees single pictures and can set a real
+    alert aside.
+  width: 960                     # the copy of the video in the page
+  fps: 15
+  crf: 30
+  embed_mb: 40                   # a larger video is written next to the page
+
 # core.events: kept alerts keep their type and severity; the others become "alert_set_aside"
 # (info: logged with a snapshot, not POSTed).
 events:

@@ -37,6 +37,8 @@ def main() -> None:
     if args.no_review:
         overrides["review.enabled"] = False
     config = load_config(args.config, AlertReviewConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
     if not isinstance(config.source, Path) or config.source.is_file():
         print(f"source    {config.source}\nalerts    {DETECTORS[config.check][0]}")
     else:
@@ -54,6 +56,8 @@ def main() -> None:
     print(f"\n{summary['alerts']} alerts: {summary['kept']} kept "
           f"({summary['kept_without_review']} without a review), {summary['set_aside']} set aside")
     print_result(result)
+    if "second look" in result.extras:
+        print(f"open      {result.extras['second look']}")
 
 
 if __name__ == "__main__":

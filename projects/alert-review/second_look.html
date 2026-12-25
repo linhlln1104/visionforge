@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second look</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+:root{--open:#2a2340} #work{height:100%;display:grid;grid-template-columns:312px minmax(0,1fr) 348px}
+#left{border-right:1px solid var(--edge);display:flex;flex-direction:column;min-height:0}
+.lists{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--edge)}
+.lists button{display:block;text-align:left;white-space:normal;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:12px 14px 10px;color:var(--soft)} .lists button+button{border-left:1px solid var(--edge)}
+.lists b{display:block;color:var(--text);font-weight:600} .lists button>span{display:flex;gap:10px;align-items:center;margin-top:4px} .lists strong{font:680 32px/1.1 var(--sans);letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums} .lists small{display:block;font-size:12.5px;line-height:1.35}
+.lists button[aria-pressed=true]{background:linear-gradient(0deg,#241844,transparent);border-bottom-color:var(--accent);color:var(--soft)} .lists button[aria-pressed=true] b,.lists button[aria-pressed=true] strong{color:var(--ink)}
+.find{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px;padding:10px 14px;border-bottom:1px solid var(--edge)}
+#list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0}
+#list button{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;white-space:normal;border:0;border-bottom:1px solid var(--edge);border-left:2px solid transparent;border-radius:0;background:none;padding:10px 14px 10px 12px}
+#list button:hover{background:var(--panel)} #list button[aria-current=true]{background:linear-gradient(90deg,#241844,transparent);border-left-color:var(--accent)}
+#list b{display:block;color:var(--ink);font-weight:600} #list small{display:block;font-size:13px;line-height:1.4;color:var(--soft)} #list time{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:7px}
+#list .none{padding:20px 14px;color:var(--soft)}
+.pic{display:block;border-radius:6px;background:var(--raise) no-repeat} #list .pic{width:76px;height:56px}
+.hot{color:var(--pink)!important}
+.dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--soft)} .dot.yes{background:var(--violet);box-shadow:0 0 0 2px var(--accent)} .dot.no{background:var(--pink);box-shadow:none} .dot.unsure{background:var(--mute);box-shadow:none}
+.shown{border-top:1px solid var(--edge);padding:12px 16px 14px;background:var(--panel)} .shown p{margin:0 0 10px;color:var(--soft);font-size:13px} .shown p q{color:var(--ink)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.look{display:grid;grid-template-columns:minmax(120px,168px) minmax(0,1fr);gap:12px;align-items:start;text-align:left;white-space:normal;border-radius:10px;background:none;border-color:transparent;padding:4px} .look:hover{background:var(--raise)} .look[aria-pressed=true]{background:var(--raise)!important;border-color:var(--accent)!important;color:inherit}
+.look img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:7px;display:block} .look b{display:block;color:var(--ink);font-weight:600} .look span{display:block;font-size:13px;line-height:1.45;margin-top:3px;color:var(--text)} .look i{font-style:normal;color:var(--soft)}
+#side section{padding:16px 18px}
+.head{display:flex;align-items:center;gap:6px} .head b{font-size:19px;letter-spacing:-.01em;color:var(--ink);line-height:1.25;margin-right:auto} .head button{padding:4px 10px} .head span{color:var(--soft);white-space:nowrap}
+.voice{display:grid;grid-template-columns:80px minmax(0,1fr);margin:12px 0 0} .voice dt{color:var(--soft)} .voice dd{margin:0;color:var(--soft)} .voice dd b{display:block;color:var(--ink);font-weight:600}
+.voice dd+dt,.voice dd+dt+dd{border-top:1px solid var(--edge);padding-top:9px;margin-top:9px}
+.ask{font-size:19px;line-height:1.3;font-weight:650;letter-spacing:-.01em;color:var(--ink);margin:0 0 12px}
+.answers{display:grid;gap:8px} .answers button{display:flex;align-items:center;gap:11px;border-radius:10px;padding:10px 14px;text-align:left;white-space:normal} .answers kbd{margin-left:auto;font:inherit;font-size:13px;color:var(--soft)}
+.answers button[aria-pressed=true]{background:#2a1b57;border-color:var(--accent);color:var(--ink)}
+.after{margin:10px 0 0;color:var(--text)} .fields{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:10px;margin-top:12px} .fields span{display:block;margin-bottom:4px;color:var(--soft)} .fields input{width:100%}
+.more button{display:flex;gap:10px;width:100%;border:0;background:none;padding:6px 0;border-radius:4px;text-align:left} .more time{color:var(--accent);font-variant-numeric:tabular-nums} .more span{margin-left:auto;color:var(--soft)}
+#report h2{margin-top:26px} #report .wrap{margin-bottom:8px} td.w{white-space:normal;min-width:190px} td b{color:var(--ink)}
+.share{display:flex;gap:2px;height:12px;min-width:150px} .share i{border-radius:3px;min-width:3px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#0b0814;border-radius:999px;padding:8px 18px;z-index:9;text-align:center}
+@media (max-width:1180px){ #work{grid-template-columns:280px minmax(0,1fr);height:auto} #side{grid-column:1/-1;border-left:0;border-top:1px solid var(--edge)} body{height:auto} #left{max-height:78vh} .stage{min-height:46vh} }
+@media (max-width:760px){ .answers kbd{display:none} #work{display:block} #left{border-right:0;max-height:none} #list{max-height:38vh} .stage{min-height:210px} .pair{grid-template-columns:minmax(0,1fr)} }
+@media print{ :root{--ground:#fff;--panel:#fff;--raise:#fff;--ink:#000;--text:#222;--soft:#555;--edge:#bbb;--lit:#888;--open:#ddd} body{background:#fff;height:auto} nav,.bar,.filters,.now,.toast{display:none!important} .share i,.leg i{print-color-adjust:exact;-webkit-print-color-adjust:exact} .page{height:auto;overflow:visible} }
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1>
+  <nav aria-label="Views"><button data-go="work" aria-current="page">Alerts</button><button data-go="report">Report</button></nav>
+  <span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="work">
+    <div id="left">
+      <div class="lists" id="lists" role="group" aria-label="Which list"></div>
+      <div class="find"><input id="q" type="search" placeholder="Search" aria-label="Search the alerts"><select id="f-state" aria-label="Which alerts"><option value="">All</option><option value="open">Not checked</option><option value="doubt">In doubt</option><option value="against">You disagreed</option></select></div>
+      <ul id="list"></ul>
+    </div>
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;top:12px"><button id="watch" class="go">Watch it</button><button id="back" hidden>Back to the video</button></div></div>
+      <div class="shown" id="shown"></div></div>
+    <aside id="side"></aside>
+  </div>
+  <div id="report" class="page" hidden></div>
+</main>
+<div class="bar" id="bar"></div>
+<input type="file" id="load" accept=".json" hidden>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by second_look_page.py
+/*PLAYER.JS*/
+const ALL=DATA.alerts, VIOLET="#6f45f2", PINK="#f8608d", MUTE="#6d6880";
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1), pct=p=>p>=.995?"over 99%":`${Math.round(100*p)}%`, sec=s=>`${s.toFixed(1)} s`;
+const time=v=>DATA.live?hms(DATA.start+v):`${Math.floor((v+.05)/60)}:${((v+.05)%60).toFixed(2).slice(0,-1).padStart(4,"0")}`;
+for(const a of ALL) for(const l of a.looks){ l.url=pictureUrl(l.picture); l.img=new Image(); l.img.onload=()=>P&&P.draw(); l.img.src=l.url; }
+
+/* ---- what a person said: real, not or cannot tell. A set-aside alert that was real is called back ---- */
+const store=memory("second-look:"+DATA.key), said=a=>store.all[a.id]||{};
+function tell(a,what){ const next={...said(a),...what}; for(const k in next) if(!next[k]) delete next[k]; if(Object.keys(next).some(k=>k!=="when")) store.all[a.id]=next; else delete store.all[a.id]; store.keep(); }
+const back=a=>a.aside&&said(a).a==="real", judged=a=>["real","not"].includes(said(a).a), against=a=>back(a)||!a.aside&&said(a).a==="not";
+const state=a=>!said(a).a?"open":said(a).a==="cannot"?"unsure":against(a)?"no":"yes";
+const NAMES={open:"Not checked",yes:"You agree",no:"You disagree",unsure:"Cannot tell"}, COLOURS={yes:VIOLET,no:PINK,unsure:MUTE,open:"var(--open)"};
+const dot=k=>`<i class="dot ${k==="open"?"":k}" title="${NAMES[k]}"></i>`;
+const outcome=a=>back(a)?"Called back":against(a)?"False alarm":said(a).a==="cannot"?"Cannot tell":said(a).a?(a.aside?"Rightly set aside":"Real"):"";
+const inList=which=>ALL.filter(a=>(a.aside&&!back(a))===(which==="aside"));
+
+let sel=ALL.find(a=>a.aside)||ALL[0]||null, list=sel&&!sel.aside?"sent":"aside", view=null, page="work", until=null, P=null;
+const last=a=>Math.max(a.at,...a.looks.map(l=>l.at));
+
+/* ---- the lists ---- */
+function crop(a,w,h){ const l=a.looks[0]; if(!l) return ""; const W=DATA.width, H=DATA.height, b=a.box||[0,0,W,H], tall=Math.min(H,W*h/w,Math.max((b[3]-b[1])*1.2,(b[2]-b[0])*1.2*h/w,40)), wide=tall*w/h, x=Math.min(W-wide,Math.max(0,(b[0]+b[2]-wide)/2)), y=Math.min(H-tall,Math.max(0,(b[1]+b[3]-tall)/2)), k=w/wide; return `background-image:url(${l.url});background-size:${W*k}px ${H*k}px;background-position:${-x*k}px ${-y*k}px`; }
+const seen=a=>a.seen.replace("already kept","already sent on"), saw=a=>a.reviewed?`saw ${a.seen}`:`no look: ${seen(a)}`;
+function listed(){ const s=$("f-state").value, words=$("q").value.toLowerCase().split(/\s+/).filter(Boolean), base=s==="against"?ALL.filter(a=>a.aside===(list==="aside")&&against(a)):inList(list);
+  return base.filter(a=>(s!=="open"||state(a)==="open")&&(s!=="doubt"||a.doubt)&&words.every(w=>`${a.title} ${a.check} ${a.seen} ${a.doubt} person ${a.person} ${said(a).n||""} ${outcome(a)}`.toLowerCase().includes(w))); }
+function drawLists(){ const box=(which,name)=>{ const l=inList(which), done=count(l,a=>state(a)!=="open"), no=count(ALL,a=>a.aside===(which==="aside")&&against(a)); return `<button data-list="${which}" aria-pressed="${list===which}"><b>${name}</b><span><strong>${l.length}</strong><span><small>${l.length?`${done} of ${l.length} checked`:"nothing to check"}</small><small class="${no?"hot":""}">${which==="aside"?`${no} called back`:`${no} ${no===1?"false alarm":"false alarms"}`}</small></span></span></button>`; };
+  $("lists").innerHTML=box("aside","Set aside")+box("sent","Sent on");
+  const l=listed(); $("list").innerHTML=l.map(a=>`<li><button data-n="${a.n}" aria-current="${a===sel}"><i class="pic" style="${crop(a,76,56)}"></i><span><b>${esc(a.title)}</b><small><time>${time(a.at)}</time>${esc(saw(a))}</small>${outcome(a)?`<small class="${against(a)?"hot":""}">${outcome(a)}</small>`:a.doubt?`<small class="hot">${esc(a.doubt)}</small>`:""}</span>${dot(state(a))}</button></li>`).join("")||`<li class="none">${ALL.length?inList(list).length?"Nothing matches. Clear the search or the filter.":list==="aside"?"Nothing is set aside.":"Nothing was sent on.":"The detector raised no alert in this recording."}</li>`; }
+$("lists").onclick=e=>{ const b=e.target.closest("[data-list]"); if(!b) return; list=b.dataset.list; const l=listed(); if(!l.includes(sel)&&l.length) open(l[0]); else drawLists(); };
+$("list").onclick=e=>{ const b=e.target.closest("[data-n]"); if(b) open(ALL.find(a=>a.n===+b.dataset.n)); };
+$("q").oninput=$("f-state").onchange=drawLists;
+
+/* ---- one alert ---- */
+function open(a){ sel=a; view=null; until=null; if(!listed().includes(a)&&inList(list==="aside"?"sent":"aside").includes(a)) list=list==="aside"?"sent":"aside"; drawAll(); P.seek(a.at); P.strip(); document.querySelector("#list [aria-current=true]")?.scrollIntoView({block:"nearest"}); }
+function drawAll(){ drawLists(); drawShown(); drawSide(); }
+function drawShown(){ const a=sel; $("watch").hidden=!a; $("back").hidden=view===null; if(!a){ $("shown").innerHTML=""; $("shown").hidden=true; return; }
+  const lines=l=>[...new Set(l.map(r=>r.saw))].map(s=>{ const m=l.filter(r=>r.saw===s), p=m.map(r=>r.p), a=pct(Math.min(...p)), b=pct(Math.max(...p)); return `<span>${esc(cap(s))}<br><i>${m.length>1?"both times, ":""}${a===b?a:`${a} and ${b}`}, ${m[0].clears?"against the alert":"does not clear it"}</i></span>`; }).join("");
+  $("shown").innerHTML=(a.asked?`<p>What the model was shown. It was not told about the alert, only asked: <q>${esc(a.asked)}</q></p>`:`<p>The model was not asked about this one.</p>`)+
+    `<div class="pair">${a.looks.map((l,i)=>`<button class="look" data-look="${i}" aria-pressed="${view===i}"><img src="${l.url}" alt="${esc(l.name)}"><div><b>${esc(l.name)}</b>${lines(l.answers)||`<span><i>${esc(cap(seen(a)))}</i></span>`}</div></button>`).join("")}</div>`; }
+$("shown").onclick=e=>{ const b=e.target.closest("[data-look]"); if(!b) return; const i=+b.dataset.look; until=null; view=view===i?null:i; P.seek(sel.looks[i].at); drawShown(); };
+$("back").onclick=()=>{ view=null; drawShown(); P.draw(); };
+$("watch").onclick=()=>{ view=null; drawShown(); P.seek(Math.max(0,sel.at-3)); $("play").click(); until=last(sel)+1.5; };
+const YES=a=>a.aside?"Yes, call it back":"Yes, a real alert", NO=a=>a.aside?"No, rightly set aside":"No, a false alarm";
+function modelSays(a){ if(!a.reviewed) return `<b>Not asked</b>${esc(cap(seen(a)))}.`; const all=a.looks.flatMap(l=>l.answers), end=all[all.length-1], wait=a.decided-a.at, later=wait>.05?`${sec(wait)} later`:"at once";
+  const said=[...new Set(all.filter(r=>a.aside||r===end).map(r=>r.said))].map(t=>`“${esc(t)}”`).join(", then ");
+  return `<b>${said}</b>${a.aside?`All ${all.length} answers are against the alert. Set aside ${later}.`:`One answer like this is enough. Sent on ${later}.`}`; }
+function drawSide(){ const a=sel, box=$("side"); if(!a){ box.innerHTML=`<section class="muted">No alert to go through.</section>`; return; }
+  const s=said(a), l=listed(), i=l.indexOf(a), kin=ALL.filter(x=>x!==a&&a.incident&&x.incident===a.incident);
+  box.innerHTML=`<section><div class="head"><b>Alert ${a.n}</b><span>${i<0?"":`${i+1} of ${l.length}`}</span><button data-step="-1" aria-label="The one before"${i>0?"":" disabled"}>◀</button><button data-step="1" aria-label="The next one"${i>=0&&i<l.length-1?"":" disabled"}>▶</button></div>
+    ${a.doubt?`<p class="hot" style="margin:6px 0 0">${esc(a.doubt)}</p>`:""}
+    <dl class="voice"><dt>Detector</dt><dd><b>${esc(a.title)}</b>${a.person==null?"":`Person ${a.person}, `}${time(a.at)}${a.severity==="alarm"?", urgent":""}</dd><dt>Model</dt><dd>${modelSays(a)}</dd></dl></section>
+  <section><p class="ask">${esc(a.ask)}</p><div class="answers">${[["real",YES(a),a.aside?"no":"yes"],["not",NO(a),a.aside?"yes":"no"],["cannot","Cannot tell from this","unsure"]].map(([id,text,k],n)=>`<button data-say="${id}" aria-pressed="${s.a===id}">${dot(k)}<span>${text}</span><kbd>${n+1}</kbd></button>`).join("")}</div>
+    ${back(a)?`<p class="after">Called back: it is in Sent on now, with its own time ${time(a.at)}. Nothing has left this page yet, see the report.</p>`:""}
+    <div class="fields"><label><span>Note</span><input data-field="n" maxlength="300" value="${esc(s.n||"")}"></label><label><span>Checked by</span><input data-field="by" maxlength="60" value="${esc(s.by||"")}"></label></div></section>
+  ${kin.length?`<section class="more"><h2>Same ${a.kind==="fall"?"incident":"person, same moment"}</h2>${kin.map(x=>`<button data-n="${x.n}"><time>${time(x.at)}</time>${esc(x.title)}<span>${x.aside?back(x)?"called back":"set aside":"sent on"}</span></button>`).join("")}</section>`:""}`; }
+function say(what){ const a=sel; if(!a) return; const same=said(a).a===what, l=listed(), i=l.indexOf(a); tell(a,{a:same?"":what,when:same?"":new Date().toISOString()}); drawLists(); drawSide(); P.strip(); P.draw(); if(same) return;
+  const open=ALL.filter(x=>state(x)==="open").length; toast(back(a)?"Called back. It is in Sent on now.":open?"Saved. N opens the next one.":"Saved. Every alert is checked."); }
+$("side").onclick=e=>{ const q=k=>e.target.closest(`[data-${k}]`); let b; if(b=q("say")) say(b.dataset.say); else if(b=q("step")){ const l=listed(); open(l[l.indexOf(sel)+ +b.dataset.step]); } else if(b=q("n")) open(ALL.find(a=>a.n===+b.dataset.n)); };
+$("side").addEventListener("input",e=>{ const f=e.target.dataset.field; if(f) tell(sel,{[f]:e.target.value.trim()}); });
+const nextOpen=()=>{ const ring=l=>[...l.slice(l.indexOf(sel)+1),...l].find(a=>a!==sel&&state(a)==="open"); return ring(inList(list))||ring(inList(list==="aside"?"sent":"aside")); };
+
+/* ---- the picture ---- */
+P=player({data:DATA,clip:CLIP,label:"The recording at the moment of the alert",leap:DATA.parts[0][1]-DATA.parts[0][0]<180?2:10,speeds:[1,.5,2,4,8],
+  tick(){},
+  still:()=>{ if(view===null||!P||!P.video.paused) return null; const l=sel.looks[view]; return l&&l.img.complete?l.img:null; },
+  pick:()=>null, name:()=>"", choose(){},
+  paint(p){ if(!DATA.live) $("now").textContent=time(p.v); if(until!==null&&!p.video.paused&&p.v>=until){ until=null; p.video.pause(); }
+    if(view!==null&&p.video.paused){ const l=sel.looks[view]; p.pill(l.name,p.cw/2,p.ch-14,"#f1eefb"); return; }
+    if(!sel||!sel.box||p.v<sel.at-.2||p.v>last(sel)+.4) return; const b=sel.box, [x,y]=p.scr([(b[0]+b[2])/2,b[1]]); p.corners(b,"#f1eefb",true); p.pill(p.v>sel.at+.3?`Marked at ${time(sel.at)}`:sel.person==null?sel.title:`Person ${sel.person}: ${sel.title.toLowerCase()}`,x,y-5,"#f1eefb"); },
+  strip(X){ let g=""; for(const a of ALL){ const kin=ALL.filter(b=>Math.abs(b.at-a.at)<.4), k=kin.indexOf(a), h=26/kin.length, x=X(a.at), c=back(a)?PINK:a.aside?MUTE:VIOLET; g+=`<rect x="${(x-3).toFixed(1)}" y="${(1+k*h).toFixed(1)}" width="6" height="${(h-1).toFixed(1)}" rx="1.5" fill="${c}"${a===sel?' stroke="#f1eefb" stroke-width="1.5"':""}/>`; } return g; }});
+$("play").addEventListener("click",()=>{ until=null; if(view!==null){ view=null; drawShown(); } });
+$("strip").removeAttribute("aria-hidden");
+
+/* ---- report ---- */
+const cells=l=>l.map(c=>`<td>${c}</td>`).join(""), count=(l,f)=>l.filter(f).length;
+const share=l=>`<div class="share" role="img" aria-label="${["yes","no","unsure","open"].map(k=>`${count(l,a=>state(a)===k)} ${NAMES[k].toLowerCase()}`).join(", ")}">${["yes","no","unsure","open"].filter(k=>l.some(a=>state(a)===k)).map(k=>`<i style="flex:${count(l,a=>state(a)===k)};background:${COLOURS[k]}" title="${NAMES[k]}: ${count(l,a=>state(a)===k)}"></i>`).join("")}</div>`;
+const rate=l=>{ const n=count(l,judged), no=count(l,against); return n?`<b>${no} of ${n}</b>${n>=10?`, ${Math.round(100*no/n)}%`:""}`:'<span class="muted">none checked</span>'; };
+function drawReport(){ const aside=ALL.filter(a=>a.aside), sent=ALL.filter(a=>!a.aside), called=ALL.filter(back), waits=sent.map(a=>a.decided-a.at), f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
+  const byKind=[...new Set(ALL.map(a=>a.title))], bySaw=[...new Set(ALL.filter(a=>a.reviewed).map(a=>a.seen))].map(s=>[s,ALL.filter(a=>a.reviewed&&a.seen===s)]).sort((x,y)=>y[1].length-x[1].length);
+  $("report").innerHTML=`<div class="filters"><span class="muted">${esc(DATA.stem)}, ${dur(P.R.len)} of recording</span><button class="x" data-do="csv">Save table (CSV)</button><button data-do="save">Save answers</button><button data-do="load">Load answers</button><button data-do="print">Print</button></div>
+  <div class="facts">${f(ALL.length,ALL.length===1?"alert raised by the detector":"alerts raised by the detector")}${f(aside.length,`set aside by the model${ALL.length?`, ${Math.round(100*aside.length/ALL.length)}% of them`:""}`)}${f(called.length,"called back by you")}${f(sec(Math.max(0,...waits)),Math.max(0,...waits)<.05?"no alert sent on had to wait for a second picture":`longest wait of an alert sent on for a second picture, ${sec(mean(waits))} on average`)}</div>
+  <h2>How often you and the model disagreed</h2><div class="wrap"><table><thead><tr><th>The model</th><th>Alerts</th><th>Checked</th><th>You disagreed</th><th>What that means</th><th>Your answers</th></tr></thead><tbody>
+    ${[["Set aside",aside,"a real alert was held back until you called it back"],["Sent on",sent,"somebody was called for nothing"]].map(([n,l,t])=>`<tr><td><b>${n}</b></td>${cells([l.length,count(l,a=>state(a)!=="open"),rate(l)])}<td class="w muted">${t}</td><td>${share(l)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="leg">${["yes","no","unsure","open"].map(k=>`<span><i style="background:${COLOURS[k]}"></i>${NAMES[k].toLowerCase()}</span>`).join("")}</div>
+  ${called.length?`<h2>Called back</h2><div class="wrap"><table><thead><tr><th>Time</th><th>Alert</th><th>The model saw</th><th>Note</th></tr></thead><tbody>${called.map(a=>`<tr><td>${time(a.at)}</td><td><b>${esc(a.title)}</b></td><td>${esc(a.seen)}</td><td class="w">${esc(said(a).n||"")}</td></tr>`).join("")}</tbody></table></div><p class="cap">This page sends nothing by itself. Save the answers, then <code>python projects/alert-review/call_back.py ${esc(DATA.stem)}_answers.json</code> sends these on with their own time.</p>`:""}
+  <h2>By kind of alert</h2><div class="wrap"><table><thead><tr><th>Alert</th><th>Raised</th><th>Set aside</th><th>Sent on</th><th>Called back</th><th>False alarms sent on</th></tr></thead><tbody>${byKind.map(k=>{ const l=ALL.filter(a=>a.title===k); return `<tr><td><b>${esc(k)}</b></td>${cells([l.length,count(l,a=>a.aside),count(l,a=>!a.aside),count(l,back),count(l,a=>!a.aside&&against(a))])}</tr>`; }).join("")||'<tr><td colspan="6" class="muted">No alerts.</td></tr>'}</tbody></table></div>
+  ${bySaw.length?`<h2>By what the model saw</h2><div class="wrap"><table><thead><tr><th>Answer</th><th>Alerts</th><th>The model</th><th>You disagreed</th></tr></thead><tbody>${bySaw.map(([s,l])=>`<tr><td><b>${esc(cap(s))}</b></td>${cells([l.length,l[0].aside?"set aside":"sent on",rate(l)])}</tr>`).join("")}</tbody></table></div>`:""}`; }
+$("report").onclick=e=>{ const what=e.target.closest("[data-do]")?.dataset.do; if(what==="csv") saveCsv(`${DATA.stem}_second_look.csv`,[["alert","time_s","check","alert type","person","model","saw","answers","sent on after_s","in doubt","your answer","result","note","checked by","checked at"],...ALL.map(a=>{ const s=said(a); return [a.n,a.at,a.check,a.type,a.person,a.aside?"set aside":a.reviewed?"sent on":"sent on without a look",a.seen,a.looks.flatMap(l=>l.answers.map(r=>`${l.name}: ${r.saw} ${r.p.toFixed(2)}`)).join(" | "),a.aside?"":(a.decided-a.at).toFixed(2),a.doubt,{real:"real",not:"not real",cannot:"cannot tell"}[s.a]||"",outcome(a),s.n,s.by,s.when]; })]);
+  if(what==="save") saveAnswers(); if(what==="load") $("load").click(); if(what==="print") print(); };
+const answers=()=>({page:"second-look",key:DATA.key,events:`${DATA.stem}_events.jsonl`,answers:store.all});
+function saveAnswers(){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(answers(),null,1)],{type:"application/json"})); a.download=`${DATA.stem}_answers.json`; a.click(); }
+function take(text){ let d; try{ d=JSON.parse(text); }catch{ return toast("This file holds no answers."); } if(!d||d.page!=="second-look"||typeof d.answers!=="object") return toast("This file holds no answers."); if(d.key!==DATA.key) return toast("These answers belong to another recording."); for(const a of ALL){ const s=d.answers[a.id]; if(s&&typeof s==="object") tell(a,{a:["real","not","cannot"].includes(s.a)?s.a:"",n:String(s.n||""),by:String(s.by||""),when:String(s.when||"")}); } drawAll(); P.strip(); drawReport(); toast("Answers loaded."); }
+$("load").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(f) take(await f.text()); };
+
+/* ---- shell ---- */
+let hush; function toast(text){ document.querySelector(".toast")?.remove(); const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.textContent=text; document.body.append(t); clearTimeout(hush); hush=setTimeout(()=>t.remove(),2600); }
+const go=pages(["work","report"],id=>{ page=id; if(id==="report"){ P.video.pause(); drawReport(); } else P.draw(); $("bar").hidden=id!=="work"; });
+$("title").innerHTML=`${esc(DATA.title)}<i>.</i>`; document.title=DATA.title;
+$("source").innerHTML=$("source").innerHTML.replace(/^<b>.*?<\/b> /,""); if(!DATA.note){ $("source").textContent="Not a safety device: the model sees single pictures and can set a real alert aside."; $("source").hidden=false; }
+addEventListener("keydown",e=>{ if(e.ctrlKey||e.metaKey||e.altKey||page!=="work"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=="range") return; const l=listed(), i=l.indexOf(sel), k=e.key.toLowerCase();
+  if("123".includes(k)&&k) say(["real","not","cannot"][+k-1]); else if(k==="j"&&l[i+1]) open(l[i+1]); else if(k==="k"&&l[i-1]) open(l[i-1]); else if(k==="n"){ const a=nextOpen(); if(a) open(a); } else return; e.preventDefault(); });
+drawAll(); if(sel) DATA.start+=sel.at; P.start();
+</script>
+</body>
+</html>

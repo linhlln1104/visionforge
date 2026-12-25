@@ -1,11 +1,12 @@
 """Gradio demo: upload a video, get the alerts that survive a second look and, separately, the
-ones that were set aside.
+ones that were set aside, and the page to go through both.
 
     python projects/alert-review/app.py
 """
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from logic import KEPT
 from pipeline import COLUMNS, AlertReviewConfig, AlertReviewPipeline
 from vlm import QwenLooker
 
-from core.app import event_gallery, launch, result_outputs, run_upload
+from core.app import event_gallery, launch, page_frame, result_outputs, run_upload
 from core.config import load_config
 
 HERE = Path(__file__).resolve().parent
@@ -39,6 +40,9 @@ def analyse(video: str | None, check: str, sensitive: bool, second_look: bool,
     config = config.model_copy(update={
         "detector": config.detector if sensitive else {},
         "review": config.review.model_copy(update={"enabled": second_look})})
+    if config.page and not filecmp.cmp(video, config.source, shallow=False):
+        config = config.model_copy(  # the note is about the sample
+            update={"page": config.page.model_copy(update={"note": ""})})
     looker = None
     if second_look:
         progress(0, desc="Loading the vision-language model (8.9 GB download the first time)")
@@ -55,7 +59,9 @@ def analyse(video: str | None, check: str, sensitive: bool, second_look: bool,
             "would be sent on (webhook); the others stay in the event log for a later look.")
     pictures = event_gallery(result)
     aside = [item for item in pictures if "alert_set_aside" in item[1]]
-    return (text, annotated, [p for p in pictures if p not in aside], aside, table[SHOWN], files)
+    page = page_frame(result.extras["second look"], "Second look") if config.page else ""
+    return (text, annotated, [p for p in pictures if p not in aside], aside, table[SHOWN], files,
+            page)
 
 
 def build_demo() -> gr.Blocks:
@@ -89,10 +95,11 @@ def build_demo() -> gr.Blocks:
                 files = gr.File(label="Files (JSON, CSV, events, both lists as a picture)",
                                 interactive=False)
 
+        page = gr.HTML(label="Second look")
         gr.Examples(examples=[[str(config.source), name] for name, config in CONFIGS.items()],
                     inputs=[video, check], label="Sample videos")
         run.click(analyse, inputs=[video, check, sensitive, second_look, max_seconds],
-                  outputs=[outcome, annotated, kept, aside, table, files])
+                  outputs=[outcome, annotated, kept, aside, table, files, page])
     return demo
 
 

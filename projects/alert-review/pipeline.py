@@ -35,6 +35,7 @@ from logic import (
     read_answer,
 )
 from pydantic import Field
+from second_look_page import Look, SecondLookPage, SecondLookRecorder, small_jpeg
 from vlm import Looker, QwenLooker
 
 from core.annotate import FONT, WHITE, PanelAnchor, draw_panel
@@ -97,6 +98,9 @@ class AlertReviewConfig(ProjectConfig):
     panel: PanelAnchor = "top-right"
     show_s: float = Field(2.5, ge=0)
     """How long the card with a verdict stays on the video."""
+    page: SecondLookPage | None = None
+    """Also write ``<stem>_second_look.html``, where a person goes through both lists
+    (``second_look_page.py``)."""
 
 
 def build_detector(config: AlertReviewConfig) -> FramePipeline:
@@ -148,12 +152,16 @@ class Reviewer:
         self.questions = 0
         self.seconds = 0.0
 
-    def look(self, kind: str, view: str, image: np.ndarray, box) -> list[Answer]:
-        """Both orders of the options, stopping at the first answer that keeps the alert."""
+    def look(self, kind: str, view: str, image: np.ndarray, box,
+             shown: dict[str, bytes] | None = None) -> list[Answer]:
+        """Both orders of the options, stopping at the first answer that keeps the alert.
+        ``shown`` receives the picture for the page."""
         started = monotonic()
-        picture, answers = mark(image, box), []
+        marked, answers = mark(image, box), []
+        if shown is not None:
+            shown[view] = small_jpeg(marked)
         for order in ORDERS:
-            probabilities, mass = self.looker.choose(picture, question(kind, order),
+            probabilities, mass = self.looker.choose(marked, question(kind, order),
                                                      len(options(kind, order)))
             answers.append(read_answer(kind, view, order, probabilities, mass))
             self.questions += 1
@@ -162,9 +170,10 @@ class Reviewer:
         self.seconds += monotonic() - started
         return answers
 
-    def first(self, kind: str, image: np.ndarray, box) -> list[Answer]:
+    def first(self, kind: str, image: np.ndarray, box,
+              shown: dict[str, bytes] | None = None) -> list[Answer]:
         """The moment of the alert; for PPE also the person alone when others are in the box."""
-        answers = self.look(kind, NOW, image, box)
+        answers = self.look(kind, NOW, image, box, shown)
         if kind == FALL or not answers[-1].clears(self.limits):
             return answers
         found = self.people.predict(image)
@@ -173,7 +182,7 @@ class Reviewer:
             return answers
         if around.own_iou < self.config.min_own_iou:
             raise TwoPeople
-        return answers + self.look(kind, ALONE, paint_out(image, around.others), box)
+        return answers + self.look(kind, ALONE, paint_out(image, around.others), box, shown)
 
 
 # --------------------------------------------------------------------------- pipeline
@@ -207,9 +216,13 @@ class Pending:
     job: Future | None = None
     final: bool = False
     tiles: list[np.ndarray] = field(default_factory=list)
+    shown: dict[str, bytes] | None = None
+    """View -> the picture the model got, when the page is written."""
+    later_index: int | None = None
+    event_id: str | None = None
 
-    def see_later(self, frame: np.ndarray) -> None:
-        self.later = frame
+    def see_later(self, frame: np.ndarray, index: int) -> None:
+        self.later, self.later_index = frame, index
         self.tiles.append(tile(frame, self.case.box))
 
 
@@ -236,6 +249,8 @@ class AlertReviewPipeline(EventSource):
         self.kept_episodes: set[tuple[str, str]] = set()
         self.last_index, self.last_frame = -1, None
         self.closed = False
+        page = self.config.page
+        self.page = None if page is None else SecondLookRecorder(page, info)
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="second-look")
         if self.reviewer is not None:
             self.reviewer.questions, self.reviewer.seconds = 0, 0.0
@@ -243,12 +258,14 @@ class AlertReviewPipeline(EventSource):
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         scene = self.detector.process(frame, index)
         self.last_index, self.last_frame = index, frame
+        if self.page is not None:
+            self.page.add(frame, index)
         for event in self.inbox.take():
             self._receive(event, frame, scene, index)
         for item in list(self.pending):
             case = item.case
             if item.later is None and case.due is not None and index >= case.due:
-                item.see_later(frame.copy())
+                item.see_later(frame.copy(), index)
             self._advance(item, index, wait=not self.info.realtime)
         return self._draw(scene.copy(), index)
 
@@ -274,7 +291,8 @@ class AlertReviewPipeline(EventSource):
                         due=index + round(self.config.review.later_s * self.fps)
                         if kind == FALL else None)
             item = Pending(case, claim, monotonic(), frame.copy(),
-                           tiles=[] if box is None else [tile(frame, box)])
+                           tiles=[] if box is None else [tile(frame, box)],
+                           shown=None if self.page is None else {})
             self.pending.append(item)
             if self.reviewer is None:
                 case.give_up("review is off")
@@ -285,7 +303,8 @@ class AlertReviewPipeline(EventSource):
             elif len(self.pending) > self.config.review.max_waiting:
                 case.give_up("too many alerts at once")
             else:
-                item.job = self.worker.submit(self.reviewer.first, kind, item.image, box)
+                item.job = self.worker.submit(self.reviewer.first, kind, item.image, box,
+                                              item.shown)
                 item.final = kind != FALL
 
     def _advance(self, item: Pending, index: int, *, wait: bool) -> None:
@@ -297,7 +316,7 @@ class AlertReviewPipeline(EventSource):
                 if item.later is None:
                     break
                 item.job = self.worker.submit(self.reviewer.look, case.kind, LATER, item.later,
-                                              case.box)
+                                              case.box, item.shown)
                 item.final = True
             if not wait and not item.job.done():
                 if monotonic() - item.raised > self.config.review.timeout_s:
@@ -333,12 +352,15 @@ class AlertReviewPipeline(EventSource):
         values = {**event.values, "review": review}
         if verdict.kept:
             self.kept_episodes.add((case.kind, event.episode))
-            self.events.emit(replace(event, values=values))
+            sent = replace(event, values=values)
         else:
             values.update(original_type=event.type, original_severity=event.severity)
-            self.events.emit(replace(event, type=SET_ASIDE_EVENT, severity="info", evidence=True,
-                                     values=values,
-                                     message=f"{event.message} - looks like: {verdict.reason}"))
+            sent = replace(event, type=SET_ASIDE_EVENT, severity="info", evidence=True,
+                           values=values,
+                           message=f"{event.message} - looks like: {verdict.reason}")
+        item.event_id = self.events.emit(sent)
+        if item.shown is not None and NOW not in item.shown and event.box is not None:
+            item.shown[NOW] = small_jpeg(mark(item.image, case.box))  # nobody asked the model
         item.image = item.later = item.job = None
         item.event = replace(event, image=None)
         self.pending.remove(item)
@@ -351,7 +373,7 @@ class AlertReviewPipeline(EventSource):
         self.closed = True
         for item in list(self.pending):
             if item.later is None and item.case.due is not None:
-                item.see_later(self.last_frame)
+                item.see_later(self.last_frame, self.last_index)
             self._advance(item, self.last_index, wait=True)
         self.worker.shutdown(wait=True)
 
@@ -412,8 +434,22 @@ class AlertReviewPipeline(EventSource):
         table = output_dir / f"{stem}_summary.csv"
         if not self.done:
             table.write_text(",".join(COLUMNS) + "\n", encoding="utf-8")
-        return {"lists": save_image(output_dir / f"{stem}_review.png", review_sheet(self.done,
-                                                                                    self.fps))}
+        files = {"lists": save_image(output_dir / f"{stem}_review.png",
+                                     review_sheet(self.done, self.fps))}
+        if self.page is not None:
+            files |= self.page.finish(output_dir, stem, self.looks(), self.config.check,
+                                      self.config.review.limits())
+        return files
+
+    def looks(self) -> list[Look]:
+        """Every alert for the page, in the order they were raised."""
+        return [Look(case.number, case.kind, event.type, event.severity, event.track_id,
+                     event.episode, item.event_id, case.frame / self.fps,
+                     case.decided_frame / self.fps, event.box, case.verdict, tuple(case.answers),
+                     dict(item.shown or {}),
+                     None if item.later_index is None else item.later_index / self.fps)
+                for item in sorted(self.done, key=lambda i: i.case.number)
+                for case, event in [(item.case, item.event)]]
 
 
 # --------------------------------------------------------------------------- cards and lists

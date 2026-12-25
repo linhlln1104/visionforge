@@ -22,7 +22,7 @@ that never mentions the alarm → a fall that does not look like one is looked a
 seconds later; for hats and vests the person is also shown alone when others stand in the way →
 set aside only if **every** answer contradicts the alarm ([`logic.py`](logic.py)) → `core.events`.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The second look page](#the-second-look-page) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -48,6 +48,7 @@ It writes to `outputs/alert-review/`:
 | `sample_review.png` | both lists as one picture: the frames the model saw and its answer |
 | `sample_summary.csv` | one row per alert: time, check, decision, what was seen, every answer with its probability |
 | `sample_summary.json` | the counts, the settings, and the detector's own summary |
+| `sample_second_look.html` | both lists to go through, with every picture and answer: see [The second look page](#the-second-look-page) |
 | `sample_events.jsonl`, `sample_evidence/` | the events, with snapshots and clips (see [Events](#events)) |
 
 Expected result:
@@ -90,7 +91,48 @@ python projects/alert-review/app.py
 
 Opens a Gradio app (http://127.0.0.1:7860) with both samples. Choose what to raise alerts for,
 switch the second look or the sensitive detector off to compare, and get the annotated video, a
-table with every answer, one gallery of kept and one of set-aside alerts, and all files.
+table with every answer, one gallery of kept and one of set-aside alerts, the
+[second look page](#the-second-look-page) and all files.
+
+## The second look page
+
+<p align="center"><img src="../../assets/alert-review/second_look.jpg" alt="The second look page: the list of alerts set aside, the recording with the marked person, what the model was shown and said, and the question to the person"></p>
+
+Every run also writes `sample_second_look.html`, for whoever answers for the alerts: one file that
+opens with a double click, holds the video and needs neither a server nor the internet.
+
+- **Two lists, one way of working.** *Set aside* and *Sent on* stand side by side and are gone
+  through in the same way. On the fall sample they hold 3 and 6 alerts, on the hat and vest sample
+  5 and 6.
+- **What the model was shown and said.** Both pictures, the question it was asked, the
+  answer it chose and how sure it was. A click puts a picture on the big screen; *Watch it* plays
+  the recording from three seconds before the alert.
+- **Your answer.** Real, not real, or cannot tell, with a note and who checked it (keys 1, 2, 3;
+  J and K for the next and the one before, N for the next open one).
+- **Call back.** A set-aside alert answered with *Yes* moves to *Sent on* with its own time.
+- **In doubt.** Three alerts of the fall sample carry a reason to look first: the detector raised
+  alert 3 again 1.8 s later, and for alerts 8 and 9, the push-ups, the model gave two answers to
+  the same picture. On the hat and vest sample there is none. The reasons come only from the
+  answers and the alerts, never from the right solution.
+- **Report.** How often you and the model disagreed, separately for *set aside* (a real alert was
+  held back) and *sent on* (somebody was called for nothing), by kind of alert and by what the
+  model saw, and how long the alerts sent on waited for a second picture: 2.0 s at most and 0.7 s
+  on average on the fall sample. The model's own time (about 0.2 s per question) is not in it. As a
+  CSV file or printed.
+
+The page sends nothing. *Save answers* writes a file, and this command sends the called-back
+alerts to the webhook with their original type, severity and time, and adds them to the event log:
+
+```bash
+python projects/alert-review/call_back.py sample_answers.json              # as in Events
+python projects/alert-review/call_back.py sample_answers.json --log-only   # nothing is sent
+```
+
+What is in the log is not sent a second time; what did not arrive is tried again on the next run.
+
+Limits: the answers stay in the browser they were given in until they are saved to a file. The page
+is written when a run ends, so with a live camera it is a list for the end of the shift, not a way
+to stop an alert that is being held back. It shows recognisable people: keep it like the recording.
 
 ## Events
 
@@ -131,6 +173,8 @@ vests. Every key can be overridden with `--set KEY=VALUE`.
 | `review.neighbour_share`, `min_own_iou` | `0.02`, `0.5` | others cover this much of the box: also show the person alone; nobody fits the box: keep |
 | `review.min_certainty` | `0.9` | an answer counts against an alert only from this probability on |
 | `review.max_waiting`, `timeout_s` | `8`, `30` | more alerts at once, or no answer in time on a live source: keep |
+| `page.title`, `page.note` | see the file | words of the [second look page](#the-second-look-page); the note about the sample is dropped with `--source`, the warning that this is not a safety device stays. Without the `page` section no page is written |
+| `page.width`, `fps`, `crf`, `embed_mb` | `960`, `15`, `30`, `40` | size of the video inside the page; a larger one is written next to it |
 | `model.*` | `yolo26n-seg.pt`, person | finds the other people for the "alone" picture |
 
 ## How it works
@@ -158,7 +202,8 @@ vests. Every key can be overridden with `--set KEY=VALUE`.
    run waits for each answer, so the result does not depend on the speed of the machine.
 
 The decision logic is tested without a model in
-[`tests/test_alert_review.py`](../../tests/test_alert_review.py).
+[`tests/test_alert_review.py`](../../tests/test_alert_review.py), the page and `call_back.py` in
+[`tests/test_alert_review_page.py`](../../tests/test_alert_review_page.py).
 
 ## Measured
 
@@ -219,6 +264,49 @@ The labels, sources, scripts and both scoring results are in
 - **Falls were acted** by healthy volunteers, mostly alone in one room. Real falls, wards with
   several beds and night cameras were not tested.
 - **One picture per look.** The model sees no motion and no sound.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Alarm receiving centres, guard rooms | the operator opens fewer alarms that are nothing |
+| Care homes with fall detection | nobody runs to a resident who is only bending down |
+| Site safety teams | people who do wear a hat no longer fill the list |
+
+**Features a product needs**
+
+1. **A second list to work through.** What was set aside is shown once a shift; a person confirms it
+   or calls it back. The [page](#the-second-look-page) has the first version, for one recording and
+   one browser.
+2. **Call back.** An alert set aside by mistake goes out at once, with its original time, and counts
+   as a miss. Today it takes a saved file and `call_back.py`.
+3. **Modes per camera and hour**: set aside, only comment, or leave alone.
+4. **Questions of the site's own**, such as "is the gate open?", tried on last month's alerts before
+   they are switched on.
+5. **Alerts from detectors already installed**, not only from the two projects used here.
+6. **A weekly balance per camera**: raised, set aside, called back, seconds added. The page has it
+   for one recording.
+
+**Before it can be trusted**
+
+- Falls gain least: 33 of 83 false ones were set aside (40 %), because one picture does not show
+  whether somebody lay down on purpose.
+- None of 264 real alerts was set aside, which still allows errors in up to 2.6 % of clips that hold
+  one (3.7 % for falls). The labels came from an AI model; no person has checked them.
+- In one clip the real fall began two seconds after the alert: it was set aside and no new one came.
+  Whoever was cleared has to stay under watch.
+
+**First pilot.** One site entrance with hat and vest alerts, four weeks, every alert still sent. Two
+people label them all without seeing the model's answers. Go on if at least half of the false ones
+are set aside; stop at the second real one set aside.
+
+**Check first.** Qwen3-VL is Apache-2.0, but the hat detector in front of it was trained on data for
+academic use (see [ppe-compliance](../ppe-compliance/README.md#licence-notes)). Keep the pictures on
+the machine, as now. Do not say it makes a detector safer: it only removes alerts and never finds a
+missed fall.
 
 ## Sample videos
 
