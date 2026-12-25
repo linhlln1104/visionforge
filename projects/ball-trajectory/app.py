@@ -1,17 +1,19 @@
-"""Gradio demo: upload a rally, get the ball's path cut into flights between contacts.
+"""Gradio demo: upload a rally, get the ball's path cut into flights between contacts and the
+rally review.
 
     python projects/ball-trajectory/app.py
 """
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
 import gradio as gr
 from pipeline import BallTrajectoryConfig, BallTrajectoryPipeline
 
-from core.app import launch, result_outputs, run_upload
+from core.app import launch, page_frame, result_outputs, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 from core.models.yoloe_seg import parse_prompts
@@ -61,10 +63,14 @@ def analyse(video: str | None, weights: str, imgsz: int, names: str, confidence:
         "time_scale": time_scale or None,
         "time_scale_note": "set in the app" if custom_scale else DEFAULTS.time_scale_note,
     })
+    if config.page and not filecmp.cmp(video, DEFAULTS.source, shallow=False):
+        config = config.model_copy(  # the note is about the sample
+            update={"page": config.page.model_copy(update={"note": "", "court": None})})
     pipeline = BallTrajectoryPipeline(config, segmenter=segmenter)
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     annotated, table, files = result_outputs(result)
-    return annotated, table, str(result.extras["paths"]), files
+    review = page_frame(result.extras["rally review"], "Rally review") if config.page else ""
+    return annotated, table, str(result.extras["paths"]), files, review
 
 
 def build_demo() -> gr.Blocks:
@@ -106,12 +112,16 @@ def build_demo() -> gr.Blocks:
                 result_video = gr.Video(label="Annotated result", interactive=False)
                 flights = gr.Dataframe(label="Flights", interactive=False)
                 paths = gr.Image(label="All paths", interactive=False)
-                files = gr.File(label="Summary files (JSON, CSV, PNG)", interactive=False)
+                files = gr.File(label="Files (JSON, CSV, PNG, review)", interactive=False)
+
+        gr.Markdown("## The rally review\nThe same page is in the files as `..._rally.html`: "
+                    "there it also keeps your corrections.")
+        review = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
         run.click(analyse,
                   inputs=[video, weights, imgsz, names, confidence, time_scale, max_seconds],
-                  outputs=[result_video, flights, paths, files])
+                  outputs=[result_video, flights, paths, files, review])
     return demo
 
 

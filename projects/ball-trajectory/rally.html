@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rally review</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.pillnote{display:inline-flex;align-items:center;gap:8px} .pillnote b{color:var(--ink)} .pillnote i{width:8px;height:8px;border-radius:50%;background:var(--pink)}
+.line{border-top:1px solid var(--edge);background:var(--panel);position:relative} .line svg{display:block;width:100%;cursor:pointer}
+.row{display:flex;align-items:center;gap:10px} .row h2{margin:0} .filters .row{flex-wrap:wrap}
+.tabs{display:flex;gap:4px;flex-wrap:wrap} .tabs button{padding:4px 13px}
+.pattern{display:flex;flex-wrap:wrap;gap:4px 7px;align-items:center;margin:12px 0 2px;font-size:17px;font-weight:620;color:var(--ink)} .pattern i{font-style:normal;color:var(--soft);font-weight:400} .pattern .none{color:var(--soft);font-weight:400}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} .stack button{padding:5px 12px}
+.photos{display:flex;gap:6px;margin:0 0 10px} .photos figure{margin:0;flex:1;min-width:0;max-width:132px} .photos img{display:block;width:100%;border-radius:8px} .photos figcaption{font-size:12px;color:var(--soft);margin-top:3px}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:10px} .head b{font-size:19px;color:var(--ink)}
+.why{margin:0 0 10px;padding:0;list-style:none;color:var(--pink)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+h3{font-size:13px;font-weight:600;color:var(--soft);margin:14px 0 0} h3+.stack{margin-top:6px}
+.seq{list-style:none;margin:0;padding:6px 8px} .seq button{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border-color:transparent;border-radius:10px;padding:6px 8px;white-space:normal} .seq button[aria-pressed=true]{background:var(--raise);border-color:var(--lit);color:inherit} .seq b{color:var(--ink)} .seq span:last-child{font-variant-numeric:tabular-nums;color:var(--soft)} .seq small{display:block;color:var(--pink)}
+.plan svg{display:block;width:100%} .plan [data-i]{cursor:pointer} .plan text{font-size:12px;fill:var(--soft)}
+.no{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#0b0814;font-size:12.5px;font-weight:700} .no.ask{background:var(--pink)} .arc{width:24px;height:12px;border:2px solid var(--accent);border-bottom:0;border-radius:12px 12px 0 0} .hole{width:24px;border-top:2px dashed var(--soft)}
+td select{padding:4px 6px} tbody tr[data-i]{cursor:pointer} tbody tr[data-i]:hover{background:var(--raise)} .ask td.n{color:var(--pink)} td.n{white-space:normal;min-width:230px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#0b0814;border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;z-index:9;max-width:94vw} .toast button{background:#0b0814;color:var(--ink);padding:3px 12px} .toast span{padding-right:8px}
+@media (max-width:960px){ .stage{height:52vw} }
+</style>
+</head>
+<body>
+<header><h1><span id="name">Rally review</span><i>.</i></h1>
+  <nav><button data-go="floor" aria-current="page">Rally</button><button data-go="list">Table</button></nav>
+  <button id="checks" class="pillnote"></button><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="floor" class="split">
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;top:12px"><button id="m-paths" aria-pressed="true">Flights</button><button id="m-people" aria-pressed="true">Players</button><button id="m-court" aria-pressed="false" hidden>Court</button></div></div>
+      <div class="line"><svg id="line" role="img" aria-label="The rally: height of the ball in the picture over time, with its contacts"></svg></div></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="list" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="filters"><label id="scale-box">One second of this video is <input id="scale" type="number" min="0.02" max="4" step="0.01" style="width:78px"> s in the hall</label><span class="muted" id="scale-note"></span><span class="x row"><button id="work-save">Save my work</button><button id="work-open">Open saved work</button><button id="csv">Save as CSV</button></span><input id="work-file" type="file" accept=".json" hidden></div>
+    <div class="cols">
+      <div class="wrap"><table><thead><tr id="c-head"></tr></thead><tbody id="c-body"></tbody></table></div>
+      <div class="wrap"><table><thead><tr id="f-head"></tr></thead><tbody id="f-body"></tbody></table></div>
+      <div class="wrap" id="who-box"><table><thead><tr id="w-head"></tr></thead><tbody id="w-body"></tbody></table></div>
+    </div>
+    <p class="cap" id="real-note"></p>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by rally_page.py
+/*PLAYER.JS*/
+const FPS=DATA.fps, LEN=DATA.parts[0][1], LAST=Math.max(0,Math.round(LEN*FPS)-1), INK="#f1eefb", PINK="#f8608d", VIOLET="#a58ef9", SKY="#45a5e0", SOFT="#9890b4", NEAR=2;
+const at=f=>`${(f/FPS).toFixed(2)} s`, frameOf=v=>Math.min(LAST,Math.max(0,Math.floor(v*FPS+1e-3))), one=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+
+/* ---- what a person decided ---- out: {contact: 1}, moved: {contact: frame}, kind, who: {contact: player id, "" nobody},
+   ok: {contact: 1}, added: [{id, f}], empty: {gap: 1} no contact in it, names: {player: name}, scale ---- */
+const store=memory("rally-review:"+DATA.key), S=store.all, EMPTY=()=>({out:{},moved:{},kind:{},who:{},ok:{},added:[],empty:{},names:{},scale:DATA.scale});
+for(const [k,v] of Object.entries(EMPTY())) S[k]??=v;
+let undo=[], sel="", page="floor", choosing=false, loop=null, F=0, show={paths:true,people:true,court:false};
+function change(f,said){ undo.push(JSON.stringify(S)); if(undo.length>30) undo.shift(); f(); store.keep(); refresh(); if(said) toast(said,true); }
+function restore(text){ const old=JSON.parse(text); for(const k in S) delete S[k]; Object.assign(S,EMPTY(),old); store.keep(); refresh(); }
+function toast(text,back){ document.querySelector(".toast")?.remove(); const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.innerHTML=`<span>${esc(text)}</span>${back?"<button>Undo</button>":""}`; document.body.append(t); t.querySelector("button")?.addEventListener("click",()=>{ if(undo.length) restore(undo.pop()); t.remove(); }); setTimeout(()=>t.remove(),6000); }
+const nameOf=id=>id===null||id===""?"nobody named":S.names[id]||`#${id}`;
+
+/* ---- the camera moves: places are kept in the first picture of the shot and drawn through the view of the moment ---- */
+const ONE=[1,0,0,0,1,0,0,0,1], through=(m,[x,y])=>{ const w=m[6]*x+m[7]*y+m[8]; return [(m[0]*x+m[1]*y+m[2])/w,(m[3]*x+m[4]*y+m[5])/w]; }, view=f=>DATA.views[f]||ONE;
+const inverse=m=>{ const [a,b,c,d,e,f,g,h,i]=m; return [e*i-f*h,c*h-b*i,b*f-c*e,f*g-d*i,a*i-c*g,c*d-a*f,d*h-e*g,b*g-a*h,a*e-b*d]; };
+const boxOf=(id,f)=>{ const p=DATA.people[id]; return p&&f>=p.from&&p.box[f-p.from]||null; };
+/* everybody within reach of the ball on a picture, the nearest first: the rule of the program */
+function near(f){ const b=DATA.ball[f]; if(!b) return []; const [x,y]=through(view(f),b), l=[]; for(const id in DATA.people){ const q=boxOf(id,f); if(!q) continue; const d=Math.hypot(Math.max(q[0]-x,0,x-q[2]),Math.max(q[1]-y,0,y-q[3])); if(d<=DATA.reach*(q[3]-q[1])) l.push([d,+id]); } return l.sort((a,b)=>a[0]-b[0]).map(q=>q[1]); }
+
+/* ---- the floor in metres: x from the left to the right side line, y from the far end line ---- */
+const COURT=DATA.court, floorOf=f=>COURT&&COURT.views[f]||null, MARGIN=2.5;
+/* where somebody stands, from the bottom of their box: the median of five pictures. Nothing when the feet are cut off. */
+function floor(id,f){ const l=[]; for(let k=f-2;k<=f+2;k++){ const c=floorOf(k), b=c&&boxOf(id,k); if(b&&b[3]<DATA.height-4) l.push(through(inverse(c),[(b[0]+b[2])/2,b[3]])); } if(!l.length||!floorOf(f)||!boxOf(id,f)) return null; const mid=k=>l.map(p=>p[k]).sort((a,b)=>a-b)[l.length>>1], [x,y]=[mid(0),mid(1)]; return x>-MARGIN&&x<COURT.width+MARGIN&&y>-MARGIN&&y<COURT.length+MARGIN?[x,y]:null; }
+/* the positions 1 to 6 as the player's own team counts them: 2, 3, 4 at the net from right to left, 1, 6, 5 behind */
+function zone([x,y]){ const w=COURT.width, l=COURT.length; if(x<0||x>w||y<0||y>l) return null; const right=y>l/2?w-x:x, col=Math.min(2,Math.floor(right/(w/3))); return (Math.abs(y-l/2)<=l/6?[2,3,4]:[1,6,5])[col]; }
+const placeOf=c=>c.player===null?null:floor(c.player,c.f), netOf=p=>Math.abs(p[1]-COURT.length/2);
+const placeText=p=>`${zone(p)?`position ${zone(p)}`:"beside the court"}, ${netOf(p).toFixed(1)} m from the net`;
+function plan(){ const r=rallyAt(F); if(!r||!COURT) return ""; const W=COURT.length, H=COURT.width, k=20, m=MARGIN, X=y=>(y+m)*k, Y=x=>(H-x+m)*k, now=floorOf(F), at2=([x,y])=>[X(y),Y(x)];
+  let g=`<rect x="${X(0)}" y="${Y(H)}" width="${W*k}" height="${H*k}" fill="#181229"/>`; for(const y of COURT.lines) g+=`<line x1="${X(y)}" x2="${X(y)}" y1="${Y(H)}" y2="${Y(0)}" stroke="${y===W/2?INK:"#54468a"}" stroke-width="${y===W/2?3:1.5}"/>`; for(const x of [0,H]) g+=`<line x1="${X(0)}" x2="${X(W)}" y1="${Y(x)}" y2="${Y(x)}" stroke="#54468a" stroke-width="1.5"/>`;
+  g+=`<text x="${X(0)}" y="${Y(H)-10}">Far side</text><text x="${X(W/2)}" y="${Y(H)-10}" text-anchor="middle">Net</text><text x="${X(W)}" y="${Y(H)-10}" text-anchor="end">Camera side</text>`;
+  if(!now) g+=`<text x="${X(W/2)}" y="${Y(H/2)}" text-anchor="middle" stroke="#181229" stroke-width="5" paint-order="stroke">court not found in this picture</text>`;
+  const spots=r.contacts.map(c=>[c,placeOf(c)]).filter(q=>q[1]); if(spots.length>1) g+=`<path d="${spots.map(([,p],i)=>`${i?"L":"M"}${at2(p).join(" ")}`).join("")}" fill="none" stroke="${VIOLET}" stroke-width="1.5" stroke-dasharray="4 5"/>`;
+  if(now) for(const id in DATA.people){ const p=floor(+id,F); if(!p) continue; const [x,y]=at2(p), name=S.names[id]; g+=`<g><title>${esc(nameOf(+id))}: ${placeText(p)}</title><circle cx="${x}" cy="${y}" r="6.5" fill="${p[1]>W/2?VIOLET:SKY}" stroke="#060606" stroke-width="2"/>${name?`<text x="${x}" y="${y+20}" text-anchor="middle">${esc(name.slice(0,10))}</text>`:""}</g>`; }
+  for(const [c,p] of spots){ const [x,y]=at2(p), on=c.id===sel; g+=`<g data-i="${c.id}"><title>Contact ${c.no}: ${placeText(p)}</title><circle cx="${x}" cy="${y}" r="${on?13:10}" fill="${doubtful(c)?PINK:INK}" stroke="#0b0814" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" style="fill:#0b0814;font-weight:700">${c.no}</text></g>`; }
+  return `<svg viewBox="0 0 ${(W+2*m)*k} ${(H+2*m)*k}" role="img" aria-label="The court from above: where everybody stands now, and the places of the contacts">${g}</svg>`; }
+
+/* ---- contacts, flights and rallies ---- */
+let contacts=[], flights=[], rallies=[], byId=new Map();
+function build(){
+  contacts=[...DATA.contacts.map((c,i)=>({id:"c"+i,f:c.f,player:c.player,near:c.near,doubts:c.doubts,photos:c.photos,added:false})),...S.added.map(a=>({id:a.id,f:a.f,player:null,near:near(a.f),doubts:[],photos:[],added:true}))].filter(c=>!S.out[c.id]);
+  for(const c of contacts){ if(c.id in S.moved){ c.f=S.moved[c.id]; c.near=near(c.f); } if(c.id in S.who) c.player=S.who[c.id]===""?null:S.who[c.id]; c.kind=S.kind[c.id]||""; c.ok=c.added||!!S.ok[c.id]; }
+  contacts.sort((a,b)=>a.f-b.f);
+  flights=[]; for(const r of DATA.runs){ const inside=contacts.filter(c=>c.f>r.from+NEAR&&c.f<r.to-NEAR), first=contacts.find(c=>Math.abs(c.f-r.from)<=NEAR), last=contacts.find(c=>Math.abs(c.f-r.to)<=NEAR), marks=[{f:r.from,c:first,kind:r.start},...inside.map(c=>({f:c.f,c})),{f:r.to,c:last,kind:r.end}];
+    for(let i=0;i+1<marks.length;i++){ const [s,e]=[marks[i],marks[i+1]], q={a:s.f,b:e.f,start:s,end:e,seen:0,n:0,top:s.f}; for(let f=s.f;f<=e.f;f++){ const b=DATA.ball[f]; if(!b) continue; q.n++; q.seen+=b[2]; const t=DATA.ball[q.top]; if(!t||b[1]<t[1]) q.top=f; } flights.push(q); } }
+  flights.sort((x,y)=>x.a-y.a).forEach((q,i)=>{ q.no=i+1; q.id="f"+(i+1); });
+  rallies=[]; for(const [from,to] of DATA.shots){ const starts=[from]; let any=false; for(const c of contacts.filter(c=>c.f>=from&&c.f<=to)){ if(c.kind==="Serve"&&any) starts.push(c.f); any=true; }
+    starts.forEach((s,i)=>{ const e=starts[i+1]??to+1, inside=f=>f>=s&&f<e; rallies.push({from:s,to:e-1,contacts:contacts.filter(c=>inside(c.f)),flights:flights.filter(q=>inside(q.a)),gaps:DATA.gaps.filter(g=>inside(g[0])).map(([a,b])=>({id:`g${a}`,a,b}))}); }); }
+  rallies.forEach((r,i)=>{ r.no=i+1; r.contacts.forEach((c,k)=>{ c.no=k+1; c.rally=r; c.before=r.contacts[k-1]||null; c.after=r.contacts[k+1]||null; }); r.flights.forEach(q=>q.rally=r); r.gaps.forEach(g=>{ g.rally=r; g.done=!!S.empty[g.id]||contacts.some(c=>c.f>g.a+NEAR&&c.f<g.b-NEAR); }); });
+  for(const c of contacts){ c.why=[...c.doubts]; const twin=[c.before,c.after].find(o=>o&&c.player!==null&&o.player===c.player&&c.kind!=="Block"&&o.kind!=="Block"); if(twin) c.why.unshift(`${nameOf(c.player)} plays twice in a row here, which a player may not do`); }
+  byId=new Map([...contacts,...flights,...rallies.flatMap(r=>r.gaps)].map(x=>[x.id,x])); }
+const kindOf=x=>x.id[0]==="f"?"flight":x.id[0]==="g"?"gap":"contact", startOf=x=>kindOf(x)==="contact"?x.f:x.a;
+const doubtful=x=>kindOf(x)==="contact"?!x.ok&&x.why.length>0:kindOf(x)==="gap"&&!x.done, open=()=>[...contacts,...rallies.flatMap(r=>r.gaps)].filter(doubtful).sort((a,b)=>startOf(a)-startOf(b));
+const rallyAt=f=>rallies.find(r=>f>=r.from&&f<=r.to)||rallies[rallies.length-1], items=r=>[...r.contacts,...r.flights,...r.gaps].sort((x,y)=>startOf(x)-startOf(y)||(kindOf(x)==="contact"?-1:1));
+const real=n=>S.scale?n/FPS*S.scale:null, aboutS=n=>S.scale?`about ${real(n).toFixed(2)} s`:"", height=q=>S.scale&&q.start.c&&q.end.c?9.81*real(q.b-q.a)**2/8:null;
+const endText=e=>e.c?`contact ${e.c.no}${e.c.kind?`, ${e.c.kind.toLowerCase()}`:""}`:{appears:"ball found",lost:"ball lost",cut:"cut in the video","video start":"start of the video","video end":"end of the video"}[e.kind]||e.kind;
+/* where a contact is drawn: at the ball, or at the hands of the named player when the ball was not found */
+function spot(c){ const b=DATA.ball[c.f]; if(b) return b; const q=c.player!==null&&boxOf(c.player,c.f); return q?through(inverse(view(c.f)),[(q[0]+q[2])/2,q[1]]):null; }
+
+/* ---- the picture ---- */
+const P=player({data:{...DATA,title:""},clip:CLIP,label:"The rally. Click a contact or a flight to open its record.",leap:1,speeds:[.1,.25,.5,1],speed:3,tick(){},
+  jump:["Next contact",()=>(contacts.find(c=>c.f>F)||contacts[0])?.f/FPS||null],
+  pick([x,y]){ const k=P.view.k; if(choosing){ let best=null, size=1e9; for(const id in DATA.people){ const q=boxOf(id,F); if(!q||x<q[0]-4||x>q[2]+4||y<q[1]-8||y>q[3]) continue; const a=(q[2]-q[0])*(q[3]-q[1]); if(a<size){ size=a; best="p"+id; } } return best; }
+    const r=rallyAt(F), m=view(F); if(!r||!show.paths) return null; for(const c of r.contacts){ const s=spot(c); if(!s) continue; const [u,v]=through(m,s); if(Math.hypot(u-x,v-y)*k<15) return c.id; } let best=null, near=12/k; for(const q of r.flights) for(let f=q.a;f<=q.b;f++){ const b=DATA.ball[f]; if(!b) continue; const [u,v]=through(m,b), d=Math.hypot(u-x,v-y); if(d<near){ near=d; best=q.id; } } return best; },
+  name:id=>{ if(id[0]==="p") return nameOf(+id.slice(1)); const x=byId.get(id); return !x?"":kindOf(x)==="contact"?`Contact ${x.no}, ${x.kind||"no name yet"}, ${nameOf(x.player)}`:`Flight, ${at(x.b-x.a)}`; },
+  choose(id){ if(choosing&&id){ const c=byId.get(sel); choosing=false; if(c) setWho(c,+id.slice(1)); return; } choose(id&&id[0]!=="p"?id:"",false); },
+  paint(p){ F=frameOf(p.v); const c=p.ctx, r=rallyAt(F), m=view(F), scr=q=>p.scr(through(m,q)), small=p.cw<620, picked=byId.get(sel);
+    const floorNow=show.court&&floorOf(F); if(floorNow){ const w=COURT.width, l=COURT.length, deep=(x,y)=>floorNow[6]*x+floorNow[7]*y+floorNow[8], side=Math.sign(deep(w/2,l/2)); c.lineWidth=2; c.strokeStyle="#f8608d"; for(const [a,b] of [...COURT.lines.map(y=>[[0,y],[w,y]]),...[0,w].map(x=>[[x,0],[x,l]])]){ c.beginPath(); let pen=false; for(let i=0;i<=30;i++){ const q=[a[0]+(b[0]-a[0])*i/30,a[1]+(b[1]-a[1])*i/30]; if(deep(...q)*side<=1e-3){ pen=false; continue; } const s=p.scr(through(floorNow,q)); pen?c.lineTo(...s):c.moveTo(...s); pen=true; } c.stroke(); } }
+    if(show.people||choosing) for(const id in DATA.people){ const b=boxOf(id,F); if(!b) continue; const hot=picked&&kindOf(picked)==="contact"&&picked.player===+id&&Math.abs(picked.f-F)<FPS, on=hot||p.hover==="p"+id; c.globalAlpha=on||choosing?1:.55; p.corners(b,on?SKY:"#cbc7df",on); c.globalAlpha=1; if(choosing||hot||S.names[id]){ const low=picked&&hot, [x,y]=p.scr([(b[0]+b[2])/2,low?b[3]:b[1]]); p.pill(nameOf(id),x,low?y+27:y-5,on?SKY:"#cbc7df"); } }
+    if(show.paths&&r){ for(const q of [...r.flights].sort((x,y)=>(x.id===sel)-(y.id===sel))){ const on=q.id===sel||q.id===p.hover, now=F>=q.a&&F<=q.b; for(const [from,to,later] of [[q.a,Math.min(F,q.b),false],[Math.max(F,q.a),q.b,true]]){ if(to<=from) continue; c.beginPath(); let pen=false; for(let f=from;f<=to;f++){ const b=DATA.ball[f]; if(!b) continue; const s=scr(b); pen?c.lineTo(...s):c.moveTo(...s); pen=true; } c.lineJoin="round"; c.globalAlpha=later&&!on?.4:1; c.lineWidth=(on||now?4.5:3)+2.5; c.strokeStyle="rgba(10,6,20,.75)"; c.stroke(); c.lineWidth=on||now?4.5:3; c.strokeStyle=on?INK:VIOLET; c.stroke(); } c.globalAlpha=1;
+        if(on){ const [x,y]=scr(DATA.ball[q.top]); c.beginPath(); c.moveTo(x,y-5); c.lineTo(x+7,y-17); c.lineTo(x-7,y-17); c.closePath(); c.fillStyle=INK; c.fill(); c.lineWidth=2; c.strokeStyle="#0b0814"; c.stroke(); } }
+      const b=DATA.ball[F]; if(b){ const [x,y]=scr(b); c.beginPath(); c.arc(x,y,small?9:13,0,7); c.lineWidth=5; c.strokeStyle="rgba(10,6,20,.8)"; c.stroke(); c.setLineDash(b[2]?[]:[5,4]); c.lineWidth=2.5; c.strokeStyle=INK; c.stroke(); c.setLineDash([]); }
+      for(const o of r.contacts){ const s=spot(o); if(!s) continue; const [x,y]=scr(s), on=o.id===sel||o.id===p.hover, ask=doubtful(o), R=small?9:on?14:11; c.globalAlpha=o.f>F&&!on?.75:1; c.beginPath(); c.arc(x,y,R,0,7); c.fillStyle=ask?PINK:INK; c.fill(); c.lineWidth=2.5; c.strokeStyle="#0b0814"; c.stroke(); c.fillStyle="#0b0814"; c.font=`700 ${small?11:13}px Inter,"Segoe UI",sans-serif`; c.textAlign="center"; c.textBaseline="middle"; c.fillText(o.no,x,y+1); c.globalAlpha=1; if((on||!small)&&(o.kind||on)) p.pill(o.kind||"No name yet",x,y-R-5,ask?PINK:INK); } }
+    live(); if(loop&&!p.video.paused&&p.v>=loop[1]) p.video.currentTime=loop[0]; },
+  strip(X){ return DATA.runs.map(r=>`<rect x="${X(r.from/FPS)}" width="${X(r.to/FPS)-X(r.from/FPS)}" y="9" height="10" rx="3" fill="#6f45f2"><title>ball followed</title></rect>`).join("")+DATA.shots.slice(1).map(s=>`<line x1="${X(s[0]/FPS)}" x2="${X(s[0]/FPS)}" y1="0" y2="28" stroke="#f1eefb" stroke-dasharray="3 3"/>`).join("")+contacts.map(c=>`<circle cx="${X(c.f/FPS)}" cy="14" r="5" fill="${doubtful(c)?PINK:INK}" stroke="#0b0814" stroke-width="1.5"/>`).join(""); }});
+$("bar").querySelector(".track").insertAdjacentHTML("beforebegin",`<span style="white-space:nowrap"><button data-by="${-1/FPS}" aria-label="One picture back" title="One picture back">‹</button><button data-by="${1/FPS}" aria-label="One picture on" title="One picture on">›</button></span>`);
+$("m-court").hidden=!COURT;
+for(const k of ["paths","people","court"]) $("m-"+k).onclick=()=>{ show[k]=!show[k]; $("m-"+k).setAttribute("aria-pressed",show[k]); P.draw(); };
+let was=null;
+function live(){ $("now").textContent=at(F); const t=$("panel").querySelector("[data-time]"); if(t) t.textContent=at(F); const g=$("plan"); if(g&&+g.dataset.f!==F){ g.dataset.f=F; g.innerHTML=plan(); } const r=rallyAt(F); if(r&&r.no!==was){ was=r.no; panel(); line(); } const x=lineX?lineX(F):0; $("cursor")?.setAttribute("x1",x); $("cursor")?.setAttribute("x2",x); }
+/* plays the moments around a contact, or a flight, over and over in slow motion */
+function around(a,b){ loop=[Math.max(0,a)/FPS,Math.min(LAST,b)/FPS]; if(+$("speed").value>.25) $("speed").value="0.25"; P.seek(loop[0]); P.video.addEventListener("seeked",()=>{ if(loop&&P.video.paused) $("play").click(); },{once:true}); }
+const halt=()=>{ loop=null; P.video.pause(); };
+
+/* ---- the rally as a line: height of the ball in the picture over time ---- */
+let lineX=null;
+function line(){ const v=$("line"), r=rallyAt(F), h=158, w=svgBox(v,h); if(!r){ v.innerHTML=""; return; } const l=16, X=f=>l+(w-2*l)*(f-r.from)/Math.max(1,r.to-r.from), ys=[]; for(let f=r.from;f<=r.to;f++) if(DATA.ball[f]) ys.push(DATA.ball[f][1]); const lo=Math.min(...ys,1e9), hi=Math.max(...ys,-1e9), Y=y=>ys.length?16+72*(y-lo)/Math.max(1,hi-lo):52; lineX=X;
+  let g='<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line y2="7" stroke="#3a3056" stroke-width="2"/></pattern></defs>';
+  for(const q of r.gaps){ const x=X(q.a), n=X(q.b)-x; g+=`<g data-i="${q.id}"><rect x="${x}" width="${n}" y="8" height="88" rx="4" fill="url(#hatch)" stroke="${q.id===sel?INK:"none"}"/>${n>90?`<text x="${x+n/2}" y="${q.done?58:52}" text-anchor="middle" fill="${q.done?SOFT:PINK}" stroke="#0e0a1a" stroke-width="5" paint-order="stroke">ball not found, ${at(q.b-q.a)}</text>`:""}</g>`; }
+  for(const q of r.flights){ let d=""; for(let f=q.a;f<=q.b;f++){ const b=DATA.ball[f]; if(b) d+=`${d?"L":"M"}${X(f).toFixed(1)} ${Y(b[1]).toFixed(1)}`; } g+=`<g data-i="${q.id}"><path d="${d}" fill="none" stroke="transparent" stroke-width="16"/><path d="${d}" fill="none" stroke="${q.id===sel?INK:VIOLET}" stroke-width="${q.id===sel?4:3}" stroke-linejoin="round" stroke-linecap="round"/></g>`; }
+  let end=-99, low=false; r.contacts.forEach((c,i)=>{ const b=DATA.ball[c.f], x=X(c.f), y=b?Y(b[1]):52, col=doubtful(c)?PINK:INK, t=c.kind||"?", s=c.player===null?"":nameOf(c.player).slice(0,12), half=Math.max(t.length,s.length)*3.6+3; low=x-half<end&&!low; end=x+half; const xt=Math.min(w-half,Math.max(half,x)), dy=low?22:0;
+    g+=`<g data-i="${c.id}"><line x1="${x}" x2="${x}" y1="${y}" y2="${104+dy}" stroke="${col}" stroke-width="1" stroke-dasharray="2 3"/><circle cx="${x}" cy="${y}" r="${c.id===sel?11:9}" fill="${col}" stroke="#0b0814" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" fill="#0b0814" font-weight="700">${c.no}</text><text x="${xt}" y="${116+dy}" text-anchor="middle" fill="${col}" font-weight="600">${esc(t)}</text><text x="${xt}" y="${130+dy}" text-anchor="middle">${esc(s)}</text></g>`;
+    if(c.before&&!low){ const m=(x+X(c.before.f))/2; if(x-X(c.before.f)>110) g+=`<text x="${m}" y="116" text-anchor="middle">${at(c.f-c.before.f)}</text>`; } });
+  v.innerHTML=`<g ${FONT}>${g}<line id="cursor" x1="${X(F)}" x2="${X(F)}" y1="2" y2="104" stroke="#f1eefb" stroke-width="1.5" pointer-events="none"/></g>`; }
+$("line").onclick=e=>{ const i=e.target.closest("[data-i]")?.dataset.i; if(i) choose(i); else { const r=rallyAt(F), b=$("line").getBoundingClientRect(); if(r) seek(r.from+(r.to-r.from)*Math.min(1,Math.max(0,(e.clientX-b.left-16)/(b.width-32)))); } };
+const seek=f=>{ halt(); P.seek(Math.round(f)/FPS); };
+
+/* ---- the panel ---- */
+const patternText=r=>r.contacts.map(c=>c.kind||"?").join(" - ");
+function panel(){ const r=rallyAt(F), x=byId.get(sel); if(!r){ $("panel").innerHTML='<section><p class="cap">The ball was not found in this video. Go to a contact and add it.</p><button data-add>Add a contact here</button></section>'; return; }
+  const named=r.contacts.some(c=>c.kind), n=r.contacts.length, span=n>1?r.contacts[n-1].f-r.contacts[0].f:0, todo=x?null:open().find(o=>o.rally===r);
+  $("panel").innerHTML=`<section><div class="tabs">${rallies.map(q=>`<button data-rally="${q.no}" aria-pressed="${q===r}">Rally ${q.no}</button>`).join("")}</div>
+    <div class="pattern">${n?r.contacts.map(c=>`<span class="${c.kind?"":"none"}">${esc(c.kind||"?")}</span>`).join("<i>›</i>"):'<span class="none">No contact</span>'}</div>
+    <p class="cap">${one(n,"contact")}${span?`, ${at(span)} from the first to the last`:""}. ${named||!n?"":"Name them to see the pattern of the rally."}</p>
+    <div class="stack"><button data-add>Add a contact at <span data-time>${at(F)}</span></button></div></section>
+    ${COURT?`<section class="plan"><h2>On the floor</h2><div id="plan" data-f="${F}">${plan()}</div><p class="cap">Everybody at this moment, in metres. Numbers are the contacts of the rally, where the named player stood.</p></section>`:""}
+    ${x?kindOf(x)==="contact"?contactCard(x):kindOf(x)==="flight"?flightCard(x):gapCard(x):todo?(kindOf(todo)==="gap"?gapCard(todo,true):askCard(todo)):""}
+    <ul class="seq">${items(r).map(row).join("")}</ul>`; }
+function row(x){ const k=kindOf(x); return `<li><button data-open="${x.id}" aria-pressed="${x.id===sel}">${k==="contact"?`<span class="no${doubtful(x)?" ask":""}">${x.no}</span><span><b>${esc(x.kind||"Contact")}</b> ${esc(x.player===null?"":nameOf(x.player))}${doubtful(x)?`<small>${esc(x.why[0])}</small>`:""}</span><span>${at(x.f)}</span>`:k==="flight"?`<span class="arc"></span><span class="muted">Flight, ${x.end.c?"to "+endText(x.end):endText(x.end)}</span><span>${at(x.b-x.a)}</span>`:`<span class="hole"></span><span class="muted">Ball not found${x.done?"":"<small>A contact may be missing</small>"}</span><span>${at(x.b-x.a)}</span>`}</button></li>`; }
+const pictures=c=>c.photos.length?`<div class="photos">${c.photos.map((p,i)=>`<figure><img src="data:image/jpeg;base64,${p}" alt="Contact ${c.no}"><figcaption>${c.photos.length===3?["0.2 s before","at the contact","0.2 s after"][i]:""}</figcaption></figure>`).join("")}</div>`:"";
+function contactCard(c){ const who=[...new Set([...(c.player===null?[]:[c.player]),...c.near])];
+  return `<section><div class="head"><span class="no${doubtful(c)?" ask":""}">${c.no}</span><b>${esc(c.kind||"Contact")}</b><span class="muted">${at(c.f)}</span><button class="x" data-close aria-label="Close the record">✕</button></div>${pictures(c)}
+  ${doubtful(c)?`<ul class="why">${c.why.map(w=>`<li>${esc(w)}.</li>`).join("")}</ul>`:""}
+  <div class="stack" style="margin-top:0">${c.added?"":c.ok?'<button data-unsure>Not sure after all</button>':'<button data-right>This is right</button>'}<button data-gone>No contact here</button><button data-loop>${loop?"Stop":"Watch in slow motion"}</button></div>
+  <h3>What it was</h3><div class="stack">${DATA.kinds.map(k=>`<button data-kind="${esc(k)}" aria-pressed="${c.kind===k}">${esc(k)}</button>`).join("")}</div>
+  <h3>Who played it</h3><div class="stack">${who.map(id=>`<button data-who="${id}" aria-pressed="${c.player===id}">${esc(nameOf(id))}</button>`).join("")}<button data-pick>${choosing?"Cancel":"Choose in the picture"}</button></div>${choosing?'<p class="cap" style="color:var(--ink)">Click the player in the picture.</p>':""}
+  ${c.player===null?"":`<label class="row" style="margin-top:8px"><span class="muted">Name of #${c.player}</span><input data-name="${c.player}" value="${esc(S.names[c.player]||"")}" maxlength="24" style="flex:1"></label>`}
+  <h3>When</h3><div class="stack"><button data-move="-1">One picture earlier</button><button data-move="1">One picture later</button><button data-here>Move to <span data-time>${at(F)}</span></button></div>
+  <dl style="margin-top:12px">${COURT?`<dt>Where</dt><dd>${placeOf(c)?placeText(placeOf(c)):c.player===null?"name the player first":"the feet are not in the picture"}</dd>`:""}${c.before?`<dt>Since contact ${c.before.no}</dt><dd>${at(c.f-c.before.f)} ${S.scale?`<span class="muted">${aboutS(c.f-c.before.f)} real</span>`:""}</dd>`:""}${c.after?`<dt>To contact ${c.after.no}</dt><dd>${at(c.after.f-c.f)} ${S.scale?`<span class="muted">${aboutS(c.after.f-c.f)} real</span>`:""}</dd>`:""}</dl></section>`; }
+function askCard(c){ return `<section><h2>Is this contact right?</h2>${pictures(c)}<ul class="why"><li>${c.why.map(esc).join(".</li><li>")}.</li></ul><div class="stack" style="margin-top:0"><button data-open="${c.id}" class="go">Open contact ${c.no}</button><button data-loop="${c.id}">${loop?"Stop":"Watch in slow motion"}</button></div></section>`; }
+function flightCard(q){ const top=through(view(q.top),DATA.ball[q.top]), m=height(q);
+  return `<section><div class="head"><span class="arc"></span><b>Flight</b><span class="muted">${at(q.a)} to ${at(q.b)}</span><button class="x" data-close aria-label="Close the record">✕</button></div><dl><dt>Length</dt><dd>${at(q.b-q.a)}</dd>${S.scale?`<dt>Real time</dt><dd>${aboutS(q.b-q.a)}</dd>`:""}<dt>From</dt><dd>${esc(endText(q.start))}</dd><dt>To</dt><dd>${esc(endText(q.end))}</dd><dt>Highest</dt><dd>at ${at(q.top)}, ${Math.round(top[1])} px from the top of the picture</dd>${m===null?"":`<dt>Height</dt><dd>about ${m.toFixed(2)} m above the hands</dd>`}<dt>Ball found</dt><dd>on ${q.seen} of ${q.n} pictures</dd></dl>
+  ${m===null?"":'<p class="cap">Real time and height are estimates from the slow-motion factor. The height also takes both contacts to be equally high.</p>'}<div class="stack"><button data-loop>${loop?"Stop":"Watch in slow motion"}</button><button data-seek="${q.top}">Highest point</button></div></section>`; }
+function gapCard(g,ask){ return `<section><div class="head"><span class="hole"></span><b>Ball not found</b><span class="muted">${at(g.a)} to ${at(g.b)}</span>${ask?"":'<button class="x" data-close aria-label="Close the record">✕</button>'}</div><p style="margin:0;color:var(--${g.done?"soft":"pink"})">${g.done?"Looked through.":"A contact may be missing here. Step through it and add the ones you see."}</p><div class="stack"><button data-loop="${g.id}">${loop?"Stop":"Watch in slow motion"}</button>${g.done?"":`<button data-empty="${g.id}">No contact in it</button>`}</div></section>`; }
+function choose(id,go=true){ const x=byId.get(id); choosing=false; loop=null; sel=x?id:""; if(x&&go) seek(kindOf(x)==="contact"?x.f:kindOf(x)==="flight"?x.top:x.a); panel(); line(); P.draw(); $("panel").scrollTop=0; }
+function setWho(c,id){ change(()=>{ S.who[c.id]=id; S.ok[c.id]=1; },`Contact ${c.no}: ${nameOf(id)}`); }
+function moveTo(c,f){ if(contacts.some(o=>o!==c&&Math.abs(o.f-f)<=NEAR)){ toast("There is another contact at this moment."); return; } change(()=>{ if(c.added) S.added.find(a=>a.id===c.id).f=f; else S.moved[c.id]=f; }); seek(f); }
+$("panel").onclick=e=>{ const g=k=>e.target.closest(`[data-${k}]`), x=byId.get(sel); let b;
+  if(b=g("i")){ choose(b.dataset.i); return; }
+  if(b=g("rally")){ const r=rallies[+b.dataset.rally-1]; sel=""; seek(r.contacts[0]?.f??r.from); panel(); return; }
+  if(g("add")){ halt(); if(contacts.some(c=>Math.abs(c.f-F)<=NEAR)){ toast("There is a contact at this moment already."); return; } const id="a"+(Math.max(0,...S.added.map(a=>+a.id.slice(1)))+1), l=near(F); change(()=>{ S.added.push({id,f:F}); if(l.length) S.who[id]=l[0]; sel=id; },`Contact added at ${at(F)}`); return; }
+  if(b=g("open")){ choose(b.dataset.open); return; }
+  if(g("close")){ choose(""); return; }
+  if(b=g("loop")){ if(loop){ halt(); panel(); return; } const q=byId.get(b.dataset.loop)||x; kindOf(q)==="contact"?around(q.f-12,q.f+14):around(q.a,q.b); panel(); return; }
+  if(b=g("seek")){ seek(+b.dataset.seek); return; }
+  if(b=g("empty")){ change(()=>S.empty[b.dataset.empty]=1,"No contact in it"); return; }
+  if(!x||kindOf(x)!=="contact") return;
+  if(g("right")) change(()=>S.ok[x.id]=1); else if(g("unsure")) change(()=>delete S.ok[x.id]);
+  else if(g("gone")) change(()=>{ if(x.added) S.added=S.added.filter(a=>a.id!==x.id); else S.out[x.id]=1; for(const k of ["who","kind","ok","moved"]) delete S[k][x.id]; sel=""; },`Contact ${x.no} taken out`);
+  else if(b=g("kind")) change(()=>{ if(x.kind===b.dataset.kind) delete S.kind[x.id]; else S.kind[x.id]=b.dataset.kind; });
+  else if(b=g("who")) setWho(x,+b.dataset.who);
+  else if(g("pick")){ choosing=!choosing; if(choosing&&F!==x.f) seek(x.f); panel(); P.draw(); }
+  else if(b=g("move")) moveTo(x,x.f+ +b.dataset.move); else if(g("here")) moveTo(x,F); };
+$("panel").addEventListener("change",e=>{ const id=e.target.dataset.name; if(id) change(()=>{ const v=e.target.value.trim(); if(v) S.names[id]=v; else delete S.names[id]; }); });
+
+/* ---- table ---- */
+function listPage(){ const f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`, named=contacts.filter(c=>c.kind).length, top=flights.reduce((a,q)=>!a||q.b-q.a>a.b-a.a?q:a,null), n=open().length;
+  $("facts").innerHTML=f(rallies.length,rallies.length===1?"rally":"rallies")+f(contacts.length,`contacts, ${named} named`)+f(flights.length,`flights${top?`, the longest ${at(top.b-top.a)}`:""}`)+f(n,"to check");
+  $("scale").value=S.scale??""; $("scale-note").textContent=S.scale===DATA.scale?DATA.scale_note.split(";")[0]:"changed here"; const est=!!S.scale;
+  $("c-head").innerHTML=["Rally","Contact","At","What","Who",...(COURT?["Where"]:[]),"Since the last one",...(est?["In real time"]:[]),"To check"].map(t=>`<th>${t}</th>`).join("");
+  $("c-body").innerHTML=contacts.map(c=>`<tr tabindex="0" data-i="${c.id}"${doubtful(c)?' class="ask"':""}><td>${c.rally.no}</td><td><b>${c.no}</b></td><td>${at(c.f)}</td><td><select data-kind="${c.id}" aria-label="What it was"><option value="">no name yet</option>${DATA.kinds.map(k=>`<option${k===c.kind?" selected":""}>${esc(k)}</option>`).join("")}</select></td><td>${esc(nameOf(c.player))}</td>${COURT?`<td>${placeOf(c)?placeText(placeOf(c)):""}</td>`:""}<td>${c.before?at(c.f-c.before.f):""}</td>${est?`<td>${c.before?aboutS(c.f-c.before.f):""}</td>`:""}<td class="n">${doubtful(c)?esc(c.why.join(". ")):""}</td></tr>`).join("")||'<tr><td colspan="9" class="muted">No contact was found.</td></tr>';
+  $("f-head").innerHTML=["Flight","Rally","From","Length",...(est?["Real time","Height"]:[]),"Begins with","Ends with","Highest at","Ball found"].map(t=>`<th>${t}</th>`).join("");
+  $("f-body").innerHTML=flights.map(q=>`<tr tabindex="0" data-i="${q.id}"><td><b>${q.no}</b></td><td>${q.rally?.no??""}</td><td>${at(q.a)}</td><td>${at(q.b-q.a)}</td>${est?`<td>${aboutS(q.b-q.a)}</td><td>${height(q)===null?"":`about ${height(q).toFixed(2)} m`}</td>`:""}<td>${esc(endText(q.start))}</td><td>${esc(endText(q.end))}</td><td>${at(q.top)}</td><td>${q.seen} of ${q.n}</td></tr>`).join("")||'<tr><td colspan="10" class="muted">No flight was found.</td></tr>';
+  const who=new Map(); for(const c of contacts) if(c.player!==null){ const k=nameOf(c.player); if(!who.has(k)) who.set(k,[]); who.get(k).push(c); }
+  $("who-box").hidden=!who.size; $("w-head").innerHTML=["Player","Contacts",...DATA.kinds].map(t=>`<th>${esc(t)}</th>`).join(""); $("w-body").innerHTML=[...who].sort((a,b)=>b[1].length-a[1].length).map(([k,l])=>`<tr><td><b>${esc(k)}</b></td><td>${l.length}</td>${DATA.kinds.map(t=>`<td>${l.filter(c=>c.kind===t).length||""}</td>`).join("")}</tr>`).join("");
+  $("real-note").textContent=est?"Real time and height are estimates: they depend on the slow-motion factor above. Height is g·T²/8, for a flight between two contacts at the same height.":""; }
+$("scale").onchange=e=>change(()=>{ const v=+e.target.value; S.scale=v>0?v:null; });
+const openRow=e=>{ if(/SELECT|OPTION/.test(e.target.tagName)) return; const r=e.target.closest("[data-i]"); if(r){ const id=r.dataset.i; go("floor"); choose(id); } };
+for(const k of ["c-body","f-body"]){ $(k).onclick=openRow; $(k).onkeydown=e=>{ if(e.key==="Enter") openRow(e); }; }
+$("c-body").addEventListener("change",e=>{ const id=e.target.dataset.kind; if(id) change(()=>{ if(e.target.value) S.kind[id]=e.target.value; else delete S.kind[id]; }); });
+$("csv").onclick=()=>saveCsv("rally.csv",[["rally","contact","time_s","what","who","since_last_s","est_real_s","added_by_hand","flight_after_s","highest_at_s",...(COURT?["court_x_m","court_y_m","position","from_net_m"]:[]),"to_check"],...contacts.map(c=>{ const q=flights.find(q=>q.start.c===c); return [c.rally.no,c.no,(c.f/FPS).toFixed(2),c.kind,c.player===null?"":nameOf(c.player),c.before?((c.f-c.before.f)/FPS).toFixed(2):"",c.before&&S.scale?real(c.f-c.before.f).toFixed(2):"",c.added?"yes":"",q?((q.b-q.a)/FPS).toFixed(2):"",q?(q.top/FPS).toFixed(2):"",...(COURT?(p=>p?[p[0].toFixed(2),p[1].toFixed(2),zone(p)??"",netOf(p).toFixed(2)]:["","","",""])(placeOf(c)):[]),doubtful(c)?c.why.join(". "):""]; })]);
+$("work-save").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify({recording:DATA.key,work:S})],{type:"application/json"})); a.download="rally-review.json"; a.click(); };
+$("work-open").onclick=()=>$("work-file").click();
+$("work-file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; let d=null; try{ d=JSON.parse(await f.text()); }catch{} if(d?.recording!==DATA.key){ toast("This file belongs to another recording."); return; } undo.push(JSON.stringify(S)); restore(JSON.stringify(d.work)); toast("Your saved work is back",true); };
+
+/* ---- shell ---- */
+function refresh(){ build(); if(!byId.has(sel)) sel=""; const n=open().length; $("checks").innerHTML=`${n?"<i></i>":""}To check <b>${n}</b>`; P.strip(); if(page==="floor"){ panel(); line(); } else listPage(); P.draw(); }
+const go=pages(["floor","list"],id=>{ page=id; scrollTo(0,0); $("bar").hidden=id!=="floor"; if(id!=="floor") halt(); refresh(); });
+$("checks").onclick=()=>{ go("floor"); const l=open(), c=l[(l.findIndex(o=>o.id===sel)+1)%Math.max(1,l.length)]; if(c) choose(c.id); };
+$("scrub").addEventListener("input",()=>loop=null); $("bar").addEventListener("click",e=>{ if(e.target.closest("[data-by],#jump")) loop=null; },true);
+$("play").addEventListener("click",()=>{ if(!P.video.paused){ loop=null; panel(); } },true);
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&page==="floor"&&!/INPUT/.test(e.target.tagName)) choose("",false); }); addEventListener("resize",()=>{ if(page==="floor") line(); });
+document.title=$("name").textContent=DATA.title||"Rally review";
+build(); DATA.start=0; refresh(); P.start(); if(contacts.length) seek(contacts[0].f);
+</script>
+</body>
+</html>

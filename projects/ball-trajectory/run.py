@@ -31,6 +31,10 @@ def main() -> None:
         overrides["time_scale"] = NULL if args.time_scale == 0 else args.time_scale
         overrides["time_scale_note"] = "given on the command line"
     config = load_config(args.config, BallTrajectoryConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
+    if args.source and config.page and not any(key.startswith("page.court") for key in overrides):
+        config.page.court = None  # so are the four points of the court
 
     print(f"source  {config.source}")
     pipeline = BallTrajectoryPipeline(config)
@@ -41,6 +45,8 @@ def main() -> None:
     scale = config.time_scale
     print("times are video seconds" + (f"; est_* assume time_scale {scale} (an estimate, "
                                        "see README)" if scale else ""))
+    if "rally review" in result.extras:
+        print(f"open    {result.extras['rally review']}")
 
 
 if __name__ == "__main__":

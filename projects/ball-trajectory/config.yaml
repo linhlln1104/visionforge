@@ -63,6 +63,32 @@ time_scale: 0.3
 time_scale_note: >-
   estimated for the sample, not measured: the footage is slow motion (about 3-4x); see README
 
+# The rally review page, <name>_rally.html (rally_page.py). Delete this section to skip it.
+page:
+  title: Rally review
+  note: >-
+    Two clips of one practice joined by a cut at 13.5 s: "Athletes Playing Volleyball" and "Top View
+    of Athletes Practicing Volleyball" by Pavel Danilyuk, Pexels License,
+    https://www.pexels.com/license/. It is slow motion: times are seconds of this video. The ball
+    was right on 61 of 81 checked pictures; spikes and blocks are missed most.
+  kinds: [Serve, Receive, Set, Spike, Block, Free ball]   # names for a contact
+  found_share: 0.5             # ask about a contact when the ball was found on fewer pictures of
+                               # the flight before or after it
+  embed_mb: 40                 # a video up to this size is put into the page itself
+  # The floor in metres (court.py). Mark four points once per shot: far left corner, far right
+  # corner, then the right and the left end of one line across. Delete it for no court plan.
+  court:
+    width_m: 9
+    length_m: 18
+    lines_m: [0, 6, 9, 12, 18]  # end lines, attack lines and the line under the net
+    fits:                       # points as shares of the picture
+      - time_s: 0
+        line_m: 12              # the attack line nearer to the camera
+        points: [[0.3469, 0.3403], [0.6641, 0.3472], [0.7969, 0.8444], [0.125, 0.7972]]
+      - time_s: 13.5135         # the first picture after the cut
+        line_m: 12
+        points: [[0.268, 0.1153], [0.6156, 0.0917], [0.8453, 0.5361], [0.1227, 0.6236]]
+
 render:
   second_pass: true              # redraw the video once the flights are known
   buffer_frames: 5400            # frames kept in memory (JPEG) for that; longer = first pass only

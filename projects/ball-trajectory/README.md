@@ -19,7 +19,7 @@ fixed spots) → local linking into tracklets → one ball path → cut into par
 is a contact → nearest player at each contact. Times are **video seconds**; with a configured
 `time_scale` the table adds estimated real seconds and an apex height h = g·T²/8.
 
-**Contents:** [Quickstart](#quickstart) · [Flights and contacts](#flights-and-contacts) · [Slow motion and time scale](#slow-motion-and-time-scale) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Flights and contacts](#flights-and-contacts) · [Slow motion and time scale](#slow-motion-and-time-scale) · [Interactive app](#interactive-app) · [The rally review](#the-rally-review) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -44,6 +44,7 @@ writes these files to `outputs/ball-trajectory/`:
 | `sample_summary.csv` | one row per flight: `flight,start_s,video_s,start,end,apex_x,apex_y` (+ `est_real_s,est_apex_m` with a time scale) |
 | `sample_ball.csv` | one row per frame: `time_s,frame,shot,status,x,y,flight` (`status` = detected, filled or none) |
 | `sample_paths.png` | all flights over the first frame of each shot, numbered, with a table under each picture |
+| `sample_rally.html` | the rally review, a page to open in the browser: see [The rally review](#the-rally-review) |
 
 Expected output (a GPU run; CPU and GPU give the same flights, the timing line differs):
 
@@ -127,7 +128,69 @@ Upload a rally or click the sample, then choose the model (nano, small, medium),
 size, the names counted as the ball, the ball's confidence threshold, the time scale (0 = no
 estimates) and how many seconds to process (30 by default: on a CPU the default model runs at
 about 3 frames per second). You get back the annotated video, the flight table, the picture
-of all paths and the JSON and CSV files.
+of all paths, the JSON and CSV files and the rally review.
+
+## The rally review
+
+<p align="center"><img src="../../assets/ball-trajectory/rally.jpg" alt="The rally review after corrections: a set and a spike, the spike added by hand, the lines of the court drawn over the picture, and the plan with everybody on the floor"></p>
+
+Every run also writes `sample_rally.html`, a page for a coach: one file with the video inside,
+opened with a double click. The flights lie over the picture and move with the camera. Below it, the
+rally is a line: how high the ball was in the picture over time, with its contacts. Shaded
+stretches are those in which the ball was not found.
+
+Every contact has a record with three pictures (0.2 s before, at the contact, 0.2 s after). Say what
+it was (serve, receive, set, spike, block, free ball) and who played it, take out a contact that is
+none, move it picture by picture, or add a missed one. The flights, the time between contacts and
+the pattern of the rally ("Set › Spike") follow at once. *Watch in slow motion* repeats the moment
+at a quarter of the speed. *Table* lists contacts and flights, to save as CSV, and takes the
+slow-motion factor behind the estimates in real seconds and metres.
+
+**On the floor** is the court from above, in metres: everybody at this moment (blue on the far side,
+violet on the camera side) and the contacts of the rally at the feet of the named player. Every
+contact gets its position from 1 to 6, as the player's own team counts them, and its distance from
+the net, in the table and the CSV too. On the sample `#7` sets from position 2 and `#1` spikes from
+position 4. *Court* draws the lines over the picture, so you see whether the plan fits.
+[How the court is found](#the-court-in-metres).
+
+**The sample needs a person**, and the page says so. It starts with 2 rallies, 4 contacts and
+8 flights, and 6 things **to check**, all from the program's own signals:
+
+- **Three of the four contacts.** The first two name `#3` twice in a row, with the ball found on
+  only 10 of the 24 pictures between them; at the second and the fourth another player was within
+  reach too. The pictures show that the first is no contact and that `#7` played the second.
+- **Three stretches of 3 to 4 seconds without the ball**, where a contact may be missing. One is: the
+  spike by `#1` at 9.0 s. The picture above shows rally 1 after these corrections.
+
+**Limits.** A new rally begins at a cut in the video or at a contact named serve, so what the page
+calls a rally can be only a part of one. A contact that is wrong without any of these signals is not
+asked about. Heights of the ball are given in pixels of the picture; the metres are the estimate explained
+[above](#slow-motion-and-time-scale). Corrections stay in this browser unless you save them with
+*Save my work*, and do not change the CSV files of the run. `--set page=null` leaves the page out.
+
+### The court in metres
+
+A person marks four points once per shot, in `page.court.fits` of [config.yaml](config.yaml): the
+two far corners and the ends of one line across. From there [court.py](court.py) looks for the
+painted lines again in every picture, and fits the court to all of them at once.
+
+| Checked on the sample (727 pictures) | Result |
+|---|---|
+| Court found | on every picture, with 4 to 6 of its 7 lines |
+| Movement of the camera only, without looking for the lines | up to 0.9 m off within 7 s |
+| One line across left out, and measured where the fit puts it: far attack line | 1.5 cm off (median), at most 28 cm |
+| The same with the line under the net | 0.7 cm, at most 20 cm; court lost on 76 pictures |
+| The same with the near attack line | 1.4 cm, at most 10 cm |
+| The same with the far end line, 6 m beyond the next one | 47 cm, at most 57 cm |
+
+So places between the attack lines are good to a hand's width as far as the lines go, and without a
+line nearby they are not. The larger part of the error comes from the players: a place is the bottom
+of the box around them. For somebody in the air it lies too far from the camera, often by more than
+half a metre in a spike, and for feet hidden by others too. Feet below the edge of the picture give
+no place. These errors were not measured.
+
+The court is a volleyball court by default; `width_m`, `length_m` and `lines_m` describe another one
+with straight lines across. For your own video mark your own points, or leave `page.court` out.
 
 ## Configuration
 
@@ -150,6 +213,10 @@ frame and scaled with the frame height; seconds are video seconds. The main keys
 | `flights.penalty_px2` | `1500` | how much a cut must improve the parabola fit; larger = fewer contacts |
 | `flights.merge_unclaimed` | `true` | join flights across a cut with no player in reach |
 | `time_scale`, `time_scale_note` | `0.3`, "estimated ..." | real seconds per video second, and where that number comes from |
+| `page.title`, `page.note` | Rally review, … | title of the rally review and the line under it; the note is dropped with `--source` |
+| `page.kinds` | Serve, Receive, … | names for a contact; one called "Serve" begins a new rally |
+| `page.found_share` | `0.5` | ask about a contact when the ball was found on fewer pictures of the flight before or after it |
+| `page.embed_mb` | `40` | a larger video is written next to the page |
 | `render.second_pass` | `true` | redraw the video once the flights are known, from frames kept in memory as JPEG (up to `render.buffer_frames`, 5,400) |
 
 Command-line flags override the file:
@@ -206,7 +273,7 @@ vocabulary, such as "sports ball" or "beach ball", added one more frame and more
 | `yoloe-26s-seg-pf.pt` + `yolo26s-seg.pt` "sports ball" | 58 | 63 | 9 / 5 | slower: two models per frame |
 
 The nano model misses the ball on a third more frames and loses all but one contact. Adding a
-second model (COCO "sports ball", the scout's best combination) finds the ball on two more
+second model (COCO "sports ball", the best combination of an earlier trial) finds the ball on two more
 frames and one more short flight, for a second model run on every frame, so the default is
 one model. At 960 pixels the small model is about 1.5 times faster on the CPU and nearly as
 good on the sample (one flight and one contact fewer); `--imgsz 960` is the option to try when
@@ -274,6 +341,48 @@ above are not a test on unseen footage.
 - **Memory.** The second drawing pass keeps up to 5,400 frames as JPEG in memory (about 0.8 GB at
   720p); longer sources keep the first-pass video.
 - **Slow on a CPU:** about 5 minutes for the 24-second sample (2.4 frames per second).
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Volleyball coaches | how long and how high the sets of a practice were, without tagging video |
+| Setters and passers | see whether the ball reaches the same height each time |
+| Video analysts of clubs | a practice cut into rallies and touches, ready to search |
+
+**Features a product needs**
+
+1. **A list of rallies.** Each opens on its clip and can be searched: "more than six touches".
+2. **Touches with a name and a kind.** The analyst confirms the player from the squad list and marks
+   serve, reception, set or attack. The [page](#the-rally-review) has the first version, without a
+   server or a squad list.
+3. **A page per setter**: time in the air and height of the last sets, how much they vary, and the
+   change over the weeks.
+4. **A plan of the court.** The page has the first version, for one shot after four marked points.
+   A product adds the rotation, and the places of a whole season on one plan.
+5. **The same drill on two days** side by side, for one player or the group.
+6. **Export** of touches and times to the tagging program the club already uses. The page saves them
+   as CSV.
+
+**Before it can be trusted**
+
+- The ball was right on 61 of the 81 labelled frames where it is visible (75 %), on the clip the
+  settings were tuned on. Most misses are the spike and the block, which a coach asks about first.
+- Of the four contacts with a name, one showed no touch and one named the wrong one of two
+  overlapping players.
+- Heights depend on a guessed time scale: flight 6 is 0.79 m at 0.3 and 0.55 m at 0.25. The product
+  needs real-time video with a known frame rate.
+
+**First pilot.** One hall, one fixed camera behind the end line, ten practices. Two people mark 500
+touches by hand, with time and player. Go on if 450 are found within 0.2 s; stop if fewer than 350
+are.
+
+**Check first.** The YOLOE weights were trained on data for academic and non-commercial use (see
+[Licence notes](#licence-notes)); a product needs another ball detector. Youth teams need the
+parents' consent. Call the heights estimates, and do not use the path for line calls.
 
 ## Sample video
 

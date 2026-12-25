@@ -16,6 +16,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from court import CourtTracker
 from logic import (
     CONTACT,
     BallPoint,
@@ -34,6 +35,7 @@ from logic import (
 )
 from motion import CameraMotion, apply_h
 from pydantic import Field
+from rally_page import RallyPage, RallyRecorder
 
 from core.annotate import BLACK, WHITE, draw_panel, draw_tag, text_scale
 from core.config import ProjectConfig, StrictModel
@@ -134,6 +136,8 @@ class BallTrajectoryConfig(ProjectConfig):
     stay in video seconds and no apex height is estimated."""
     time_scale_note: str = ""
     """Where ``time_scale`` comes from; copied into the summary next to every estimate."""
+    page: RallyPage | None = None
+    """Also write the rally review page, ``<stem>_rally.html`` (``rally_page.py``)."""
 
 
 @dataclass
@@ -145,6 +149,8 @@ class FrameRecord:
     ids: list[int]
     candidates: list[Candidate]
     feet: int = 0
+    court: np.ndarray | None = None
+    """Homography from the floor in metres to this picture (``court.py``)."""
 
 
 @dataclass
@@ -185,6 +191,9 @@ class BallTrajectoryPipeline:
         self.buffer_full = False
         self.shot_frames: dict[int, np.ndarray] = {}
         self._analysis: Analysis | None = None
+        self.recorder = RallyRecorder(self.config.page, info) if self.config.page else None
+        court = self.config.page.court if self.config.page else None
+        self.court = CourtTracker(court, info.fps) if court and court.fits else None
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         detections = self.segmenter.predict(frame)
@@ -220,9 +229,12 @@ class BallTrajectoryPipeline:
         ids = [int(t) for t in tracked.tracker_id] if len(tracked) else []
         self.records.append(FrameRecord(
             index, shot, to_ref, tracked.xyxy.copy() if len(tracked) else np.empty((0, 4)),
-            ids, candidates, feet))
+            ids, candidates, feet,
+            self.court.update(frame, index, to_ref, shot, boxes) if self.court else None))
         self._analysis = None
         self._keep(frame)
+        if self.recorder:
+            self.recorder.add(frame, index)
         return self._draw_first_pass(frame, index, tracked, candidates)
 
     def table(self) -> list[dict]:
@@ -286,9 +298,28 @@ class BallTrajectoryPipeline:
         if not cv2.imwrite(str(paths), self.render_paths()):
             raise OSError(f"Could not write {paths}")
         extras["paths"] = paths
+        if self.recorder:
+            written = self.recorder.finish(output_dir / f"{stem}_rally.html", self.page_data())
+            names = {"page": "rally review", "video": "rally review video"}
+            extras |= {names[key]: file for key, file in written.items()}
         if self._second_pass_possible():
             self.render_video(output_dir / f"{stem}_annotated.mp4")
         return extras
+
+    def page_data(self) -> dict:
+        """What the rally review page shows (``rally_page.py``)."""
+        assert self.recorder is not None
+        kept = {r.frame: data for r, data in zip(self.records, self.jpegs, strict=True)} \
+            if self._second_pass_possible() else {}  # a long video keeps no frames: no pictures
+
+        def picture(frame: int) -> np.ndarray | None:
+            data = kept.get(frame)
+            return cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR) if data else None
+
+        return self.recorder.page_data(
+            self.records, self.analysis().flights, reach=self.config.players.reach,
+            bridge=self._frames(self.config.linking.bridge_s), scale=self.config.time_scale,
+            scale_note=self.config.time_scale_note, picture=picture)
 
     # -- analysis ------------------------------------------------------------------------
 
