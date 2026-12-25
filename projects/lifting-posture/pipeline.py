@@ -10,6 +10,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from logbook_page import write_page
 from logic import (
     ANGLE_COLUMNS,
     BEND_COLUMNS,
@@ -27,6 +28,7 @@ from logic import (
     straighter_leg,
 )
 from pydantic import Field, model_validator
+from session_page import LIFT_COLUMNS, SessionPage, SessionRecorder, lift_rows, lifts
 
 from core.annotate import (
     BLACK,
@@ -40,6 +42,7 @@ from core.annotate import (
     text_scale,
 )
 from core.config import ProjectConfig, StrictModel
+from core.logbook import LogbookPage
 from core.models import KEYPOINTS, Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
@@ -110,6 +113,11 @@ class LiftingPostureConfig(ProjectConfig):
     cut_threshold: float | None = Field(0.1, gt=0.0, le=1.0)
     """Median grey-level change between two frames that marks a cut to another shot (the
     tracking starts over); null turns the cut check off."""
+    page: LogbookPage | None = None
+    """Also write the posture log, ``<stem>_logbook.html`` (``logbook_page.py``)."""
+    session: SessionPage | None = None
+    """One lift after the other by people who practise: also write the training session,
+    ``<stem>_session.html`` (``session_page.py``). Its parts then replace the cut check."""
     panel: PanelAnchor = "top-left"
     max_panel_rows: int = Field(4, ge=1)
 
@@ -128,10 +136,15 @@ class LiftingPosturePipeline:
         self.cuts = CutDetector(self.config.cut_threshold)
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, self.config.annotation)
         self.last_index = -1
+        self.boxes: dict[tuple[int, int], np.ndarray] = {}
+        """``(person, frame)`` -> box while they bend, for the pictures of the posture log."""
+        self.session = None if self.config.session is None else SessionRecorder(
+            self.config.session, info, self.config.posture.min_joint_confidence)
         self._closed = False
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
-        if self.cuts.update(frame):
+        if self.cuts.update(frame) if self.session is None \
+                else self.session.cuts(self.last_index, index):
             self.analytics.cut(index)
             self.tracker.reset()
         detections = self.segmenter.predict(frame)
@@ -142,6 +155,11 @@ class LiftingPosturePipeline:
         ids = [] if len(tracked) == 0 else [int(i) for i in tracked.tracker_id]
         measurements = self.analytics.update(ids, keypoints, index)
         self.last_index = index
+        if self.session is not None:
+            self.session.add(frame, index, measurements, keypoints, tracked.xyxy)
+        if self.config.page is not None:
+            self.boxes.update({(m.person, index): box for m, box in
+                               zip(measurements, tracked.xyxy, strict=True) if m.bending})
 
         scene = frame.copy()
         if len(tracked):
@@ -285,6 +303,14 @@ class LiftingPosturePipeline:
         self._close()
         return self.analytics.bend_rows()
 
+    def lift_table(self) -> list[dict]:
+        """One row per part of the training session."""
+        self._close()
+        if self.session is None:
+            return []
+        found = lifts(self.analytics, self.session.page.parts, self.last_index + 1)
+        return lift_rows(found, self.analytics, CLASS_NAMES)
+
     def summary(self) -> dict:
         self._close()
         return {
@@ -299,14 +325,18 @@ class LiftingPosturePipeline:
             "posture": self.config.posture.model_dump(),
             "cut_threshold": self.config.cut_threshold,
             **self.analytics.summary(),
+            **({} if self.session is None else {"lifts": self.lift_table()}),
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """Write the bends CSV, the per-frame angles and the chart."""
+        """Write the bends CSV, the per-frame angles, the chart and the posture log."""
         self._close()
         files = {}
-        for name, rows, columns in (("bends", self.bend_table(), BEND_COLUMNS),
-                                    ("angles", self.analytics.angle_rows(), ANGLE_COLUMNS)):
+        tables = [("bends", self.bend_table(), BEND_COLUMNS),
+                  ("angles", self.analytics.angle_rows(), ANGLE_COLUMNS)]
+        if self.session is not None:
+            tables.append(("lifts", self.lift_table(), LIFT_COLUMNS))
+        for name, rows, columns in tables:
             path = output_dir / f"{stem}_{name}.csv"
             if rows:
                 write_table(path, rows)
@@ -318,6 +348,16 @@ class LiftingPosturePipeline:
         cv2.imwrite(str(chart), draw_chart(self.analytics, self.config.posture,
                                            max(self.last_index + 1, 1) / self.fps))
         files["chart"] = chart
+        if self.config.page is not None:
+            files["logbook"] = write_page(
+                output_dir / f"{stem}_logbook.html", self.config.page, self.analytics, self.boxes,
+                self.last_index + 1, output_dir / f"{stem}_annotated.mp4", CLASS_NAMES)
+        if self.session is not None:
+            data = self.session.page_data(self.analytics, self.last_index + 1, CLASS_NAMES)
+            written = self.session.finish(output_dir / f"{stem}_session.html", data)
+            files["session"] = written["page"]
+            if "video" in written:
+                files["session video"] = written["video"]
         return files
 
 

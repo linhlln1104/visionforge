@@ -3,6 +3,8 @@
     python projects/lifting-posture/run.py                       # sample video, default config
     python projects/lifting-posture/run.py --source assets/exercise-counter/sample.mp4 \
         --output-dir outputs/lifting-posture-squat              # the squats: bent knees
+    python projects/lifting-posture/run.py \
+        --config projects/lifting-posture/config-training.yaml  # four people, one after the other
     python projects/lifting-posture/run.py --source my.mp4 --straight-knee 140 --no-cuts
 
 A demonstration of pose estimation, not a medical or occupational safety assessment.
@@ -42,6 +44,10 @@ def main() -> None:
     if args.no_cuts:
         overrides["cut_threshold"] = NULL
     config = load_config(args.config, LiftingPostureConfig, overrides)
+    if args.source:  # the notes are about the samples
+        config = config.model_copy(update={
+            name: page.model_copy(update={"note": ""})
+            for name in ("page", "session") if (page := getattr(config, name)) is not None})
 
     posture = config.posture
     lower, upper = posture.band_edges
@@ -64,6 +70,14 @@ def main() -> None:
     print("time      " + ", ".join(f"{name[6:-2]} {summary[name]:.1f} s" for name in names)
           + f"; risky {summary['risky_s']:.1f} s; frontal (no angle) {summary['frontal_s']:.1f} s")
     print_result(result)
+    for row in summary.get("lifts", []):
+        measured = f"{row['class']}, trunk {row['peak_trunk_deg']:g}, knee " + (
+            "not seen" if row["knee_at_deepest_deg"] is None
+            else f"{row['knee_at_deepest_deg']:g}") if row["class"] else "no lift found"
+        print(f"lift {row['lift']:<3} {row['person']}  {row['task']}: {measured}")
+    for name in ("logbook", "session"):
+        if name in result.extras:
+            print(f"open     {result.extras[name]}")
 
 
 if __name__ == "__main__":

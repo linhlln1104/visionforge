@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lifting session</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.pillnote{display:inline-flex;align-items:center;gap:8px} .pillnote b{color:var(--ink)} .pillnote i{width:8px;height:8px;border-radius:50%;background:var(--pink)}
+.line{border-top:1px solid var(--edge);background:var(--panel);position:relative} .line svg{display:block;width:100%;cursor:pointer}
+.row{display:flex;align-items:center;gap:10px} .filters .row{flex-wrap:wrap}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:10px} .head b{font-size:19px;color:var(--ink)}
+.shot{display:block;width:100%;border-radius:10px;margin-bottom:12px}
+.why{margin:0 0 10px;padding:0;list-style:none;color:var(--pink)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+h3{font-size:13px;font-weight:600;color:var(--soft);margin:14px 0 6px}
+.stack{display:flex;gap:6px;flex-wrap:wrap} .stack button{padding:5px 12px}
+textarea{width:100%;min-height:62px;resize:vertical;border-radius:10px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}
+.seq{list-style:none;margin:0;padding:6px 8px} .seq h2{margin:10px 8px 4px} .seq button{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border-color:transparent;border-radius:10px;padding:6px 8px;white-space:normal} .seq button[aria-pressed=true]{background:var(--raise);border-color:var(--lit);color:inherit} .seq b{color:var(--ink)} .seq small{display:block;color:var(--pink)} .seq span:last-child{font-variant-numeric:tabular-nums;color:var(--ink)}
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.person{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:14px 16px} .person>input{width:100%;font-size:17px;font-weight:620;color:var(--ink);background:none;border-color:transparent;padding:2px 0;margin-bottom:8px} .person>input:hover,.person>input:focus{border-color:var(--edge);padding:2px 8px}
+.big{font:680 30px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink)} .big small{display:block;font-size:14px;line-height:1.5;margin-top:3px;font-weight:400;letter-spacing:0;color:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0} .two button{padding:0;border-radius:10px;overflow:hidden;text-align:left;white-space:normal;background:var(--well)} .two img{display:block;width:100%} .two span{display:block;padding:5px 9px;font-size:13px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px} .duo canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:12px;background:var(--well)} .duo select{width:100%;margin-bottom:8px}
+.duo h2{display:flex;align-items:center;gap:8px;margin:0 0 6px} .duo h2 i{width:18px;height:3px;border-radius:2px}
+.said{font-size:17px;line-height:1.45;color:var(--ink);margin:14px 0;max-width:75ch}
+.slide{display:flex;align-items:center;gap:12px;margin:12px 0} .slide input{flex:1}
+.plot h2{margin-bottom:4px} .cols{margin-top:18px} [data-i]{cursor:pointer}
+td select,td input{padding:4px 6px} tbody tr[data-i]:hover{background:var(--raise)} td.n{white-space:normal;min-width:200px} .ask td.n{color:var(--pink)}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#0b0814;border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;z-index:9;max-width:94vw} .toast button{background:#0b0814;color:var(--ink);padding:3px 12px} .toast span{padding-right:8px}
+@media (max-width:960px){ .stage{height:64vw} }
+@media (max-width:700px){ .slide{flex-wrap:wrap} .slide input{flex:1 0 100%;order:-1} #p-now{min-width:0!important;flex:1} }
+</style>
+</head>
+<body>
+<header><h1><span id="name">Lifting session</span><i>.</i></h1>
+  <nav><button data-go="floor" aria-current="page">Lifts</button><button data-go="team">People</button><button data-go="pair">Compare</button><button data-go="list">Table</button></nav>
+  <button id="checks" class="pillnote"></button><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="floor" class="split">
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;top:12px"><button id="bones" aria-pressed="true">Body lines</button></div></div>
+      <div class="line"><svg id="line" role="img" aria-label="Trunk and knee angle during this lift"></svg></div></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="team" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="filters"><label for="target">A lift is on target with the trunk at most</label><input id="target" type="range" min="20" max="90" step="1" style="width:200px"><b id="target-now" style="color:var(--ink)"></b><label class="x">Task <select id="task"></select></label></div>
+    <div class="people" id="people"></div>
+    <div class="cols">
+      <div class="plot"><h2>How far forward, lift by lift</h2><div class="leg" id="leg"></div><div><svg id="dots" role="img" aria-label="Every lift by person and by its largest trunk angle"></svg></div><p class="cap">The largest trunk angle of each lift: 0° is upright, 90° is level with the ground. Click a dot to open the lift.</p></div>
+      <div class="plot"><h2>Sessions over time</h2><div class="filters"><label>This session was on <input type="date" id="day"></label><span class="x row"><button id="past-save">Save this session</button><button id="past-open">Add earlier sessions</button></span><input id="past-file" type="file" accept=".json" multiple hidden></div><div class="wrap"><table><thead><tr id="h-head"></tr></thead><tbody id="h-body"></tbody></table></div><p class="cap" id="h-note"></p></div>
+    </div>
+    <p class="cap">For training together with the people in the picture, not for rating them. Two angles read from a picture are not a safety assessment: weight, twist and how often somebody lifts are not measured.</p>
+  </div>
+  <div id="pair" class="page" hidden>
+    <div class="duo" id="duo"><div><select id="pick-0" aria-label="First lift"></select><canvas id="cv-0"></canvas></div><div><select id="pick-1" aria-label="Second lift"></select><canvas id="cv-1"></canvas></div></div>
+    <div class="slide"><button id="p-play" class="go">Play both</button><input type="range" id="p-time" step="0.01" aria-label="Seconds before or after the deepest moment"><span id="p-now" style="min-width:210px;color:var(--ink);font-variant-numeric:tabular-nums"></span><button id="p-zero">Deepest moment</button></div>
+    <p class="said" id="said"></p>
+    <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"><div class="plot"><h2>Trunk angle</h2><div class="leg" id="p-leg"></div><div><svg id="p-trunk" role="img" aria-label="Trunk angle of both lifts"></svg></div></div><div class="plot"><h2>Knee angle</h2><div class="leg">180° is a straight leg</div><div><svg id="p-knee" role="img" aria-label="Knee angle of both lifts"></svg></div></div></div>
+    <p class="cap">Both lifts are lined up at their deepest moment and drawn at the same scale.</p>
+  </div>
+  <div id="list" class="page" hidden>
+    <div class="filters"><span class="x row"><button id="work-save">Save my work</button><button id="work-open">Open saved work</button><button id="csv">Save as CSV</button></span><input id="work-file" type="file" accept=".json" hidden></div>
+    <div class="wrap"><table><thead><tr id="t-head"></tr></thead><tbody id="t-body"></tbody></table></div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by session_page.py
+/*PLAYER.JS*/
+const FPS=DATA.fps, LAST=Math.max(0,Math.round(DATA.parts[0][1]*FPS)-1), INK="#f1eefb", PINK="#f8608d", VIOLET="#a58ef9", SKY="#45a5e0", SOFT="#9890b4", GREY="#6d6880";
+const COLOUR={"bent back":PINK,"semi-squat":VIOLET,"bent knees":SKY}, colourOf=k=>COLOUR[k]||GREY, dot=k=>`<i class="dot" style="background:${colourOf(k)}"></i>`;
+const sec=f=>`${(f/FPS).toFixed(1)} s`, deg=v=>v===null||v===undefined?"not seen":`${Math.round(v)}°`, one=(n,w)=>`${n} ${w}${n===1?"":"s"}`, frameOf=v=>Math.min(LAST,Math.max(0,Math.floor(v*FPS+1e-3)));
+
+/* ---- what a person decided ---- out, ok: {lift: 1}, kind, who, note: {lift: text}, names: {person: name}, target: degrees,
+   day: date of this session, past: earlier sessions ---- */
+const store=memory("lifting-session:"+DATA.key), S=store.all, EMPTY=()=>({out:{},ok:{},kind:{},who:{},note:{},names:{},target:DATA.target,day:"",past:[]});
+for(const [k,v] of Object.entries(EMPTY())) S[k]??=v;
+let undo=[], sel="", page="floor", F=0, loop=null, bones=true, task="", pair=["",""];
+function change(f,said){ undo.push(JSON.stringify(S)); if(undo.length>30) undo.shift(); f(); store.keep(); refresh(); if(said) toast(said,true); }
+function restore(text){ const old=JSON.parse(text); for(const k in S) delete S[k]; Object.assign(S,EMPTY(),old); store.keep(); refresh(); }
+function toast(text,back){ document.querySelector(".toast")?.remove(); const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.innerHTML=`<span>${esc(text)}</span>${back?"<button>Undo</button>":""}`; document.body.append(t); t.querySelector("button")?.addEventListener("click",()=>{ if(undo.length) restore(undo.pop()); t.remove(); }); setTimeout(()=>t.remove(),6000); }
+const PEOPLE=[...new Set(DATA.lifts.map(l=>l.person))], nameOf=p=>S.names[p]||p;
+let lifts=[], byId=new Map();
+function build(){ lifts=DATA.lifts.map(d=>({...d,person:S.who[d.id]||d.person,kind:S.kind[d.id]||d.kind,out:!!S.out[d.id],ok:!!S.ok[d.id],note:S.note[d.id]||"",found:d.start!==null})); byId=new Map(lifts.map(l=>[l.id,l])); }
+const counted=()=>lifts.filter(l=>l.found&&!l.out), onTarget=l=>l.peak<=S.target, asks=l=>!l.ok&&!l.out&&l.doubts.length>0;
+/* seconds of the bend with the trunk over an angle, from the measured curve */
+const over=(l,limit)=>{ let n=0; for(let f=l.start;f<=l.end;f++) if((l.trunk[f-l.from]??-1)>limit) n++; return n/FPS; };
+const titleOf=l=>`Lift ${l.no}, ${nameOf(l.person)}`;
+const liftAt=f=>lifts.find(l=>f>=l.from&&f<=l.to);
+
+/* ---- body lines, for the big picture and for the two small ones ---- */
+const LINKS=[[0,1],[0,2],[2,4],[1,3],[3,5],[0,6],[1,7],[6,7],[6,8],[8,10],[7,9],[9,11]];
+function body(c,l,f,scr,pill){ const k=f-l.from, j=l.joints[k]; if(!j) return; const at=i=>j[2*i]||j[2*i+1]?scr([j[2*i],j[2*i+1]]):null; c.lineCap="round";
+  for(const [w,s] of [[6,"rgba(10,6,20,.6)"],[2.5,"#cbc7df"]]){ c.lineWidth=w; c.strokeStyle=s; c.beginPath(); for(const [a,b] of LINKS){ const p=at(a), q=at(b); if(p&&q){ c.moveTo(...p); c.lineTo(...q); } } c.stroke(); }
+  const r=l.side[k]==="r"?1:0, sh=at(r), hip=at(6+r), t=l.trunk[k]; if(t===null||!sh||!hip) return; const long=Math.hypot(sh[0]-hip[0],sh[1]-hip[1]), col=t>S.target?PINK:SKY;
+  c.setLineDash([5,5]); c.lineWidth=2; c.strokeStyle=INK; c.beginPath(); c.moveTo(...hip); c.lineTo(hip[0],hip[1]-long); c.stroke(); c.setLineDash([]);
+  for(const [w,s] of [[9,"rgba(10,6,20,.8)"],[5,col]]){ c.lineWidth=w; c.strokeStyle=s; c.beginPath(); c.moveTo(...hip); c.lineTo(...sh); c.stroke(); }
+  pill(`trunk ${deg(t)}`,sh[0]+(sh[0]-hip[0])*.2,sh[1]-16,col); const n=l.bent[k], knee=at(8)||at(9); if(n!==null&&knee) pill(`knee ${deg(n)}`,knee[0]-52,knee[1]+10,INK); }
+
+/* ---- the picture ---- */
+const P=player({data:DATA,clip:CLIP,label:"The session, one lift after the other",leap:1,speeds:[.25,.5,1,2],speed:2,tick(){},
+  jump:["Next lift",()=>{ const l=lifts.find(l=>l.from>F)||lifts[0]; return l.from/FPS; }],
+  paint(p){ F=frameOf(p.v); const l=liftAt(F); if(l&&bones) body(p.ctx,l,F,p.scr,(t,x,y,c)=>p.pill(t,x,y,c)); live(); if(loop&&!p.video.paused&&p.v>=loop[1]) p.video.currentTime=loop[0]; },
+  strip(X){ let g=""; for(const l of lifts){ const x=X(l.from/FPS); g+=`<line x1="${x}" x2="${x}" y1="0" y2="28" stroke="#54468a"/>`; if(l.found) g+=`<rect x="${X(l.start/FPS)}" width="${Math.max(2,X(l.end/FPS)-X(l.start/FPS))}" y="8" height="12" rx="3" fill="${l.out?GREY:colourOf(l.kind)}"><title>${esc(titleOf(l))}: ${esc(l.kind)}</title></rect>`; } return g; }});
+$("bones").onclick=()=>{ bones=!bones; $("bones").setAttribute("aria-pressed",bones); P.draw(); };
+const halt=()=>{ loop=null; P.video.pause(); }, seek=f=>{ halt(); P.seek(f/FPS); };
+let was=null, lineX=null;
+function live(){ const l=liftAt(F); $("now").textContent=l?`${nameOf(l.person)}, lift ${l.no}`:""; if(l&&l.id!==was){ was=l.id; if(page==="floor"&&sel!==l.id){ sel=l.id; panel(); } line(); } if(lineX){ const x=lineX(F); $("cursor")?.setAttribute("x1",x); $("cursor")?.setAttribute("x2",x); } }
+
+/* ---- angles over time: one drawing for the line under the picture and for the comparison ----
+   curves: [{l, key, colour, zero}], zero is the picture that stands at 0 */
+function angles(v,h,a,b,curves,o){ const w=svgBox(v,h), x0=40, X=t=>x0+(w-x0-14)*(t-a)/Math.max(.01,b-a), top=o.top||180, Y=d=>12+(h-34)*(1-d/top); let g="";
+  for(let d=0;d<=top;d+=top>120?60:30) g+=`<line x1="${x0}" x2="${w-14}" y1="${Y(d)}" y2="${Y(d)}" stroke="#2a2340"/><text x="${x0-7}" y="${Y(d)+4}" text-anchor="end">${d}°</text>`;
+  if(o.shade) g=`<rect x="${X(o.shade[0])}" width="${X(o.shade[1])-X(o.shade[0])}" y="12" height="${h-34}" fill="#181229"/>`+g;
+  if(o.limit) g+=`<line x1="${x0}" x2="${w-14}" y1="${Y(o.limit)}" y2="${Y(o.limit)}" stroke="${SOFT}" stroke-dasharray="5 4"/><text x="${w-16}" y="${Y(o.limit)-5}" text-anchor="end">target ${o.limit}°</text>`;
+  for(const c of curves){ let d="", pen=false; c.l[c.key].forEach((q,i)=>{ const t=(c.l.from+i-c.zero)/FPS; if(q===null||t<a-1e-6||t>b+1e-6){ pen=false; return; } d+=`${pen?"L":"M"}${X(t).toFixed(1)} ${Y(q).toFixed(1)}`; pen=true; }); g+=`<path d="${d}" fill="none" stroke="${c.colour}" stroke-width="2.5" stroke-linejoin="round"/>`; }
+  const step=b-a>4?1:.5; for(let t=Math.ceil(a/step)*step;t<=b+1e-6;t+=step) g+=`<text x="${X(t)}" y="${h-6}" text-anchor="middle">${o.signed&&t>0?"+":""}${+t.toFixed(1)} s</text>`;
+  v.innerHTML=`<g ${FONT}>${g}<line id="${o.cursor}" y1="8" y2="${h-22}" stroke="${INK}" stroke-width="1.5" pointer-events="none"/></g>`; return {X,back:x=>a+(b-a)*(x-x0)/(w-x0-14)}; }
+function line(){ const l=liftAt(F); if(!l||page!=="floor") return; const q=angles($("line"),150,0,(l.to-l.from)/FPS,[{l,key:"bent",colour:SOFT,zero:l.from},{l,key:"trunk",colour:INK,zero:l.from}],{limit:S.target,shade:l.found?[(l.start-l.from)/FPS,(l.end-l.from)/FPS]:null,cursor:"cursor"});
+  lineX=f=>q.X((f-l.from)/FPS); $("line").onclick=e=>seek(Math.min(l.to,Math.max(l.from,l.from+Math.round(q.back(e.clientX-$("line").getBoundingClientRect().left)*FPS)))); const tag=(key,text,col)=>{ const k=l[key].findIndex(v=>v!==null); return k<0?"":`<text x="50" y="${12+116*(1-l[key][k]/180)+(key==="bent"?20:-8)}" fill="${col}" font-weight="600">${text}</text>`; };
+  $("line").querySelector("g").insertAdjacentHTML("beforeend",tag("bent","knee",SOFT)+tag("trunk","trunk",INK)); live(); }
+
+/* ---- the panel ---- */
+function panel(){ const l=byId.get(sel); $("panel").innerHTML=(l?card(l):"")+`<div class="seq">${groups(lifts).map(([p,rows])=>`<h2>${esc(nameOf(p))}</h2>${rows.map(row).join("")}`).join("")}</div>`; }
+const groups=rows=>{ const m=new Map(PEOPLE.map(p=>[p,[]])); for(const l of rows){ if(!m.has(l.person)) m.set(l.person,[]); m.get(l.person).push(l); } return [...m].filter(q=>q[1].length); };
+function row(l){ return `<button data-open="${l.id}" aria-pressed="${l.id===sel}">${dot(l.out||!l.found?"":l.kind)}<span><b>Lift ${l.no}</b> <span class="muted">${esc(l.task)}</span>${asks(l)?`<small>To check: ${esc(l.doubts[0])}</small>`:""}</span><span>${l.out?"left out":l.found?deg(l.peak):"not found"}</span></button>`; }
+function card(l){ return `<section><div class="head"><b>Lift ${l.no}</b><span class="muted">${esc(l.task)}</span></div>${l.photo?`<img class="shot" src="data:image/jpeg;base64,${l.photo}" alt="The deepest moment of lift ${l.no}">`:""}
+  ${asks(l)?`<ul class="why">${l.doubts.map(d=>`<li>${esc(d[0].toUpperCase()+d.slice(1))}.</li>`).join("")}</ul>`:""}
+  ${l.found?`<dl><dt>Furthest forward</dt><dd>${deg(l.peak)}, ${l.peak<=S.target?"on target":`${Math.ceil(l.peak-S.target)}° over the target`}</dd><dt>Knees when deepest</dt><dd>${deg(l.knee)}</dd><dt>Over ${S.target}°</dt><dd>${over(l,S.target).toFixed(1)} s</dd><dt>Whole bend</dt><dd>${sec(l.end-l.start+1)}</dd>${l.others?`<dt>Not counted</dt><dd>${one(l.others,"smaller bend")} in this part</dd>`:""}</dl>`:'<p style="margin:0">The program saw no bend in this part.</p>'}
+  <div class="stack" style="margin-top:12px"><button data-loop>${loop?"Stop":"Watch in slow motion"}</button>${l.found?'<button data-pair>Compare</button>':""}${asks(l)?'<button data-ok>This is right</button>':""}${l.found?`<button data-out>${l.out?"Count it again":"Leave it out"}</button>`:""}</div>
+  ${l.found?`<h3>How it was lifted</h3><div class="stack">${DATA.kinds.map(k=>`<button data-kind="${esc(k)}" aria-pressed="${l.kind===k}">${esc(k)}</button>`).join("")}</div>`:""}
+  <h3>Who lifted</h3><div class="stack">${PEOPLE.map(p=>`<button data-who="${esc(p)}" aria-pressed="${l.person===p}">${esc(nameOf(p))}</button>`).join("")}</div>
+  <h3><label for="note">What to try next time</label></h3><textarea id="note" maxlength="400">${esc(l.note)}</textarea></section>`; }
+function open(id,go=true){ const l=byId.get(id); if(!l) return; loop=null; sel=id; if(go) seek(l.at); panel(); $("panel").scrollTop=0; }
+$("panel").onclick=e=>{ const g=k=>e.target.closest(`[data-${k}]`), l=byId.get(sel); let b; if(b=g("open")){ open(b.dataset.open); return; } if(!l) return;
+  if(g("loop")){ if(loop) halt(); else { const a=(l.start??l.from)-Math.round(FPS*.4), z=(l.end??l.to)+Math.round(FPS*.4); P.seek(Math.max(l.from,a)/FPS); loop=[Math.max(l.from,a)/FPS,Math.min(l.to,z)/FPS]; $("speed").value="0.25"; P.video.addEventListener("seeked",()=>{ if(loop&&P.video.paused) $("play").click(); },{once:true}); } panel(); }
+  else if(g("pair")){ const o=counted().filter(q=>q.id!==l.id&&q.task===l.task); compare(l.id,(o.sort((x,y)=>Math.abs(y.peak-l.peak)-Math.abs(x.peak-l.peak))[0]||l).id); }
+  else if(g("ok")) change(()=>S.ok[l.id]=1); else if(g("out")) change(()=>{ l.out?delete S.out[l.id]:S.out[l.id]=1; },l.out?`Lift ${l.no} counts again`:`Lift ${l.no} left out`);
+  else if(b=g("kind")) change(()=>{ S.kind[l.id]=b.dataset.kind; S.ok[l.id]=1; }); else if(b=g("who")) change(()=>S.who[l.id]=b.dataset.who,`Lift ${l.no}: ${nameOf(b.dataset.who)}`); };
+$("panel").addEventListener("change",e=>{ if(e.target.id==="note") change(()=>{ const v=e.target.value.trim(); v?S.note[sel]=v:delete S.note[sel]; }); });
+
+/* ---- people ---- */
+const shown=()=>counted().filter(l=>!task||l.task===task), tasks=[...new Set(DATA.lifts.map(l=>l.task).filter(Boolean))];
+$("task").innerHTML=`<option value="">All</option>${tasks.map(t=>`<option>${esc(t)}</option>`).join("")}`; $("task").onchange=e=>{ task=e.target.value; team(); };
+$("target").oninput=e=>{ S.target=+e.target.value; store.keep(); team(); };
+const stats=rows=>({n:rows.length,on:rows.filter(l=>l.peak<=S.target).length,mean:mean(rows.map(l=>l.peak))});
+function team(){ const all=shown(), t=stats(all), f=(v,s)=>`<div><b>${v}</b><span>${s}</span></div>`; $("target").value=S.target; $("target-now").textContent=`${S.target}°`;
+  $("facts").innerHTML=f(t.n,"lifts counted")+f(`${t.on} of ${t.n}`,`on target, ${S.target}° or less`)+f(t.n?deg(t.mean):"–","furthest forward, on average")+f(`${sum(all.map(l=>over(l,S.target))).toFixed(1)} s`,`over ${S.target}° in all`);
+  $("people").innerHTML=groups(all).map(([p,rows])=>{ const s=stats(rows), by=[...rows].sort((a,b)=>a.peak-b.peak), [lo,hi]=[by[0],by[by.length-1]], kinds=DATA.kinds.map(k=>[k,rows.filter(l=>l.kind===k).length]).filter(q=>q[1]);
+    return `<div class="person"><input data-name="${esc(p)}" value="${esc(nameOf(p))}" maxlength="30" aria-label="Name"><div class="big">${s.on} of ${s.n} <small>on target. ${deg(s.mean)} forward on average</small></div><div class="leg" style="margin:8px 0 0">${kinds.map(([k,n])=>`<span>${dot(k)} ${n} ${esc(k)}</span>`).join("")}</div>
+    ${rows.length>1?`<div class="two">${[["Least",lo],["Furthest",hi]].map(([w,l])=>`<button data-open="${l.id}">${l.photo?`<img src="data:image/jpeg;base64,${l.photo}" alt="">`:""}<span>${w} forward: <b>${deg(l.peak)}</b><br><span class="muted" style="padding:0">Lift ${l.no}</span></span></button>`).join("")}</div><button data-pair="${lo.id},${hi.id}">Compare these two</button>`:""}</div>`; }).join("")||'<p class="muted">No lift to show.</p>';
+  $("leg").innerHTML=DATA.kinds.map(k=>`<span>${dot(k)} ${esc(k)}</span>`).join("");
+  const g=groups(all), v=$("dots"), h=34+g.length*46, w=svgBox(v,h), x0=Math.min(130,w*.28), X=d=>x0+(w-x0-26)*d/100; let s=`<rect x="${X(0)}" width="${X(S.target)-X(0)}" y="4" height="${h-28}" fill="#181229"/>`;
+  for(let d=0;d<=100;d+=20) s+=`<line x1="${X(d)}" x2="${X(d)}" y1="4" y2="${h-24}" stroke="#2a2340"/><text x="${X(d)}" y="${h-7}" text-anchor="middle">${d}°</text>`;
+  g.forEach(([p,rows],i)=>{ const y=28+i*46; s+=`<text x="0" y="${y+4}" fill="${INK}">${esc(nameOf(p).slice(0,18))}</text>`; const used=[]; for(const l of [...rows].sort((a,b)=>a.peak-b.peak)){ const x=X(Math.min(100,l.peak)); let k=0; while(used.some(q=>q[1]===k&&Math.abs(q[0]-x)<16)) k=k>0?-k:1-k; used.push([x,k]); s+=`<circle data-i="${l.id}" cx="${x}" cy="${y+k*13}" r="7" fill="${colourOf(l.kind)}" stroke="#0e0a1a" stroke-width="2"/>`; } });
+  v.innerHTML=`<g ${FONT}>${s}<line x1="${X(S.target)}" x2="${X(S.target)}" y1="0" y2="${h-24}" stroke="${INK}" stroke-width="1.5"/></g>`; hoverable(v,i=>{ const l=byId.get(i); return `Lift ${l.no}, ${l.task}: ${deg(l.peak)}, ${l.kind}`; },i=>{ go("floor"); open(i); });
+  history(); }
+$("people").onclick=e=>{ let b; if(b=e.target.closest("[data-pair]")) compare(...b.dataset.pair.split(",")); else if(b=e.target.closest("[data-open]")){ go("floor"); open(b.dataset.open); } };
+$("people").addEventListener("change",e=>{ const p=e.target.dataset.name; if(p) change(()=>{ const v=e.target.value.trim(); v&&v!==p?S.names[p]=v:delete S.names[p]; }); });
+
+/* ---- this session next to earlier ones: people are matched by their name ---- */
+const pack=()=>({kind:"lifting-session",key:DATA.key,title:DATA.title,day:S.day,lifts:counted().map(l=>({person:nameOf(l.person),task:l.task,peak:l.peak,knee:l.knee,how:l.kind}))});
+function history(){ $("day").value=S.day; const all=[...S.past,{...pack(),now:true}].sort((a,b)=>(a.day||"9999").localeCompare(b.day||"9999")), of=(q,p)=>q.lifts.filter(l=>l.person===p&&(!task||l.task===task)), names=[...new Set(all.flatMap(q=>q.lifts.map(l=>l.person)))];
+  $("h-head").innerHTML=`<th>Person</th>${all.map(q=>`<th>${q.now?"This session":esc(q.title)}<br><span class="muted">${esc(q.day||"no date")}</span>${q.now?"":` <button data-drop="${esc(q.key)}" aria-label="Take this session out" title="Take this session out">✕</button>`}</th>`).join("")}`;
+  $("h-body").innerHTML=names.map(p=>{ let last=null; return `<tr><td><b>${esc(p)}</b></td>${all.map(q=>{ const r=of(q,p); if(!r.length) return '<td class="muted">not there</td>'; const s=stats(r), d=last===null?"":` <span class="muted">(${s.mean-last>0?"+":s.mean-last<0?"−":"±"}${Math.abs(s.mean-last).toFixed(0)}°)</span>`; last=s.mean; return `<td>${deg(s.mean)}${d}<br><span class="muted">${s.on} of ${s.n} on target</span></td>`; }).join("")}</tr>`; }).join("");
+  $("h-note").textContent=S.past.length?"Furthest forward on average, and the change since the session before. People are matched by their name. The target above applies to all sessions.":"Save this session with its date. Next time, add the file here to see who has changed how they lift."; }
+$("day").onchange=e=>change(()=>S.day=e.target.value);
+const give=(name,data)=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"})); a.download=name; a.click(); };
+$("past-save").onclick=()=>give(`lifting-session${S.day?"-"+S.day:""}.json`,pack()); $("past-open").onclick=()=>$("past-file").click();
+$("past-file").onchange=async e=>{ const files=[...e.target.files]; e.target.value=""; const good=[]; for(const f of files){ try{ const d=JSON.parse(await f.text()); if(d.kind==="lifting-session"&&Array.isArray(d.lifts)&&d.lifts.every(l=>typeof l.person==="string"&&typeof l.peak==="number")) good.push({key:String(d.key)+String(d.day||""),title:String(d.title||"Session"),day:String(d.day||""),lifts:d.lifts}); }catch{} }
+  const bad=files.length-good.length; if(good.length) change(()=>{ for(const d of good) S.past=[...S.past.filter(q=>q.key!==d.key),d]; },`${one(good.length,"session")} added${bad?`, ${bad} not readable`:""}`); else if(bad) toast(bad===1?"This file is not a saved session.":"These files are not saved sessions."); };
+$("h-head").onclick=e=>{ const b=e.target.closest("[data-drop]"); if(b) change(()=>S.past=S.past.filter(q=>q.key!==b.dataset.drop),"Session taken out"); };
+
+/* ---- two lifts side by side, lined up at the deepest moment ---- */
+const V=[0,1].map(()=>{ const v=document.createElement("video"); v.muted=true; v.playsInline=true; v.preload="auto"; return v; }), TINT=[INK,VIOLET];
+let T=0, span=[-1,1], moving=0, draws=[];
+const both=()=>pair.map(id=>byId.get(id));
+function compare(a,b){ pair=[a,b]; go("pair"); }
+function pairPage(){ const l=counted(); if(l.length<2){ $("said").textContent="Two lifts are needed for a comparison."; return; } pair=pair.map((id,i)=>l.some(q=>q.id===id)?id:l[i].id);
+  [0,1].forEach(i=>{ $("pick-"+i).innerHTML=groups(l).map(([p,rows])=>`<optgroup label="${esc(nameOf(p))}">${rows.map(q=>`<option value="${q.id}"${q.id===pair[i]?" selected":""}>${esc(titleOf(q))}: ${esc(q.task)}, ${deg(q.peak)}</option>`).join("")}</optgroup>`).join(""); if(!V[i].src) V[i].src=P.video.src; });
+  const [a,b]=both(); span=[-Math.min(a.at-a.from,b.at-b.from)/FPS,Math.min(a.to-a.at,b.to-b.at)/FPS]; $("p-time").min=span[0]; $("p-time").max=span[1];
+  $("p-leg").innerHTML=[a,b].map((q,i)=>`<span><i style="background:${TINT[i]};height:3px;vertical-align:4px"></i>${esc(titleOf(q))}</span>`).join("");
+  const curves=key=>[a,b].map((q,i)=>({l:q,key,colour:TINT[i],zero:q.at})); draws=[angles($("p-trunk"),200,...span,curves("trunk"),{top:120,limit:S.target,signed:true,cursor:"c-trunk"}),angles($("p-knee"),200,...span,curves("bent"),{signed:true,cursor:"c-knee"})];
+  ["p-trunk","p-knee"].forEach((id,i)=>$(id).onclick=e=>{ stop(); put(draws[i].back(e.clientX-$(id).getBoundingClientRect().left)); });
+  const [A,B]=a.person===b.person?[`lift ${a.no}`,`Lift ${b.no}`]:[titleOf(a),titleOf(b)], d=b.peak-a.peak, k=a.knee!==null&&b.knee!==null?b.knee-a.knee:null, same=a.task!==b.task?" They are different tasks, so part of the difference may come from that.":"";
+  $("said").textContent=a.id===b.id?"This is the same lift twice.":`${B} goes ${Math.abs(d)<3?"about as far forward as":`${Math.abs(Math.round(d))}° ${d>0?"further":"less far"} forward than`} ${A}${k===null?"":Math.abs(k)<5?", with the knees bent about the same":`, with the knees ${Math.abs(Math.round(k))}° ${k>0?"straighter":"more bent"}`}. Time over ${S.target}°: ${over(a,S.target).toFixed(1)} s in ${A}, ${over(b,S.target).toFixed(1)} s in ${B.replace(/^L/,"l")}.${same}`;
+  put(0); }
+/* the same piece of the picture around both people, so that they have the same size */
+function frameBox(){ const q=both().map(l=>{ let b=[1e9,1e9,0,0]; for(const j of l.joints) if(j) for(let i=0;i<24;i+=2) if(j[i]||j[i+1]) b=[Math.min(b[0],j[i]),Math.min(b[1],j[i+1]),Math.max(b[2],j[i]),Math.max(b[3],j[i+1])]; return b[2]?b:[0,0,DATA.width,DATA.height]; }), h=Math.min(DATA.height,DATA.width*.75,Math.max(...q.map(b=>Math.max((b[3]-b[1])*1.35,(b[2]-b[0])*.95)))), w=h*4/3; return q.map(b=>[Math.min(DATA.width-w,Math.max(0,(b[0]+b[2]-w)/2)),Math.min(DATA.height-h,Math.max(0,(b[1]+b[3])/2-h*.54)),w,h]); }
+function drawPair(){ if(page!=="pair") return; const boxes=frameBox(); both().forEach((l,i)=>{ const cv=$("cv-"+i), d=devicePixelRatio||1, W=cv.clientWidth, H=W*.75; if(!W) return; if(cv.width!==Math.round(W*d)){ cv.width=Math.round(W*d); cv.height=Math.round(H*d); } const c=cv.getContext("2d"), [x,y,w,h]=boxes[i], z=W/w; c.setTransform(d,0,0,d,0,0); if(V[i].readyState>=2) c.drawImage(V[i],x*V[i].videoWidth/DATA.width,y*V[i].videoHeight/DATA.height,w*V[i].videoWidth/DATA.width,h*V[i].videoHeight/DATA.height,0,0,W,H);
+    const f=Math.min(l.to,Math.max(l.from,l.at+Math.round((moving?V[i].currentTime-(l.at+.5)/FPS:T)*FPS))); body(c,l,f,([u,v])=>[(u-x)*z,(v-y)*z],(t,u,v,col)=>{ c.font='600 13px Inter,"Segoe UI",sans-serif'; const n=c.measureText(t).width+14; u=Math.min(W-n-6,Math.max(6,u-n/2)); v=Math.max(6,v-20); c.fillStyle=col; c.beginPath(); c.roundRect(u,v,n,20,4); c.fill(); c.fillStyle="#0b0814"; c.textAlign="left"; c.textBaseline="middle"; c.fillText(t,u+7,v+11); }); }); }
+function mark(){ $("p-time").value=T; $("p-now").textContent=Math.abs(T)<.02?"at the deepest moment":`${Math.abs(T).toFixed(2)} s ${T<0?"before":"after"} the deepest`; draws.forEach((q,i)=>{ const x=q.X(T), c=$(["c-trunk","c-knee"][i]); c?.setAttribute("x1",x); c?.setAttribute("x2",x); }); }
+function put(t){ T=Math.min(span[1],Math.max(span[0],t)); both().forEach((l,i)=>V[i].currentTime=(l.at+.5)/FPS+T); mark(); drawPair(); }
+V.forEach(v=>{ v.addEventListener("seeked",drawPair); v.addEventListener("loadeddata",drawPair); });
+function stop(){ if(!moving) return; cancelAnimationFrame(moving); moving=0; V.forEach(v=>v.pause()); $("p-play").textContent="Play both"; }
+function run(){ const [a,b]=both(), start=[(a.at+.5)/FPS,(b.at+.5)/FPS]; T=V[0].currentTime-start[0]; if(T>=span[1]-.02){ T=span[0]; V.forEach((v,i)=>v.currentTime=start[i]+T); } else if(!V[1].seeking&&Math.abs(V[1].currentTime-start[1]-T)>.07) V[1].currentTime=start[1]+T; mark(); drawPair(); moving=requestAnimationFrame(run); }
+$("p-play").onclick=()=>{ if(moving){ stop(); put(T); return; } if(T>=span[1]-.05) put(span[0]); V.forEach(v=>{ v.playbackRate=.5; v.play(); }); $("p-play").textContent="Pause"; moving=requestAnimationFrame(run); };
+$("p-time").oninput=e=>{ stop(); put(+e.target.value); }; $("p-zero").onclick=()=>{ stop(); put(0); };
+[0,1].forEach(i=>$("pick-"+i).onchange=e=>{ stop(); pair[i]=e.target.value; pairPage(); });
+
+/* ---- table ---- */
+function listPage(){ $("t-head").innerHTML=["Lift","Person","Task","How","Furthest forward","Knees when deepest",`Over ${S.target}°`,"Whole bend","On target","Next time","To check"].map(t=>`<th>${t}</th>`).join("");
+  $("t-body").innerHTML=lifts.map(l=>`<tr tabindex="0" data-i="${l.id}"${asks(l)?' class="ask"':""}${l.out?' style="opacity:.5"':""}><td><b>${l.no}</b></td><td>${esc(nameOf(l.person))}</td><td>${esc(l.task)}</td>${l.found?`<td>${dot(l.kind)} ${esc(l.kind)}</td><td>${deg(l.peak)}</td><td>${deg(l.knee)}</td><td>${over(l,S.target).toFixed(1)} s</td><td>${sec(l.end-l.start+1)}</td><td>${l.out?"left out":onTarget(l)?"yes":"no"}</td>`:'<td colspan="6" class="muted">no lift found</td>'}<td class="n" style="color:inherit">${esc(l.note)}</td><td class="n">${asks(l)?esc(l.doubts.join(". ")):""}</td></tr>`).join(""); }
+const openRow=e=>{ const r=e.target.closest("[data-i]"); if(r){ go("floor"); open(r.dataset.i); } }; $("t-body").onclick=openRow; $("t-body").onkeydown=e=>{ if(e.key==="Enter") openRow(e); };
+$("csv").onclick=()=>saveCsv("lifting-session.csv",[["lift","person","task","how","peak_trunk_deg","knee_at_deepest_deg",`over_${S.target}_s`,"bend_s","on_target","left_out","next_time","to_check"],...lifts.map(l=>[l.no,nameOf(l.person),l.task,l.kind,l.peak,l.knee,l.found?over(l,S.target).toFixed(2):"",l.found?((l.end-l.start+1)/FPS).toFixed(2):"",l.found?onTarget(l)?"yes":"no":"",l.out?"yes":"",l.note,asks(l)?l.doubts.join(". "):""])]);
+$("work-save").onclick=()=>give("lifting-session-work.json",{recording:DATA.key,work:S}); $("work-open").onclick=()=>$("work-file").click();
+$("work-file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; let d=null; try{ d=JSON.parse(await f.text()); }catch{} if(d?.recording!==DATA.key){ toast("This file belongs to another recording."); return; } undo.push(JSON.stringify(S)); restore(JSON.stringify(d.work)); toast("Your saved work is back",true); };
+
+/* ---- shell ---- */
+const PAGES={floor(){ panel(); line(); P.strip(); P.draw(); },team,pair:pairPage,list:listPage};
+function refresh(){ build(); if(!byId.has(sel)) sel=lifts[0].id; const n=lifts.filter(asks).length; $("checks").innerHTML=`${n?"<i></i>":""}To check <b>${n}</b>`; PAGES[page](); }
+const go=pages(["floor","team","pair","list"],id=>{ page=id; scrollTo(0,0); $("bar").hidden=$("now").hidden=id!=="floor"; if(id!=="floor") halt(); if(id!=="pair") stop(); refresh(); });
+$("checks").onclick=()=>{ const l=lifts.filter(asks), n=l[(l.findIndex(q=>q.id===sel)+1)%Math.max(1,l.length)]; go("floor"); if(n) open(n.id); };
+$("scrub").addEventListener("input",()=>loop=null); $("bar").addEventListener("click",e=>{ if(e.target.closest("[data-by],#jump")) loop=null; },true);
+$("play").addEventListener("click",()=>{ if(!P.video.paused&&loop){ loop=null; panel(); } },true);
+let later=0; addEventListener("resize",()=>{ clearTimeout(later); later=setTimeout(()=>{ if(page!=="list") PAGES[page](); },120); });
+document.title=$("name").textContent=DATA.title||"Lifting session";
+build(); sel=lifts[0].id; refresh(); P.start(); seek(lifts[0].at);
+</script>
+</body>
+</html>

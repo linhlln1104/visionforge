@@ -1,0 +1,56 @@
+# Lifting session - four people practise the same lift, one after the other (see config.yaml for
+# the posture log of a place, and README.md for what every key means).
+#     python projects/lifting-posture/run.py --config projects/lifting-posture/config-training.yaml
+# A demonstration of pose estimation, not a medical or occupational safety assessment.
+
+source: ../../assets/lifting-posture/sample-training.mp4
+output_dir: ../../outputs/lifting-posture
+
+model:
+  backend: yolo-pose
+  weights: yolo26m-pose.pt     # the same model as config.yaml
+  confidence: 0.3
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  lost_track_buffer: 60
+
+# The measuring rules (posture:) are the defaults, the same as in config.yaml.
+
+session:                       # this section turns the training session on
+  title: Lifting session
+  note: >-
+    Four people carry a crate between a wheelbarrow and the ground, four times each. Faces were
+    blurred by the authors. Video: SAFELIFT dataset by G. Dibenedetto, P. Lops, P. Lovreglio,
+    M. Polignano, R. Ravallese and H. Torkamaan, https://zenodo.org/records/18243098,
+    CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/, shortened, cropped and
+    joined. This page with its pictures is shared under the same licence.
+  target_trunk_deg: 60         # the page counts the lifts that stay at or under this trunk angle
+  parts:                       # when each lift starts (seconds), who does it, what is carried
+    - {at: 0, person: Person A, task: Barrow to ground}
+    - {at: 5, person: Person A, task: Barrow to ground}
+    - {at: 12.375, person: Person A, task: Ground to barrow}
+    - {at: 17.375, person: Person A, task: Ground to barrow}
+    - {at: 22.375, person: Person B, task: Barrow to ground}
+    - {at: 27.375, person: Person B, task: Barrow to ground}
+    - {at: 32.375, person: Person B, task: Ground to barrow}
+    - {at: 37.375, person: Person B, task: Ground to barrow}
+    - {at: 42.375, person: Person C, task: Barrow to ground}
+    - {at: 47, person: Person C, task: Barrow to ground}
+    - {at: 51.7083, person: Person C, task: Ground to barrow}
+    - {at: 56.5, person: Person C, task: Ground to barrow}
+    - {at: 61.2917, person: Person D, task: Barrow to ground}
+    - {at: 66.2917, person: Person D, task: Barrow to ground}
+    - {at: 71.25, person: Person D, task: Ground to barrow}
+    - {at: 75.75, person: Person D, task: Ground to barrow}
+  embed_mb: 40                 # a video up to this size is put into the page itself
+
+panel: top-left
+max_panel_rows: 2
+
+annotation:
+  show_masks: false
+  show_boxes: true
+  show_traces: false
+  palette: ["#aaaaaa", "#50c850", "#ffa500", "#e64646"]

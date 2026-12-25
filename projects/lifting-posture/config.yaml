@@ -42,6 +42,16 @@ posture:
 
 cut_threshold: 0.1             # frame change that marks a cut between shots; null = off
 
+# The posture log, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Posture log
+  note: >-
+    Two short stock clips, joined and marked: "Parcel clerk placing boxes on a loading dolly" by
+    Ruben Velasco (Mixkit Stock Video Free License) and "Video of man putting box in front of the
+    gate" by Artem Podrez (Pexels License).
+  question: Is this a bend, and is its class right?
+  embed_mb: 40                 # a video up to this size is put into the page itself
+
 panel: top-left                # corner of the people panel
 max_panel_rows: 4
 
