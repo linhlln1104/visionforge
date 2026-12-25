@@ -9,7 +9,7 @@ import gradio as gr
 from logic import order_box
 from pipeline import MotionConfig, MotionMagnificationPipeline
 
-from core.app import launch, preview_frame, result_outputs, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, result_outputs, run_upload, to_rgb
 from core.config import load_config
 
 DEFAULTS = load_config(Path(__file__).with_name("config.yaml"), MotionConfig)
@@ -58,9 +58,11 @@ def select_corner(frame, corners, event: gr.SelectData):
 def analyse(upload, corners, low, high, gain, progress=gr.Progress()):
     if len(corners) != 4:
         raise gr.Error("Click both corners of the detail first.")
+    page = DEFAULTS.page.for_other_video() if upload and DEFAULTS.page else DEFAULTS.page
     try:
         cfg = MotionConfig(source=source_path(upload), output_dir=DEFAULTS.output_dir,
-                           roi=corners, units="pixel", gain=gain, low_hz=low, high_hz=high)
+                           roi=corners, units="pixel", gain=gain, low_hz=low, high_hz=high,
+                           page=page)
         result = run_upload(MotionMagnificationPipeline(cfg), cfg.source, progress=progress)
     except ValueError as error:
         raise gr.Error(str(error)) from error
@@ -68,7 +70,8 @@ def analyse(upload, corners, low, high, gain, progress=gr.Progress()):
     if result.summary["small_signal_confirmed"]:
         note = ("**Small motion.** Both halves agree on phase and amplitude within the "
                 "configured tolerances.\n\n" + note)
-    return (*result_outputs(result), str(result.extras["charts"]), note)
+    return (*result_outputs(result), str(result.extras["charts"]), note,
+            page_frame(result.extras["measuring point"], "Measuring point") if page else "")
 
 
 def build_demo() -> gr.Blocks:
@@ -105,11 +108,15 @@ def build_demo() -> gr.Blocks:
         table = gr.Dataframe(label="Whole recording", interactive=False)
         chart = gr.Image(label="Position and spectrum", interactive=False)
         files = gr.File(label="Download measurements", file_count="multiple")
+        gr.Markdown("## The measuring point\nBoth views in step, the speed of the machine next to "
+                    "the peak, and a record to compare with a later take. The same page is in the "
+                    "files as `..._point.html`: there it also keeps what you type.")
+        page = gr.HTML()
         for trigger in (upload.change, reset.click):
             trigger(first_frame, upload, [original, view, detail, corners, tip])
         view.select(select_corner, [original, corners], [view, detail, corners, tip])
         run.click(analyse, [upload, corners, low, high, gain],
-                  [output, table, files, chart, warning])
+                  [output, table, files, chart, warning, page])
     return demo
 
 

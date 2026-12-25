@@ -46,6 +46,44 @@ app, CLI and outputs report half the mean sampling rate as a guide. With irregul
 frame spacing, that number alone cannot establish the usable bandwidth. Repeat the
 recording at a higher capture rate before interpreting a peak as physical motion.
 
+## The measuring point
+
+The run also writes `sample_point.html`, one file that opens with a double click and needs no
+server. The app shows the same page below its results. It is made for a maintenance round: one
+point, one take, and something to put next to the take of the following month.
+
+<p align="center"><img src="../../assets/motion-magnification/point.jpg" alt="The clock with the measured window, the window as filmed and enlarged six times, position over time, and the spectrum with a peak at 1.000 Hz and dashed lines at one, two and three times a typed speed of 60 turns per minute"></p>
+
+- **Movement.** The whole picture, the window as filmed and the enlarged window run in step, down
+  to a tenth of the speed or one picture at a time. The slider changes how much is enlarged. The
+  pink marks are the ends of the main movement.
+- **Speed of the machine.** Type the turns per minute. Dashed lines mark 1, 2 and 3 times the speed
+  in the spectrum, and a sentence says which one the peak is near, or that it is near none. Near
+  means closer than this take can tell apart, 0.05 Hz here. A speed that is too fast for the camera
+  is named as such, also when it would fold onto the peak.
+- **Millimetres.** Pull a box over something of known width in the whole picture and type its width.
+  This holds only for things as far from the camera as the measured detail.
+- **To check.** The page keeps saying that a faster movement can look like this one until a second
+  take speaks against it. It also explains the rise near 8 Hz in the clock's spectrum: it is the
+  1 Hz movement again, copied there by gaps of 34 and 69 ms between the pictures. Without the main
+  movement 0.015 of 0.084 px are left.
+- **Compare takes.** Open the record of an earlier take. Both spectra lie in one picture, and a
+  table says how far the frequency and the swing have moved. The same recording is recognised and
+  cannot confirm itself. A take with half or double the pictures a second does not count either,
+  because a false peak stays in place.
+- **Sheet.** Name, machine, date, person and note, all measured values, and both ends of the swing
+  as filmed and enlarged. It says what was measured, never that a machine is in order.
+
+**Save as a record** writes a small JSON file with the window, the numbers and the spectrum. The next
+recording is measured in the same window and compared at once with
+
+```bash
+python projects/motion-magnification/run.py --source next-month.mp4 --point pump-3.json --output-dir outputs/next-month
+```
+
+The window is stored as fractions of the picture, so the camera has to stand in the same place.
+What you type stays in your browser until you save it.
+
 ## Configuration
 
 All settings live in [config.yaml](config.yaml). The CLI accepts `--set KEY=VALUE`.
@@ -55,6 +93,10 @@ All settings live in [config.yaml](config.yaml). The CLI accepts `--set KEY=VALU
 | `roi`, `units` | Relative corners | Fractions of width and height after subtracting one, or `pixel`. The sample uses x = 329–339 and y = 42–49. The CLI flag `--roi` always uses pixels. |
 | `low_hz`, `high_hz` | 0.4, 8 | Search interval. Frequencies at and above half the mean sampling rate are excluded. |
 | `gain` | 6 | Requested magnification of the fitted oscillation, from 1 to 20. The display caps it to keep the measured centre inside the crop. |
+| `page` | On | [The measuring point](#the-measuring-point). Delete the section, or use `--set page=null`, to skip it. |
+| `page.title`, `page.note` | The clock | Shown at the top. Dropped with `--source`. |
+| `page.earlier` | None | Records to compare with. The CLI flag `--point FILE` fills it and takes over the window and the search band. |
+| `page.width`, `page.crf`, `page.embed_mb` | 640, 26, 60 | Size and quality of the video in the page. A larger file is written beside it. |
 | `max_frames` | All | Limit the measurement and the rendered video to the first N frames. |
 | `output_dir` | `outputs/motion-magnification/` | Folder for the video, summary and measurements. |
 
@@ -62,7 +104,8 @@ The output includes a comparison MP4, a summary in JSON and CSV, a position trac
 (`_motion.csv`), a chart image and, when a spectrum could be computed, a
 `_spectrum.csv`. The trace records each source timestamp, the absolute horizontal
 position in source pixels, the fitted displacement about zero, the extra shift used
-for display and the number of times that frame appeared in the output.
+for display and the number of times that frame appeared in the output. The page of the
+[measuring point](#the-measuring-point) is `_point.html`.
 
 ## How it works
 
@@ -205,6 +248,49 @@ The two runs produced byte-identical MP4s and position tables.
 - The file is read twice. Cameras and live streams are unsupported. Long recordings and
   broad search bands can be slow. Check `render.timestamps_repaired` in the JSON if
   source timestamps may be unreliable.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Maintenance crews | a first look at a shaking pipe or guard without fixing a sensor to it |
+| Workshops for clocks, instruments | rate and swing read from a short video |
+| Technical schools | students see the motion and its spectrum in the same picture |
+
+**Features a product needs**
+
+1. **A record per measuring point**: machine, place, tripod position and window, so that next
+   month's take opens with the same crop and joins the same curve. The
+   [page](#the-measuring-point) saves one as a file and compares two takes.
+2. **The speed of the machine next to the peak.** On the page: type the revolutions, and it warns
+   when this camera cannot show them.
+3. **A guided second take** at another frame rate. A peak that moves with the rate was false. The
+   page compares the two; it does not guide the recording yet.
+4. **Millimetres instead of pixels**, from a sticker of known size beside the point. The page takes
+   any known width, marked by hand.
+5. **Several points in one take**, such as frame, bolt and floor, to see what moves against what.
+6. **A sheet for the work order**: both views, the spectrum, the factor used, or why a result was
+   withheld. The page has the first version.
+
+**Before it can be trusted**
+
+- At 30 frames per second a 24 Hz vibration came out as a convincing 6 Hz. A motor at 1,500
+  revolutions per minute turns at 25 Hz, so an ordinary camera is not enough.
+- Of 96 tiny synthetic motions 73 were found, 22 missed, and one got a wrong frequency (0.606 Hz for
+  5.641 Hz).
+- The only real recording is one clock. The size of a movement has never been compared with a
+  sensor.
+
+**First pilot.** One pump room, ten points, a camera with 240 frames per second and an accelerometer
+on each point, twelve takes per point over a month. Go on if 108 of the 120 takes give the sensor's
+main frequency within 2 %; stop if more than 3 show a wrong one without a warning.
+
+**Check first.** There are no weights to license, and the clock clip is CC0. Store only the window,
+so that workers in the background are cut away. Print the factor on every enlarged clip. It does not
+replace a vibration measurement and must not clear a machine to run.
 
 ## Sample video
 

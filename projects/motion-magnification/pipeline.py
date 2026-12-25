@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 from logic import Box, display_counts, measure, order_box, position
+from point_page import PointPage, PointRecorder
 from pydantic import Field, model_validator
 from render import compose, crop, layout
 
@@ -27,6 +28,8 @@ class MotionConfig(StrictModel):
     low_hz: float = Field(0.4, ge=0.001)
     high_hz: float = Field(8, le=120)
     gain: float = Field(6, ge=1, le=20)
+    page: PointPage | None = None
+    """Also write the page of the measuring point, ``<stem>_point.html`` (``point_page.py``)."""
 
     @model_validator(mode="after")
     def validate_settings(self):
@@ -53,10 +56,15 @@ class MotionMagnificationPipeline(OfflinePipeline):
         self.box = self.config.pixels(info.width, info.height)
         self.times: list[float] = []
         self.positions: list[float | None] = []
+        page = self.config.page
+        self.recorder = PointRecorder(page, info, self.box) if page else None
 
     def observe(self, frame: np.ndarray, index: int, time_s: float) -> None:
         self.times.append(time_s)
-        self.positions.append(position(crop(frame, self.box)))
+        patch = crop(frame, self.box)
+        self.positions.append(position(patch))
+        if self.recorder:
+            self.recorder.add(frame, index, patch)
 
     def render_fps(self, info: VideoInfo) -> float:
         if len(self.times) < 2:
@@ -111,4 +119,7 @@ class MotionMagnificationPipeline(OfflinePipeline):
             rows = [{"frequency_hz": round(float(f), 3), "power": round(float(p), 9)}
                     for f, p in zip(fit.frequency, fit.power, strict=True)]
             extras["spectrum"] = write_table(output_dir / f"{stem}_spectrum.csv", rows)
+        if self.recorder:
+            band = (self.config.low_hz, self.config.high_hz)
+            extras |= self.recorder.finish(output_dir, stem, fit, band, self.config.gain)
         return extras

@@ -11,3 +11,13 @@ roi: [0.51487, 0.08768, 0.53052, 0.10230]
 low_hz: 0.4
 high_hz: 8.0
 gain: 6  # Display only. Reduced if the centroid would hit a side of the crop.
+
+# The page of the measuring point, <name>_point.html (point_page.py). Delete it to skip the page.
+page:
+  title: Pendulum clock
+  note: >-
+    Mechanical movement of pendulum clock by Darklanlan, 10 November 2023, CC0 1.0,
+    https://commons.wikimedia.org/wiki/File:Mechanical_movement_of_pendulum_clock.webm. One
+    recording cannot rule out a faster movement that looks like this one.
+  earlier: []                  # records of earlier takes; --point FILE adds one
+  embed_mb: 60                 # a larger video is written next to the page
