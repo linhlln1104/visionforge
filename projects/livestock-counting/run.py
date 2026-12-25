@@ -3,12 +3,19 @@
     python projects/livestock-counting/run.py                     # sample video, default config
     python projects/livestock-counting/run.py --source herd.mp4 --classes sheep --no-line
     python projects/livestock-counting/run.py --source gate.mp4 --line 0.5 0.1 0.5 0.9
+    python projects/livestock-counting/run.py --config projects/livestock-counting/config-herd.yaml
+
+With ``config-herd.yaml`` it checks a grazing herd filmed from above: every animal with its picture,
+coat and place on the pasture (``herd_pipeline.py``).
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import herd_page
+import yaml
+from herd_pipeline import HerdConfig, HerdPipeline
 from pipeline import LivestockCountingConfig, LivestockCountingPipeline
 
 from core.cli import base_parser, overrides_from_args, print_progress, print_result
@@ -16,6 +23,27 @@ from core.config import load_config
 from core.runner import run_pipeline
 
 HERE = Path(__file__).resolve().parent
+
+
+def is_herd_check(path: Path) -> bool:
+    """Whether a config describes a herd seen from above (``herd:``) or the counting of a video."""
+    return "herd" in (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {})
+
+
+def run_herd_check(args, overrides: dict) -> None:
+    config = load_config(args.config, HerdConfig, overrides)
+    if args.source:  # the note is about the sample
+        config = config.model_copy(update={"page": herd_page.for_own_video(config.page)})
+    print(f"source  {config.source}")
+    pipeline = HerdPipeline(config)
+    print(f"model   {config.model.weights} @ {config.model.imgsz}px on {pipeline.segmenter.device}")
+    result = run_pipeline(pipeline, config.source, config.output_dir, max_frames=config.max_frames,
+                          show=config.show, progress=print_progress)
+    print_result(result)
+    totals = result.summary["totals"]
+    print(f"\nanimals {totals['animals']}  to check {totals['to_check']}")
+    if "herd page" in result.extras:
+        print(f"open    {result.extras['herd page']}")
 
 
 def main() -> None:
@@ -33,6 +61,11 @@ def main() -> None:
     overrides = overrides_from_args(args)
     overrides["model.classes"] = args.classes
     overrides["model.imgsz"] = args.imgsz
+    if is_herd_check(args.config):
+        if args.line or args.no_line:
+            parser.error("--line and --no-line are for the counting line; the herd check has none")
+        run_herd_check(args, overrides)
+        return
     if args.line:
         overrides["line.start"] = args.line[:2]
         overrides["line.end"] = args.line[2:]

@@ -1,0 +1,36 @@
+# The herd check: every animal of a grazing herd, filmed from above by a drone that hovers.
+#   python projects/livestock-counting/run.py --config projects/livestock-counting/config-herd.yaml
+# Relative paths are resolved against this file's folder.
+
+source: ../../assets/livestock-counting/sample-herd.mp4
+output_dir: ../../outputs/livestock-counting
+
+model:
+  backend: yolo-seg
+  weights: yolo26x-seg.pt      # 142 MB. From above the smaller ones take most cows for birds
+  imgsz: 1920                  # a cow of the sample is 85 pixels long
+  confidence: 0.12             # weak finds continue an animal, they never begin one
+  classes: [cow]               # cow, sheep, horse
+  device: auto
+
+herd:
+  every_s: 0.5                 # the picture is searched this often; grazing animals are slow
+  start_score: 0.3             # a find this sure begins a new animal
+  reach: 0.45                  # body lengths: it is looked for this close to where it was ...
+  walk: 0.5                    # ... and this much further for every second since
+  least_s: 3.0                 # found for less time than this: not an animal
+  least_share: 0.35            # or in fewer of the pictures since its first
+
+# The page <name>_herd.html (herd_page.py). Delete this section to skip it.
+page:
+  title: Herd check
+  note: >-
+    35 seconds above a pasture. Video: "A Herd Of Cattle Feeding On The Pasture Grass", Pexels,
+    https://www.pexels.com/video/a-herd-of-cattle-feeding-on-the-pasture-grass-2766950/, ten
+    pictures a second, without sound.
+  expected: null               # how many there should be; it can be typed on the page too
+  apart: 2.5                   # body lengths to the nearest other animal: stands apart
+  width: 1280
+  fps: 10
+  crf: 32
+  embed_mb: 40

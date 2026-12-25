@@ -4,19 +4,22 @@
 
 Count farm animals in field footage: how many are in view right now, the peak, how many distinct
 animals were tracked and - for animals filing through a gate or along a path - how many crossed
-a line, each counted once.
+a line, each counted once. A second mode, the [herd check](#the-herd-check), looks at a grazing herd
+from above: every animal with a number, its picture, its coat and its place on the pasture, and who
+is missing.
 
 <p align="center"><img src="../../assets/livestock-counting/demo.gif" alt="Livestock counting demo"></p>
 
 | On the sample | Checked against | Time, CPU / GPU | Model |
 |---|---|---|---|
 | 8 cows across the line, peak 7 in view | each crossing checked by eye (8 of 8) | 19 s / 11 s | `yolo26n-seg.pt`, 6.7 MB |
+| herd check: 35 cows from a drone | counted by eye (35 of 35), each keeps its number | 17 min / 78 s, on a busy machine | `yolo26x-seg.pt`, 142 MB |
 
 **Pipeline:** instance segmentation (YOLO-seg, COCO classes `cow`, `sheep`, `horse`) → multi-object
 tracking (ByteTrack) → per-frame count smoothed with a rolling median, peak, unique track ids,
 and an optional line-crossing count (`supervision.LineZone`).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The count sheet](#the-count-sheet) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The count sheet](#the-count-sheet) · [The herd check](#the-herd-check) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -61,17 +64,26 @@ unique ids        13 (estimate - tracker id switches inflate it)
 
 `TOTAL`'s `peak` is the peak of the summed count, not the sum of the per-class peaks.
 
+The [herd check](#the-herd-check) has its own configuration and sample (weights: 142 MB on first
+run; a GPU is worth having):
+
+```bash
+python projects/livestock-counting/run.py --config projects/livestock-counting/config-herd.yaml
+```
+
 ## Interactive app
 
 ```bash
 python projects/livestock-counting/app.py
 ```
 
-Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another port): upload a video or click the sample, tick the animals to
+Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another port) with two tabs.
+**Count animals**: upload a video or click the sample, tick the animals to
 count, switch the counting line on or off and place it with the sliders (a preview shows it on the
 first frame), choose the confidence and the model, then get the annotated video, the count table,
 the JSON/CSV files and the count sheet. A checkbox enables tiled inference for small, distant
-animals.
+animals. **Herd check**: upload a recording from above, say how many animals there should be, and get
+the page described [below](#the-herd-check).
 
 ## The count sheet
 
@@ -100,9 +112,75 @@ the strip. With so few animals a spot check can only give a wide range: look at 
 Without a line (`--no-line`) the sheet lists the different animals seen, which id switches inflate,
 and it asks where one may be the same as another.
 
+## The herd check
+
+<p align="center"><img src="../../assets/livestock-counting/herd-field.jpg" alt="The herd check: a pasture from above with a number on each of 35 cows, a drawn fence, one cow outside it, six standing apart, and the way cow 17 has walked"></p>
+
+A drone hovers over the pasture for half a minute. The run writes `sample-herd_herd.html`, one file
+of 5 MB that opens with a double click, for whoever has to know that all animals are there:
+
+- **Field.** The recording with a number on every animal. The numbers stay with the animals while
+  the drone drifts. Type how many there should be and the page says "1 missing". Draw the fence and
+  it says who is outside; say from how many cow lengths an animal *stands apart*, which can mean
+  that it is lame, ill or calving. Click one for its picture, its coat, its way and its neighbour,
+  give it a tag and a note, or take it out; add one that was missed.
+- **To check.** The program asks about three: No. 6 stands flank to flank with No. 5, No. 23 is cut
+  by the edge of the picture, No. 26 was found with little certainty. All three are cows.
+- **Herd book.** The animals of the herd with tag, coat and picture, typed, pasted or taken over from
+  a round. It is shared by all recordings opened in this browser, can be saved as a file, and is
+  compared with the round by number and by coat: "black 7 of 8" says where to look.
+- **Rounds.** Date, pasture and pilot, how many were there, who was missing, outside or to be looked
+  at; earlier rounds below, and a CSV file.
+
+<p align="center"><img src="../../assets/livestock-counting/herd-book.jpg" alt="The herd book: 35 animals by coat, in the book and on this round, and the list with a picture, a tag, a coat and a note for each"></p>
+
+**It does not recognise a cow.** Which number is which tag is said by a person, who gets the pictures
+with the same coat to choose from. Letting the program choose by the pattern of the coat was tried
+between two parts of the sample: the right animal came first for 7 to 13 of 35, too few.
+
+**How it works.** The picture is searched every half second. Corners in the grass say how the drone
+moved, so that every find gets a place on the field, and there an animal is a slow thing that cannot
+jump ([`field.py`](field.py), [`herd.py`](herd.py)). One that is not found keeps its place. Half an
+animal found beside the whole one is dropped. The outlines often take in the shadow; it falls to the
+same side everywhere, which is how it is told from a black patch and left out of the coat.
+
+**Measured on the sample** (35 s, 1920×1080, the drone moves up to 59 pixels):
+
+| | Result |
+|---|---|
+| Animals | 35 of 35, counted by eye |
+| Same animal, same number | 35 of 35, compared at 7 moments |
+| Coat | 34 of 35 as named by eye: No. 6, white with small black spots, is called white |
+| First and second half as two recordings | 35 and 35 |
+| 160 shorter pieces of 6, 10 and 16 s, from the sample and four other encodings of it | 35 in 154, 34 in the other 6 |
+| Searched every 1 or 2 s instead of 0.5 s (20 runs) | 35 in 19, 36 in one |
+
+The rules were set on this same recording, so another herd will do worse; no second one was at hand.
+The last two rows show only that the result does not hang on a thread. The run took 78 s on an RTX
+5070 Ti and 17 minutes on the CPU (Intel Core i5-14600K), both
+while other programs were running.
+
+**What it needs.** A view straight down, animals of about 85 pixels, a drone that hovers. The large
+model is needed: from above the smaller ones take most cows for birds. On another recording, of
+several hundred sheep, even that one found next to none. All animals must be in one picture; it does not put
+several together. Distances are in cow lengths until you type how long one is, and a pasture on a
+slope is measured as if it were flat.
+
+| Key in [`config-herd.yaml`](config-herd.yaml) | Default | Meaning |
+|---|---|---|
+| `herd.every_s` | `0.5` | how often the picture is searched |
+| `herd.start_score` | `0.3` | a find this sure begins a new animal; weaker ones, down to `model.confidence`, only continue one |
+| `herd.reach`, `herd.walk` | `0.45`, `0.5` | an animal is looked for this many body lengths from where it was, and this much further per second |
+| `herd.least_s`, `herd.least_share` | `3.0`, `0.35` | found for less time, or in fewer of the pictures: not an animal |
+| `page.expected`, `page.apart` | `null`, `2.5` | how many there should be; from how many lengths one stands apart. Both can be changed on the page |
+| `page.width`, `page.fps`, `page.crf` | `1280`, `10`, `32` | the page's copy of the video |
+
+Without the `page` section no page is written. `sample-herd_summary.csv` has one row per animal.
+
 ## Configuration
 
-Everything lives in [`config.yaml`](config.yaml); the main keys:
+The counting is set in [`config.yaml`](config.yaml), the herd check in its own file (see
+[above](#the-herd-check)); the main keys:
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -257,7 +335,8 @@ elevated or drone footage of small animals, and the larger `model.imgsz` is the 
 3. **Count again on pictures**: one per crossing, add or remove an animal, keep both numbers. The
    sheet has the first version, without a server.
 4. **Where is which herd**: animals per field today, days on each pasture, earlier seasons, and an
-   export for the farm's herd program.
+   export for the farm's herd program. The [herd check](#the-herd-check) keeps rounds in a browser;
+   shared records and pastures larger than one picture are missing.
 5. **Ear tags beside the count.** A tag reader says who passed, the count says how many passed
    without being read.
 
@@ -288,10 +367,16 @@ by [Gzen92](https://commons.wikimedia.org/wiki/User:Gzen92), own work, 30 Septem
 H.264. The bundled `sample.mp4`, the demo GIF and the annotated outputs are adaptations of it and
 are shared under the same CC BY-SA 4.0 licence.
 
+The herd check's `sample-herd.mp4` is made from
+[“A Herd Of Cattle Feeding On The Pasture Grass”](https://www.pexels.com/video/a-herd-of-cattle-feeding-on-the-pasture-grass-2766950/)
+by Tom Fisk, Pexels 2766950, [Pexels License](https://www.pexels.com/license/). Changes: the first
+half second cut off, made smaller from 4K to 1920×1080, 10 frames a second, noise smoothed, no sound,
+VP9. The pictures of the herd check above are made from it.
+
 ## Licence notes
 
-The code in this folder is AGPL-3.0, like the rest of the repository. The default model,
-`yolo26n-seg.pt`, is downloaded from Ultralytics on first run and is not part of the
+The code in this folder is AGPL-3.0, like the rest of the repository. The default models,
+`yolo26n-seg.pt` and, for the herd check, `yolo26x-seg.pt`, are downloaded from Ultralytics on first run and are not part of the
 repository; Ultralytics publishes its pretrained models under AGPL-3.0 (or its Enterprise
 licence). According to the
 [Ultralytics segmentation docs](https://docs.ultralytics.com/tasks/segment/), the YOLO26

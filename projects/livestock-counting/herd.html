@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herd check</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.pillnote{display:inline-flex;align-items:center;gap:8px} .pillnote b{color:var(--ink)} .pillnote i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pink)}
+.row,.stack{display:flex;gap:8px;flex-wrap:wrap;align-items:center} .stack button{padding:5px 12px}
+.key i{border-radius:50%;width:12px;background:none;border:2px solid} .key .x{display:flex;gap:7px;align-items:center} .key input{width:62px;padding:2px 8px}
+.hint{position:absolute;left:12px;bottom:12px;background:var(--ink);color:#0b0814;border-radius:999px;padding:5px 14px;font-size:13px;pointer-events:none}
+.sum{display:flex;align-items:flex-end;gap:14px} .sum>b{font:700 52px/.86 var(--sans);letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums} .sum span{color:var(--soft)} .sum strong{display:block;font-size:17px;color:var(--ink);font-weight:650} .sum strong.short{color:var(--pink)}
+.sum label{margin-left:auto;color:var(--soft);font-size:13px;display:grid;gap:4px} .sum input{width:84px;color:var(--ink);font-size:15px}
+.coats{display:grid;gap:2px;margin-top:14px} .coats button{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:8px;align-items:center;text-align:left;border-color:transparent;background:none;border-radius:8px;padding:4px 8px} .coats button[aria-pressed=true]{background:var(--ink)} .coats em{font-style:normal;color:var(--pink)} .coats button[aria-pressed=true] em{color:#a3123f} .coats b{font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:16px;height:12px;border-radius:3px;border:1px solid rgba(241,238,251,.34);vertical-align:-1px}
+.one{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px} .one>img,.one>div:first-child{width:112px;height:157px;object-fit:cover;border-radius:10px;background:var(--well)} .one h2{font-size:19px;margin:0 0 4px} .one p{margin:0 0 6px;color:var(--soft)}
+.why{margin:10px 0 8px;color:var(--pink)}
+h3{font-size:13px;font-weight:600;color:var(--soft);margin:14px 0 6px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0} .fields label{color:var(--soft);font-size:13px;display:grid;gap:4px} .fields .all{grid-column:1/-1} .fields select,.fields input,.fields textarea{width:100%;color:var(--ink);font-size:14px}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px} .pics button{padding:0;border-radius:10px;overflow:hidden;font-size:12px;display:grid} .pics img,.pics i{display:block;width:100%;height:84px;object-fit:cover;background:var(--well)} .pics span{padding:3px 4px;overflow:hidden;text-overflow:ellipsis}
+.book{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
+.thumb{width:42px;height:58px;object-fit:cover;background:var(--well);border-radius:6px;display:block} [data-i]{cursor:pointer} tbody tr[data-i]:hover{background:var(--raise)} td{vertical-align:middle} td input{width:100%;min-width:90px} td.n{white-space:normal;min-width:180px} .bad{color:var(--pink)}
+.plot+.plot,.wrap+h2{margin-top:20px} h2.gap{margin-top:22px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#0b0814;border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;z-index:9;max-width:94vw} .toast button{background:#0b0814;color:var(--ink);padding:3px 12px} .toast span{padding-right:8px}
+@media (max-width:960px){ .stage{height:56vw} .book{grid-template-columns:minmax(0,1fr)} }
+</style>
+</head>
+<body>
+<header><h1><span id="name">Herd check</span><i>.</i></h1>
+  <nav><button data-go="floor" aria-current="page">Field</button><button data-go="book">Herd book</button><button data-go="rounds">Rounds</button></nav>
+  <button id="checks" class="pillnote"></button><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="floor" class="split">
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;top:12px"><button id="marks" aria-pressed="true">Numbers</button><button id="paths" aria-pressed="false">Paths</button><button id="fence">Draw the fence</button><button id="unfence" hidden>Remove the fence</button><button id="add">Add a missed one</button></div><div class="hint" id="hint" hidden></div></div>
+      <div class="key"><span><i style="border-color:var(--sky)"></i>stands apart</span><span><i style="border-color:var(--pink)"></i>outside the fence</span><span class="x"><label for="far">Apart from</label><input id="far" type="number" min="0.5" max="50" step="0.5"><span id="far-unit"></span></span></div></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="book" class="page" hidden><div class="book">
+    <div>
+      <div class="plot"><h2>The herd</h2><div class="fields" style="margin-top:0"><label class="all">Name<input id="b-name" maxlength="60" autocomplete="off"></label><label>Animals in all<input id="b-expected" type="number" min="0" max="9999"></label><label>Length of one, m<input id="b-metres" type="number" min="0.3" max="4" step="0.1" placeholder="not said"></label></div>
+        <div class="stack"><button id="b-save">Save the book</button><button id="b-open">Open a book</button></div><input id="b-file" type="file" accept=".json" hidden></div>
+      <div class="plot"><h2>Add animals</h2><div class="fields" style="margin-top:0"><label class="all">One in each line: tag, coat, note<textarea id="b-text" rows="4" placeholder="0417, red&#10;0418, black and white, lame in May"></textarea></label></div>
+        <div class="stack"><button id="b-add" class="go">Add these</button><button id="b-all">Add all of this round</button></div></div>
+    </div>
+    <div><div class="facts" id="b-facts"></div><div class="wrap"><table><thead><tr><th>Coat</th><th>In the book</th><th>On this round</th><th>Missing</th></tr></thead><tbody id="b-coats"></tbody></table></div>
+      <h2 class="gap">Animals in the book</h2><div class="wrap"><table><thead><tr><th></th><th>Tag</th><th>Coat</th><th>This round</th><th>Note</th><th></th></tr></thead><tbody id="b-body"></tbody></table></div></div>
+  </div></div>
+  <div id="rounds" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="plot"><h2>This round</h2><div class="fields" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:0"><label>Date and time<input id="r-date" type="datetime-local"></label><label>Pasture<input id="r-place" maxlength="60" autocomplete="off"></label><label>Flown by<input id="r-by" maxlength="60" autocomplete="off"></label><label>Note<input id="r-note" maxlength="200" autocomplete="off"></label></div>
+      <div class="stack"><button id="r-close" class="go">Write it down</button><button id="csv">Save as CSV</button><button id="work-save">Save my work</button><button id="work-open">Open saved work</button></div><input id="work-file" type="file" accept=".json" hidden></div>
+    <h2 class="gap">Rounds so far</h2><div class="wrap"><table><thead><tr><th>Date</th><th>Pasture</th><th>Counted</th><th>Should be</th><th>Missing</th><th>Outside</th><th>To look at</th><th>By</th><th>Note</th><th></th></tr></thead><tbody id="r-body"></tbody></table></div>
+    <h2 class="gap">Animals on this round</h2><div class="wrap"><table><thead><tr><th>No.</th><th></th><th>Tag</th><th>Coat</th><th>Walked</th><th>Nearest</th><th>Where</th><th>Note</th><th>To check</th></tr></thead><tbody id="t-body"></tbody></table></div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by herd_page.py
+/*PLAYER.JS*/
+const LEN=DATA.parts[0][1], INK="#f1eefb", PINK="#f8608d", SKY="#45a5e0", VIOLET="#a58ef9", ONE=DATA.one, MANY=DATA.many, COATS=DATA.coats;
+const things=n=>`${n} ${n===1?ONE:MANY}`, big=s=>s.charAt(0).toUpperCase()+s.slice(1), text=(v,n=200)=>String(v??"").trim().slice(0,n), num=(v,a,b)=>v===""||v===null||v===undefined||!isFinite(+v)?null:Math.min(b,Math.max(a,+v));
+const TINT={black:"#17141f","black and white":"linear-gradient(115deg,#17141f 50%,#f1eefb 50%)",white:"#f1eefb",red:"#a5522b","red and white":"linear-gradient(115deg,#a5522b 50%,#f1eefb 50%)"}, sw=c=>`<span class="sw" style="background:${TINT[c]||"#6d6880"}"></span>`;
+const photoOf=o=>/^[A-Za-z0-9+/=]+$/.test(o.photo||"")?`data:image/jpeg;base64,${o.photo}`:"", pic=(o,cls)=>photoOf(o)?`<img class="${cls}" src="${photoOf(o)}" alt="">`:`<div class="${cls}"></div>`;
+
+/* ---- what a person decided ---- of this recording, by animal: tag, coat, note, look (go and see it), gone (no animal),
+   sure (answered); added by hand; fence: corners on the field. The herd book is one for all recordings: animals
+   {tag, coat, note, photo}, how many in all, the length of one in metres, and the rounds ---- */
+const store=memory("herd:"+DATA.key), S=store.all, EMPTY=()=>({tag:{},coat:{},note:{},look:{},gone:{},sure:{},added:[],fence:[],apart:DATA.apart,round:{date:"",place:"",by:"",note:""}});
+const shelf=memory("herdbook"), B=shelf.all, BLANK=()=>({name:"",expected:null,metres:null,animals:[],rounds:[]});
+for(const [k,v] of Object.entries(EMPTY())) S[k]??=v;
+for(const [k,v] of Object.entries(BLANK())) B[k]??=v;
+let undo=[], sel="", page="floor", T=0, marks=true, paths=false, coat="", drawing=null, adding=false;
+const put=(o,e,d)=>{ for(const k in o) delete o[k]; Object.assign(o,e,d); };
+function change(f,said){ undo.push(JSON.stringify([S,B])); if(undo.length>30) undo.shift(); f(); store.keep(); shelf.keep(); refresh(); if(said) toast(said,true); }
+function restore(t){ const [s,b]=JSON.parse(t); put(S,EMPTY(),s); put(B,BLANK(),b); store.keep(); shelf.keep(); refresh(); }
+function toast(t,back){ document.querySelector(".toast")?.remove(); const d=document.createElement("div"); d.className="toast"; d.setAttribute("role","status"); d.innerHTML=`<span>${esc(t)}</span>${back?"<button>Undo</button>":""}`; document.body.append(d); d.querySelector("button")?.addEventListener("click",()=>{ if(undo.length) restore(undo.pop()); d.remove(); }); setTimeout(()=>d.remove(),6000); }
+
+/* ---- the field: animals stand on it, the drone moves over it ---- */
+const mix=(l,t)=>{ const q=Math.min(l.length-1,Math.max(0,t/DATA.step)), i=Math.min(l.length-1,Math.floor(q)), j=Math.min(l.length-1,i+1), f=q-i; return l[i].map((v,k)=>v+(l[j][k]-v)*f); };
+let way=[1,0,0,0,1,0,0,0,1], wayAt=-1; const look=t=>{ if(t!==wayAt&&DATA.ways.length){ way=mix(DATA.ways,t); wayAt=t; } return way; };
+const through=(h,[x,y])=>{ const w=h[6]*x+h[7]*y+h[8]; return [(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]; };
+const back=h=>{ const [a,b,c,d,e,f,g,i,j]=h; return [e*j-f*i,c*i-b*j,b*f-c*e,f*g-d*j,a*j-c*g,c*d-a*f,d*i-e*g,b*g-a*i,a*e-b*d]; };
+const spot=(a,t)=>a.at.length>1?mix(a.at,t):a.at[0], seen=(p,t)=>through(look(t),p);
+const inside=([x,y],l)=>{ let q=false; for(let i=0,j=l.length-1;i<l.length;j=i++){ const [a,b]=l[i],[c,d]=l[j]; if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a) q=!q; } return q; };
+const metres=()=>num(B.metres,.3,4), far=n=>{ const m=metres(); return m?`${(n*m).toFixed(n*m<10?1:0)} m`:`${n.toFixed(1)} length${n.toFixed(1)==="1.0"?"":"s"}`; };
+
+let herd=[], byId=new Map(), last={};
+function build(){ herd=[...DATA.animals,...S.added].map(d=>({...d,coat:S.coat[d.id]||d.coat,or:S.coat[d.id]?"":d.or||"",tag:S.tag[d.id]||"",note:S.note[d.id]||"",look:!!S.look[d.id],gone:!!S.gone[d.id],asks:S.gone[d.id]||S.sure[d.id]?[]:d.asks})); let n=Math.max(0,...DATA.animals.map(a=>a.no)); for(const a of herd) if(a.mine) a.no=++n; byId=new Map(herd.map(a=>[a.id,a])); last=state(Math.max(0,LEN-1/DATA.fps)); }
+const walks=a=>a.walked>=1, live=()=>herd.filter(a=>!a.gone), name=a=>a.tag?a.tag:`No. ${a.no}`, words=a=>`${a.coat}${a.or?` or ${a.or}`:""}`;
+/* where everybody is at a moment, who stands apart and who is outside */
+function state(t){ const l=live(), p=l.map(a=>spot(a,t)), r=new Map(); l.forEach((a,i)=>{ let best=1e9, who=null; l.forEach((b,j)=>{ if(i===j) return; const d=Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1])/DATA.unit; if(d<best){ best=d; who=b; } }); r.set(a.id,{at:p[i],near:who,far:best,apart:!!who&&best>=S.apart,out:S.fence.length>2&&!inside(p[i],S.fence)}); }); return r; }
+let nowAt=-1, nowKey="", nowIs=new Map(); const now=()=>{ const k=JSON.stringify([S.fence,S.apart,S.added.length,S.gone]); if(nowAt!==T||nowKey!==k){ nowIs=state(T); nowAt=T; nowKey=k; } return nowIs; };
+/* the herd is what was typed; else the book, once it holds about as many as stand here: a book just begun says nothing */
+const expected=()=>num(B.expected,0,9999)??(B.animals.length>=.8*live().length&&B.animals.length?B.animals.length:DATA.expected??null), placed=()=>new Map(live().filter(a=>a.tag).map(a=>[a.tag,a])), unseen=()=>{ const p=placed(); return B.animals.filter(b=>!p.has(b.tag)); };
+
+/* ---- the picture ---- */
+const P=player({data:DATA,clip:CLIP,label:"The pasture from above",leap:5,speeds:[.5,1,2,4,8],speed:1,tick(){},
+  pick:([x,y])=>{ if(drawing||adding) return null; let best=null, d=.62*DATA.unit; for(const [id,q] of now()){ const [a,b]=seen(q.at,T), e=Math.hypot(a-x,b-y); if(e<d){ d=e; best=id; } } return best; },
+  name:i=>{ const a=byId.get(i), q=now().get(i); return `${name(a)}, ${words(a)}${q?.near?`, ${far(q.far)} from ${name(q.near)}`:""}`; },
+  choose(i,at){ if(drawing){ const p=through(back(look(T)),at); if(drawing.length>2&&Math.hypot(...seen(drawing[0],T).map((v,k)=>v-at[k]))*P.view.k<16) closeFence(); else { drawing.push(p.map(v=>Math.round(v*10)/10)); hint(); P.draw(); } } else if(adding) addHere(at); else if(i) open(i); },
+  paint(p){ T=p.v; $("now").textContent=clock(T); const c=p.ctx, k=p.view.k, h=look(T), line=(l,close)=>{ c.beginPath(); l.forEach((q,i)=>{ const [x,y]=p.scr(through(h,q)); i?c.lineTo(x,y):c.moveTo(x,y); }); if(close) c.closePath(); };
+    c.save(); c.beginPath(); c.rect(p.view.x,p.view.y,DATA.width*k,DATA.height*k); c.clip();
+    const f=drawing||S.fence; if(f.length){ line(f,!drawing); c.lineWidth=5; c.strokeStyle="rgba(0,0,0,.45)"; c.stroke(); c.lineWidth=2; c.strokeStyle=INK; c.setLineDash([9,6]); c.stroke(); c.setLineDash([]); if(drawing) for(const q of f){ const [x,y]=p.scr(through(h,q)); c.fillStyle=INK; c.beginPath(); c.arc(x,y,5,0,7); c.fill(); } }
+    for(const [id,q] of now()){ const a=byId.get(id), on=id===sel, [x,y]=p.scr(seen(q.at,T)), r=.56*DATA.unit*k, plain=!on&&!q.out&&!q.apart, col=on?INK:q.out?PINK:q.apart?SKY:VIOLET, dim=coat&&a.coat!==coat;
+      if((paths||on)&&a.at.length>1){ line(a.at.slice(0,Math.floor(T/DATA.step)+1).concat([q.at])); c.lineWidth=2; c.strokeStyle=col; c.globalAlpha=dim?.2:.9; c.stroke(); }
+      if(marks||on){ c.globalAlpha=dim?.25:1; if(!plain){ c.beginPath(); c.arc(x,y,r,0,7); c.lineWidth=on?5:4; c.strokeStyle="rgba(0,0,0,.45)"; c.stroke(); c.lineWidth=on?3:2; c.strokeStyle=col; c.stroke(); } if(plain&&r<16){ c.fillStyle=col; c.beginPath(); c.arc(x,y,3.5,0,7); c.fill(); } else if(!dim) p.pill(a.tag||String(a.no),x,y-r*(plain?.62:1)+4,col); } c.globalAlpha=1; }
+    c.restore(); tell(); },
+  strip(X,w){ const m=DATA.moving, top=Math.max(4,...m), s=(w-8)/LEN*DATA.step; return `<g>${m.map((n,i)=>`<rect x="${X(i*DATA.step)}" width="${Math.max(1,s-1)}" y="${28-26*n/top}" height="${26*n/top}" fill="#6f45f2"><title>${n} on the move</title></rect>`).join("")}</g>`; }});
+const clock=t=>{ const q=Math.floor(t+1e-6); return `${Math.floor(q/60)}:${two(q%60)}`; };
+P.R.axis=(X,y,a,b,n)=>{ const step=[5,10,15,30,60,120,300,600,1200].find(s=>(b-a)/s<=n)||3600; let g=""; for(let t=0;t<=b+1e-6;t+=step) g+=`<text x="${X(t)}" y="${y}" text-anchor="${t<step*.3?"start":b-t<step*.3?"end":"middle"}">${clock(t)}</text>`; return g; };
+$("marks").onclick=()=>{ marks=!marks; $("marks").setAttribute("aria-pressed",marks); P.draw(); };
+$("paths").onclick=()=>{ paths=!paths; $("paths").setAttribute("aria-pressed",paths); P.draw(); };
+
+/* ---- the fence ---- */
+function hint(t){ const s=t||(drawing?drawing.length>2?"Click the first corner to close the fence":"Click the corners of the pasture, one after the other":adding?`Click the ${ONE} that was missed`:""); $("hint").textContent=s; $("hint").hidden=!s; $("stage").classList.toggle("pick",!!s); $("fence").textContent=drawing?drawing.length>2?"Close the fence":"Stop drawing":S.fence.length?"Draw the fence again":"Draw the fence"; $("unfence").hidden=!S.fence.length||!!drawing; $("add").setAttribute("aria-pressed",adding); }
+function closeFence(){ const l=drawing; drawing=null; if(l.length>2) change(()=>S.fence=l,"The fence is drawn"); hint(); P.draw(); }
+$("fence").onclick=()=>{ adding=false; if(drawing) closeFence(); else { P.video.pause(); drawing=[]; hint(); P.draw(); } };
+$("unfence").onclick=()=>{ change(()=>S.fence=[],"The fence is removed"); hint(); };
+$("far").onchange=e=>{ const m=metres()||1, v=num(e.target.value,.1,500); change(()=>S.apart=v===null?DATA.apart:Math.max(.2,v/m)); };
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&(drawing||adding)){ drawing=null; adding=false; hint(); P.draw(); } });
+
+/* ---- one that was missed ---- */
+$("add").onclick=()=>{ drawing=null; adding=!adding; if(adding) P.video.pause(); hint(); P.draw(); };
+function addHere([x,y]){ adding=false; const v=P.video, c=document.createElement("canvas"), w=DATA.unit*1.3, k=(v.videoWidth||DATA.width)/DATA.width; c.width=150; c.height=210; if(v.videoWidth) c.getContext("2d").drawImage(v,(x-w*.36)*k,(y-w/2)*k,w*.72*k,w*k,0,0,150,210); const id="m"+Date.now().toString(36), at=through(back(look(T)),[x,y]).map(q=>Math.round(q*10)/10);
+  change(()=>{ S.added=[...S.added,{id,mine:true,coat:"black",or:"",at:[at],walked:0,asks:[],photo:v.videoWidth?c.toDataURL("image/jpeg",.84).split(",")[1]:""}]; sel=id; },`One ${ONE} added. Say what coat it has.`); hint(); }
+
+/* ---- beside the picture ---- */
+const coatTable=()=>COATS.map(c=>({c,n:live().filter(a=>a.coat===c).length,book:B.animals.filter(b=>b.coat===c).length})).filter(q=>q.n||q.book), options=v=>COATS.map(c=>`<option${c===v?" selected":""}>${c}</option>`).join("");
+function verdict(){ const n=live().length, e=expected(); return e===null?"":e===n?"All are here":n<e?`${e-n} missing`:`${n-e} too many`; }
+function panel(){ const a=byId.get(sel), e=expected(), n=live().length;
+  $("panel").innerHTML=`<section><div class="sum"><b>${n}</b><span><strong class="${e!==null&&n<e?"short":""}">${verdict()||big(n===1?ONE:MANY)}</strong><span id="tell"></span></span><label>Should be<input id="p-expected" type="number" min="0" max="9999" value="${e??""}"></label></div>
+  <div class="coats">${coatTable().map(q=>`<button data-coat="${q.c}" aria-pressed="${coat===q.c}">${sw(q.c)}<span>${big(q.c)}</span><em>${B.animals.length&&q.book>q.n?`${q.book-q.n} missing`:""}</em><b>${q.n}</b></button>`).join("")}</div></section>${a?one(a):`<section class="muted">No ${ONE} was found.</section>`}`; tell(); }
+function one(a){ const book=B.animals.find(b=>b.tag===a.tag), like=a.tag||a.gone?[]:unseen().filter(b=>b.coat===a.coat||b.coat===a.or);
+  return `<section><div class="one">${pic(a,"")}<div><h2>${esc(name(a))}</h2><p>${sw(a.coat)} ${esc(big(words(a)))}</p>${a.gone?`<p>not ${/^[aeiou]/.test(ONE)?"an":"a"} ${ONE}</p>`:`<p>${a.mine?"added by hand":walks(a)?`walked ${far(a.walked)}`:"hardly moved"}</p><p id="near"></p>`}${book?.note?`<p>${esc(book.note)}</p>`:""}</div></div>
+  ${a.asks.map(q=>`<p class="why">${esc(q)}</p>`).join("")}${a.asks.length?`<div class="stack"><button class="go" data-sure>Yes, that is right</button><button data-gone>No, take it out</button></div>`:""}
+  <div class="fields"><label>Tag<input id="e-tag" maxlength="20" value="${esc(a.tag)}" autocomplete="off"></label><label>Coat<select id="e-coat">${options(a.coat)}</select></label><label class="all">Note for this round<input id="e-note" maxlength="200" value="${esc(a.note)}" placeholder="limps, thin, alone" autocomplete="off"></label></div>
+  <div class="stack"><button data-look aria-pressed="${a.look}">Go and see it</button>${a.asks.length?"":`<button data-gone>${a.gone?"Put it back":a.mine?"Take it out":`Not ${/^[aeiou]/.test(ONE)?"an":"a"} ${ONE}`}</button>`}</div></section>
+  ${like.length?`<section><h2>Which one is it?</h2><div class="pics">${like.slice(0,12).map(b=>`<button data-is="${esc(b.tag)}" title="${esc(b.note)}">${photoOf(b)?`<img src="${photoOf(b)}" alt="">`:"<i></i>"}<span>${esc(b.tag)}</span></button>`).join("")}</div>${like.length>12?`<p class="cap">and ${like.length-12} more with this coat</p>`:""}</section>`:""}`; }
+/* the lines that change while it plays */
+function tell(){ const s=now(), l=[...s.values()], out=l.filter(q=>q.out).length, ap=l.filter(q=>q.apart).length, q=s.get(sel), t=$("tell"), n=$("near"); if(t) t.textContent=[out?`${out} outside the fence`:"",ap?`${ap} ${ap===1?"stands":"stand"} apart`:""].filter(Boolean).join(", ")||"nobody stands apart"; if(n) n.textContent=q?.near?`${far(q.far)} from ${name(q.near)}${q.out?", outside the fence":""}`:""; }
+function open(id){ if(!byId.has(id)) return; sel=id; panel(); P.draw(); $("panel").scrollTop=0; }
+/* a tag belongs to one animal; a new tag goes into the book */
+function tagIt(a,tag){ tag=text(tag,20); change(()=>{ if(!tag){ delete S.tag[a.id]; return; } for(const k in S.tag) if(S.tag[k]===tag) delete S.tag[k]; S.tag[a.id]=tag; if(!B.animals.some(b=>b.tag===tag)) B.animals=[...B.animals,{tag,coat:a.coat,note:"",photo:a.photo||""}]; else B.animals=B.animals.map(b=>b.tag===tag&&!b.photo?{...b,photo:a.photo||""}:b); },tag?`No. ${a.no} is ${tag}`:""); }
+$("panel").onclick=e=>{ const g=k=>e.target.closest(`[data-${k}]`), a=byId.get(sel); let q; if(q=g("coat")){ coat=coat===q.dataset.coat?"":q.dataset.coat; panel(); P.draw(); return; } if(!a) return;
+  if(q=g("is")) tagIt(a,q.dataset.is);
+  else if(g("sure")) change(()=>S.sure[a.id]=1);
+  else if(g("look")) change(()=>{ if(a.look) delete S.look[a.id]; else S.look[a.id]=1; });
+  else if(g("gone")) change(()=>{ if(a.mine){ S.added=S.added.filter(b=>b.id!==a.id); for(const k of ["tag","coat","note","look"]) delete S[k][a.id]; } else if(a.gone) delete S.gone[a.id]; else { S.gone[a.id]=1; delete S.tag[a.id]; } },a.gone?"":`${name(a)} taken out`); };
+$("panel").addEventListener("change",e=>{ const a=byId.get(sel), v=e.target.value, set=k=>change(()=>{ if(text(v)) S[k][a.id]=text(v); else delete S[k][a.id]; }); if(e.target.id==="p-expected") change(()=>B.expected=num(v,0,9999)); else if(!a) return; else if(e.target.id==="e-tag") tagIt(a,v); else if(e.target.id==="e-coat") set("coat"); else if(e.target.id==="e-note") set("note"); });
+
+/* ---- the herd book ---- */
+function clean(b){ if(!b||typeof b!=="object"||!Array.isArray(b.animals)) return null; const tags=new Set(), animals=[]; for(const a of b.animals){ const tag=text(a?.tag,20); if(!tag||tags.has(tag)) continue; tags.add(tag); animals.push({tag,coat:COATS.includes(a.coat)?a.coat:COATS[0],note:text(a.note),photo:photoOf(a)?a.photo:""}); }
+  const rounds=(Array.isArray(b.rounds)?b.rounds:[]).filter(r=>r&&typeof r==="object").map(r=>({key:text(r.key,40),date:text(r.date,20),place:text(r.place,60),by:text(r.by,60),note:text(r.note),found:num(r.found,0,9999)??0,expected:num(r.expected,0,9999),missing:(Array.isArray(r.missing)?r.missing:[]).map(t=>text(t,20)),outside:num(r.outside,0,9999),look:(Array.isArray(r.look)?r.look:[]).map(t=>text(t,40))})); return {name:text(b.name,60),expected:num(b.expected,0,9999),metres:num(b.metres,.3,4),animals,rounds}; }
+const fact=(v,s,bad)=>`<div><b${bad?' class="bad"':""}>${v}</b><span>${s}</span></div>`, save=(o,file)=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:"application/json"})); a.download=file; a.click(); }, read=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; try{ return JSON.parse(await f.text())||{}; }catch{ return {}; } };
+function bookPage(){ const p=placed(), u=unseen(), n=B.animals.length; for(const [id,v] of [["b-name",B.name],["b-expected",B.expected??""],["b-metres",B.metres??""]]) if(document.activeElement!==$(id)) $(id).value=v; $("b-expected").placeholder=n||"";
+  $("b-facts").innerHTML=fact(n,"in the book")+fact(n-u.length,"named on this round")+fact(u.length,"not named yet")+fact(live().filter(a=>!a.tag).length,"on this round without a tag");
+  $("b-coats").innerHTML=coatTable().map(q=>`<tr><td>${sw(q.c)} ${big(q.c)}</td><td>${q.book}</td><td>${q.n}</td><td class="${q.book>q.n?"bad":""}">${n?q.book>q.n?q.book-q.n:q.n>q.book?`${q.n-q.book} more than in the book`:"none":'<span class="muted">the book is empty</span>'}</td></tr>`).join("");
+  $("b-body").innerHTML=B.animals.map((b,i)=>{ const a=p.get(b.tag); return `<tr><td>${pic(b,"thumb")}</td><td><b style="color:var(--ink)">${esc(b.tag)}</b></td><td><select data-bcoat="${i}" aria-label="Coat of ${esc(b.tag)}">${options(b.coat)}</select></td><td>${a?`<button data-show="${a.id}">Show No. ${a.no}</button>`:'<span class="bad">not named</span>'}</td><td><input data-bnote="${i}" value="${esc(b.note)}" maxlength="200" aria-label="Note on ${esc(b.tag)}"></td><td><button data-bdrop="${i}" aria-label="Take ${esc(b.tag)} out of the book" title="Take it out of the book">✕</button></td></tr>`; }).join("")||'<tr><td colspan="6" class="muted">Nobody yet. Paste the herd list on the left, or add all of this round.</td></tr>'; }
+$("b-name").onchange=e=>change(()=>B.name=text(e.target.value,60)); $("b-expected").onchange=e=>change(()=>B.expected=num(e.target.value,0,9999)); $("b-metres").onchange=e=>change(()=>B.metres=num(e.target.value,.3,4));
+$("b-add").onclick=()=>{ const have=new Set(B.animals.map(b=>b.tag)), l=[], odd=[]; for(const line of $("b-text").value.split(/\r?\n/)){ const [t,c,...m]=line.split(/[,;\t]/).map(s=>text(s)); const tag=text(t,20); if(!tag) continue; if(have.has(tag)){ odd.push(tag); continue; } const want=(c||"").toLowerCase().replace(/\s*[&/+]\s*/g," and ").replace(/^white and (black|red)$/,"$1 and white"); if(c&&!COATS.includes(want)){ odd.push(tag); continue; } have.add(tag); l.push({tag,coat:want||COATS[0],note:text(m.join(", ")),photo:""}); } if(!l.length){ toast(odd.length?`Not added: ${odd.slice(0,5).join(", ")}. Already in the book, or a coat other than ${COATS.join(", ")}.`:"Write one animal in each line first."); return; } $("b-text").value=""; change(()=>B.animals=[...B.animals,...l],`${l.length} added${odd.length?`, not ${odd.slice(0,5).join(", ")}`:""}`); };
+$("b-all").onclick=()=>{ const have=new Set(B.animals.map(b=>b.tag)), l=live().filter(a=>!a.tag); if(!l.length){ toast("All of this round have a tag."); return; } change(()=>{ let n=0; for(const a of l){ let tag; do tag=`N${++n}`; while(have.has(tag)); have.add(tag); S.tag[a.id]=tag; B.animals=[...B.animals,{tag,coat:a.coat,note:"",photo:a.photo||""}]; } },`${l.length} added as N1, N2 and so on. Give them their tags on the field.`); };
+$("b-body").addEventListener("change",e=>{ const {bcoat,bnote}=e.target.dataset, i=+(bcoat??bnote); if(bcoat===undefined&&bnote===undefined) return; change(()=>B.animals=B.animals.map((b,k)=>k===i?{...b,...(bcoat!==undefined?{coat:e.target.value}:{note:text(e.target.value)})}:b)); });
+$("b-body").onclick=e=>{ let q; if(q=e.target.closest("[data-show]")){ go("floor"); open(q.dataset.show); } else if(q=e.target.closest("[data-bdrop]")){ const b=B.animals[+q.dataset.bdrop]; change(()=>{ B.animals=B.animals.filter(x=>x!==b); for(const k in S.tag) if(S.tag[k]===b.tag) delete S.tag[k]; },`${b.tag} taken out of the book`); } };
+$("b-save").onclick=()=>save({herdbook:B},"herd-book.json"); $("b-open").onclick=()=>$("b-file").click();
+$("b-file").onchange=async e=>{ const d=await read(e); if(!d) return; const b=clean(d.herdbook); if(!b){ toast("This is not a herd book."); return; } change(()=>put(B,BLANK(),b),`Book opened: ${b.animals.length} animals, ${b.rounds.length} rounds`); };
+
+/* ---- the rounds ---- */
+const where=a=>{ const q=last.get(a.id); return !q?"":q.out?"outside the fence":q.apart?"apart":"in the herd"; }, day=s=>s?s.replace("T",", "):"–";
+function roundsPage(){ const l=live(), e=expected(), q=[...last.values()], still=l.filter(a=>!a.mine&&!walks(a)).length; for(const k of ["date","place","by","note"]) if(document.activeElement!==$("r-"+k)) $("r-"+k).value=S.round[k]||"";
+  $("facts").innerHTML=fact(l.length,`${MANY} counted${herd.some(a=>a.gone||a.mine)?`, the program found ${DATA.animals.length}`:""}`)+(e===null?fact("–","should be there: not said"):fact(e,"should be there",l.length<e))+(S.fence.length?fact(q.filter(x=>x.out).length,"outside the fence at the end",q.some(x=>x.out)):fact("–","outside: no fence drawn"))+fact(q.filter(x=>x.apart).length,`stand apart at the end, ${far(S.apart)} or more`)+fact(still,"walked less than their own length");
+  $("r-close").textContent=B.rounds.some(r=>r.key===DATA.key)?"Write it down again":"Write it down";
+  $("r-body").innerHTML=[...B.rounds].map((r,i)=>[r,i]).sort((a,b)=>b[0].date.localeCompare(a[0].date)).map(([r,i])=>`<tr><td>${esc(day(r.date))}${r.key===DATA.key?' <span class="muted">(this one)</span>':""}</td><td>${esc(r.place)||"–"}</td><td>${r.found}</td><td>${r.expected??"–"}</td><td class="n ${r.expected!==null&&r.found<r.expected?"bad":""}">${r.expected===null?"–":Math.max(0,r.expected-r.found)||"none"}${r.missing.length?`<br><span class="muted">not named: ${esc(r.missing.slice(0,8).join(", "))}${r.missing.length>8?` and ${r.missing.length-8} more`:""}</span>`:""}</td><td>${r.outside??"–"}</td><td class="n">${esc(r.look.join(", "))||"–"}</td><td>${esc(r.by)||"–"}</td><td class="n">${esc(r.note)||"–"}</td><td><button data-rdrop="${i}" aria-label="Delete this round" title="Delete this round">✕</button></td></tr>`).join("")||'<tr><td colspan="10" class="muted">No round is written down yet.</td></tr>';
+  $("t-body").innerHTML=herd.map(a=>{ const x=last.get(a.id); return `<tr tabindex="0" data-i="${a.id}"${a.gone?' style="opacity:.5"':""}><td><b style="color:var(--ink)">${a.no}</b></td><td>${pic(a,"thumb")}</td><td>${esc(a.tag)||'<span class="muted">–</span>'}</td><td>${sw(a.coat)} ${esc(words(a))}</td><td>${a.mine?"–":walks(a)?far(a.walked):"hardly"}</td><td>${x?.near?`${far(x.far)}, ${esc(name(x.near))}`:"–"}</td><td class="${x?.out?"bad":""}">${a.gone?"taken out":where(a)}</td><td class="n">${a.look?"<b>go and see it</b> ":""}${esc(a.note)}</td><td class="n bad">${esc(a.asks.join(" "))}</td></tr>`; }).join(""); }
+for(const k of ["date","place","by","note"]) $("r-"+k).onchange=e=>change(()=>S.round[k]=text(e.target.value));
+$("r-close").onclick=()=>{ if(!S.round.date){ toast("Say first when this round was flown."); $("r-date").focus(); return; } const r={key:DATA.key,...S.round,found:live().length,expected:expected(),missing:placed().size?unseen().map(b=>b.tag):[],outside:S.fence.length?[...last.values()].filter(x=>x.out).length:null,look:live().filter(a=>a.look).map(a=>a.note?`${name(a)}: ${a.note}`:name(a)).map(t=>t.slice(0,60))}; change(()=>B.rounds=[...B.rounds.filter(q=>q.key!==DATA.key),r],"The round is written down"); };
+$("r-body").onclick=e=>{ const q=e.target.closest("[data-rdrop]"); if(q) change(()=>B.rounds=B.rounds.filter((_,i)=>i!==+q.dataset.rdrop),"The round is deleted"); };
+const jump=t=>{ const r=t.closest?.("tr[data-i]"); if(r){ go("floor"); open(r.dataset.i); } }; $("t-body").onclick=e=>jump(e.target); $("t-body").onkeydown=e=>{ if(e.key==="Enter") jump(e.target); };
+$("csv").onclick=()=>{ const m=metres(), d=n=>(n*(m||1)).toFixed(1), u=m?"m":"lengths"; saveCsv("herd-round.csv",[["no","tag","coat","or",`walked_${u}`,"nearest",`nearest_${u}`,"where_at_the_end","go_and_see","note","added_by_hand","to_check"],...live().map(a=>{ const x=last.get(a.id); return [a.no,a.tag,a.coat,a.or,a.mine?"":d(a.walked),x.near?name(x.near):"",x.near?d(x.far):"",where(a),a.look?"yes":"",a.note,a.mine?"yes":"",a.asks.join(" ")]; })]); };
+$("work-save").onclick=()=>save({recording:DATA.key,work:S,herdbook:B},"herd-work.json"); $("work-open").onclick=()=>$("work-file").click();
+$("work-file").onchange=async e=>{ const d=await read(e); if(!d) return; const b=clean(d.herdbook); if(d.recording!==DATA.key||!d.work||!b){ toast("This file belongs to another recording."); return; } undo.push(JSON.stringify([S,B])); restore(JSON.stringify([d.work,b])); toast("Your saved work is back",true); };
+
+/* ---- shell ---- */
+const PAGES={floor(){ $("far").value=+(S.apart*(metres()||1)).toFixed(1); $("far-unit").textContent=metres()?"m":`${ONE} lengths`; hint(); panel(); P.strip(); P.draw(); },book:bookPage,rounds:roundsPage};
+function refresh(){ build(); if(!byId.has(sel)) sel=herd[0]?.id||""; const n=herd.filter(a=>a.asks.length).length; $("checks").innerHTML=`${n?"<i></i>":""}To check <b>${n}</b>`; PAGES[page](); }
+const go=pages(["floor","book","rounds"],id=>{ page=id; scrollTo(0,0); $("bar").hidden=$("now").hidden=id!=="floor"; if(id!=="floor") P.video.pause(); refresh(); });
+$("checks").onclick=()=>{ const l=herd.filter(a=>a.asks.length), a=l[(l.findIndex(q=>q.id===sel)+1)%Math.max(1,l.length)]; go("floor"); if(a) open(a.id); };
+let later=0; addEventListener("resize",()=>{ clearTimeout(later); later=setTimeout(()=>{ if(page==="floor") PAGES.floor(); },120); });
+document.title=$("name").textContent=DATA.title||"Herd check";
+build(); refresh(); P.start(); if(herd[0]) open((herd.find(a=>a.asks.length)||herd[0]).id);
+</script>
+</body>
+</html>
