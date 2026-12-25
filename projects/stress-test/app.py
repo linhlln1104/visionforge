@@ -4,7 +4,7 @@
 
 Pick one of the repository's sample clips (its model, tracker, line and count by eye come
 with it), a degradation and its levels, and compare the counts level by level with the clean
-run.
+run, or look at every level on the bench below them.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import pandas as pd
 from logic import DEGRADATIONS, check_level, parse_level
 from pipeline import StressTestConfig, StressTestPipeline
 
-from core.app import launch, run_upload, to_rgb
+from core.app import launch, page_frame, run_upload, to_rgb
 from core.config import ModelConfig, load_config
 from core.models import Segmenter, build_segmenter
 from core.video import video_info
@@ -102,7 +102,8 @@ def analyse(clip_name: str, degradation: str, levels_text: str, max_seconds: flo
     chart = to_rgb(pipeline.chart())
     files = [result.summary_path, result.table_path, *result.extras.values()]
     return (str(result.video_path), chart, pd.DataFrame(result.table),
-            [str(path) for path in files], note)
+            [str(path) for path in files], note,
+            page_frame(result.extras["page"], "Decision bench") if config.page else "")
 
 
 def build_demo() -> gr.Blocks:
@@ -134,12 +135,17 @@ def build_demo() -> gr.Blocks:
                 note = gr.Markdown()
                 chart = gr.Image(label="Count against level", interactive=False)
                 table = gr.Dataframe(label="One row per level", interactive=False)
-                files = gr.File(label="Result files (JSON, CSV, PNG)", interactive=False)
+                files = gr.File(label="Result files (JSON, CSV, PNG, the bench)",
+                                interactive=False)
+
+        gr.Markdown("## The decision bench\nThe same page is in the files as `..._bench.html`: "
+                    "there it also keeps your limits and answers, and can be printed.")
+        bench = gr.HTML()
 
         degradation.change(on_degradation, inputs=degradation, outputs=[levels, about],
                            api_visibility="private")
         run.click(analyse, inputs=[clip, degradation, levels, max_seconds],
-                  outputs=[result_video, chart, table, files, note], api_name="stress")
+                  outputs=[result_video, chart, table, files, note, bench], api_name="stress")
     return demo
 
 

@@ -18,6 +18,7 @@ from typing import Any
 import cv2
 import numpy as np
 import supervision as sv
+from bench_page import LevelRecorder, part, write_page
 from benchmark import draw_curves, panel_from_summary
 from logic import (
     DEGRADATIONS,
@@ -41,6 +42,7 @@ from logic import (
 from pydantic import Field, field_validator, model_validator
 
 from core.annotate import BLACK, FONT, WHITE
+from core.bench import BenchPage
 from core.config import LineConfig, ProjectConfig, StrictModel
 from core.counting import LineCounter
 from core.models import Segmenter, build_segmenter
@@ -132,6 +134,8 @@ class StressTestConfig(ProjectConfig):
     short_track_seconds: float = Field(0.5, ge=0)
     tile_scale: float = Field(0.5, gt=0.05, le=1.0)
     columns: int = Field(3, ge=1)
+    page: BenchPage | None = None
+    """Optional: also write ``<stem>_bench.html``, the decision bench (``bench_page.py``)."""
 
     @model_validator(mode="before")
     @classmethod
@@ -239,6 +243,9 @@ class StressTestPipeline:
         self.segmenter = segmenter or build_segmenter(config.model)
         self.class_names = self.segmenter.class_names
         self.spec = get_degradation(config.degradation)
+        self.bench: LevelRecorder | None = None
+        self.own_page = True
+        """``False``: this run is one of several, they get one page together."""
 
     # -- FramePipeline -------------------------------------------------------------------
 
@@ -274,9 +281,12 @@ class StressTestPipeline:
         self.scale = (self.tile_wh[0] / width, self.tile_wh[1] / height)
         self.timeline: list[dict] = []
         self._results_cache: tuple[int, dict] | None = None
+        self.bench = LevelRecorder(self.config.page, info, self.grid_runs) \
+            if self.config.page else None
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         normals: dict[int, np.ndarray] = {}  # one noise pattern per seed, shared by the levels
+        seen: dict[LevelRun, np.ndarray] = {}
         if self.spec.stochastic and len(self.runs) > 1:
             started = time.perf_counter()
             normals = {seed: frame_noise(frame.shape, seed, index) for seed in self.seeds}
@@ -304,7 +314,10 @@ class StressTestPipeline:
                 run.model_ms.append((time.perf_counter() - degraded) * 1000)
             if run in self.grid_runs:
                 run.picture = cv2.resize(picture, self.tile_wh, interpolation=cv2.INTER_AREA)
+                seen[run] = picture
         self.frames = index + 1
+        if self.bench is not None:
+            self.bench.see(frame, index, seen)
         if index % max(1, round(self.info.fps)) == 0:
             self.timeline.append({"time_s": round(index / self.info.fps, 2),
                                   **{run.label: run.counter.total for run in self.grid_runs}})
@@ -557,7 +570,8 @@ class StressTestPipeline:
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
         """``<stem>_events.csv`` (crossings lost / added per level), ``<stem>_counts.csv``
-        (running count per second and level) and ``<stem>_chart.png``."""
+        (running count per second and level) and ``<stem>_chart.png``. With a ``page:`` section
+        also ``<stem>_bench.html``."""
         files = {}
         path = output_dir / f"{stem}_events.csv"
         rows = self.event_rows()
@@ -571,5 +585,7 @@ class StressTestPipeline:
         chart_path = output_dir / f"{stem}_chart.png"
         cv2.imwrite(str(chart_path), self.chart())
         files["chart"] = chart_path
+        if self.bench is not None and self.own_page and self.frames:
+            files |= write_page(output_dir / f"{stem}_bench.html", self.config.page, [part(self)])
         return files
 

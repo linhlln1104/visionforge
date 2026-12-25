@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from bench_page import part, write_page
 from logic import DEGRADATIONS, parse_level
 from pipeline import StressTestConfig, StressTestPipeline
 
@@ -21,9 +22,11 @@ HERE = Path(__file__).resolve().parent
 
 
 def run_one(config: StressTestConfig, *, quiet: bool = False):
-    """One clip and one degradation: the grid video, summary, table, events, chart."""
+    """One clip and one degradation: the grid video, summary, table, events, chart. ``quiet``:
+    it is one of several, which get one table and one page together."""
     stem = f"{config.clip or config.source.stem}_{config.degradation}"
     pipeline = StressTestPipeline(config)
+    pipeline.own_page = not quiet
     spec = DEGRADATIONS[config.degradation]
     print(f"clip    {config.clip or '-'}   source {config.source}")
     print(f"model   {config.model.weights} on {pipeline.segmenter.device}, "
@@ -41,6 +44,8 @@ def run_one(config: StressTestConfig, *, quiet: bool = False):
     print()
     for line in pipeline.verdicts():
         print(f"{spec.name}: {line}")
+    if "page" in result.extras:
+        print(f"open    {result.extras['page']}")
     return result, pipeline
 
 
@@ -89,26 +94,36 @@ def main() -> None:
     if len(clips) == 1 and len(names) == 1:
         config = load_config(args.config, StressTestConfig,
                              {**overrides, "clip": clips[0], "degradation": names[0]})
+        if args.source and config.page:  # nothing about the samples holds for another video
+            config.page = config.page.other_video(overrides.get("page.note", ""))
         run_one(config)
         return
 
     from benchmark import write_benchmark
 
-    summaries = []
+    summaries, parts = [], []
     for clip in clips:
         for name in names:
             config = load_config(args.config, StressTestConfig,
                                  {**overrides, "clip": clip, "degradation": name})
-            result, _ = run_one(config, quiet=True)
+            if args.source and config.page:
+                config.page = base.page = config.page.other_video(overrides.get("page.note", ""))
+            result, pipeline = run_one(config, quiet=True)
             print(f"{result.frames} frames in {result.seconds:.1f}s ({result.fps:.1f} fps)\n")
             summaries.append(result.summary)
+            if config.page and not (args.source and len(clips) > 1):
+                parts.append(part(pipeline))  # the page's share; the model can go
     files, rows = write_benchmark(summaries, base.output_dir)
+    if parts:
+        files |= write_page(base.output_dir / "bench.html", base.page, parts)
     print(format_table([{key: row[key] for key in ("clip", "degradation", "clean", "by_eye",
                                                     "breaking_level", "last_good")}
                         for row in rows]))
     print()
     for label, path in files.items():
         print(f"{label:<8} {path}")
+    if parts:
+        print(f"open     {files['page']}")
 
 
 if __name__ == "__main__":

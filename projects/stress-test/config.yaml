@@ -121,3 +121,37 @@ clips:
       source: >-
         projects/conveyor-counting/README.md, "Accuracy": "six cases come down the feed belt
         across the line, at about 3.0, 5.1, 8.1, 16.1, 29.3 and 35.3 s"
+
+page:                           # the decision bench, <stem>_bench.html (several clips or
+                                # degradations: bench.html); without the section no page is written
+  title: Is the picture good enough
+  note: >-
+    Short public recordings, damaged in steps by a program; the undamaged picture is what every
+    level is held against. A real lens or a real night can be worse than its step here.
+  within: 1                     # the count may be off by this many, or by this share of the
+  percent: 10                   # undamaged count, whichever is more: the rule of the project
+  scenes:
+    vehicle-counting:
+      title: Motorway
+      noun: [vehicle, vehicles]
+      credit: >-
+        "Motorway A40 - on bridge above the traffic" by Kathinka Engels / Sounds of Changes, CC BY 3.0,
+        via Wikimedia Commons
+    footfall-heatmap:
+      title: Shopping street
+      noun: [person, people]
+      credit: >-
+        "Sabana Grande Caracas" by QuinteroP (Vicente Quintero), CC BY 3.0,
+        via Wikimedia Commons
+    livestock-counting:
+      title: Cows on a path
+      noun: [cow, cows]
+      credit: >-
+        "Départ de la transhumance des Montbéliardes" by Gzen92, CC BY-SA 4.0,
+        via Wikimedia Commons
+    conveyor-counting:
+      title: Suitcases
+      noun: [suitcase, suitcases]
+      credit: >-
+        "Heathrow Airport Terminal 2 baggage carousel" by Andy Mabbett, CC BY-SA 4.0,
+        via Wikimedia Commons

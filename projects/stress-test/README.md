@@ -21,7 +21,7 @@ resolution, JPEG quality; or skip frames for the frame rate) → per copy: insta
 ByteTrack (`core.tracking.Tracker`) → its own line counter (`core.counting.LineCounter`) →
 compare every level with the clean run, crossing by crossing.
 
-**Contents:** [Quickstart](#quickstart) · [The degradations](#the-degradations) · [The breaking rule](#the-breaking-rule) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [The degradations](#the-degradations) · [The breaking rule](#the-breaking-rule) · [Interactive app](#interactive-app) · [The decision bench](#the-decision-bench) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
 
 Each tile of the video is one level: the picture the model saw, the tracked boxes (thick once
 counted) and the running count next to the clean run's, green when equal, amber within
@@ -55,6 +55,7 @@ five model passes per frame after one decode - and writes to `outputs/stress-tes
 | `vehicle-counting_blur_events.csv` | one row per lost or added crossing per level |
 | `vehicle-counting_blur_counts.csv` | the running count of every level, once per second |
 | `vehicle-counting_blur_chart.png` | count against level, with the clean count, its tolerance band, the count by eye and the breaking level |
+| `vehicle-counting_blur_bench.html` | the page to accept a camera with, one file to open in the browser: see [The decision bench](#the-decision-bench) |
 
 Expected result (GPU run; the CPU run gives the same counts, see
 [measured](#measured-on-the-sample-video)):
@@ -98,10 +99,11 @@ python projects/stress-test/run.py --clip vehicle-counting --degradation all
 python projects/stress-test/run.py --all --seeds 0 1 2                    # the benchmark below
 ```
 
-With more than one clip or degradation, each run writes its six files as above (stem =
+With more than one clip or degradation, each run writes its six data files as above (stem =
 `<clip>_<degradation>`), plus `benchmark.csv` / `benchmark.json` (one row per clip and
 degradation: clean count, count by eye, the count at every level, the breaking level, per seed
-when there are several) and `benchmark_chart.png` (one panel per clip and degradation).
+when there are several), `benchmark_chart.png` (one panel per clip and degradation) and one
+`bench.html` for everything.
 `--all` and `--degradation all` run every degradation at its default levels (the `levels` of
 `config.yaml` are for a single run). `python projects/stress-test/benchmark.py DIR [DIR ...]`
 rebuilds the benchmark files from the summaries of earlier runs (for instance one process per
@@ -357,6 +359,43 @@ is one more model pass per frame: on a CPU keep the levels few and the seconds s
 the first seconds are processed, the count by eye (which is for the whole clip) is not compared;
 the comparison with the clean run still is.
 
+## The decision bench
+
+<p align="center"><img src="../../assets/stress-test/bench.jpg" alt="The decision bench: a grid of small pictures, one row per kind of damage from mild to severe, each with its count, a thick pink line where the count leaves the allowed error, and the chosen level large on the right"></p>
+
+Every run also writes a page for the person who has to say whether a camera's picture is good
+enough: one file with the video inside, opened with a double click. The picture shows it for all the
+damage on the motorway:
+
+```bash
+python projects/stress-test/run.py --clip vehicle-counting --degradation all --seeds 0 1 2
+```
+
+**Levels** is a grid with one row per kind of damage, mild on the left and severe on the right, each
+with the picture the counter got and its count. You set the allowed error (1 or 10 % to begin with,
+[the rule](#the-breaking-rule) of this project), and a thick line shows where the count leaves it.
+With that rule the motorway is accepted up to a blur of 4 px, 1/64 of the light, noise 45, JPEG
+quality 7 and every 5th picture, and at every number of lines that was tried. When repeated runs
+gave different counts, all of them have to be within the limit.
+
+Click a level to see it large, with what it lost and what it added, each as a small picture of what
+the counter saw at that moment. At a blur of 4 px that is one car, at 0:06.1. *My camera looks like
+this today* marks the level that resembles the camera you have to judge.
+
+**Compare** plays the undamaged run and a level one above the other and lists where they differ, with
+the damaged picture of that place set in. You say who is right (keys `1`, `2`, `3`).
+
+**Sheet** is the acceptance sheet: for each kind of damage the level it is accepted up to, the first
+level that fails and its count, what you said about the camera today and how many levels are left.
+Print it or save it as CSV. What you type stays in that browser.
+
+**Limits.** The levels are the steps that were measured; the page says nothing about what lies
+between them. The damage is made by a program and applied alone, so a real evening, dark and noisy
+and compressed at once, can fail earlier. Comparing your camera with a small picture is a judgement
+by eye, not a measurement. A level that passes after a milder one failed says so when you click it:
+lost and added crossings cancel out there. On the shopping street that happens often; its count is
+not steady enough to read a limit from.
+
 ## Configuration
 
 Everything lives in [`config.yaml`](config.yaml); the main keys:
@@ -372,6 +411,10 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `event_tolerance_seconds` | `1.0` | a crossing this close in time (same direction) to a clean one is the same event |
 | `short_track_seconds` | `0.5` | ids that live less than this are reported as short |
 | `tile_scale`, `columns` | `0.5`, `3` | size of a tile relative to the frame, tiles per row |
+| `page.title`, `page.note` | see the file | words of the [decision bench](#the-decision-bench); the note about the samples is dropped with `--source`. Without the `page` section (`--set page=null`) no page is written |
+| `page.within`, `page.percent` | `1`, `10` | the allowed error the page starts with; it can be changed in the page |
+| `page.scenes` | per clip | its title, what is counted, and the credit line of the video |
+| `page.width`, `page.fps`, `page.crf`, `page.embed_mb` | `960`, `15`, `30`, `40` | the small video in the page; a larger one is written next to it |
 
 Command-line flags override the file; `--set KEY=VALUE` reaches any key. `--source` runs another
 video with the chosen clip's model, tracker and line (`--set line.start=[0.5,0.1]
@@ -481,6 +524,49 @@ are measured against the clean run, not against the count by eye (see
   than the camera, `core.runner` skips frames for every level alike and the frame index follows
   the wall clock, so the frame-rate levels keep only those delivered frames whose index is a
   multiple of k - not a regular rate. Compare levels on files.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Integrators handing over a camera | a tested answer to "is this picture good enough?" |
+| Buyers of video analytics | the supplier's counter tried on their own scene at dusk |
+| Operators of many cameras | which lens, lamp or connection to pay for first |
+
+**Features a product needs**
+
+1. **An acceptance sheet per camera.** Upload ten minutes, draw the line, count by eye once; get the
+   breaking level for each kind of damage and a pass or a fail. The [page](#the-decision-bench) has
+   the sheet, without a server; the upload and the line are still command line work.
+2. **Where the camera stands today.** Blur, noise and light of the live picture are placed on its
+   curve, so that the distance to the edge is known. On the page a person picks the level by eye.
+3. **Named conditions**, such as "November, 5 p.m., sub-stream": dark, noisy and compressed at once.
+   Today each damage is applied alone.
+4. **Other people's counters.** Export the degraded clips, run them through a supplier's product,
+   read its counts back in.
+5. **All cameras in one list**, smallest margin first, with the cheapest repair next to it.
+
+**Before it can be trusted**
+
+- The levels are orders of magnitude. Each scene is one clip of 13 to 40 s with 6 to 21 crossings;
+  "breaks at sigma 6" means somewhere between 4 and 8.
+- The damage is synthetic. Real dusk adds motion blur and the camera's own noise filter, and no
+  curve has been compared with a real evening.
+- In the crowd the random seed alone moves the count by up to 3, so no breaking level can be read
+  there.
+
+**First pilot.** Five cameras of one site for a week. Predict each breaking point from a daytime
+clip, then count 200 crossings per camera by hand through real evenings and with one lens turned out
+of focus in steps. Go on if the prediction is within one level on 4 of 5 cameras; stop if it is two
+or more levels off on two.
+
+**Check first.** A pass is no certificate: [IEC
+62676-6](https://webstore.iec.ch/en/publication/59704) covers testing and grading of video
+analytics, and this tool does not follow it. Do not quote a breaking level as a requirement for a
+camera. Outputs from the cow and suitcase clips are CC BY-SA.
 
 ## Sample videos
 
