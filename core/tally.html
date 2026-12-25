@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Count sheet</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--pink)} .dot.ok{background:var(--violet)}
+#check{margin-left:auto;display:flex;gap:9px;align-items:center} #check b{color:var(--ink);font-variant-numeric:tabular-nums} .now{margin-left:0;min-width:64px;text-align:right}
+#see{flex:1;min-height:0;display:flex;flex-direction:column}
+#scanbox{position:relative;height:138px;border-top:1px solid var(--edge);background:var(--well);flex:none} #scan{width:100%;height:100%;display:block;cursor:pointer}
+.so{left:12px;top:12px;background:rgba(14,10,26,.86);border:1px solid var(--edge);border-radius:999px;padding:5px 14px;gap:14px;pointer-events:none;font-variant-numeric:tabular-nums} .so b{color:var(--ink)}
+.led{display:flex;gap:14px;align-items:center} .led>b{font:680 46px/1 var(--sans);letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums} .led span{line-height:1.35} .led strong{color:var(--ink);font-weight:600;display:block}
+.was{margin:8px 0 0;font-size:13px} .pink{color:var(--pink)} .ink{color:var(--ink)}
+.want{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px} .want input{width:74px}
+table.by{margin-top:10px} table.by th,table.by td{padding:5px 8px;border-bottom:1px solid var(--edge);text-align:right} table.by th:first-child,table.by td:first-child{text-align:left;padding-left:0} table.by tr:last-child td{border-bottom:0}
+table.by button{border:0;background:none;padding:1px 7px;margin:0 -7px;border-radius:6px;color:var(--ink);font-variant-numeric:tabular-nums} table.by button:hover{background:var(--raise)} table.by button[aria-pressed=true]{background:var(--ink);color:#0b0814}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px} .chips button{padding:3px 11px;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px} #sheet .tiles{grid-template-columns:repeat(auto-fill,minmax(var(--tile),1fr));gap:12px} @media (max-width:600px){ #sheet .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} } #sheet h2{margin:18px 0 8px}
+.t{position:relative;display:block;padding:0;border-radius:8px;border:2px solid transparent;background:none;text-align:left;overflow:hidden;white-space:normal;content-visibility:auto} .t:hover{border-color:var(--accent)!important}
+.t img,.t i{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--raise);border-radius:6px} .t small{display:block;padding:2px 3px;font-size:12px;line-height:1.3;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.t em{position:absolute;left:4px;top:4px;font:600 12px/1 var(--sans);background:var(--violet);color:#fff;border-radius:5px;padding:4px 6px;font-variant-numeric:tabular-nums}
+.t.open em{background:var(--pink);color:#0b0814} .t.hand em{background:var(--sky);color:#0b0814} .t.off em{background:var(--mute);color:#fff} .t.off img{opacity:.4} .t.sel{border-color:var(--ink)!important} .t.hot{border-color:var(--violet)}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:10px} .head b{font-size:19px;color:var(--ink)} .head button{padding:3px 10px}
+.rec{display:grid;grid-template-columns:156px minmax(0,1fr);gap:14px} .pic{position:relative;width:156px;height:117px;border-radius:8px;overflow:hidden;background:var(--raise);flex:none} .pic img{width:100%;height:100%;object-fit:cover;display:block} .pic i{position:absolute;border:1.5px solid var(--ink);border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.5)} .pair .pic{width:76px;height:57px;border-radius:6px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:0;align-content:start;font-size:13px} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.why{margin:10px 0 0;color:var(--pink)} .why::first-letter{text-transform:uppercase}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} .stack button{padding:5px 12px} .stack kbd{font:inherit;font-size:12px;opacity:.6;margin-left:5px}
+.two{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px} .two label{display:flex;gap:7px;align-items:center;color:var(--soft)} .two input{width:120px}
+.ask{border:1px solid var(--lit);border-radius:10px;padding:10px 12px;margin-top:10px} .ask b{color:var(--ink)} .ask p{margin:2px 0 0;color:var(--soft)} .pair{display:flex;gap:10px;align-items:center} .shown img{width:76px;height:57px;border-radius:6px;object-fit:cover;flex:none}
+.shown{display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--soft);font-size:13px} .shown img{object-fit:contain;background:var(--well)}
+.tap{display:block;width:100%;padding:20px;border-radius:14px;font-size:17px;margin-top:12px} .line{height:6px;border-radius:3px;background:var(--raise);margin-top:12px;overflow:hidden} .line i{display:block;height:100%;background:var(--violet);width:0}
+.range{font:680 34px/1.15 var(--sans);letter-spacing:-.02em;color:var(--ink);margin:0}
+#report .cols{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);align-items:start} #report .col{display:grid;gap:20px;min-width:0} .fields{display:grid;gap:8px} .fields label{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center;color:var(--soft)}
+#report .by{margin:0} ul.done{list-style:none;margin:0;padding:0;display:grid;gap:8px} ul.done li{display:flex;gap:10px;align-items:center} ul.done img,ul.done i{width:64px;height:48px;border-radius:6px;object-fit:cover;background:var(--raise);flex:none} ul.done button{padding:0 8px}
+@media (max-width:960px){ #scanbox{height:112px} #report .cols{grid-template-columns:minmax(0,1fr)} .now{margin-left:auto} #check{margin-left:0} .page{padding:14px} }
+@media print{ :root{color-scheme:light;--ink:#111;--text:#222;--soft:#555;--edge:#bbb;--lit:#888;--panel:#fff;--raise:#eee;--well:#fff;--ground:#fff} body{background:#fff;height:auto} nav,#check,.now,.bar,.x,.filters:not(.plot .filters),#report button{display:none!important} select{appearance:none;border:0;padding:0;background:none;color:inherit} .page{overflow:visible;height:auto} input{border:0;padding:0} .plot{break-inside:avoid} *{print-color-adjust:exact} }
+</style>
+</head>
+<body>
+<header><h1 id="h1"></h1>
+  <nav><button data-go="count" aria-current="page">Count</button><button data-go="all">Every one</button><button data-go="spot">Spot check</button><button data-go="report">Report</button></nav>
+  <button id="check"></button><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="work" class="split">
+    <div class="view">
+      <div id="see"><div class="stage" id="stage"><div class="float so" id="so"></div></div>
+        <div id="scanbox" hidden><canvas id="scan" aria-label="The line over time. Everything that crossed it left its picture here."></canvas><div class="tip" id="scantip"></div></div>
+        <div class="key" id="key"></div></div>
+      <div id="sheet" class="page" hidden></div>
+    </div>
+    <aside id="aside"><section id="sum"></section><div id="rec"></div><section id="mini"></section><div id="spot" hidden></div></aside>
+  </div>
+  <div id="report" class="page" hidden></div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by core/tally.py
+/*PLAYER.JS*/
+const [ONE,MANY]=DATA.noun, LINE=DATA.line, WAYS=LINE?["in","out"]:[], SCAN=DATA.scan, VIOLET="#6f45f2", LILAC="#a58ef9", PINK="#f8608d", SKY="#45a5e0", PALE="#cbc7df", GREY="#6d6880";
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1), some=n=>`${n} ${n===1?ONE:MANY}`, wayName=w=>DATA.ways[w]||w, an=w=>(/^[aeiou]/i.test(w)?"an ":"a ")+w;
+const URLS=new Map(DATA.things.map(t=>[t.id,pictureUrl(t.picture)])), SHOWN=DATA.shown.map(([c,p])=>[c,pictureUrl(p)]);
+let page="count", sel="", F={show:"on",kind:"",way:""}, group="order", many=300, adding=false, joining="", gap=null, stopAt=null, hot="", cut=0;
+
+/* ---- one record per thing: what the program found and what a person said about it ----
+   S.things[id]: ok (right), out (not one), kind, way, same (the id of the one it really is), count (count it although the program did not) */
+const store=memory("count-sheet:"+DATA.key), S=store.all; S.things??={}; S.added??=[]; S.spot??=[]; S.kinds??=[]; S.fields??={};
+let list=[], byId=new Map();
+function build(){
+  const make=t=>{ const a=S.things[t.id]||{}; return {...t,first:t.kind,kind:a.kind||t.kind,way:a.way||t.way,firstWay:t.way,ok:!!a.ok,out:!!a.out,same:a.same||"",count:!!a.count,pic:t.added?t.picture:URLS.get(t.id)}; };
+  list=[...DATA.things.map(make),...S.added.map(t=>make({n:0,start:t.at,boxes:[t.box],counted:false,doubt:[],twin:"",score:null,facts:{},added:+t.id.slice(1),...t}))].sort((a,b)=>a.at-b.at); byId=new Map(list.map(t=>[t.id,t]));
+  const root=t=>{ for(let i=0,q=t;i<20;i++){ if(!q.same||!byId.has(q.same)) return q; q=byId.get(q.same); } return t; };
+  for(const t of list){ const r=root(t), base=q=>(q.counted||q.count||!!q.added)&&!q.out; t.on=base(t)&&(r===t||!base(r)); t.edited=t.kind!==t.first||t.way!==t.firstWay; }
+  for(const t of list) t.open=!!t.doubt.length&&!(t.ok||t.out||t.same||t.count||t.edited);
+}
+const tell=(id,what)=>{ const next={...S.things[id],...what}; for(const k in next) if(!next[k]) delete next[k]; if(Object.keys(next).length) S.things[id]=next; else delete S.things[id]; changed(); };
+const changed=()=>{ store.keep(); build(); draw(); };
+const KINDS=()=>[...new Set([...DATA.kinds,...S.kinds])];
+const counted=()=>list.filter(t=>t.on), PROGRAM=DATA.things.filter(t=>t.counted).length;
+const name=t=>t.added?`Added ${t.added}`:t.n?`No. ${t.n}`:`#${t.id}`, badge=t=>t.added?`+${t.added}`:t.n?`${t.n}`:`#${t.id}`;
+const look=t=>!t.on?"off":t.open?"open":t.added||t.count||t.edited?"hand":"", colour=t=>({off:GREY,open:PINK,hand:SKY,"":VIOLET})[look(t)];
+const state=t=>t.out?"left out":t.same&&!t.on?`the same as ${name(byId.get(t.same))}`:!t.on?"not counted":t.added?"by hand":t.count?"counted by hand":t.ok?"checked":t.edited?"changed by hand":"";
+
+/* ---- time: of day when the project knows it, else from the start of the video ---- */
+const clock=v=>{ v=Math.max(0,v+1e-6); return DATA.clock?hms(P.R.day(v)):P.R.len<600?`${Math.floor(v/60)}:${(Math.floor(v%60*10)/10).toFixed(1).padStart(4,"0")}`:dur(v); };
+const LONG=sum(DATA.parts.map(p=>p[1]-p[0])), level=v=>{ let n=0; for(const [t,k] of DATA.level){ if(t>v+1e-3) break; n=k; } return n; }, most=DATA.level.reduce((a,l)=>l[1]>a[1]?l:a,[0,0]);
+
+/* ---- where a thing is at a moment of the video ---- */
+const mid=b=>[(b[0]+b[2])/2,(b[1]+b[3])/2];
+function boxAt(t,v){ const f=(v-t.start)/DATA.step, i=Math.floor(f), g=f-i, a=t.boxes[i], b=t.boxes[i+1]; if(t.added) return Math.abs(v-t.at)<.5?t.boxes[0]:null; return a&&b?a.map((q,k)=>q+(b[k]-q)*g):a||b||null; }
+/* the camera moves and the things do not: what is seen at both moments tells where the others are */
+const moves=new Map();
+function move(a,b){ const key=a.toFixed(2)+"|"+b.toFixed(2); if(moves.has(key)) return moves.get(key); const p=[], q=[]; for(const t of DATA.things){ const x=boxAt(t,a), y=boxAt(t,b); if(x&&y){ p.push(mid(x)); q.push(mid(y)); } }
+  let m=null; if(p.length>1){ const c=l=>[mean(l.map(z=>z[0])),mean(l.map(z=>z[1]))], P0=c(p), Q0=c(q), d=sum(p.map(z=>(z[0]-P0[0])**2+(z[1]-P0[1])**2)), k=sum(p.map((z,i)=>(z[0]-P0[0])*(q[i][0]-Q0[0])+(z[1]-P0[1])*(q[i][1]-Q0[1])))/Math.max(1,d); if(k>0) m=z=>[(z[0]-P0[0])*k+Q0[0],(z[1]-P0[1])*k+Q0[1]]; } if(moves.size>4000) moves.clear(); moves.set(key,m); return m; }
+function where(t,v){ const b=boxAt(t,v); if(b) return [b,true]; const n=t.boxes.length, i=Math.floor((v-t.start)/DATA.step); let l=Math.min(i,n-1), r=Math.max(i+1,0); while(l>=0&&!t.boxes[l]) l--; while(r<n&&!t.boxes[r]) r++;
+  if(!t.added&&l>=0&&r<n&&(r-l)*DATA.step<1.5){ const g=((v-t.start)/DATA.step-l)/(r-l); return [t.boxes[l].map((q,k)=>q+(t.boxes[r][k]-q)*g),false]; }
+  if(!DATA.still) return null; const u=t.added?t.at:t.start+DATA.step*(l<0?r:r>=n?l:i-l<r-i?l:r), from=t.boxes[t.added?0:Math.round((u-t.start)/DATA.step)], m=from&&move(u,v); if(!m) return null; const a=m([from[0],from[1]]), c=m([from[2],from[3]]), [x,y]=mid([...a,...c]); return x<0||y<0||x>DATA.width||y>DATA.height?null:[[...a,...c],false]; }
+const span=t=>t.added?[t.at-1.2,t.at+.8]:[t.start,t.start+(t.boxes.length-1)*DATA.step];
+const along=b=>{ const [x,y]=mid(b), [a,c]=[LINE.from,LINE.to], d=[c[0]-a[0],c[1]-a[1]]; return ((x-a[0])*d[0]+(y-a[1])*d[1])/(d[0]**2+d[1]**2); }, onLine=s=>[LINE.from[0]+(LINE.to[0]-LINE.from[0])*s,LINE.from[1]+(LINE.to[1]-LINE.from[1])*s];
+
+/* ---- picture ---- */
+let shown=[];   // [thing, box, seen] of the moment
+const blind=()=>page==="spot"&&hunt&&LINE&&hunt.phase!=="ask"&&hunt.phase!=="done";
+const P=player({data:{...DATA,title:""},clip:CLIP,label:"The video. Click a mark to open its record.",leap:LONG<120?1:10,speeds:LONG<120?[.25,.5,1,2]:[.5,1,2,4,10,16],speed:LONG<120?2:1,jump:[`Next ${ONE}`,()=>{ const t=counted().find(t=>t.at>P.v+.02); if(!t) return null; setTimeout(()=>open(t.id,false)); return P.R.day(t.at+1e-3); }],
+  tick(){ $("now").textContent=clock(P.v).replace(/\.\d$/,""); },
+  pick(q){ let best=null, area=1e12; for(const [t,b] of shown) if(q[0]>=b[0]-3&&q[0]<=b[2]+3&&q[1]>=b[1]-3&&q[1]<=b[3]+3){ const a=(b[2]-b[0])*(b[3]-b[1]); if(a<area){ area=a; best=t.id; } } return best; },
+  name:id=>{ const t=byId.get(id), s=state(t); return `${name(t)}, ${t.kind}${s?`, ${s}`:LINE&&P.v<t.at?", not at the line yet":""}`; },
+  choose(id,at){ if(hunt?.phase==="run"){ tap(at); return; } if(adding){ addOne(at); return; } if(page==="spot"&&hunt?.phase==="look"){ id?mark(id):addOne(at); return; } if(joining&&id){ join(id); return; } open(id||"",false); },
+  drag(a,b){ const q=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]; if(q[2]-q[0]>5&&q[3]-q[1]>5) addOne(mid(q),q); },
+  paint(p){ const v=p.v, c=p.ctx, still=page==="spot"&&!LINE; shown=[]; if(LINE) paintLine(p,v);
+    if(!blind()) for(const t of list){ if(still&&!t.on) continue; const w=where(t,v); if(w&&(t.on||t.id===sel||w[1])) shown.push([t,...w]); }
+    for(const [t,b,seen] of [...shown].sort((a,b)=>(a[0].id===sel)-(b[0].id===sel))){ const on=t.id===sel||t.id===p.hover, past=t.on&&(!LINE||v>=t.at-.01), col=on?"#f1eefb":past?(look(t)===""?LILAC:colour(t)):t.on?PALE:GREY; c.globalAlpha=seen?(past||on?1:.6):.5; p.corners(b,col,on); c.globalAlpha=1; if(past||on){ const [x,y]=p.scr([(b[0]+b[2])/2,b[1]]); p.pill(badge(t),x,y-4,on?"#f1eefb":colour(t),on||look(t)==="open"||look(t)==="hand"?"#0b0814":"#fff"); } }
+    if(gap&&Math.abs(gap.v-v)<.2){ const [x,y]=p.scr(gap.at); for(const [w,k] of [[6,"rgba(0,0,0,.6)"],[3,"#f1eefb"]]){ c.lineWidth=w; c.strokeStyle=k; c.beginPath(); c.arc(x,y,16,0,7); c.stroke(); } }
+    follow(v); },
+  strip(X){ let g=""; if(blind()) return g; const h=P?.R.len||LONG; if(!LINE&&DATA.level.length){ const top=Math.max(1,most[1]); g+=DATA.level.map(([t,n],i)=>{ const e=DATA.level[i+1]?.[0]??LONG; return n?`<rect x="${X(t)}" y="${28-26*n/top}" width="${Math.max(.5,X(e)-X(t)+.3)}" height="${26*n/top}" fill="#3a2a78"/>`:""; }).join(""); }
+    return g+counted().map(t=>`<rect x="${X(t.at)-1}" y="${t.open?2:8}" width="2" height="${t.open?26:20}" fill="${t.open?PINK:look(t)==="hand"?SKY:LILAC}"/>`).join(""); }});
+if(!DATA.clock) P.R.axis=(X,y,a,b,n)=>{ const step=[1,2,5,10,15,30,60,120,300,600,900,1800,3600].find(q=>(b-a)/q<=n)||7200; let g=""; for(let t=Math.ceil(a/step)*step;t<=b+1e-6;t+=step) g+=`<text x="${X(t)}" y="${y}" text-anchor="${b-t<step*.3?"end":t-a<step*.3?"start":"middle"}">${dur(t)}</text>`; return g; };
+function paintLine(p,v){ const c=p.ctx, a=p.scr(LINE.from), b=p.scr(LINE.to), fresh=!blind()&&list.some(t=>t.on&&v>=t.at&&v<t.at+.3); c.lineCap="round"; for(const [w,k] of [[fresh?9:6,"rgba(0,0,0,.55)"],[fresh?5:2.5,fresh?LILAC:"#f1eefb"]]){ c.lineWidth=w; c.strokeStyle=k; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); } c.lineCap="butt";
+  const flat=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]), [e,o]=flat?[b,a]:[a,b], n=Math.hypot(e[0]-o[0],e[1]-o[1])||1, off=flat?34:20, x0=Math.min(p.cw-46,Math.max(46,e[0]+(e[0]-o[0])/n*off)), y0=Math.min(p.ch-30,Math.max(24,e[1]+(e[1]-o[1])/n*off)), both=new Set(list.filter(t=>t.on).map(t=>t.way)).size>1;
+  for(const [w,s] of [["in",1],["out",-1]]){ if(!both&&w==="out") continue; const d=[LINE.ahead[0]*s,LINE.ahead[1]*s], x=x0+d[0]*(both?6:-11), y=y0+d[1]*(both?6:-11), tx=x+d[0]*22, ty=y+d[1]*22; for(const [lw,k] of [[5.5,"rgba(0,0,0,.55)"],[2.5,"#f1eefb"]]){ c.strokeStyle=k; c.lineWidth=lw; c.beginPath(); c.moveTo(x,y); c.lineTo(tx,ty); c.moveTo(tx-d[0]*7-d[1]*6,ty-d[1]*7+d[0]*6); c.lineTo(tx,ty); c.lineTo(tx-d[0]*7+d[1]*6,ty-d[1]*7-d[0]*6); c.stroke(); } if(both&&p.cw>620) p.pill(wayName(w),tx+(flat?0:d[0]*46),ty+(flat?(d[1]>0?26:-6):8),"rgba(24,18,41,.92)","#f1eefb"); } }
+/* once per picture: the running count, the tile of the last one, the strip, the end of a passing or of a spot check */
+let soText="";
+function follow(v){ const l=counted(), so=blind()?"":`<span><b>${l.filter(t=>t.at<=v+.01).length}</b> of ${l.length} by now</span>${DATA.level.length?`<span><b>${level(v)}</b> in view</span>`:""}`; if(so!==soText){ soText=so; $("so").innerHTML=so; $("so").hidden=!so; }
+  const last=!P.video.paused&&LINE?l.filter(t=>t.at<=v&&t.at>v-1.2).pop()?.id||"":""; if(last!==hot){ $("mini").querySelector(".hot")?.classList.remove("hot"); hot=last; const n=hot&&$("mini").querySelector(`[data-open="${hot}"]`); if(n) n.classList.add("hot"); }
+  drawScan(); if(hunt?.phase==="run"){ const b=$("spot").querySelector(".line i"); if(b) b.style.width=100*Math.min(1,Math.max(0,(v-hunt.a)/(hunt.b-hunt.a)))+"%"; if(v>=hunt.b+.7||v>=P.R.len-2/DATA.fps) setTimeout(compare); }
+  if(stopAt!==null&&v>=stopAt){ stopAt=null; setTimeout(()=>P.video.pause()); } }
+
+/* ---- the line over time ---- */
+const sc=$("scan"), sx=sc.getContext("2d"), HEAD=26, slices=SCAN?SCAN.pictures.map(b=>{ const i=new Image(); i.onload=()=>drawScan(); i.src=pictureUrl(b); return i; }):[]; let marks=[];
+$("scanbox").hidden=!SCAN;
+const windowOf=w=>{ const n=w/36; if(P.R.len<=n) return [0,P.R.len]; const a=Math.min(P.R.len-n,Math.max(0,P.v-n/2)); return [a,a+n]; };
+function drawScan(){ if(!SCAN||page==="report"||page==="all") return; const w=sc.clientWidth, h=sc.clientHeight, d=devicePixelRatio||1; if(!w) return; if(sc.width!==Math.round(w*d)||sc.height!==Math.round(h*d)){ sc.width=Math.round(w*d); sc.height=Math.round(h*d); }
+  sx.setTransform(d,0,0,d,0,0); sx.fillStyle="#030206"; sx.fillRect(0,0,w,h); const [a,b]=windowOf(w), X=v=>(v-a)/(b-a)*w, H=h-HEAD;
+  slices.forEach((s,i)=>{ if(!s.complete||!s.naturalWidth) return; const t0=i*SCAN.tile/SCAN.rate, t1=t0+s.naturalWidth/SCAN.rate; if(t1<a||t0>b) return; sx.drawImage(s,X(t0),HEAD,X(t1)-X(t0),H); });
+  sx.fillStyle="#f1eefb"; sx.fillRect(X(P.v)-1,HEAD,2,H);
+  marks=[]; if(!blind()){ const ends=[-99,-99]; sx.font='600 11.5px Inter,"Segoe UI",system-ui,sans-serif'; sx.textBaseline="middle"; sx.textAlign="center";
+    for(const t of list.filter(t=>(t.on||t.out||t.same&&t.counted)&&t.at>=a-1&&t.at<=b+1)){ const q=where(t,t.at); if(!q) continue; const x=X(t.at), y=HEAD+Math.min(1,Math.max(0,along(q[0])))*H, on=t.id===sel, wide=sx.measureText(badge(t)).width+9, k=x-wide/2>ends[0]+2?0:x-wide/2>ends[1]+2?1:0; ends[k]=x+wide/2; const top=k?14:1; sx.strokeStyle=on?"#f1eefb":colour(t); sx.lineWidth=on?2:1.2; sx.beginPath(); sx.moveTo(x,top+12); sx.lineTo(x,y); sx.stroke(); sx.fillStyle=sx.strokeStyle; sx.beginPath(); sx.arc(x,y,on?4:2.8,0,7); sx.fill(); sx.beginPath(); sx.roundRect(x-wide/2,top,wide,12.5,3); sx.fill(); sx.fillStyle=on||look(t)==="open"||look(t)==="hand"?"#0b0814":"#fff"; sx.fillText(badge(t),x,top+7); marks.push([t,x,y,top,wide]); } }
+  if(DATA.batch&&!blind()) batches().slice(1).forEach((q,i)=>{ const x=X(q[0].at)-14; sx.setLineDash([4,3]); sx.strokeStyle=sx.fillStyle="#f1eefb"; sx.lineWidth=1.5; sx.beginPath(); sx.moveTo(x,HEAD); sx.lineTo(x,h); sx.stroke(); sx.setLineDash([]); sx.textAlign="left"; sx.fillText(`batch ${i+2}`,x+5,h-9); });
+  if(gap){ sx.strokeStyle="#f1eefb"; sx.lineWidth=2; sx.beginPath(); sx.arc(X(gap.v),HEAD+gap.s*H,9,0,7); sx.stroke(); } }
+const onScan=e=>{ const r=sc.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, [a,b]=windowOf(r.width), v=a+(b-a)*x/r.width, s=Math.min(1,Math.max(0,(y-HEAD)/(r.height-HEAD))); let best=null, d=14; for(const [t,mx,my,top,wide] of marks){ const q=y<HEAD+4?(Math.abs(x-mx)<=wide/2+2?Math.abs(y-top-6)/9:99):Math.hypot(x-mx,(y-my)*.6); if(q<d){ d=q; best=t; } } return {x,y,v:Math.min(P.R.len-1/DATA.fps,Math.max(0,v)),s,best}; };
+sc.onclick=e=>{ const q=onScan(e); if(hunt?.phase==="run") return; if(q.best&&!adding){ joining&&q.best.id!==joining?join(q.best.id):open(q.best.id); return; } if(page==="spot"){ P.seek(q.v); return; } open("",false); gap={v:q.v,s:q.s,at:onLine(q.s)}; P.seek(q.v); draw(); };
+sc.onpointermove=e=>{ const q=onScan(e), t=$("scantip"); t.textContent=q.best?`${name(q.best)}, ${q.best.kind}, ${clock(q.best.at)}`:clock(q.v); t.style.display="block"; t.style.left=Math.max(4,Math.min(q.x+12,sc.clientWidth-t.offsetWidth-6))+"px"; t.style.top="-30px"; }; sc.onpointerleave=()=>$("scantip").style.display="none";
+
+/* ---- a thing taken in by hand ---- */
+const like=(x,y,v)=>{ let best=null, d=1e12; for(const t of list){ if(t.added||!t.counted&&LINE) continue; const w=where(t,LINE?t.at:v); if(!w) continue; const m=mid(w[0]), q=Math.hypot(m[0]-x,m[1]-y); if(q<d){ d=q; best=[t,w[0]]; } } return best; };
+function addOne([x,y],box){ const v=P.v, n=like(x,y,v), id=`a${1+Math.max(0,...S.added.map(a=>+a.id.slice(1)))}`; if(!box){ const w=n?(n[1][2]-n[1][0])/2:DATA.width*.03, h=n?(n[1][3]-n[1][1])/2:w; box=[x-w,y-h,x+w,y+h]; }
+  S.added.push({id,kind:n?n[0].kind:DATA.kinds[0]||ONE,way:LINE?n?.[0].way||"in":"",at:Math.round(v*1000)/1000,box:box.map(Math.round),picture:""}); setAdding(false); gap=null; if(hunt?.phase==="look") hunt.ids.push(id); else if(hunt?.phase==="ask"){ const t=hunt.taps.find(t=>t.wait); if(t){ t.add=id; delete t.wait; } } else sel=id; snap(id); changed(); if(hunt) settle(); }
+function snap(id){ const take=()=>{ const t=S.added.find(a=>a.id===id); if(!t) return; try{ const c=document.createElement("canvas"), b=t.box, h=Math.max(24,(b[3]-b[1])*1.35,(b[2]-b[0])*1.35*.75), w=h*4/3, x=Math.min(Math.max(0,(b[0]+b[2]-w)/2),Math.max(0,DATA.width-w)), y=Math.min(Math.max(0,(b[1]+b[3]-h)/2),Math.max(0,DATA.height-h)), k=P.video.videoWidth/DATA.width; c.width=200; c.height=150; c.getContext("2d").drawImage(P.video,x*k,y*k,w*k,h*k,0,0,200,150); t.picture=c.toDataURL("image/jpeg",.8); }catch{} changed(); };   // a video beside the page cannot be copied
+  if(P.video.seeking||P.video.readyState<2) P.video.addEventListener("seeked",()=>setTimeout(take,30),{once:true}); else take(); }
+function setAdding(on){ adding=on; P.picking=on; $("stage").classList.toggle("pick",on); if(on){ P.video.pause(); joining=""; } }
+function join(id){ const a=byId.get(joining), b=byId.get(id); joining=""; if(!a||a===b){ draw(); return; } if(b.same===a.id) delete S.things[b.id]?.same; sel=a.id; tell(a.id,{same:b.id,out:false,ok:false}); }
+
+/* ---- the number ---- */
+const tableOf=()=>{ const l=counted(), ways=WAYS.filter(w=>l.some(t=>t.way===w)||DATA.things.some(t=>t.counted&&t.way===w)), kinds=KINDS().filter(k=>l.some(t=>t.kind===k)||DATA.things.some(t=>t.counted&&t.kind===k)); return {l,ways,kinds,n:(k,w)=>l.filter(t=>(!k||t.kind===k)&&(!w||t.way===w)).length,was:(k,w)=>DATA.things.filter(t=>t.counted&&(!k||t.kind===k)&&(!w||t.way===w)).length}; };
+function changesText(){ const f=(n,s)=>n?`${n} ${s}`:"", l=list.filter(t=>t.counted&&!t.on); return [f(l.filter(t=>t.out).length,"left out"),f(l.filter(t=>!t.out).length,"counted twice"),f(list.filter(t=>!t.counted&&t.on).length,"added"),f(list.filter(t=>t.on&&t.edited&&!t.added).length,"changed")].filter(Boolean).join(", "); }
+const wanted=()=>S.expected===undefined?DATA.expected:S.expected, asked=()=>DATA.expect||DATA.batch;
+function wantText(){ const w=wanted(), n=counted().length; if(!w) return ""; if(DATA.batch) return `<span class="ink">batch ${Math.floor(Math.max(0,n-1)/w)+1}: ${n?(n-1)%w+1:0} of ${w}</span>`; const d=n-w; return d?`<span class="pink">${Math.abs(d)} ${d<0?"missing":"too many"}</span>${d>0?`<button data-seek="${counted()[w-1].at}">The ${w}${w%100>10&&w%100<14?"th":["th","st","nd","rd"][w%10]||"th"}: ${clock(counted()[w-1].at)}</button>`:""}`:`<span class="ink">all there</span>`; }
+function sumPart(){ const {l,ways,kinds,n}=tableOf(), text=changesText(), full=page!=="spot", btn=(k,w)=>`<button data-kind="${esc(k)}" data-way="${w}" aria-pressed="${F.show==="on"&&F.kind===k&&F.way===w&&!!(k||w)}">${n(k,w)}</button>`;
+  $("sum").innerHTML=`<div class="led"><b>${l.length}</b><span><strong>${l.length===1?ONE:MANY}</strong><span class="muted">${esc(DATA.where)}</span></span></div>
+  <p class="was muted">${text?`Program ${PROGRAM}, <span class="ink">after checking ${l.length}</span>: ${text}`:`As counted by the program${list.some(t=>t.ok)?`, ${list.filter(t=>t.ok).length} checked`:", nothing checked yet"}`}</p>
+  ${full&&asked()?`<div class="want"><label class="muted">${esc(asked())} <input id="want" type="number" min="0" step="1" value="${wanted()??""}"></label><span id="wanttext">${wantText()}</span></div>`:""}
+  ${full&&(kinds.length>1||ways.length>1)?`<table class="by"><thead><tr><th>${esc(DATA.labels.kind)}</th>${ways.length>1?ways.map(w=>`<th>${esc(cap(wayName(w)))}</th>`).join(""):""}<th>All</th></tr></thead><tbody>${kinds.map(k=>`<tr><td>${esc(k)}</td>${ways.length>1?ways.map(w=>`<td>${btn(k,w)}</td>`).join(""):""}<td>${btn(k,"")}</td></tr>`).join("")}${kinds.length>1&&ways.length>1?`<tr><td class="muted">all</td>${ways.map(w=>`<td>${btn("",w)}</td>`).join("")}<td>${l.length}</td></tr>`:""}</tbody></table>`:""}`;
+  const i=$("want"); if(i) i.oninput=()=>{ S.expected=i.value===""?null:Math.max(0,Math.round(+i.value)); store.keep(); $("wanttext").innerHTML=wantText(); drawScan(); }; }
+
+/* ---- one record ---- */
+const KNOWN=()=>KINDS().map(k=>`<option>${esc(k)}</option>`).join("");
+const marked=t=>`<div class="pic">${t.pic?`<img src="${t.pic}" alt="${esc(name(t))}">`:""}${t.spot?`<i style="left:${t.spot[0]*100}%;top:${t.spot[1]*100}%;right:${100-t.spot[2]*100}%;bottom:${100-t.spot[3]*100}%"></i>`:""}</div>`;
+function record(t){ const s=state(t), q=byId.get(t.twin), asks=q&&!t.ok&&!t.same&&!t.out&&t.counted, b=(k,label,extra="")=>`<button data-do="${k}"${extra}>${label}</button>`, fact=(k,v)=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`;
+  return `<section><div class="head"><b>${name(t)}</b><span class="${t.open?"pink":"muted"}">${t.open?"to check":s}</span><button class="x" data-step="-1" aria-label="The one before">◀</button><button data-step="1" aria-label="The next one">▶</button><button data-do="close" aria-label="Close the record">✕</button></div>
+  <div class="rec">${marked(t)}<dl>${fact(LINE?t.counted||t.added?"Crossed":"Nearest":t.counted?"Counted":"Seen",clock(t.at))}${t.score===null?"":fact(DATA.labels.score,t.score.toFixed(2))}${Object.entries(t.facts).map(([k,v])=>fact(k,v)).join("")}${t.kind!==t.first?fact("Program said",t.first):""}</dl></div>
+  ${t.open||t.doubt.length&&!t.ok?t.doubt.map(d=>`<p class="why">${esc(d)}</p>`).join(""):""}
+  ${SHOWN.length?`<div class="shown">${SHOWN.map(([c,u])=>`<img src="${u}" alt="${esc(c)}">`).join("")}<span>${esc(DATA.shown[0][0])}</span></div>`:""}
+  ${asks?`<div class="ask"><div class="pair">${marked(q)}${marked(t)}<div><b>The same ${esc(ONE)}?</b><p>${name(q)} and ${name(t)}</p></div></div><div class="stack">${b("same","The same one")}${b("ok","Two different ones")}</div></div>`:""}
+  ${t.on?`<div class="two"><label>${esc(DATA.labels.kind)} <select id="r-kind">${KNOWN()}<option value="+">another…</option></select><input id="r-new" hidden placeholder="Its name" maxlength="30"></label>${LINE?`<label>Direction <select id="r-way">${WAYS.map(w=>`<option value="${w}">${esc(wayName(w))}</option>`).join("")}</select></label>`:""}</div>`:""}
+  <div class="stack">${t.on?(t.added?b("remove","Take it away"):t.count?b("uncount","Do not count it"):(asks?"":b("ok",`Right<kbd>Y</kbd>`,` aria-pressed="${t.ok}"`))+b("out",`Leave it out<kbd>N</kbd>`))+b("join","Same as another"):t.out?b("back","Count it after all"):t.same?b("back","Not the same one"):b("count","Count it")}${b("watch",LINE?"Watch it pass":"Watch it")}</div></section>`; }
+function recPart(){ const t=byId.get(sel), box=$("rec");
+  if(page==="spot"){ box.innerHTML=""; return; }
+  if(adding){ box.innerHTML=`<section><div class="ask" style="margin:0"><b>Where is it?</b><p>Click it in the picture, or draw a box around it.</p><div class="stack"><button data-do="noadd">Cancel</button></div></div></section>`; return; }
+  if(joining){ box.innerHTML=`<section><div class="ask" style="margin:0"><b>${name(byId.get(joining))} is the same ${esc(ONE)} as …</b><p>Click the other one: below, in the picture or in the strip.</p><div class="stack"><button data-do="nojoin">Cancel</button></div></div></section>`; return; }
+  if(gap){ box.innerHTML=`<section><div class="ask" style="margin:0"><b>Nothing was counted here, ${clock(gap.v)}</b><p>Was ${an(esc(ONE))} missed?</p><div class="stack"><button data-do="gap" class="go">Add one here</button><button data-do="nogap">No</button></div></div></section>`; return; }
+  box.innerHTML=t?record(t):""; if(!t) return;
+  const k=$("r-kind"), w=$("r-way"), n=$("r-new"); if(k){ k.value=t.kind; k.onchange=()=>{ if(k.value==="+"){ n.hidden=false; n.focus(); } else setKind(t,k.value); }; n.onchange=()=>{ const v=n.value.trim(); if(v){ if(!KINDS().includes(v)) S.kinds.push(v); setKind(t,v); } }; } if(w){ w.value=t.way; w.onchange=()=>set(t,"way",w.value); } }
+const set=(t,key,v)=>{ if(t.added){ S.added.find(a=>a.id===t.id)[key]=v; changed(); } else tell(t.id,{[key]:v===(key==="kind"?t.first:t.firstWay)?"":v}); }, setKind=(t,v)=>set(t,"kind",v);
+/* the next one of the shown list; after an answer in "To check" the next doubtful one */
+const step=d=>{ const l=listed(), i=l.findIndex(t=>t.id===sel), t=i<0?byId.get(sel):null, n=i<0?(d>0?l.find(q=>q.at>=(t?.at??0)&&q.id!==sel):l.filter(q=>q.at<=(t?.at??1e9)&&q.id!==sel).pop()):l[i+d]; if(n) open(n.id); };
+const answered=()=>{ if(F.show!=="open") return; if(listed().length) step(1); else F.show="on"; if(!byId.get(sel)?.open&&listed().length&&F.show==="open") open(listed()[0].id); draw(); };
+const ACT={ ok:t=>{ tell(t.id,{ok:!t.ok,out:false,same:""}); answered(); }, out:t=>{ tell(t.id,{out:true,ok:false,same:""}); answered(); }, back:t=>tell(t.id,{out:false,same:""}), same:t=>{ tell(t.id,{same:t.twin,ok:false}); answered(); }, count:t=>tell(t.id,{count:true}), uncount:t=>tell(t.id,{count:false}), join:t=>{ joining=t.id; draw(); }, remove:t=>{ S.added=S.added.filter(a=>a.id!==t.id); delete S.things[t.id]; sel=""; changed(); }, watch:t=>watch(t), close:()=>open("") };
+function watch(t){ if(page==="all") go("count"); const [a,b]=span(t), from=LINE?Math.max(0,t.at-1.6):Math.max(0,a), to=LINE?t.at+1.2:Math.min(b,a+6); P.seek(from); stopAt=Math.min(P.R.len-2/DATA.fps,to); $("speed").value=LONG<120?"0.5":"1"; const f=()=>{ if(P.video.paused) $("play").click(); }; P.video.addEventListener("seeked",f,{once:true}); }
+function open(id,seek=true){ sel=id; gap=null; if(adding) setAdding(false); const t=byId.get(id); if(t&&seek&&page!=="all"){ stopAt=null; P.seek(t.at); } draw(); if(t) $("mini").querySelector(".sel")?.scrollIntoView({block:"nearest"}); if(t&&page!=="spot"&&innerWidth>960) $("aside").scrollTop=0; }
+
+/* ---- every one as a picture ---- */
+const SHOW={on:["All",t=>t.on],open:["To check",t=>t.open],ok:["Checked",t=>t.on&&t.ok],hand:["By hand",t=>t.on&&look(t)==="hand"],off:["Left out",t=>t.counted&&!t.on],rest:["Not counted",t=>!t.counted&&!t.on]};
+const listed=()=>list.filter(t=>SHOW[F.show][1](t)&&(!F.kind||t.kind===F.kind)&&(!F.way||t.way===F.way));
+const chips=()=>`<div class="chips">${Object.entries(SHOW).map(([k,[label,f]])=>{ const n=list.filter(f).length; return n||k==="on"||k===F.show?`<button data-show="${k}" aria-pressed="${F.show===k}">${label} ${n}</button>`:""; }).join("")}${F.kind||F.way?`<button data-clear>${esc([F.kind,F.way&&wayName(F.way)].filter(Boolean).join(", "))} ✕</button>`:""}</div>`;
+const tile=(t,big)=>`<button class="t ${look(t)}${t.id===sel?" sel":""}${t.id===hot?" hot":""}" data-open="${t.id}" title="${esc(`${name(t)}, ${t.kind}${t.way?`, ${wayName(t.way)}`:""}${state(t)?`, ${state(t)}`:""}`)}">${t.pic?`<img src="${t.pic}" alt="" loading="lazy">`:"<i></i>"}<em>${badge(t)}${t.ok&&t.on?" ✓":""}</em><small>${clock(t.at)}${big?`, ${esc(t.kind)}${t.way?`, ${esc(wayName(t.way))}`:""}`:""}</small></button>`;
+const tiles=(l,big)=>l.length?`<div class="tiles">${l.slice(0,many).map(t=>tile(t,big)).join("")}</div>${l.length>many?`<div class="stack"><button data-more>${l.length-many} more</button></div>`:""}`:`<p class="muted" style="margin:0">None.</p>`;
+function miniPart(){ const m=$("mini"); m.hidden=page!=="count"; if(!m.hidden) m.innerHTML=chips()+tiles(listed())+`<div class="stack"><button data-do="add">Add a missed ${esc(ONE)}</button></div>`; }
+function sheetPart(){ if(page!=="all") return; const l=listed(), by={order:null,kind:t=>t.kind,way:t=>wayName(t.way),why:t=>t.doubt.length?"Something to check":"No doubt of the program"}[group], left=l.slice(0,many).filter(t=>t.on&&!t.ok); $("sheet").style.setProperty("--tile",(l.length<=30?178:l.length<=120?140:108)+"px"); const groups=by?[...new Set(l.map(by))]:[""];
+  $("sheet").innerHTML=`<div class="filters">${chips().replace('class="chips"','class="chips" style="margin:0"')}<label class="muted">Arrange <select id="group"><option value="order">in order</option>${KINDS().length>1?`<option value="kind">by ${esc(DATA.labels.kind.toLowerCase())}</option>`:""}${LINE?'<option value="way">by direction</option>':""}<option value="why">doubtful first</option></select></label><button data-right class="x"${left.length?"":" disabled"}>${left.length?(left.length===1?"This one is right":`These ${left.length} are right`):"All checked"}</button></div>`+(by?groups.sort((a,b)=>group==="why"?b.localeCompare(a):0):groups).map(g=>{ const m=by?l.filter(t=>by(t)===g):l; return (by?`<h2>${esc(cap(g))} <span class="muted">${m.length}</span></h2>`:"")+tiles(m,true); }).join("");
+  $("group").value=group; $("group").onchange=e=>{ group=e.target.value; sheetPart(); }; }
+
+/* ---- spot check: a random part, looked at by a person ----
+   S.spot: with a line {a,b,taps,done}, a stretch in which every crossing was tapped; without one {v,ids,done}, a moment in which every mark was looked at */
+let hunt=null;
+const COVER=()=>S.spot.filter(s=>s.done&&LINE).sort((a,b)=>a.a-b.a);
+function deal(){ P.video.pause(); if(LINE){ const want=Math.min(120,Math.max(5,(PROGRAM<60?8:20)*P.R.len/Math.max(1,PROGRAM))), len=want>P.R.len*.6?P.R.len:want, free=[];   /* long enough for about eight, or twenty of many */ let at=0; for(const s of [...COVER(),{a:P.R.len,b:P.R.len}]){ if(s.a-at>=1) free.push([at,s.a]); at=Math.max(at,s.b); }
+    if(!free.length){ hunt=null; spotPart(); return; } let r=Math.random()*sum(free.map(f=>f[1]-f[0])), f=free[0]; for(const q of free){ f=q; r-=q[1]-q[0]; if(r<0) break; } const room=f[1]-f[0]-len, a=room<1.5?f[0]:f[0]+Math.random()*room; hunt={a,b:room<1.5?f[1]:a+len,taps:[],phase:"ready"}; sel=""; P.seek(Math.max(0,a-1)); }
+  else { const seen=new Set(S.spot.flatMap(s=>s.ids||[])), l=counted().filter(t=>!t.added), pool=l.filter(t=>!seen.has(t.id)), t=(pool.length?pool:l)[Math.floor(Math.random()*(pool.length||l.length))]; if(!t) return; const k=t.boxes.map((b,i)=>b?i:-1).filter(i=>i>=0), v=t.start+DATA.step*k[Math.floor(Math.random()*k.length)]; sel=""; hunt={v,ids:[],phase:"look"}; P.seek(v); setTimeout(()=>{ hunt.ids=[...new Set([...hunt.ids,...shown.filter(s=>s[0].on).map(s=>s[0].id)])]; spotPart(); }); }
+  spotPart(); P.draw(); P.strip(); }
+function run(){ hunt.taps=[]; hunt.phase="run"; stopAt=null; P.seek(Math.max(0,hunt.a-1)); spotPart(); P.strip(); P.video.addEventListener("seeked",()=>{ if(P.video.paused) $("play").click(); },{once:true}); }
+function tap(at){ if(P.video.paused) return; hunt.taps.push({v:P.v,...(at?{at}:{})}); const n=$("taps"); if(n) n.textContent=hunt.taps.length; }
+/* a tap belongs to a thing when it came while the thing touched the line, or shortly before or after */
+function touch(t){ let a=t.at, b=t.at; const hit=v=>{ const q=boxAt(t,v); if(!q) return false; const s=Math.min(1,Math.max(0,along(q))), [x,y]=onLine(s); return x>=q[0]-2&&x<=q[2]+2&&y>=q[1]-2&&y<=q[3]+2; }; while(t.at-a<8&&hit(a-.1)) a-=.1; while(b-t.at<8&&hit(b+.1)) b+=.1; return [Math.min(a,t.at)-.6,Math.max(b,t.at)+.9]; }
+function compare(){ if(hunt?.phase!=="run") return; P.video.pause(); const {a,b}=hunt, l=counted().map(t=>[t,...touch(t)]).filter(q=>q[2]>a-1.2&&q[1]<b+.8).sort((x,y)=>x[0].at-y[0].at), used=pairs(l,hunt.taps);
+  hunt.miss=l.filter((q,i)=>!used.has(i)&&q[0].at>=a&&q[0].at<b).map(q=>q[0].id); const hit=new Set(used.values()); hunt.found=l.filter(q=>q[0].at>=a&&q[0].at<b).length; hunt.taps=hunt.taps.filter((q,i)=>!hit.has(i)&&q.v>=a&&q.v<=b); hunt.phase="ask"; settle(); }
+/* things and taps are both in order of time: the cheapest way to pair them in that order. A pair costs how far the tap is from the crossing, for its width; one left alone costs .5 */
+function pairs(l,taps){ const n=l.length, m=taps.length, cost=[], step=[]; for(let i=0;i<=n;i++){ cost.push([]); step.push([]); for(let j=0;j<=m;j++){ let c=i||j?Infinity:0, k=0; if(i&&cost[i-1][j]+.5<c){ c=cost[i-1][j]+.5; k=1; } if(j&&cost[i][j-1]+.5<c){ c=cost[i][j-1]+.5; k=2; } if(i&&j){ const [t,x,y]=l[i-1], v=taps[j-1].v, d=v<x||v>y?Infinity:v<t.at?(t.at-v)/(t.at-x):(v-t.at)/(y-t.at); if(cost[i-1][j-1]+d<c){ c=cost[i-1][j-1]+d; k=3; } } cost[i].push(c); step[i].push(k); } }
+  const out=new Map(); for(let i=n,j=m;i||j;){ const k=step[i][j]; if(k===3) out.set(--i,--j); else if(k===1) i--; else j--; } return out; }
+const unsure=()=>[...hunt.miss.filter(id=>{ const t=byId.get(id); return t.on&&!t.ok; }),...hunt.taps.filter(q=>!q.add&&!q.slip)];
+function settle(){ if(hunt.phase==="ask"&&!unsure().length){ hunt.phase="done"; S.spot.push({a:hunt.a,b:hunt.b,done:true}); store.keep(); } spotPart(); P.draw(); P.strip(); }
+function mark(id){ const t=byId.get(id); if(t.added){ S.added=S.added.filter(a=>a.id!==id); hunt.ids=hunt.ids.filter(i=>i!==id); changed(); } else tell(id,t.out?{out:false}:{out:true,ok:false}); }
+/* 95 % range for the true number, from a part that was checked. The recording holds a fixed number of things, so the exact way is to ask of every possible number of wrong (or missed) ones: would the checked part then show as few, or as many, as it did, at least 2.5 % of the time? */
+const logs=[0], fact=n=>{ while(logs.length<=n) logs.push(logs[logs.length-1]+Math.log(logs.length)); return logs[n]; }, pick=(n,k)=>k<0||k>n?-Infinity:fact(n)-fact(k)-fact(n-k);
+function atMost(k,all,bad,n){ let s=0; for(let i=Math.max(0,n-all+bad);i<=Math.min(k,bad,n);i++) s+=Math.exp(pick(bad,i)+pick(all-bad,n-i)-pick(all,n)); return s; }
+/* k bad ones were seen among n; "all(b)" is how many things there are if b of them are bad: the fewest and the most bad ones there can be */
+function range95(k,n,all,limit){ let lo=k, hi=k; while(lo<limit&&1-atMost(k-1,all(lo),lo,n)<=.025) lo++; hi=lo; while(hi<limit&&atMost(k,all(hi+1),hi+1,n)>.025) hi++; return [lo,hi]; }
+function trust(){ const done=S.spot.filter(s=>s.done); if(!done.length) return null; const inside=t=>done.some(s=>s.ids?s.ids.includes(t.id):t.at>=s.a&&t.at<s.b), prog=list.filter(t=>t.counted&&inside(t)), right=prog.filter(t=>t.on).length, wrong=prog.length-right, miss=list.filter(t=>!t.counted&&t.on&&inside(t)).length, there=right+miss, rest=list.filter(t=>t.on&&!inside(t)), found=rest.filter(t=>!t.counted).length, loose=rest.filter(t=>t.counted&&!t.ok).length, firm=rest.length-found-loose, whole=LINE?sum(done.map(s=>s.b-s.a))>=P.R.len-1:!rest.length;
+  const n=prog.length, [w0,w1]=n?range95(wrong,n,()=>n+loose,wrong+loose):[0,loose], more=r=>there?range95(miss,there,b=>r+b,miss+50*r+50):[0,0], low=right+firm+loose-(w1-wrong), high=right+firm+loose-(w0-wrong);
+  return {done,prog:n,right,wrong,miss,there,whole,rest:rest.length,seconds:LINE?sum(done.map(s=>s.b-s.a)):0,low:low+Math.max(miss+found,more(low)[0]),high:high+Math.max(miss+found,more(high)[1])}; }
+const trustText=q=>q.whole?`<p class="range">${q.there}</p><p class="muted" style="margin:4px 0 0">${LINE?"The whole recording was checked by a person.":"Every counted one was in a moment that a person looked at."}</p>`:q.there?`<p class="range">${q.low===q.high?q.low:`${q.low} to ${q.high}`}</p><p class="muted" style="margin:4px 0 0">is where the true number lies with 95 % certainty, if the rest is like the part that was checked.${q.high-q.low>.2*q.there?" Little was checked, so the range is wide.":""}</p>`:`<p class="muted" style="margin:0">Nothing was there in the checked part, so it says nothing yet.</p>`;
+const trustTable=q=>`<table class="by"><tbody>${LINE?`<tr><td class="muted">Checked</td><td>${q.whole?"all of it":`${q.seconds<120?q.seconds.toFixed(1)+" s":dur(q.seconds)} of ${P.R.len<120?P.R.len.toFixed(1)+" s":dur(P.R.len)}`}</td></tr>`:`<tr><td class="muted">Moments looked at</td><td>${q.done.length}</td></tr>`}<tr><td class="muted">Program counted there</td><td>${q.prog}</td></tr><tr><td class="muted">of these wrong</td><td>${q.wrong}</td></tr><tr><td class="muted">Missed by the program</td><td>${q.miss}</td></tr><tr><td class="muted">Really there</td><td>${q.there}</td></tr></tbody></table>`;
+function spotPart(){ const box=$("spot"); box.hidden=page!=="spot"; if(box.hidden) return; const q=trust(), h=hunt, open=h&&h.phase==="ask"?unsure():[]; let s="";
+  if(!h||h.phase==="done") s=`<h2>${h?"This part is checked":"How far can the number be trusted?"}</h2>${q?"":`<p class="muted" style="margin:0">${LINE?`You watch a random stretch without the marks and tap each time ${an(esc(ONE))} crosses the line. The page compares.`:`The page stops at a random moment. You click the marks that are wrong and every ${esc(ONE)} without a mark.`}</p>`}<div class="stack">${LINE&&q?.whole?"":`<button class="go" data-spot="deal">${q?(LINE?"Another stretch":"Another moment"):(LINE?"Deal a stretch":"Deal a moment")}</button>`}${q?'<button data-spot="forget">Forget the spot check</button>':""}</div>`;
+  else if(h.phase==="ready") s=`<h2>From ${clock(h.a)} to ${clock(h.b)}</h2><p class="muted" style="margin:0">Tap when ${an(esc(ONE))} is on the line: the button, the space bar, or a click on the ${esc(ONE)}. The video starts a second before.</p><div class="stack"><button class="go" data-spot="run">Start</button><button data-spot="slow" aria-pressed="${$("speed").value==="0.5"}">Half speed</button><button data-spot="deal">Another stretch</button></div>`;
+  else if(h.phase==="run") s=`<h2>${clock(h.a)} to ${clock(h.b)}</h2><div class="line"><i></i></div><button class="tap go" data-spot="tap">One crossed</button><p class="muted" style="text-align:center;margin:10px 0 0"><b class="ink" id="taps">${h.taps.length}</b> tapped</p><div class="stack"><button data-spot="run">Start over</button><button data-spot="stop">Stop</button></div>`;
+  else if(h.phase==="look"){ const l=h.ids.map(i=>byId.get(i)).filter(Boolean), w=l.filter(t=>t.counted&&!t.on).length, m=l.filter(t=>!t.counted&&t.on).length; s=`<h2>${clock(h.v)}: ${l.filter(t=>t.counted).length} marks</h2><p class="muted" style="margin:0">Click a mark that is wrong, and every ${esc(ONE)} without a mark. A box can be drawn too.</p><table class="by"><tbody><tr><td class="muted">Wrong marks</td><td>${w}</td></tr><tr><td class="muted">Added, no mark</td><td>${m}</td></tr></tbody></table><div class="stack"><button class="go" data-spot="ready">${w||m?"Done":"All marks are right, none is missing"}</button><button data-spot="deal">Another moment</button></div>`; }
+  else { s=`<h2>${open.length} to settle</h2>`+open.slice(0,3).map(x=>{ if(typeof x==="string"){ const t=byId.get(x); return `<div class="ask"><div class="pair">${marked(t)}<div><b>${name(t)}, ${clock(t.at)}</b><p>The program counted it, you did not tap.</p></div></div><div class="stack"><button data-hunt="look" data-v="${t.at}">Look</button><button data-hunt="right" data-id="${t.id}">It is right</button><button data-hunt="out" data-id="${t.id}">Leave it out</button></div></div>`; } const i=h.taps.indexOf(x); return `<div class="ask"><b>A tap at ${clock(x.v)}</b><p>${x.wait?`Click the ${esc(ONE)} in the picture.`:"The program counted nothing there."}</p><div class="stack"><button data-hunt="look" data-v="${Math.max(0,x.v-.3)}">Look</button><button data-hunt="add" data-i="${i}">Add it</button><button data-hunt="slip" data-i="${i}">A slip of mine</button></div></div>`; }).join(""); }
+  box.innerHTML=`<section>${s}</section>${q&&(!h||h.phase==="done"||h.phase==="ask")?`<section>${trustText(q)}${trustTable(q)}</section>`:""}`; }
+$("spot").onclick=e=>{ const b=e.target.closest("[data-spot]")?.dataset.spot, q=e.target.closest("[data-hunt]");
+  if(b==="deal") deal(); if(b==="run") run(); if(b==="tap") tap(); if(b==="slow"){ $("speed").value=$("speed").value==="0.5"?"1":"0.5"; spotPart(); } if(b==="stop"){ P.video.pause(); hunt=null; draw(); } if(b==="forget"&&confirm("Forget what was checked here? Corrections stay.")){ S.spot=[]; hunt=null; store.keep(); draw(); } if(b==="ready"){ S.spot.push({v:hunt.v,ids:hunt.ids,done:true}); store.keep(); hunt.phase="done"; draw(); }
+  if(!q) return; const d=q.dataset; if(d.hunt==="look") P.seek(+d.v); if(d.hunt==="right"){ tell(d.id,{ok:true}); settle(); } if(d.hunt==="out"){ tell(d.id,{out:true}); settle(); } if(d.hunt==="slip"){ hunt.taps[+d.i].slip=true; settle(); }
+  if(d.hunt==="add"){ const t=hunt.taps[+d.i]; hunt.taps.forEach(x=>delete x.wait); t.wait=true; P.seek(Math.max(0,t.v-.3)); if(t.at) addOne(t.at); else { setAdding(true); spotPart(); } } };
+
+/* ---- report ---- */
+let bin=0, split="way";
+const BINS=[1,2,5,10,30,60,300,900,3600].filter(b=>LONG/b<=60&&LONG/b>=2.5);
+function bins(size){ const r=[]; for(const [a,b,o] of P.R.parts) for(let t=Math.floor(a/size)*size;t<b;t+=size){ const from=Math.max(a,t), to=Math.min(b,t+size); r.push({from:o+from-a,to:o+to-a}); } return r; }
+function bars(v){ const l=counted(), key=split==="way"&&LINE?t=>wayName(t.way):t=>t.kind, all=[...new Set(l.map(key))].map(k=>[k,l.filter(t=>key(t)===k).length]).sort((a,b)=>b[1]-a[1]), names=all.map(k=>k[0]).slice(0,all.length>3?2:3), paint=[VIOLET,SKY,PINK,GREY], rows=bins(bin).map(b=>{ const m=l.filter(t=>t.at>=b.from-1e-6&&t.at<b.to-1e-6); return {...b,m,n:names.map(k=>m.filter(t=>key(t)===k).length)}; }), high=Math.max(1,...rows.map(r=>r.m.length)), st=high>8?Math.ceil(high/4):high>4?2:1, top=Math.ceil(high/st)*st;
+  const h=200, w=svgBox(v,h), L=26, B=22, X=c=>L+(w-L-8)*c/P.R.len, Y=n=>10+(h-B-10)*(1-n/top); let g=P.R.axis(X,h-4,0,P.R.len,w<560?5:10)+P.R.breaks(X,h-B); for(let k=0;k<=top;k+=st) g+=`<line x1="${L}" x2="${w-8}" y1="${Y(k)}" y2="${Y(k)}" stroke="#2a2340"/><text x="${L-7}" y="${Y(k)+4}" text-anchor="end">${k}</text>`;
+  rows.forEach((r,i)=>{ let y=0; const parts=[...r.n,r.m.length-sum(r.n)]; g+=`<g data-i="${i}" style="cursor:pointer"><rect x="${X(r.from)}" y="10" width="${X(r.to)-X(r.from)}" height="${h-B-10}" fill="transparent"/>`; parts.forEach((n,k)=>{ if(!n) return; g+=`<rect x="${X(r.from)+1.5}" width="${Math.max(1,X(r.to)-X(r.from)-3)}" y="${Y(y+n)+(y?1:0)}" height="${Y(y)-Y(y+n)-(y?1:0)}" fill="${paint[k<names.length?k:3]}"/>`; y+=n; }); g+="</g>"; });
+  v.innerHTML=`<g ${FONT}>${g}</g>`; $("bars-key").innerHTML=names.length>1||all.length>1?[...names.map((k,i)=>`<span><i style="background:${paint[i]}"></i>${esc(k)}</span>`),...(all.length>names.length?[`<span><i style="background:${GREY}"></i>others</span>`]:[])].join(""):"";
+  hoverable(v,i=>`${clock(rows[i].from)} to ${clock(rows[i].to)}: ${some(rows[i].m.length)}`,i=>{ const t=rows[i].m[0]; go("count"); if(t) open(t.id); else P.seek(rows[i].from); }); return {rows,names,key}; }
+function levels(v){ const h=130, w=svgBox(v,h), L=26, B=22, X=c=>L+(w-L-8)*c/P.R.len, top=Math.max(1,most[1]), Y=n=>10+(h-B-10)*(1-n/top); let g=P.R.axis(X,h-4,0,P.R.len,w<560?5:10), d=`M${X(0)} ${Y(0)}`; for(const k of [0,Math.round(top/2),top]) g+=`<line x1="${L}" x2="${w-8}" y1="${Y(k)}" y2="${Y(k)}" stroke="#2a2340"/><text x="${L-7}" y="${Y(k)+4}" text-anchor="end">${k}</text>`; let last=0; for(const [t,n] of DATA.level){ d+=`L${X(t).toFixed(1)} ${Y(last).toFixed(1)}L${X(t).toFixed(1)} ${Y(n).toFixed(1)}`; last=n; } d+=`L${X(P.R.len)} ${Y(last)}L${X(P.R.len)} ${Y(0)}z`; v.innerHTML=`<g ${FONT}>${g}<path d="${d}" fill="#3a2a78" stroke="${LILAC}" stroke-width="1.5"/></g>`; }
+const batches=()=>{ const w=wanted(), l=counted(); return DATA.batch&&w?Array.from({length:Math.ceil(l.length/w)},(_,i)=>l.slice(i*w,i*w+w)):[]; };
+function reportPart(){ if(page!=="report") return; bin=BINS.includes(bin)?bin:BINS.find(b=>LONG/b<=15)||BINS[BINS.length-1]||1; const {l,ways,kinds,n,was}=tableOf(), q=trust(), f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`, cell=(k,w)=>`${n(k,w)}${n(k,w)!==was(k,w)?` <span class="muted">(${was(k,w)})</span>`:""}`, hand=list.filter(t=>t.out||t.same||t.count||t.added||t.edited), w=wanted(), d=l.length-w, open=list.filter(t=>t.open).length, set=batches();
+  $("report").innerHTML=`<div class="facts">${f(PROGRAM,"counted by the program")}${(changesText()?f(l.length,`after checking: ${changesText()}`):f(list.filter(t=>t.ok).length,`of ${l.length} looked at by a person, nothing changed`))}${w&&DATA.expect?f(d?Math.abs(d):"0",d<0?`missing of ${w}`:d>0?`more than the ${w} expected`:`missing, ${w} were expected`):""}${q&&(q.there||q.whole)?f(q.whole?q.there:`${q.low} to ${q.high}`,q.whole?"in the spot check of the whole recording":`by the spot check, 95 % certain`):f("none","spot check so far")}${DATA.level.length?f(most[1],`in view at most, at ${clock(most[0])}`):""}${f(open,"still to check")}</div>
+  <div class="cols"><div class="col">
+    <div class="plot"><div class="filters" style="margin-bottom:6px"><h2 style="margin:0">${LINE?`Over the line, per`:`First counted, per`}</h2><select id="bin" aria-label="Length of a bar">${BINS.map(b=>`<option value="${b}">${b<60?`${b} s`:b<3600?`${b/60} min`:"hour"}</option>`).join("")}</select>${LINE&&kinds.length>1&&ways.length>1?`<select id="split" aria-label="Colours"><option value="way">by direction</option><option value="kind">by ${esc(DATA.labels.kind.toLowerCase())}</option></select>`:""}<div class="leg x" id="bars-key" style="margin-bottom:0"></div></div><svg id="bars" role="img" aria-label="Counted over time"></svg></div>
+    ${DATA.level.length?`<div class="plot"><h2>In view</h2><svg id="levels" role="img" aria-label="How many are in the picture over time"></svg></div>`:""}
+    <div class="plot"><h2>What was changed by hand</h2>${hand.length?`<ul class="done">${hand.map(t=>`<li>${t.pic?`<img src="${t.pic}" alt="">`:"<i></i>"}<span><button data-show-it="${t.id}">${name(t)}</button> ${clock(t.at)}<br><span class="muted">${t.out?"left out":t.same?`the same as ${name(byId.get(t.same))}`:[t.added?`added as ${esc(t.kind)}`:t.count?"counted, the program had not":"",!t.added&&t.kind!==t.first?`${esc(t.first)} changed to ${esc(t.kind)}`:"",!t.added&&t.way!==t.firstWay?`direction changed to ${esc(wayName(t.way))}`:""].filter(Boolean).join(", ")}</span></span></li>`).join("")}</ul>`:`<p class="muted" style="margin:0">Nothing.</p>`}</div></div>
+  <div class="col">
+    <div class="plot"><h2>Record</h2><div class="fields">${[...DATA.fields,"Checked by","Remark"].map(k=>`<label>${esc(k)} <input data-field="${esc(k)}" value="${esc(S.fields[k]||"")}" maxlength="120"></label>`).join("")}</div>
+      <table class="by" style="margin-top:12px"><thead><tr><th>${esc(DATA.labels.kind)}</th>${ways.length>1?ways.map(x=>`<th>${esc(cap(wayName(x)))}</th>`).join(""):""}<th>All</th></tr></thead><tbody>${kinds.map(k=>`<tr><td>${esc(k)}</td>${ways.length>1?ways.map(x=>`<td>${cell(k,x)}</td>`).join(""):""}<td>${cell(k,"")}</td></tr>`).join("")}${kinds.length===1?"":`<tr><td><b class="ink">All</b></td>${ways.length>1?ways.map(x=>`<td>${cell("",x)}</td>`).join(""):""}<td><b class="ink">${cell("","")}</b></td></tr>`}</tbody></table>${changesText()?'<p class="cap">In brackets: the program, before checking.</p>':""}
+      <p class="cap">${DATA.clock?`${clock(0)} to ${clock(P.R.len)}`:`${P.R.len<120?P.R.len.toFixed(1)+" s":dur(P.R.len)} of video`}${l.length?`, first at ${clock(l[0].at)}, last at ${clock(l[l.length-1].at)}`:""}</p>
+      <div class="stack"><button data-save="list">Save the list (CSV)</button><button data-save="bins">Save the bars (CSV)</button><button data-save="print">Print</button></div></div>
+    ${set.length?`<div class="plot"><h2>${esc(DATA.batch)}: ${w}</h2><table class="by"><thead><tr><th>Batch</th><th>From</th><th>To</th><th>Count</th></tr></thead><tbody>${set.map((b,i)=>`<tr><td>${i+1}</td><td>${clock(b[0].at)}</td><td>${clock(b[b.length-1].at)}</td><td>${b.length}${b.length<w?' <span class="muted">open</span>':""}</td></tr>`).join("")}</tbody></table></div>`:""}
+    <div class="plot"><h2>Spot check</h2>${q?trustText(q)+trustTable(q):`<p class="muted" style="margin:0">None yet. It takes a minute and says how far the number can be trusted.</p><div class="stack"><button data-go2="spot">Go to the spot check</button></div>`}</div></div></div>`;
+  $("bin").value=bin; $("bin").onchange=e=>{ bin=+e.target.value; bars($("bars")); }; if($("split")){ $("split").value=split; $("split").onchange=e=>{ split=e.target.value; bars($("bars")); }; } bars($("bars")); if($("levels")) levels($("levels")); }
+const listCsv=()=>[["number","state","time",...(DATA.clock?["second"]:[]),DATA.labels.kind.toLowerCase(),"program said",...(LINE?["direction"]:[]),DATA.labels.score.toLowerCase(),"to check"],...list.filter(t=>t.counted||t.on).map(t=>[t.added?`added ${t.added}`:t.n||`#${t.id}`,t.on?state(t)||"counted":state(t),clock(t.at),...(DATA.clock?[t.at.toFixed(2)]:[]),t.kind,t.added||t.count?"not counted":t.first,...(LINE?[wayName(t.way)]:[]),t.score??"",t.doubt.join("; ")])];
+function binsCsv(){ const l=counted(), k=KINDS().filter(k=>l.some(t=>t.kind===k)), w=LINE?WAYS:[""]; return [["from","to",...k.flatMap(a=>w.map(b=>b?`${a} ${wayName(b)}`:a)),"all"],...bins(bin).map(r=>{ const m=l.filter(t=>t.at>=r.from-1e-6&&t.at<r.to-1e-6); return [clock(r.from),clock(r.to),...k.flatMap(a=>w.map(b=>m.filter(t=>t.kind===a&&(!b||t.way===b)).length)),m.length]; })]; }
+$("report").addEventListener("input",e=>{ const k=e.target.dataset.field; if(k){ S.fields[k]=e.target.value; store.keep(); } });
+$("report").addEventListener("click",e=>{ const s=e.target.closest("[data-save]")?.dataset.save, i=e.target.closest("[data-show-it]")?.dataset.showIt; if(s==="list") saveCsv("count-list.csv",listCsv()); if(s==="bins") saveCsv("count-over-time.csv",binsCsv()); if(s==="print") print(); if(i){ go("count"); open(i); } if(e.target.closest("[data-go2]")) go("spot"); });
+
+/* ---- shell ---- */
+function draw(){ const n=list.filter(t=>t.open).length; $("check").innerHTML=`<span class="dot${n?"":" ok"}"></span>${n?`To check <b>${n}</b>`:"Nothing to check"}`; $("check").disabled=!n; sumPart(); recPart(); miniPart(); sheetPart(); spotPart(); reportPart(); if(page==="count"||page==="spot"){ P.strip(); P.draw(); } }
+function go(id){ if(page===id) return; if(page==="spot"&&hunt?.phase!=="done") hunt=null; page=id; if(adding) setAdding(false); joining=""; gap=null; if(id==="spot"){ sel=""; if(hunt?.phase==="done") hunt=null; } if(id==="report"||id==="all") P.video.pause(); const work=id!=="report"; $("work").hidden=!work; $("report").hidden=work; $("see").hidden=id==="all"; $("sheet").hidden=id!=="all"; $("bar").hidden=id==="report"||id==="all"; $("now").hidden=$("bar").hidden; $("jump").hidden=id==="spot"; $("key").hidden=id==="spot"; document.querySelectorAll("[data-go]").forEach(b=>b.dataset.go===id?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")); draw(); }
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+$("check").onclick=()=>{ if(page==="report"||page==="spot") go("count"); F={show:"open",kind:"",way:""}; open(listed()[0]?.id||""); };
+$("work").addEventListener("click",e=>{ const q=k=>e.target.closest(`[data-${k}]`), t=byId.get(sel); let b;
+  if(b=q("open")){ if(joining){ join(b.dataset.open); return; } open(b.dataset.open); return; }
+  if(b=q("show")){ F={...F,show:b.dataset.show}; draw(); return; } if(q("clear")){ F={...F,kind:"",way:""}; draw(); return; } if(q("more")){ many+=600; draw(); return; }
+  if(b=q("kind")){ const {kind,way}=b.dataset, same=F.show==="on"&&F.kind===kind&&F.way===way; F={show:"on",kind:same?"":kind,way:same?"":way}; draw(); return; }
+  if(b=q("step")){ step(+b.dataset.step); return; } if(b=q("seek")){ if(page==="all") go("count"); P.seek(+b.dataset.seek); return; }
+  if(q("right")){ for(const t of listed().slice(0,many)) if(t.on&&!t.ok) S.things[t.id]={...S.things[t.id],ok:true}; changed(); return; }
+  if(!(b=q("do"))) return; const k=b.dataset.do; if(k==="add"){ sel=""; setAdding(true); draw(); if(innerWidth<=960) $("stage").scrollIntoView({block:"center"}); } else if(k==="noadd"){ setAdding(false); draw(); } else if(k==="nojoin"){ joining=""; draw(); } else if(k==="nogap"){ gap=null; draw(); } else if(k==="gap") addOne(gap.at); else if(t) ACT[k](t); });
+addEventListener("keydown",e=>{ if(hunt?.phase==="run"&&e.key===" "){ e.preventDefault(); e.stopImmediatePropagation(); if(!e.repeat) tap(); return; } if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const t=byId.get(sel);
+  if(e.key==="Escape"){ if(adding){ setAdding(false); draw(); } else if(joining){ joining=""; draw(); } else if(page!=="spot") open(""); } if(!t||page==="spot"||page==="report"||e.ctrlKey||e.metaKey) return; if(e.key==="y"&&t.on&&!t.added&&!t.count) ACT.ok(t); if(e.key==="n"&&t.on&&!t.added&&!t.count) ACT.out(t); },true);
+$("h1").innerHTML=`${esc(DATA.title)}<i>.</i>`; document.title=DATA.title;
+$("key").innerHTML=`<span><i style="background:${VIOLET}"></i>counted</span>${DATA.things.some(t=>t.doubt.length)?`<span><i style="background:${PINK}"></i>to check</span>`:""}<span><i style="background:${SKY}"></i>changed by hand</span>${LINE?`<span><i style="border:1.5px solid ${PALE}"></i>not at the line yet</span>`:""}${SCAN?`<span>The strip is the line over time. Click ${an(esc(ONE))} without a number to add it.</span>`:""}`;
+addEventListener("resize",()=>{ reportPart(); drawScan(); });
+build(); draw(); P.start();
+</script>
+</body>
+</html>
