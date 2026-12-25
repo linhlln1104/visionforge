@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action log</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+#film{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 384px;grid-template-rows:minmax(0,1fr) auto} #film>.view{min-height:0} #film>aside{grid-column:2;grid-row:1/3;min-height:0}
+.count{display:flex;gap:9px;align-items:center;margin-left:auto;border:1px solid var(--edge);background:var(--raise);border-radius:999px;padding:5px 14px} .count b{color:var(--ink);font-variant-numeric:tabular-nums} .count+.now{margin-left:0;min-width:58px;text-align:right}
+.g0{--c:var(--violet);--on:#fff} .g1{--c:var(--sky);--on:#04121c} .g2{--c:var(--pink);--on:#1c0410} .none{--c:transparent;--on:var(--soft)}
+i.dot{display:inline-block;flex:none;width:11px;height:11px;border-radius:3px;background:var(--c)} i.dot.none{box-shadow:inset 0 0 0 1.5px var(--mute)}
+.hot{color:var(--pink)}
+/* lanes */
+.lanes{border-top:1px solid var(--edge);background:var(--panel);padding:8px 14px 4px;flex:none}
+.lanehead{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-bottom:6px} .lanehead button,.lanehead select{padding:3px 11px;font-size:13px} .lanehead span{display:inline-flex;gap:6px;align-items:center}
+.scroll{position:relative;max-height:min(30vh,236px);overflow-y:auto;overflow-x:hidden}
+.lane{display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;height:27px} .lane>button{border:0;background:none;padding:0;text-align:left;color:var(--text);border-radius:4px;font-variant-numeric:tabular-nums} .lane.on>button{color:var(--ink);font-weight:650}
+.rail{position:relative;height:27px;border-bottom:1px solid var(--edge)} .rail>i{position:absolute;top:12px;height:3px;border-radius:2px;background:#2a2340}
+.seg{text-overflow:ellipsis;position:absolute;top:2px;height:22px;padding:0 6px;border:0;border-radius:4px;background:var(--c);color:var(--on);font-size:12.5px;line-height:22px;font-weight:600;text-align:left;overflow:hidden;white-space:nowrap;min-width:3px} .seg:hover{color:var(--on)!important;filter:brightness(1.12)}
+.seg.unsure{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 52%,#0e0a1a) 0 6px,color-mix(in srgb,var(--c) 34%,#0e0a1a) 6px 12px);color:var(--ink)} .seg.unsure:hover{color:var(--ink)!important} .seg.none{box-shadow:inset 0 0 0 1px var(--mute)}
+.seg[aria-current=true]{box-shadow:0 0 0 2px var(--ink);z-index:2}
+.grip{position:absolute;top:0;width:11px;height:26px;margin-left:-6px;z-index:3;cursor:ew-resize;touch-action:none} .grip::after{content:"";position:absolute;left:4px;top:3px;bottom:3px;width:4px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 1px #0b0814}
+.over{position:absolute;left:74px;right:0;top:0;bottom:0;pointer-events:none;z-index:4} .over i{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed #cbc7df66} .over b{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+.axis{position:relative;height:17px;margin-left:74px;font-size:11px;color:var(--soft);font-variant-numeric:tabular-nums} .axis span{position:absolute;transform:translateX(-50%)} .axis span.a{transform:none} .axis span.z{transform:translateX(-100%)}
+/* record */
+aside section{padding:14px 18px}
+.head{display:flex;align-items:center;gap:6px;color:var(--soft)} .head b{color:var(--ink);margin-right:4px} .head span{margin-right:auto;font-variant-numeric:tabular-nums} .head button{padding:3px 10px}
+.name{display:flex;gap:12px;align-items:center;margin:12px 0 0} .name img{width:74px;height:74px;border-radius:8px;object-fit:cover;flex:none} .name h2{font-size:21px;letter-spacing:-.015em;margin:0 0 2px;line-height:1.2} .name p{margin:0;color:var(--soft)}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center} .row button{padding:5px 12px} button kbd{font:inherit;font-size:12px;color:var(--soft);margin-left:6px} button[aria-pressed=true] kbd{color:#4b4467}
+.lab{display:block;color:var(--soft);font-size:13px;margin:12px 0 5px}
+.pick{position:relative} .pick input{width:100%} .hits{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:8;background:var(--raise);border:1px solid var(--lit);border-radius:10px;padding:5px;box-shadow:0 14px 30px #000a} .hits button{display:flex;gap:9px;align-items:center;width:100%;text-align:left;border:0;background:none;border-radius:6px;padding:6px 9px} .hits button[aria-selected=true],.hits button:hover{background:#2a1b57;color:var(--ink)} .hits small{margin-left:auto;color:var(--soft)}
+.chip{display:inline-flex;gap:7px;align-items:center;border-radius:999px;border:1px solid var(--edge);background:var(--raise);padding:4px 11px} .chip small{color:var(--soft)} .chip button{border:0;background:none;padding:0 2px;color:var(--soft);line-height:1}
+ul.todo{list-style:none;margin:0;padding:0} .todo li{border-bottom:1px solid var(--edge)} .todo button.open{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:0;background:none;border-radius:0;text-align:left;white-space:normal;padding:9px 18px} .todo button.open:hover{background:var(--raise)} .todo img{width:52px;height:52px;border-radius:7px;display:block} .todo b{color:var(--ink);font-weight:600} .todo small{display:block;font-size:13px;line-height:1.4;color:var(--soft)} .todo time{color:var(--accent);font-variant-numeric:tabular-nums}
+/* search, totals */
+.filters input[type=number]{width:70px} .big{font-size:16px;padding:9px 16px;border-radius:999px;border-color:var(--lit);width:min(420px,100%)}
+td img{width:44px;height:44px;border-radius:6px;display:block;margin:-2px 0} tbody tr[data-id]{cursor:pointer} tbody tr[data-id]:hover{background:var(--raise)} td b{color:var(--ink);font-weight:600} td.w{white-space:normal;min-width:180px} td.n,th.n{text-align:right} td .dot{margin-right:8px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:26px;align-items:start} .two h2{margin-top:4px} .two .wrap{margin-bottom:24px}
+.bars td:last-child{width:38%} .bars i.b{display:block;height:12px;border-radius:3px;background:var(--c);min-width:3px}
+.word{border:1px solid var(--edge);border-radius:12px;background:var(--panel);padding:11px 13px;margin-bottom:10px} .word .row{margin-bottom:9px} .word input.w{font-weight:600;color:var(--ink);flex:1} .word .t{color:var(--soft);font-variant-numeric:tabular-nums}
+tr.sum td{border-top:1px solid var(--lit);color:var(--ink);font-weight:600}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#0b0814;border-radius:999px;padding:8px 18px;z-index:9;text-align:center}
+@media (max-width:1080px){ .two{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:960px){ kbd{display:none} #film{height:auto;display:flex;flex-direction:column} #film>aside{order:3} #film>.lanes{order:2} .stage{min-height:210px} .count{margin-left:0} .lane,.lanehead{font-size:13px} .lane{grid-template-columns:48px minmax(0,1fr)} .over{left:48px} .axis{margin-left:48px} .scroll{max-height:none} }
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1>
+  <nav aria-label="Views"><button data-go="film" aria-current="page">Video</button><button data-go="find">Search</button><button data-go="sums">Totals</button></nav>
+  <button class="count" id="todo"><span>To check</span><b id="count"></b></button><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="film">
+    <div class="view"><div class="stage" id="stage"></div></div>
+    <aside id="side"></aside>
+    <div class="lanes"><div class="lanehead" id="lanehead"></div><div class="scroll" id="scroll"><div id="lanes"></div><div class="over" id="over"></div></div><div class="axis" id="axis"></div></div>
+  </div>
+  <div id="find" class="page" hidden>
+    <div class="filters"><input id="q" class="big" type="search" placeholder="Action, your word, person or note" aria-label="Search the segments"><label>Longer than <input id="f-long" type="number" min="0" step="0.5" value="0"> s</label>
+      <label>Show <select id="f-show"><option value="">all</option><option value="check">to check</option><option value="ok">confirmed</option><option value="new">changed by you</option><option value="none">nothing special</option><option value="out">taken out</option></select></label><span class="muted" id="found" role="status"></span><button class="x" id="csv">Save as CSV</button></div>
+    <div class="wrap"><table><thead><tr id="find-head"></tr></thead><tbody id="find-body"></tbody></table></div>
+  </div>
+  <div id="sums" class="page" hidden></div>
+</main>
+<div class="bar" id="bar"></div>
+<input type="file" id="load" accept=".json" hidden>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by action_page.py
+/*PLAYER.JS*/
+const GROUP=["Sport and exercise","Music and dance","Everyday and other"], COLOUR=["#6f45f2","#45a5e0","#f8608d"], INK=["#fff","#04121c","#1c0410"], SHORT=.1;
+const groupOf=new Map(DATA.names), known=n=>groupOf.has(n), group=n=>groupOf.get(n)??2;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1), pct=p=>p>=.995?"over 99%":`${Math.round(100*p)}%`, sec=s=>`${s.toFixed(1)} s`, cent=x=>{ const h=Math.floor(x*100); return (x*8)%1===0&&x*100-h===.5?(h+h%2)/100:+x.toFixed(2); }, /* to a hundredth, an exact half to the even one, as Python does */ copy=x=>JSON.parse(JSON.stringify(x));
+const time=v=>{ v=Math.max(0,v)+.0501; const h=Math.floor(v/3600), m=Math.floor(v/60)%60; return `${h?`${h}:${two(m)}`:m}:${(Math.floor(v%60*10)/10).toFixed(1).padStart(4,"0")}`; };
+const MODEL=new Map(DATA.segments.map(s=>[s.id,s])), PEOPLE=new Map(DATA.people.map(p=>[p.id,p])), WHO=[...new Set(DATA.segments.map(s=>s.who))], shots=new Map(DATA.segments.map(s=>[s.id,pictureUrl(s.thumb)]));
+const whoText=w=>w==="scene"?"Whole picture":`Person ${w}`;
+
+/* ---- the segments as a person left them, and their own words. from: the measured segments in it; ok: said to be right; none: nothing special; out: taken out ---- */
+const fresh=()=>({segs:DATA.segments.map(s=>({id:s.id,who:s.who,name:s.name,start:s.start,end:s.end,from:[s.id]})),words:Object.entries(DATA.words).map(([w,l])=>({w,l:[...l]}))});
+const store=memory("action-log:"+DATA.key), sane=x=>x&&Array.isArray(x.segs)&&Array.isArray(x.words)&&x.segs.every(s=>/^S\d+(\.\d+)?$/.test(s.id)&&typeof s.name==="string"&&Number.isFinite(s.start)&&Number.isFinite(s.end)&&s.end>s.start&&Array.isArray(s.from)&&s.from.length&&s.from.every(i=>MODEL.has(i))&&WHO.includes(s.who))&&x.words.every(w=>typeof w.w==="string"&&Array.isArray(w.l)&&w.l.every(n=>typeof n==="string"));
+let W=sane(store.all.work)?store.all.work:fresh(), past=[], sel=null, view="film", until=null, own=false, span=0, sort=["start",1], P=null;
+const keep=()=>{ store.all.work=W; store.keep(); };
+function change(act){ past.push(JSON.stringify(W)); if(past.length>60) past.shift(); act(); W.segs.sort((a,b)=>WHO.indexOf(a.who)-WHO.indexOf(b.who)||a.start-b.start); keep(); draw(); }
+function undo(){ const w=past.pop(); if(!w) return; W=JSON.parse(w); keep(); draw(); }
+const live=()=>W.segs.filter(s=>!s.out), get=id=>W.segs.find(s=>s.id===id), len=s=>s.end-s.start;
+const main=s=>s.from.map(i=>MODEL.get(i)).sort((a,b)=>(b.end-b.start)-(a.end-a.start))[0];
+const renamed=s=>s.none||s.from.some(i=>MODEL.get(i).name!==s.name), untouched=s=>{ const m=MODEL.get(s.id); return !!m&&s.from.length===1&&!s.none&&s.name===m.name&&s.start===m.start&&s.end===m.end; };
+const score=s=>{ const m=s.from.map(i=>MODEL.get(i)); return m.every(x=>x.name===s.name)?sum(m.map(x=>x.p*x.clips))/sum(m.map(x=>x.clips)):null; };
+const why=s=>s.out||s.ok||s.none||renamed(s)?"":MODEL.get(s.from.find(i=>MODEL.get(i).doubt))?.doubt||"", unsure=s=>!s.ok&&!s.none&&!renamed(s)&&s.from.some(i=>MODEL.get(i).unsure);
+const checks=()=>W.segs.filter(why).sort((a,b)=>(unsure(b)-unsure(a))||(score(a)??1)-(score(b)??1)||a.start-b.start);
+const wordOf=s=>s.none?"":W.words.find(w=>w.l.includes(s.name))?.w||"", said=s=>s.none?"nothing special":s.name, tone=s=>s.none?"none":`g${group(s.name)}`;
+const label=s=>s.none?"nothing special":own?wordOf(s)||s.name:s.name, status=s=>s.out?"taken out":s.none?"nothing special":!untouched(s)?"changed":s.ok?"confirmed":why(s)?"to check":"";
+const modelSaid=s=>s.from.map(i=>MODEL.get(i)).sort((a,b)=>a.start-b.start).map(m=>`${m.name} ${pct(m.p)}`).join(", then "), first=s=>Math.min(s.end-.01,(Math.ceil(s.start*DATA.fps-.01)+.1)/DATA.fps);
+const thumb=s=>shots.get(main(s).id);
+
+/* ---- lanes: one for each person ---- */
+const R=()=>P.R.len, range=()=>{ if(!span||span>=R()) return [0,R()]; const a=Math.floor(Math.max(0,P.v)/span)*span; return [a,Math.min(a+span,R())]; };
+let shown=[0,1]; const at=t=>100*(t-shown[0])/(shown[1]-shown[0]);
+function drawLanes(){ shown=range(); const [a,b]=shown, wide=$("lanes").clientWidth-74, room=x=>(Math.min(100,at(x.end))-Math.max(0,at(x.start)))*wide/100, short=x=>room(x)<48?room(x)>18&&unsure(x)?"?":"":`${unsure(x)?"? ":""}${esc(label(x))}`, box=(s,e)=>`left:${Math.max(0,at(s)).toFixed(3)}%;width:${(Math.min(100,at(e))-Math.max(0,at(s))).toFixed(3)}%`, s=sel&&get(sel);
+  const rows=WHO.filter(w=>W.segs.some(s=>s.who===w&&s.end>a&&s.start<b)||PEOPLE.get(w)&&PEOPLE.get(w).t.some(t=>t>=a&&t<b));
+  $("lanes").innerHTML=rows.map(w=>{ const t=PEOPLE.get(w)?.t; return `<div class="lane${s?.who===w?" on":""}"><button data-who="${esc(w)}" title="First moment of ${esc(whoText(w).toLowerCase())}">${w==="scene"?"Picture":esc(w)}</button><div class="rail" data-rail="${esc(w)}">${t?.length&&t[t.length-1]>a&&t[0]<b?`<i style="${box(t[0],t[t.length-1])}"></i>`:""}${live().filter(x=>x.who===w&&x.end>a&&x.start<b).map(x=>`<button class="seg ${tone(x)}${unsure(x)?" unsure":""}" data-id="${x.id}" aria-current="${x===s}" style="${box(x.start,x.end)}" title="${esc(said(x))}, ${time(x.start)} to ${time(x.end)}">${short(x)}</button>`).join("")}${s&&!s.out&&s.who===w?["start","end"].filter(k=>s[k]>=a&&s[k]<=b).map(k=>`<span class="grip" data-grip="${k}" style="left:${at(s[k]).toFixed(3)}%" title="Drag to move the ${k}"></span>`).join(""):""}</div></div>`; }).join("");
+  $("over").innerHTML=DATA.cuts.filter(c=>c>a&&c<b).map(c=>`<i style="left:${at(c).toFixed(3)}%"></i>`).join("")+'<b id="head"></b>'; const step=P.R.near(b-a,innerWidth<700?5:12), n=[]; for(let t=Math.ceil(a/step-1e-6)*step;t<=b+1e-6;t+=step) n.push(t);
+  $("axis").innerHTML=n.map(t=>`<span class="${at(t)<2?"a":at(t)>98?"z":""}" style="left:${at(t).toFixed(2)}%">${time(t).replace(/\.0$/,"")}</span>`).join(""); $("scroll").parentElement.hidden=!rows.length&&!W.segs.length; head(); }
+function head(){ const h=$("head"); if(!h) return; const [a,b]=range(); if(a!==shown[0]||b!==shown[1]) return drawLanes(); h.style.left=at(Math.max(shown[0],Math.min(shown[1],P.v)))+"%"; }
+function drawHead(){ const used=[0,1,2].filter(g=>live().some(s=>!s.none&&group(s.name)===g)), spans=[0,600,120,30].filter(s=>!s||R()>s*1.5);
+  $("lanehead").innerHTML=used.map(g=>`<span class="g${g}"><i class="dot"></i>${GROUP[g]}</span>`).join("")+`${live().some(unsure)?`<span class="g0"><i class="dot" style="background:repeating-linear-gradient(135deg,#6d6880 0 3px,#2a2340 3px 6px)"></i>? under ${pct(DATA.unsure)}</span>`:""}${DATA.cuts.length?`<span><i style="border-left:1px dashed #cbc7df;height:12px"></i>scene cut</span>`:""}<span class="x"></span>${spans.length>1?`<label>Show <select id="span">${spans.map(s=>`<option value="${s}"${s===span?" selected":""}>${s?dur(s)+" min":"all"}</option>`).join("")}</select></label>`:""}<button id="own" aria-pressed="${own}">Your words</button><button id="undo"${past.length?"":" disabled"}>Undo</button>`; }
+$("lanehead").onclick=e=>{ if(e.target.closest("#own")){ own=!own; draw(); } if(e.target.closest("#undo")) undo(); }; $("lanehead").onchange=e=>{ if(e.target.id==="span"){ span=+e.target.value; drawLanes(); } };
+const toTime=(e,rail)=>{ const r=rail.getBoundingClientRect(); return shown[0]+(shown[1]-shown[0])*Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)); };
+$("lanes").onclick=e=>{ let b; if(e.target.closest("[data-grip]")) return; if(b=e.target.closest("[data-id]")) return open(b.dataset.id); if(b=e.target.closest("[data-who]")){ const s=live().find(s=>s.who===b.dataset.who); return s?open(s.id):P.seek(PEOPLE.get(b.dataset.who).t[0]); } if(b=e.target.closest("[data-rail]")){ until=null; P.seek(toTime(e,b)); } };
+let pull=null;
+$("lanes").onpointerdown=e=>{ const g=e.target.closest("[data-grip]"); if(!g) return; e.preventDefault(); pull={side:g.dataset.grip,who:g.parentElement.dataset.rail,before:JSON.stringify(W)}; until=null; };
+addEventListener("pointermove",e=>{ if(!pull) return; W=JSON.parse(pull.before); edge(get(sel),pull.side,toTime(e,document.querySelector(`[data-rail="${pull.who}"]`))); pull.moved=true; P.seek(get(sel)[pull.side]); drawLanes(); drawSide(); });
+addEventListener("pointerup",()=>{ if(!pull) return; if(pull.moved){ past.push(pull.before); keep(); draw(); } pull=null; });
+const near=(s,side)=>live().filter(x=>x!==s&&x.who===s.who&&(side==="start"?x.start<s.start:x.start>s.start)).sort((a,b)=>side==="start"?b.start-a.start:a.start-b.start)[0];
+/* Moves one end. A neighbour that touches it gives way, down to a tenth of a second. */
+function edge(s,side,t){ const n=near(s,side), touch=n&&Math.abs(side==="start"?n.end-s.start:n.start-s.end)<.03, r=v=>Math.round(v*100)/100;
+  if(side==="start"){ const low=n?touch?n.start+SHORT:n.end:0; s.start=r(Math.min(s.end-SHORT,Math.max(low,t))); if(touch) n.end=s.start; } else { const high=n?touch?n.end-SHORT:n.start:R(); s.end=r(Math.max(s.start+SHORT,Math.min(high,t))); if(touch) n.start=s.end; } }
+
+/* ---- one segment ---- */
+function open(id,play=true){ sel=id; const s=get(id); if(!s) return draw(); draw(); if(play) playIt(s); else { until=null; if(P.v<s.start||P.v>=s.end) P.seek(first(s)); } if(matchMedia("(max-width:960px)").matches) $("stage").scrollIntoView({block:"start"}); }
+function playIt(s){ P.seek(first(s)); $("play").click(); until=s.end-1/DATA.fps; }
+function close(){ sel=null; until=null; draw(); P.draw(); }
+function drawSide(){ const box=$("side"), s=sel&&get(sel); if(!s){ const l=checks(); box.innerHTML=`<section style="padding-bottom:10px"><h2 style="margin:0">${l.length?"To check":live().length?"Nothing left to check":"No segments"}</h2><p class="cap">${l.length?`The model was unsure of ${l.length===1?"this one":"these"}, ${l.length} of ${live().length} segments. It can also be sure and wrong.`:live().length?"Click a segment to play it, or search for an action.":"Nobody was followed long enough to name what they do."}</p></section><ul class="todo">${l.map(x=>`<li><button class="open" data-open="${x.id}"><img src="${thumb(x)}" alt=""><span><b>${esc(cap(x.name))}</b><small><time>${time(x.start)}</time> ${esc(x.who==="scene"?"whole picture":x.who)}, ${sec(len(x))}</small><small class="hot">${esc(why(x))}</small></span></button></li>`).join("")}</ul>`; return; }
+  const m=main(s), p=score(s), others=[...new Map(s.from.flatMap(i=>[...(MODEL.get(i).name!==s.name?[[MODEL.get(i).name,MODEL.get(i).p]]:[]),...MODEL.get(i).others]).filter(o=>o[0]!==s.name||s.none).sort((a,b)=>a[1]-b[1])).entries()].sort((a,b)=>b[1]-a[1]).slice(0,5), l=near(s,"start"), r=near(s,"end"), inside=P.v>s.start+SHORT&&P.v<s.end-SHORT, w=wordOf(s), clips=sum(s.from.map(i=>MODEL.get(i).clips));
+  box.innerHTML=`<section><div class="head"><b>${esc(whoText(s.who))}</b><span>${time(s.start)} to ${time(s.end)}, ${sec(len(s))}</span><button data-do="play">Play</button><button data-do="close" aria-label="Close the record">✕</button></div>
+    <div class="name"><img src="${thumb(s)}" alt=""><div><h2>${esc(cap(said(s)))}</h2><p>${s.none||p===null?`The model said ${esc(modelSaid(s))}`:`The model gives it ${pct(p)}, over ${clips} ${clips===1?"clip":"clips"}`}</p>${w?`<p>Your word: ${esc(w)}</p>`:""}</div></div>
+    ${why(s)?`<p class="hot" style="margin:10px 0 0">${esc(why(s))}</p>`:""}
+    <div class="row" style="margin-top:12px">${s.out?`<button class="go" data-do="back">Put it back</button>`:`<button data-do="ok" aria-pressed="${!!s.ok}">Right<kbd>Y</kbd></button><button data-do="none" aria-pressed="${!!s.none}">Nothing special<kbd>S</kbd></button><button data-do="out">Take out<kbd>X</kbd></button>`}</div></section>
+  ${s.out?"":`<section><h2 style="margin:0">Another name</h2>${others.length?`<div class="row" style="margin:9px 0">${others.map(([n,q])=>`<button data-name="${esc(n)}">${esc(n)} <small class="muted">${pct(q)}</small></button>`).join("")}</div>`:""}<div class="pick"><input data-pick="name" placeholder="Type to search the ${DATA.names.length} names" autocomplete="off" aria-label="Another name for this segment"></div></section>
+  <section><h2 style="margin:0">Times</h2><div class="row" style="margin-top:9px"><button data-do="start">Starts here</button><button data-do="end">Ends here</button><button data-do="split"${inside?"":" disabled"}>Split here</button></div><p class="cap">Here is the moment in the picture, <span id="here">${time(P.v)}</span>. The two ends on the lane can also be dragged.</p>
+    ${l||r?`<div class="row" style="margin-top:10px">${l?`<button data-do="joinL">Join with ${esc(said(l))} before</button>`:""}${r?`<button data-do="joinR">Join with ${esc(said(r))} after</button>`:""}</div>`:""}</section>
+  <section><label class="lab" style="margin-top:0" for="note">Note</label><input id="note" data-note style="width:100%" maxlength="200" value="${esc(s.note||"")}">${untouched(s)&&!s.ok&&!s.note?"":`<div class="row" style="margin-top:10px"><button data-do="reset">As the model had it</button></div>`}</section>`}`; }
+function moment(){ const h=$("here"), s=sel&&get(sel); if(!h||!s||!P) return; h.textContent=time(P.v); $("side").querySelector("[data-do=split]").disabled=!(P.v>s.start+SHORT&&P.v<s.end-SHORT); }
+const ACT={
+  close, play:s=>playIt(s),
+  ok:s=>change(()=>{ s.ok=!s.ok; if(s.ok) delete s.none; }), none:s=>change(()=>{ s.none=!s.none; delete s.ok; }),
+  out:s=>{ change(()=>{ s.out=true; }); toast("Taken out. It is still in Search, under taken out."); }, back:s=>change(()=>{ delete s.out; }),
+  start:s=>change(()=>edge(s,"start",P.v)), end:s=>change(()=>edge(s,"end",P.v)),
+  split:s=>{ if(!(P.v>s.start+SHORT&&P.v<s.end-SHORT)) return; change(()=>{ const t=Math.round(P.v*100)/100, ids=new Set(W.segs.map(x=>x.id)); let k=2; while(ids.has(`${s.from[0]}.${k}`)) k++; W.segs.push({...copy(s),id:`${s.from[0]}.${k}`,start:t}); s.end=t; }); },
+  joinL:s=>join(s,near(s,"start")), joinR:s=>join(s,near(s,"end")),
+  /* Every part made from the same measured segments goes back with it. */
+  reset:s=>change(()=>{ let ids=new Set(s.from), n=0; const linked=x=>x.from.some(i=>ids.has(i)); while(n!==ids.size){ n=ids.size; W.segs.filter(linked).forEach(x=>x.from.forEach(i=>ids.add(i))); } W.segs=[...W.segs.filter(x=>!linked(x)),...fresh().segs.filter(x=>ids.has(x.id))]; if(!get(sel)) sel=s.from[0]; }),
+};
+/* The joined segment keeps the name of the one that is open. */
+function join(s,o){ if(!o) return; change(()=>{ s.start=Math.min(s.start,o.start); s.end=Math.max(s.end,o.end); s.from=[...new Set([...s.from,...o.from])]; s.ok=true; if(o.note) s.note=[s.note,o.note].filter(Boolean).join("; "); W.segs=W.segs.filter(x=>x!==o); }); }
+const rename=(s,n)=>change(()=>{ delete s.none; s.name=n; s.ok=true; });
+$("side").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const s=sel&&get(sel); if(b.dataset.open) open(b.dataset.open); else if(b.dataset.name) rename(s,b.dataset.name); else if(b.dataset.do) ACT[b.dataset.do](s); };
+$("side").addEventListener("input",e=>{ if(e.target.dataset.note!==undefined){ const s=get(sel); s.note=e.target.value; if(!s.note.trim()) delete s.note; keep(); } });
+
+/* ---- a field that looks a name up among the 400; Enter takes the marked one ---- */
+function hits(text,skip){ const words=text.toLowerCase().split(/\s+/).filter(Boolean); if(!words.length) return []; return DATA.names.filter(([n])=>!skip.includes(n)&&words.every(w=>n.toLowerCase().includes(w))).sort((a,b)=>b[0].startsWith(words[0])-a[0].startsWith(words[0])||a[0].localeCompare(b[0])).slice(0,7); }
+function lookUp(input,take,skip=[]){ const text=input.value.trim(), l=hits(text,skip); let box=input.parentElement.querySelector(".hits"); if(!text){ box?.remove(); return; } if(!box){ box=document.createElement("div"); box.className="hits"; box.setAttribute("role","listbox"); input.parentElement.append(box); setTimeout(()=>box.scrollIntoView({block:"nearest"})); }
+  const exact=known(text)||known(text.toLowerCase()); box.innerHTML=l.map(([n,g],i)=>`<button role="option" data-hit="${esc(n)}" aria-selected="${i===0}"><i class="dot g${g}"></i>${esc(n)}</button>`).join("")+(exact?"":`<button role="option" data-hit="${esc(text)}" aria-selected="${!l.length}">${esc(text)}<small>your own name</small></button>`);
+  box.onmousedown=e=>{ e.preventDefault(); const b=e.target.closest("[data-hit]"); if(b){ box.remove(); take(b.dataset.hit); } }; box.onclick=box.onmousedown; }
+function pickers(root,take,skip){ root.addEventListener("input",e=>{ const i=e.target; if(i.dataset.pick!==undefined) lookUp(i,n=>take(i,n),skip(i)); }); root.addEventListener("focusout",e=>{ if(e.target.dataset.pick!==undefined) setTimeout(()=>e.target.parentElement?.querySelector(".hits")?.remove(),120); });
+  root.addEventListener("keydown",e=>{ if(e.target.dataset.pick===undefined) return; const box=e.target.parentElement.querySelector(".hits"), l=[...box?.children||[]], i=l.findIndex(b=>b.getAttribute("aria-selected")==="true"); if(e.key==="Escape"){ box?.remove(); e.stopPropagation(); } if(!l.length) return; if(e.key==="Enter"){ e.preventDefault(); box.remove(); take(e.target,l[Math.max(0,i)].dataset.hit); } if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); const k=(i+(e.key==="ArrowDown"?1:-1)+l.length)%l.length; l.forEach((b,j)=>b.setAttribute("aria-selected",j===k)); } }); }
+pickers($("side"),(i,n)=>rename(get(sel),n),()=>[]);
+
+/* ---- the picture ---- */
+const cutIn=(a,b)=>DATA.cuts.some(c=>c>Math.min(a,b)+1e-3&&c<=Math.max(a,b)+1e-3);
+const boxAt=(p,t)=>{ let a=0, b=p.t.length-1; if(b<0||t<p.t[0]-.1||t>p.t[b]+.1) return null; while(a<b){ const m=(a+b)>>1; p.t[m]<t?a=m+1:b=m; } const i=Math.max(0,a-1), d=p.t[a]-p.t[i]; if(cutIn(t,p.t[t>p.t[a]?a:i])&&cutIn(t,p.t[a])||(t>p.t[b]||t<p.t[0])&&cutIn(t,p.t[a])) return null; if(d>.5&&t-p.t[i]>.1&&p.t[a]-t>.1) return null; const k=d>0&&d<=.5?Math.min(1,Math.max(0,(t-p.t[i])/d)):1; return p.b[i].map((v,j)=>v+(p.b[a][j]-v)*k); };
+const nowOf=(w,t)=>live().find(s=>s.who===w&&t>=s.start-1e-3&&t<s.end), here=t=>DATA.people.map(p=>[p,boxAt(p,t)]).filter(x=>x[1]);
+P=player({data:DATA,clip:CLIP,label:"The video. Click a person to open what they do.",leap:DATA.parts[0][1]<120?1:10,speeds:[1,.5,.25,2,4],
+  tick(){},
+  pick([x,y]){ let best=null, size=1e12; for(const [p,b] of here(P.v)) if(x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]){ const a=(b[2]-b[0])*(b[3]-b[1]); if(a<size){ size=a; best=p.id; } } return best; },
+  name:w=>{ const s=nowOf(w,P.v); return `${whoText(w)}: ${s?said(s):"no name here"}`; }, choose(w){ const s=w&&nowOf(w,P.v); if(s) open(s.id,false); else if(sel) close(); },
+  paint(p){ $("now").textContent=time(p.v); moment(); if(until!==null&&!p.video.paused&&p.v>=until-1e-3){ until=null; p.video.pause(); } head(); const s=sel&&get(sel), c=p.ctx;
+    for(const [q,b] of here(p.v).sort((a,b)=>(a[0].id===s?.who)-(b[0].id===s?.who))){ const x=nowOf(q.id,p.v), on=s?s.who===q.id:q.id===p.hover, g=x&&!x.none?group(x.name):-1; c.globalAlpha=s&&!on?.4:1; p.corners(b,on?"#f1eefb":g<0?"#6d6880":COLOUR[g],on); const [X,Y]=p.scr([(b[0]+b[2])/2,b[1]]); p.pill(`${q.id}  ${x?`${unsure(x)?"? ":""}${label(x)}${unsure(x)?` ${pct(score(x))}`:""}`:"no name yet"}`,X,Y-5,g<0?"#cbc7df":unsure(x)?"#cbc7df":COLOUR[g],g<0||unsure(x)?"#0b0814":INK[g],on); c.globalAlpha=1; }
+    const w=nowOf("scene",p.v); if(w) p.pill(`${unsure(w)?"? ":""}${label(w)}`,p.cw/2,34,w.none?"#cbc7df":COLOUR[group(w.name)],w.none?"#0b0814":INK[group(w.name)],true); },
+  strip(X){ let g=""; for(const s of live()) if(!s.none) g+=`<rect x="${X(s.start).toFixed(1)}" y="${s.id===sel?4:10}" width="${Math.max(1.5,X(s.end)-X(s.start)-1).toFixed(1)}" height="${s.id===sel?20:8}" rx="2" fill="${COLOUR[group(s.name)]}" opacity="${s.id===sel?1:.6}"/>`; return g; }});
+$("play").addEventListener("click",()=>{ until=null; });
+
+/* ---- search ---- */
+const COLS=[["",null],["Action",s=>said(s),"name"],["Your word",wordOf,"word"],["Person",s=>WHO.indexOf(s.who),"who"],["From",s=>s.start,"start"],["To",s=>s.end,"end"],["Seconds",len,"len"],["Score",s=>score(s)??-1,"p"],["State",status,"state"],["Note",s=>s.note||"","note"]];
+function listed(){ const words=$("q").value.toLowerCase().split(/\s+/).filter(Boolean), long=+$("f-long").value||0, f=$("f-show").value, by=COLS.find(c=>c[2]===sort[0])[1];
+  return W.segs.filter(s=>(f==="out")===!!s.out&&(!f||f==="out"||f==="check"&&why(s)||f==="ok"&&s.ok&&untouched(s)||f==="new"&&!untouched(s)||f==="none"&&s.none)&&len(s)>=long&&words.every(w=>[said(s),wordOf(s),s.who,whoText(s.who),s.note||""].join(" ").toLowerCase().includes(w))).sort((a,b)=>{ const x=by(a), y=by(b); return ((typeof x==="number"?x-y:String(x).localeCompare(y))||a.start-b.start)*sort[1]; }); }
+function drawFind(){ const l=listed(); $("find-head").innerHTML=COLS.map(([n,f,k])=>f?`<th class="${["len","p"].includes(k)?"n":""}" aria-sort="${sort[0]===k?sort[1]>0?"ascending":"descending":"none"}"><button data-k="${k}">${n}${sort[0]===k?sort[1]>0?" ▲":" ▼":""}</button></th>`:"<th></th>").join("");
+  $("found").textContent=`${l.length} ${l.length===1?"segment":"segments"}, ${sec(sum(l.map(len)))}`;
+  $("find-body").innerHTML=l.map(s=>`<tr tabindex="0" data-id="${s.id}"><td><img src="${thumb(s)}" alt=""></td><td class="${tone(s)}"><i class="dot ${s.none?"none":""}"></i><b>${esc(cap(said(s)))}</b></td><td>${esc(wordOf(s))}</td><td>${esc(s.who==="scene"?"whole picture":s.who)}</td><td>${time(s.start)}</td><td>${time(s.end)}</td><td class="n">${len(s).toFixed(1)}</td><td class="n">${score(s)===null||s.none?"":pct(score(s))}</td><td class="${status(s)==="to check"?"hot":""}">${status(s)}</td><td class="w">${esc(s.note||"")}</td></tr>`).join("")||`<tr><td colspan="${COLS.length}" class="muted">${miss()}</td></tr>`; }
+function miss(){ const q=$("q").value.trim(), l=q?hits(q,[]):[]; return !q?"No segment matches.":l.length?`The model knows ${esc(l.map(x=>x[0]).join(", "))}, but it is not in this selection.`:`Nothing found. The model has no name with “${esc(q)}” in it.`; }
+$("find-head").onclick=e=>{ const k=e.target.closest("[data-k]")?.dataset.k; if(k){ sort=[k,sort[0]===k?-sort[1]:["len","p"].includes(k)?-1:1]; drawFind(); } };
+const row=e=>{ const r=e.target.closest("[data-id]"); if(r){ go("film"); open(r.dataset.id); } }; $("find-body").onclick=row; $("find-body").onkeydown=e=>{ if(e.key==="Enter") row(e); };
+$("q").oninput=$("f-long").oninput=$("f-show").onchange=drawFind;
+function table(l){ return [["person","action","your word","from_s","to_s","seconds","score","state","the model said","note"],...l.map(s=>[s.who,said(s),wordOf(s),cent(s.start).toFixed(2),cent(s.end).toFixed(2),cent(len(s)).toFixed(2),score(s)===null||s.none?"":score(s).toFixed(3),status(s),s.from.map(i=>`${MODEL.get(i).name} ${MODEL.get(i).p}`).join(" | "),s.note||""])]; }
+$("csv").onclick=()=>saveCsv(`${DATA.stem}_actions.csv`,table(listed()));
+
+/* ---- totals ---- */
+function drawSums(){ const l=live(), who=WHO.filter(w=>l.some(s=>s.who===w)), people=who.filter(w=>w!=="scene").length, named=l.filter(s=>!s.none), words=W.words.map(w=>w.w), other=named.filter(s=>!wordOf(s)), none=l.filter(s=>s.none), cell=x=>{ const t=sum(x.map(len)); return `<td class="n">${x.length?t.toFixed(1):'<span class="muted">0</span>'}</td>`; }, cols=[...words.map(w=>[w,named.filter(s=>wordOf(s)===w)]),...(other.length?[["Not in your list",other]]:[]),...(none.length?[["Nothing special",none]]:[])];
+  const acts=[...new Set(named.map(s=>s.name))].map(n=>[n,named.filter(s=>s.name===n)]).sort((a,b)=>sum(b[1].map(len))-sum(a[1].map(len))), top=Math.max(.1,...acts.map(a=>sum(a[1].map(len)))), done=W.segs.filter(s=>status(s)==="confirmed").length, touched=W.segs.filter(s=>["changed","nothing special","taken out"].includes(status(s))).length, f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
+  $("sums").innerHTML=`<div class="filters"><span class="muted">${esc(DATA.stem)}, ${dur(R())} of video. Seconds are added up over people, so two at once count twice.</span><button class="x" data-do="csv">Save as CSV</button><button data-do="save">Save my work</button><button data-do="load">Load my work</button></div>
+  <div class="facts">${f(l.length,people?`${l.length===1?"segment":"segments"} of ${people} ${people===1?"person":"people"}`:l.length===1?"segment":"segments")}${f(sec(sum(named.map(len))),"with a named action")}${f(checks().length,"still to check")}${f(done+touched,`looked at by you, ${touched} of them changed`)}</div>
+  <div class="two"><div>
+    <h2>Seconds for each of your words</h2><div class="wrap"><table><thead><tr><th>Person</th>${cols.map(c=>`<th class="n">${esc(c[0])}</th>`).join("")}</tr></thead><tbody>${who.map(w=>`<tr><td><b>${esc(w==="scene"?"Whole picture":w)}</b></td>${cols.map(c=>cell(c[1].filter(s=>s.who===w))).join("")}</tr>`).join("")}<tr class="sum"><td>All</td>${cols.map(c=>cell(c[1])).join("")}</tr></tbody></table></div>
+    <h2>Seconds for each action</h2><div class="wrap"><table class="bars"><tbody>${acts.map(([n,x])=>{ const t=sum(x.map(len)), open=x.filter(why).length; return `<tr class="g${group(n)}"><td><i class="dot"></i><b>${esc(cap(n))}</b></td><td class="muted">${esc(wordOf(x[0])||"")}</td><td class="n">${t.toFixed(1)}</td><td class="muted">${x.length} ${x.length===1?"segment":"segments"}${open?`, ${open} to check`:""}</td><td><i class="b" style="width:${(100*t/top).toFixed(1)}%"></i></td></tr>`; }).join("")||'<tr><td class="muted">Nothing named.</td></tr>'}</tbody></table></div>${DATA.unnamed?`<p class="cap">${DATA.unnamed}${WHO.length?" more":""} ${DATA.unnamed===1?"person was":"people were"} followed too briefly to name an action.</p>`:""}
+  </div><div>
+    <h2>Your words</h2><p class="cap" style="margin:0 0 12px">One word for several of the model's ${DATA.names.length} names. The table follows at once.</p>
+    ${W.words.map((w,i)=>`<div class="word" data-word="${i}"><div class="row"><input class="w" data-rename value="${esc(w.w)}" maxlength="40" aria-label="Your word"><span class="t">${sec(sum(named.filter(s=>wordOf(s)===w.w).map(len)))}</span><button data-do="drop" aria-label="Remove ${esc(w.w)}">✕</button></div><div class="row">${w.l.map(n=>`<span class="chip g${group(n)}">${esc(n)}<button data-less="${esc(n)}" aria-label="Take ${esc(n)} out">✕</button></span>`).join("")}</div><div class="pick"><input data-pick placeholder="Add a name" autocomplete="off" aria-label="Add a name to ${esc(w.w)}"></div></div>`).join("")}
+    <div class="row"><button data-do="add">Add a word</button><button data-do="yaml">Save the list</button></div>
+    ${other.length?`<h2 style="margin-top:22px">Found, but not in your list</h2><div class="row">${[...new Set(other.map(s=>s.name))].map(n=>`<label class="chip g${group(n)}">${esc(n)} <select data-put="${esc(n)}" aria-label="Put ${esc(n)} under"><option value="">put under</option>${W.words.map((w,i)=>`<option value="${i}">${esc(w.w)}</option>`).join("")}</select></label>`).join("")}</div>`:""}
+  </div></div>`; }
+const put=(i,n)=>change(()=>{ for(const w of W.words) w.l=w.l.filter(x=>x!==n); W.words[i].l.push(n); });
+pickers($("sums"),(i,n)=>put(+i.closest("[data-word]").dataset.word,n),i=>W.words[+i.closest("[data-word]").dataset.word].l);
+const yaml=()=>`# Your words for projects/action-recognition: run.py --words FILE\n${W.words.map(w=>`${JSON.stringify(w.w)}: [${w.l.map(n=>JSON.stringify(n)).join(", ")}]`).join("\n")}\n`;
+function save(name,text,type){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); }
+$("sums").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const i=+b.closest("[data-word]")?.dataset.word, d=b.dataset.do; if(b.dataset.less) change(()=>{ W.words[i].l=W.words[i].l.filter(n=>n!==b.dataset.less); }); if(d==="drop") change(()=>W.words.splice(i,1));
+  if(d==="add"){ change(()=>{ let n=1; while(W.words.some(w=>w.w===`Word ${n}`)) n++; W.words.push({w:`Word ${n}`,l:[]}); }); const x=[...document.querySelectorAll("[data-rename]")].at(-1); x.focus(); x.select(); }
+  if(d==="csv") saveCsv(`${DATA.stem}_actions.csv`,table(live())); if(d==="yaml") save("words.yaml",yaml(),"text/yaml"); if(d==="save") save(`${DATA.stem}_work.json`,JSON.stringify({page:"action-log",key:DATA.key,work:W},null,1),"application/json"); if(d==="load") $("load").click(); };
+$("sums").onchange=e=>{ const x=e.target; if(x.dataset.put&&x.value) put(+x.value,x.dataset.put); if(x.dataset.rename!==undefined){ const i=+x.closest("[data-word]").dataset.word, n=x.value.trim(); if(!n||W.words.some((w,k)=>k!==i&&w.w===n)){ toast(n?"There is already a word like this.":"A word needs a name."); return drawSums(); } change(()=>{ W.words[i].w=n; }); } };
+function take(text){ let d; try{ d=JSON.parse(text); }catch{ return toast("This file holds no work from this page."); } if(d?.page!=="action-log"||!sane(d.work)) return toast(d?.page==="action-log"?"This work belongs to another video.":"This file holds no work from this page."); if(d.key!==DATA.key) return toast("This work belongs to another video."); change(()=>{ W=d.work; }); toast("Your work is loaded."); }
+$("load").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(f) take(await f.text()); };
+
+/* ---- shell ---- */
+let hush; function toast(text){ document.querySelector(".toast")?.remove(); const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.textContent=text; document.body.append(t); clearTimeout(hush); hush=setTimeout(()=>t.remove(),2600); }
+function draw(){ $("count").textContent=checks().length; if(view==="film"){ drawHead(); drawLanes(); drawSide(); P.strip(); P.draw(); } if(view==="find") drawFind(); if(view==="sums") drawSums(); }
+const go=pages(["film","find","sums"],id=>{ view=id; $("bar").hidden=id!=="film"; $("now").hidden=id!=="film"; if(id!=="film") P.video.pause(); draw(); });
+$("todo").onclick=()=>{ sel=null; go("film"); };
+const nextCheck=()=>{ const l=checks(); return l[(l.findIndex(s=>s.id===sel)+1)%l.length]; };
+addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!/INPUT|TEXTAREA/.test(e.target.tagName)){ e.preventDefault(); return undo(); } if(e.ctrlKey||e.metaKey||e.altKey||view!=="film"||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=="range") return; const s=sel&&get(sel), k=e.key.toLowerCase();
+  if(k==="n"){ const x=nextCheck(); if(x) open(x.id); } else if(k==="escape"&&sel) close(); else if(s&&!s.out&&k==="y") ACT.ok(s); else if(s&&!s.out&&k==="s") ACT.none(s); else if(s&&!s.out&&k==="x") ACT.out(s); });
+$("title").innerHTML=`${esc(DATA.title)}<i>.</i>`; document.title=DATA.title; $("source").innerHTML=$("source").innerHTML.replace(/^<b>.*?<\/b> /,""); if(!DATA.note){ $("source").textContent=`The model knows ${DATA.names.length} names and always gives one of them: walking and standing are not among them.`; $("source").hidden=false; }
+P.start(); draw(); addEventListener("resize",drawLanes);
+</script>
+</body>
+</html>

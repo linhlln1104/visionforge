@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import yaml
 from pipeline import ActionRecognitionConfig, ActionRecognitionPipeline
 
 from core.cli import base_parser, overrides_from_args, print_progress, print_result
@@ -25,13 +26,19 @@ def main() -> None:
                         help="majority vote over N windows (1 = none; default 3)")
     parser.add_argument("--hop", type=int, metavar="FRAMES",
                         help="sampled frames (15 fps) between windows (default 8)")
+    parser.add_argument("--words", type=Path, metavar="FILE",
+                        help="your own words for the action page, a list saved there (YAML)")
     args = parser.parse_args()
 
     overrides = overrides_from_args(args)
     overrides["action.mode"] = args.mode
     overrides["action.smoothing"] = args.smoothing
     overrides["action.hop"] = args.hop
+    if args.words:
+        overrides["page.words"] = yaml.safe_load(args.words.read_text(encoding="utf-8")) or {}
     config = load_config(args.config, ActionRecognitionConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
 
     action = config.action
     print(f"source    {config.source}")
@@ -45,6 +52,8 @@ def main() -> None:
                           max_frames=config.max_frames, show=config.show,
                           progress=print_progress)
     print_result(result)
+    if "action page" in result.extras:
+        print(f"open      {result.extras['action page']}")
     classifier = result.summary["classifier"]
     print(f"action model: {classifier['clips_classified']} clips, "
           f"{classifier['ms_per_clip']} ms each")

@@ -1,11 +1,12 @@
 """Gradio demo: upload a video, get each person's actions as labelled segments, the annotated
-video and the top-5 labels of every window.
+video, the top-5 labels of every window and the action page to search and correct them.
 
     python projects/action-recognition/app.py
 """
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import gradio as gr
 import pandas as pd
 from pipeline import ActionRecognitionConfig, ActionRecognitionPipeline
 
-from core.app import launch, result_outputs, run_upload
+from core.app import launch, page_frame, result_outputs, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -43,6 +44,9 @@ def analyse(video: str | None, mode_name: str, smoothing: int, confidence: float
     mode = MODES[mode_name]
     config = DEFAULTS.model_copy(update={"action": DEFAULTS.action.model_copy(
         update={"mode": mode, "smoothing": int(smoothing)})})
+    if config.page and not filecmp.cmp(video, DEFAULTS.source, shallow=False):
+        config = config.model_copy(  # the note is about the sample
+            update={"page": config.page.model_copy(update={"note": ""})})
     progress(0, desc="Loading models")
     segmenter = get_segmenter(confidence) if mode == "person" else None
     pipeline = ActionRecognitionPipeline(config, segmenter=segmenter,
@@ -50,7 +54,8 @@ def analyse(video: str | None, mode_name: str, smoothing: int, confidence: float
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     result_video, segments, files = result_outputs(result)
     windows = pd.DataFrame(pipeline.window_table())
-    return result_video, segments, windows, files
+    page = page_frame(result.extras["action page"], "Action log") if config.page else ""
+    return result_video, segments, windows, files, page
 
 
 def build_demo() -> gr.Blocks:
@@ -89,9 +94,10 @@ def build_demo() -> gr.Blocks:
                 files = gr.File(label="Summary files (JSON, segments CSV, windows CSV)",
                                 interactive=False)
 
+        page = gr.HTML(label="Action log")
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
         run.click(analyse, inputs=[video, mode, smoothing, confidence, max_seconds],
-                  outputs=[result_video, segments, windows, files])
+                  outputs=[result_video, segments, windows, files, page])
     return demo
 
 

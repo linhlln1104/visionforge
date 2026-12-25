@@ -1,0 +1,179 @@
+# The colours of the action page: which of the 400 Kinetics names are sport and which are music
+# or dance. Every other name is "everyday". Sorted by hand; only the colour depends on it.
+sport:
+  - abseiling
+  - archery
+  - arm wrestling
+  - bench pressing
+  - bending back
+  - biking through snow
+  - bobsledding
+  - bouncing on trampoline
+  - bowling
+  - bungee jumping
+  - canoeing or kayaking
+  - capoeira
+  - cartwheeling
+  - catching or throwing baseball
+  - catching or throwing frisbee
+  - catching or throwing softball
+  - cheerleading
+  - clean and jerk
+  - climbing a rope
+  - deadlifting
+  - disc golfing
+  - diving cliff
+  - dodgeball
+  - doing aerobics
+  - dribbling basketball
+  - drop kicking
+  - dunking basketball
+  - exercising arm
+  - exercising with an exercise ball
+  - faceplanting
+  - front raises
+  - golf chipping
+  - golf driving
+  - golf putting
+  - gymnastics tumbling
+  - hammer throw
+  - headbutting
+  - high jump
+  - high kick
+  - hitting baseball
+  - hockey stop
+  - hopscotch
+  - hoverboarding
+  - hula hooping
+  - hurdling
+  - hurling (sport)
+  - ice climbing
+  - ice skating
+  - javelin throw
+  - jetskiing
+  - jogging
+  - juggling soccer ball
+  - jumping into pool
+  - kicking field goal
+  - kicking soccer ball
+  - kitesurfing
+  - long jump
+  - lunge
+  - motorcycling
+  - paragliding
+  - parasailing
+  - parkour
+  - passing American football (in game)
+  - passing American football (not in game)
+  - playing badminton
+  - playing basketball
+  - playing cricket
+  - playing ice hockey
+  - playing kickball
+  - playing paintball
+  - playing squash or racquetball
+  - playing tennis
+  - playing volleyball
+  - pole vault
+  - pull ups
+  - punching bag
+  - punching person (boxing)
+  - push up
+  - riding a bike
+  - riding mountain bike
+  - riding scooter
+  - riding unicycle
+  - rock climbing
+  - roller skating
+  - running on treadmill
+  - sailing
+  - scuba diving
+  - shooting basketball
+  - shooting goal (soccer)
+  - shot put
+  - side kick
+  - situp
+  - skateboarding
+  - ski jumping
+  - skiing (not slalom or crosscountry)
+  - skiing crosscountry
+  - skiing slalom
+  - skipping rope
+  - skydiving
+  - slacklining
+  - snatch weight lifting
+  - snorkeling
+  - snowboarding
+  - snowkiting
+  - snowmobiling
+  - somersaulting
+  - springboard diving
+  - squat
+  - stretching arm
+  - stretching leg
+  - surfing water
+  - swimming backstroke
+  - swimming breast stroke
+  - swimming butterfly stroke
+  - swinging legs
+  - sword fighting
+  - tai chi
+  - throwing axe
+  - throwing ball
+  - throwing discus
+  - tobogganing
+  - trapezing
+  - triple jump
+  - vault
+  - water skiing
+  - windsurfing
+  - wrestling
+  - yoga
+music:
+  - air drumming
+  - beatboxing
+  - belly dancing
+  - breakdancing
+  - busking
+  - country line dancing
+  - dancing ballet
+  - dancing charleston
+  - dancing gangnam style
+  - dancing macarena
+  - drumming fingers
+  - headbanging
+  - jumpstyle dancing
+  - krumping
+  - playing accordion
+  - playing bagpipes
+  - playing bass guitar
+  - playing cello
+  - playing clarinet
+  - playing cymbals
+  - playing didgeridoo
+  - playing drums
+  - playing flute
+  - playing guitar
+  - playing harmonica
+  - playing harp
+  - playing keyboard
+  - playing organ
+  - playing piano
+  - playing recorder
+  - playing saxophone
+  - playing trombone
+  - playing trumpet
+  - playing ukulele
+  - playing violin
+  - playing xylophone
+  - recording music
+  - robot dancing
+  - salsa dancing
+  - singing
+  - strumming guitar
+  - swing dancing
+  - tango dancing
+  - tap dancing
+  - tapping guitar
+  - whistling
+  - zumba

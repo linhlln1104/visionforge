@@ -16,6 +16,7 @@ from typing import Literal
 import cv2
 import numpy as np
 import supervision as sv
+from action_page import ActionPage, ActionRecorder
 from logic import (
     SCENE,
     ActionTimeline,
@@ -107,6 +108,8 @@ class ActionRecognitionConfig(ProjectConfig):
 
     action: ActionConfig = Field(default_factory=ActionConfig)
     display: DisplayConfig = Field(default_factory=DisplayConfig)
+    page: ActionPage | None = None
+    """Also write the action page, ``<stem>_actions.html`` (``action_page.py``)."""
 
 
 class ActionRecognitionPipeline:
@@ -149,10 +152,14 @@ class ActionRecognitionPipeline:
         self.window = 0
         self.people = sv.Detections.empty()
         self.now = 0.0
+        page = self.config.page
+        self.page = None if page is None else ActionRecorder(page, info)
         self._segments_cache: tuple[tuple[int, int], list] = ((-1, -1), [])
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         self.now = index / self.fps
+        if self.page is not None:
+            self.page.add(frame, index)
         if self.cuts.update(grey_thumbnail(frame)):
             self._new_shot()
         repeats = self.resampler.take(index)
@@ -166,6 +173,8 @@ class ActionRecognitionPipeline:
                     boxes = {int(t): tuple(b * self.scale)
                              for t, b in zip(self.people.tracker_id, self.people.xyxy,
                                              strict=True)}
+                if self.page is not None:
+                    self.page.see(self.now, self.people)
             stored = frame if self.scale == 1.0 else cv2.resize(
                 frame, None, fx=self.scale, fy=self.scale, interpolation=cv2.INTER_AREA)
             for _ in range(repeats):
@@ -464,7 +473,7 @@ class ActionRecognitionPipeline:
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """Write the per-window top-k table next to the standard outputs."""
+        """Write the per-window top-k table and the page next to the standard outputs."""
         path = output_dir / f"{stem}_windows.csv"
         rows = self.window_table()
         if rows:
@@ -476,7 +485,12 @@ class ActionRecognitionPipeline:
             with path.open("w", encoding="utf-8", newline="\n") as handle:
                 handle.write(",".join([*columns, "smoothed", "unsure", "crop_x1", "crop_y1",
                                        "crop_x2", "crop_y2"]) + "\n")
-        return {"windows": path}
+        files = {"windows": path}
+        if self.page is not None:
+            files |= self.page.finish(output_dir, stem, self.segments(), self.timeline.results,
+                                      self.timeline.cuts_s, self.classifier.labels,
+                                      self.config.action.unsure_below)
+        return files
 
 
 # ---------------------------------------------------------------------- text helpers

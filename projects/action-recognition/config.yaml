@@ -37,3 +37,23 @@ display:
   timeline_rows: 3             # people never on screen together share a row
   font_scale: 1.4              # text size x the repo default, readable in a half-width GIF
   live_timeline_seconds: 60
+
+# The action page, <name>_actions.html (action_page.py): play, search and correct the segments.
+# Delete this section to skip it.
+page:
+  title: Action log
+  note: >-                     # about the sample; dropped with --source
+    Six stock clips from Mixkit, https://mixkit.co, joined: jump rope (11537, Mixkit Restricted
+    License, personal use only), push ups (731), football (43516), guitar (44161), basketball
+    (2280) and breakdance (452), the other five under the Mixkit Stock Video Free License. The model
+    knows 400 names and always gives one of them: walking and standing are not among them.
+  words:                       # an example of your own list: one word for several names
+    Ball games: [playing basketball, dribbling basketball, shooting basketball,
+                 dunking basketball, juggling soccer ball, kicking soccer ball]
+    Fitness: [skipping rope, push up, pull ups, situp, squat, lunge, doing aerobics]
+    Guitar: [strumming guitar, playing guitar, tapping guitar, playing bass guitar]
+    Dance: [breakdancing, robot dancing, krumping, dancing ballet, tap dancing]
+  width: 960                   # the copy of the video in the page
+  fps: 24
+  crf: 30
+  embed_mb: 40                 # a larger video is written next to the page

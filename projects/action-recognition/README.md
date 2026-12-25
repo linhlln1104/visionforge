@@ -21,7 +21,7 @@ every scene cut) → every 8 frames, a 16-frame clip per person (a still square 
 shot only) → ResNet-3D, Kinetics-400 (ONNX, from Qualcomm AI Hub) → top 5 labels per clip →
 majority vote over 3 clips → segments, marked unsure below 50 %.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The action log](#the-action-log) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -48,6 +48,7 @@ Results go to `outputs/action-recognition/`:
 | `sample_summary.json` | settings, model details, the scene cuts (`scene_cuts_s`), how many segments and windows are unsure, the main label per person and every segment |
 | `sample_summary.csv` | one row per segment: `subject,shot,label,unsure,start_s,end_s,duration_s,windows,mean_prob` |
 | `sample_windows.csv` | one row per clip (window) and person: `time_s,window,subject,shot,start_s,end_s`, `label_1,prob_1` ... `label_5,prob_5`, the `smoothed` label, `unsure` (the window belongs to an unsure segment), and the crop box |
+| `sample_actions.html` | a page to search, play and correct the segments: see [The action log](#the-action-log) |
 
 Expected result on the sample. The five hard cuts are found at 5.0, 10.0, 15.0, 20.0 and
 26.0 s, so each shot has its own ids; `#4` is a second detection on the guitar close-up for one
@@ -93,8 +94,43 @@ This opens a Gradio app at http://127.0.0.1:7860. Set `GRADIO_SERVER_PORT` to us
 2. Choose per person (default) or whole frame, and how many clips the vote spans.
 3. Optionally change the person detection confidence and the length processed (40 s by default).
 
-The app returns the annotated video, the segments, the top 5 labels of every clip and the
-JSON/CSV files. The first run downloads the models (see [Quickstart](#quickstart)).
+The app returns the annotated video, the segments, the top 5 labels of every clip, the
+[action log](#the-action-log) and the JSON/CSV files. The first run downloads the models (see
+[Quickstart](#quickstart)).
+
+## The action log
+
+<p align="center"><img src="../../assets/action-recognition/actions.jpg" alt="The action log: the video with the marked person, one lane per person with their actions, and the panel to correct the chosen one"></p>
+
+Every run also writes `sample_actions.html`: one file that opens with a double click, holds the
+video and needs neither a server nor the internet. It is for whoever has to find or describe what
+people do in a recording.
+
+- **One lane per person.** A click on a segment plays exactly that part, with the person marked and
+  the others dimmed. The sample has 13 segments of 8 people. The numbers only serve to find
+  somebody in this video; a new shot gives new numbers, and nobody is identified.
+- **To check** lists the segments the model was unsure of, with the reason: 8 of 13 on the sample.
+  Five are under 50 % (all the woman's), one was named from a single clip (`#4`), and in the two
+  of the dancer another name was ahead or close in 2 of 7 and 2 of 4 clips. So the wrong *yoga*
+  (0.68, not *unsure* by the threshold) is on the list. This rule was written with this sample in
+  view; it uses only the model's own scores.
+- **Correct.** Pick one of the names that came next, search the 400 names or type your own; say
+  *Nothing special*, which the model cannot; take a segment out; move its ends, split it or join it
+  with its neighbour. Every step can be undone, and *As the model had it* brings the measured
+  segment back.
+- **Your own words.** Put several of the 400 names under one word of yours. The totals show the
+  seconds per person and word at once. The list in `config.yaml` is an example: *ball games* 14.0 s,
+  *fitness* 9.6 s, *guitar* 5.4 s, *dance* 3.6 s, and 4.8 s (*long jump*, *yoga*) in none of them.
+  *Save the list* writes a file for the next run: `run.py --words words.yaml`.
+- **Search** over names, your words, people and notes, with a shortest length, and all of it as a
+  CSV file.
+
+The colours (sport and exercise, music and dance, everyday and other) come from
+[`groups.yaml`](groups.yaml), a list sorted by hand; they do not change a result.
+
+Limits: corrections stay in the browser until *Save my work* writes a file, and they do not teach
+the model anything. The page covers one video. Seconds are added up over people, so two at the same
+time count twice. It shows recognisable people: keep it like the recording.
 
 ## Configuration
 
@@ -115,6 +151,9 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `action.unsure_below` | `0.5` | a segment whose label has a mean probability below this is *unsure*: drawn muted as `? long jump 43%`, kept in the JSON and CSV with `unsure: true` (0 = off) |
 | `action.scene_cut_threshold` | `20` | mean grey-level change (0-255, on a 64×36 copy) between two frames taken as a hard cut: tracking restarts and people get new ids. `null` = off |
 | `action.top_k` | `5` | labels kept per clip in the CSV and on the video |
+| `page.title`, `page.note` | see the file | words of the [action log](#the-action-log); the note about the sample is dropped with `--source`. Without the `page` section no page is written |
+| `page.words` | an example | your own words, each with a list of the 400 names (`--words FILE`); a name belongs to one word only |
+| `page.width`, `fps`, `crf`, `embed_mb` | `960`, `24`, `30`, `40` | size of the video inside the page; a larger one is written next to it |
 | `display.top5` / `display.timeline` | `true` / `true` | the top-5 cards and the segment timeline on the video |
 | `display.timeline_rows` | `3` | at most this many rows in the timeline; people never on screen together share a row (those seen most recently are kept) |
 | `display.font_scale` | `1.4` | size of all text on the video, so it stays readable in a GIF at half width |
@@ -168,7 +207,9 @@ so the input is only scaled to 0-1, as the zip's `metadata.json` also says.
 All decisions are in the model-free [`logic.py`](logic.py), unit-tested in
 [`tests/test_action_recognition.py`](../../tests/test_action_recognition.py) on synthetic boxes
 and labels. The test file also runs the whole pipeline on a synthetic video with a fake person
-detector and a fake action model.
+detector and a fake action model;
+[`tests/test_action_recognition_page.py`](../../tests/test_action_recognition_page.py) does the
+same for the action log.
 
 ## Measured on the sample video
 
@@ -219,7 +260,7 @@ counts are the same as before the scene-cut change: their clips did not change.
   frame says *bending back* (4), *climbing a rope* (2) and *capoeira* (1), and loses
   *breakdancing* from the top 5 in three windows. The dancer fills more of a crop than of the
   whole frame, which is probably why the crops help most here. The final segments:
-  breakdancing 25.8-29.6 s, then yoga for the last 2.1 s.
+  breakdancing 26.0-29.6 s, then yoga for the last 2.1 s.
 - **Windows across a cut** (10). Each clip now shows one shot only (I checked all 12 clips the
   model got for these windows on a sheet of their 16 frames: none mixes two shots), so each is
   scored against its own shot. Per person: 9 of 10 right, 10 of 10 after the vote (before this
@@ -297,6 +338,45 @@ unsure: a hard action can fall below the threshold.
   ONNX Runtime has no CUDA provider), once per person every 0.53 s, so the cost grows with the
   number of people. On a live source the runner skips frames it has no time for, and the
   resampler repeats frames to keep the 15 fps clock, which smears fast movements.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Broadcasters, sports clubs, film archives | "every basketball shot" is a search, not an afternoon of watching |
+| Researchers who code behaviour from video | they correct a first pass instead of starting from an empty sheet |
+
+**Features a product needs**
+
+1. **Action tags in the catalogue**: action, start and end go into the archive's own record of the
+   film. The demo leaves them in one CSV per run.
+2. **Search over the whole archive**: "guitar, longer than 10 s", and the player opens at that
+   second. The [action log](#the-action-log) does this for one video.
+3. **A timeline to correct**: drag a border, pick another of the top 5 labels, accept the rest. The
+   action log has the first version, for one video and in one browser.
+4. **The customer's own list of actions.** Map the 400 labels to twenty (in the action log), and add
+   missing ones such as *serve* or *warm-up* from marked examples.
+
+**Before it can be trusted**
+
+- There is no "none of these". Walking, standing and sitting are not among the labels, and the woman
+  in the background was given *long jump* at up to 0.70.
+- It can be wrong and sure: the dancer's handstand is *yoga* at 0.68, above the 0.5 limit for
+  unsure, and that limit was chosen on the same clip.
+- 44 of 49 clips were right, on six actions in clear stock footage. Another jump-rope video, in
+  front of a gym rig, was *pull ups* in 12 of 27 clips.
+
+**First pilot.** One archive, two weeks, 200 videos nobody tuned on and 20 actions agreed
+beforehand. Mark start and end of each action by hand in 50 of them. Go on if 85 % of the segments
+shown as sure are right; stop if more than a quarter of them are wrong.
+
+**Check first.** The model learned from YouTube clips whose uploaders keep their rights, and no
+licence statement for that list was found (see [Licence notes](#licence-notes)). The jump-rope part
+of the sample is for personal use only. Do not offer it as a detector of fights, theft or idle
+staff: nothing of that kind was tested.
 
 ## Sample video
 
