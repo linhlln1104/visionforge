@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logbook</title>
+<style>
+/*THEME*/
+.count{margin-left:auto;display:flex;gap:9px;align-items:center;border:1px solid var(--edge);background:var(--raise);border-radius:999px;padding:6px 14px} .count b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--pink)} .dot.ok{background:var(--violet)} .dot.fixed{background:var(--sky)} .dot.no{background:none;box-shadow:inset 0 0 0 2px var(--soft)} .dot.plain{background:var(--lit)}
+.source{padding:7px 20px;border-bottom:1px solid var(--edge);font-size:13px;color:var(--soft)}
+main{flex:1;min-height:0}
+#log{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,40%)}
+#left{min-height:0;overflow-y:auto}
+#hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px 18px;padding:16px 20px 14px} #hero div{border-top:1px solid var(--lit);padding-top:8px} #hero b{display:block;font-size:26px;line-height:1.15;font-weight:680;letter-spacing:-.02em;color:var(--ink);white-space:nowrap} #hero small{font-size:15px;font-weight:600;color:var(--soft);letter-spacing:0} #hero span{color:var(--soft);font-size:13px} #hero div:first-child b{background:var(--blend);-webkit-background-clip:text;background-clip:text;color:transparent;width:max-content}
+.chart{padding:0 20px 6px} .chart h2{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:baseline;margin:6px 0 4px} .chart h2 span{font-weight:400;color:var(--soft);font-size:13px;display:inline-flex;gap:6px;align-items:center} .chart h2 i{width:14px;height:3px;border-radius:2px;display:inline-block} .chart h2 output{margin-left:auto;font-weight:400;color:var(--text);font-variant-numeric:tabular-nums}
+.chart svg{display:block;width:100%;touch-action:pan-y} .chart text{fill:var(--soft);font-size:12px;font-variant-numeric:tabular-nums} .hit{cursor:pointer} .hit:focus-visible{outline:none} .hit:focus-visible .ring{stroke:var(--ink)}
+.filters{position:sticky;top:0;z-index:2;background:rgba(6,6,8,.94);display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 20px;border-block:1px solid var(--edge)} .filters input{flex:1 1 130px;max-width:260px} .filters .x{margin-left:auto}
+#list{list-style:none;margin:0;padding:8px 12px 20px}
+#list button.item{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:3px 14px;align-items:center;text-align:left;white-space:normal;border-radius:10px;border-color:transparent;background:none;padding:7px 9px}
+#list button.item:hover{background:var(--panel)} #list button.item[aria-current=true]{background:var(--raise);border-color:var(--lit)}
+#list img,#list .none{width:88px;height:50px;object-fit:cover;border-radius:7px;background:var(--raise);display:block} #list.bare img,#list.bare .none{display:none}
+#list b{color:var(--ink);font-weight:600;display:block} #list small{color:var(--soft);font-size:13px;display:block} #list small.why{color:var(--pink)} #list .v{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap} #list .v small{display:block} #list .out b,#list .out .v{text-decoration:line-through;color:var(--soft)}
+#list .item{scroll-margin:74px 0 12px} #list .empty{color:var(--soft);padding:10px}
+#right{min-height:0;overflow-y:auto;border-left:1px solid var(--edge);background:var(--panel);padding:18px 20px 24px}
+.stage{position:relative;background:var(--well);border:1px solid var(--edge);border-radius:12px;overflow:hidden;max-height:46vh;display:flex;align-items:center;justify-content:center} .stage.film{aspect-ratio:16/9}
+.stage video{width:100%;height:100%;object-fit:contain;display:block} .stage img{display:block;max-width:100%;max-height:46vh;width:100%;object-fit:contain} .stage p{position:absolute;margin:0;padding:8px 14px;background:rgba(6,4,14,.86);border-radius:8px}
+.seam{position:relative;height:24px;margin:10px 0 6px} .seam svg{position:absolute;inset:0;width:100%;height:100%}
+.seam input{position:absolute;inset:0;width:100%;height:24px;margin:0;padding:0;border:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.seam input::-webkit-slider-runnable-track{height:24px;background:none} .seam input::-moz-range-track{height:24px;background:none}
+.seam input::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:24px;border-radius:2px;background:var(--ink);border:0} .seam input::-moz-range-thumb{width:4px;height:24px;border-radius:2px;background:var(--ink);border:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 16px} .tools span{margin-left:auto;color:var(--soft);font-variant-numeric:tabular-nums}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:10px 0 0} .shots button{padding:0;border-radius:9px;overflow:hidden;white-space:normal;text-align:left;background:var(--ground)} .shots button[aria-pressed=true]{background:var(--raise);border-color:var(--accent);color:var(--ink)} .shots img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover} .shots span{display:block;padding:4px 8px 6px;font-size:13px}
+.caption{margin:8px 0 0;color:var(--soft);font-size:13px}
+.head{display:flex;gap:8px;align-items:center;margin:14px 0 2px} .head span{color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap} #right h2{font-size:20px;letter-spacing:-.01em;margin:0 auto 0 0} .why{color:var(--pink)} #right .head+p{margin:0 0 12px}
+.verdict{border:1px solid var(--edge);background:var(--raise);border-radius:12px;padding:12px 14px;margin:12px 0 16px;display:grid;gap:10px} .verdict p{margin:0;color:var(--soft);font-size:13px} .verdict h3{margin:0;font-size:14px;font-weight:600;color:var(--ink)} .verdict div{display:flex;gap:8px;flex-wrap:wrap;align-items:center} .verdict kbd{font:inherit;font-size:13px;color:var(--soft);margin-left:7px} .verdict button[aria-pressed=true] kbd{color:#4b4467} .verdict label{display:flex;gap:8px;align-items:center;color:var(--soft)} .verdict input[type=number]{width:104px} .verdict input[type=text]{width:min(270px,58vw)} .verdict textarea{width:100%;min-height:38px;resize:vertical}
+dl{display:grid;grid-template-columns:128px minmax(0,1fr);gap:7px 12px;margin:0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere} dd s{color:var(--soft);margin-left:6px}
+.page{height:100%;overflow:auto;padding:20px} .page .line{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px} .page .line .x{margin-left:auto} td button{border:0;background:none;padding:0;border-radius:3px;color:var(--ink);font-weight:600}
+.who{display:flex;gap:6px 8px;flex-wrap:wrap;align-items:center;margin:0 0 14px;color:var(--soft)} .who input{width:150px} .who button{padding:4px 11px} td input.name{width:130px;padding:3px 8px}
+#runs h2{margin:22px 0 10px} #runs .now td{background:var(--raise);color:var(--ink)} #runs label{display:flex;gap:8px;align-items:center;color:var(--soft)} .plot{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:10px 12px} .plot svg{display:block;width:100%} .plot text{fill:var(--soft);font-size:12px;font-variant-numeric:tabular-nums} .plot text.big{fill:var(--ink);font-size:13px} td.less{color:var(--sky)} td.more{color:var(--pink)}
+@media (max-width:960px){ body{height:auto} #log{display:flex;flex-direction:column;height:auto} #left{overflow:visible;display:contents} #hero{order:0;grid-template-columns:repeat(2,minmax(0,1fr));padding:14px} #charts{order:1} #right{order:2;border-left:0;border-block:1px solid var(--edge);padding:14px} .filters{order:3;padding:12px 14px;position:static} #list{order:4;padding:6px 6px 20px} .chart{padding:0 14px 6px} .page{height:auto;padding:14px} .count{margin-left:0} .stage{max-height:44vh} .stage img{max-height:44vh} #list img,#list .none{width:72px;height:44px} }
+@media print{ body{background:#fff;color:#000;height:auto} header,.source,#right,.filters{display:none} #log{display:block} }
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1>
+  <nav aria-label="Views"><button data-go="log" aria-current="page">Log</button><button data-go="table" id="to-table">Table</button><button data-go="runs" id="to-runs" hidden></button></nav>
+  <button class="count" id="to-check" data-check></button></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="log">
+    <div id="left">
+      <div id="hero"></div>
+      <div id="charts"></div>
+      <div class="filters"><input id="q" type="search" placeholder="Search" aria-label="Search the records"><select id="f-state" aria-label="Which records"><option value="">All</option><option value="open">To check</option><option value="done">Checked</option></select><select id="f-result" aria-label="Result"></select><select id="f-group"></select><select id="f-who" hidden></select><select id="f-sort" aria-label="Order"><option value="time">In order of time</option><option value="high">Highest first</option><option value="low">Lowest first</option><option value="long">Longest first</option></select><button class="x" id="add" hidden></button></div>
+      <ul id="list"></ul>
+    </div>
+    <div id="right"></div>
+  </div>
+  <div class="page" id="table" hidden></div>
+  <div class="page" id="runs" hidden></div>
+  <datalist id="everyone"></datalist>
+</main>
+<!--MEDIA-->
+<script>
+"use strict";
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s, two = n => String(n).padStart(2, "0");
+let E = D.entries; const V = D.value, ZERO = D.clock ? Date.parse(D.clock + (/T\d\d:\d\d$/.test(D.clock) ? ":00" : "") + "Z") : null;
+
+/* ---- time and numbers ---- */
+const film = t => { const s = Math.max(0, Math.floor(t + 1e-6)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h ? h + ":" + two(m) : m}:${two(s % 60)}`; };
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+const day = t => { const d = new Date(ZERO + t * 1000); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; }, days = ZERO !== null && day(0) !== day(D.length);
+const hm = (t, s) => { const d = new Date(ZERO + Math.floor(t + 1e-6) * 1000); return `${two(d.getUTCHours())}:${two(d.getUTCMinutes())}${s ? ":" + two(d.getUTCSeconds()) : ""}`; };
+const clock = t => ZERO !== null ? (days ? day(t) + ", " : "") + hm(t, D.length < 3600) : D.hours ? `${(t / 3600).toFixed(1)} h` : film(t);
+const lasts = s => s < 10 ? `${s.toFixed(1)} s` : s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.floor(s / 60)} min${Math.round(s % 60) ? " " + Math.round(s % 60) + " s" : ""}` : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`;
+const amount = (v, unit, digits) => v === null || v === undefined ? "" : v.toFixed(digits) + (unit ? (unit === "%" || unit === "°" ? "" : " ") + unit : "");
+const val = (v, e) => V ? amount(v, e?.unit || V.unit, V.digits) : "";
+
+/* ---- what a person said, kept in this browser ---- */
+const KEY = "logbook:" + D.key; let A = {};
+try { const a = JSON.parse(localStorage.getItem(KEY)); if (a && typeof a === "object" && !Array.isArray(a)) A = a; } catch { /* first visit */ }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch { /* private window: this visit only */ } };
+const said = e => A[e.id] || {}, resultOf = e => said(e).result ?? e.result, valueOf = e => said(e).value ?? e.value, titleOf = e => said(e).title ?? e.title, out = e => said(e).v === "no";
+const good = Object.fromEntries(D.results.map(r => [r.name, r.good])), unanswered = new Set(D.results.filter(r => r.open).map(r => r.name)), idle = new Set(D.results.filter(r => !r.counts).map(r => r.name));
+const lacks = e => Boolean(e.added) && (D.results.length > 0 && !resultOf(e) || Boolean(V?.fixable) && valueOf(e) === null);
+const state = e => { const a = said(e); return a.v === "no" ? "no" : e.added ? lacks(e) ? "open" : "fixed" : unanswered.has(resultOf(e)) ? "open" : a.result !== undefined || a.value !== undefined || a.title !== undefined ? "fixed" : a.v === "ok" ? "ok" : e.doubt ? "open" : "plain"; };
+const STATE = { no: "left out", fixed: "corrected", ok: "checked", open: "to check", plain: "" };
+const stateName = e => state(e) !== "fixed" ? STATE[state(e)] : e.added ? "added" : unanswered.has(e.result) ? "answered" : STATE.fixed;
+const reason = e => e.doubt || (lacks(e) ? "added by hand: say what it was" : unanswered.has(e.result) ? `${D.result} not answered yet` : ""), asks = e => Boolean(e.doubt || e.added) || unanswered.has(e.result);
+/* the program's records and the ones a person added, in order of time */
+const LISTED = new Set(D.entries.map(e => e.id)), isAdded = (id, a) => D.addable && !LISTED.has(id) && /^added-\d+$/.test(id) && Number.isFinite(a?.added?.start);
+/* answers from a file: only what the page itself would have written */
+function clean(answers) {
+  const names = new Set(D.results.map(r => r.name)), kept = {};
+  for (const [id, a] of Object.entries(answers)) {
+    if (!a || typeof a !== "object" || !LISTED.has(id) && !isAdded(id, a)) continue;
+    const b = {}; if (a.v === "ok" || a.v === "no") b.v = a.v; if (names.has(a.result)) b.result = a.result; if (Number.isFinite(a.value)) b.value = a.value;
+    for (const k of ["title", "note"]) if (typeof a[k] === "string" && a[k]) b[k] = a[k]; if (isAdded(id, a)) b.added = a.added; if (Object.keys(b).length) kept[id] = b;
+  }
+  return kept;
+}
+function gather() {
+  const own = Object.entries(A).filter(([id, a]) => isAdded(id, a)).map(([id, { added: a }]) => ({ id, added: true, title: `Added ${D.noun[0]} ${id.slice(6)}`, start: a.start, end: Number.isFinite(a.end) && a.end > a.start ? a.end : null, at: a.start, value: null, result: "", doubt: "", group: String(a.group || ""), pictures: [], facts: {}, clip: D.clips[a.clip] ? a.clip : null }));
+  E = own.length ? [...D.entries, ...own].sort((a, b) => a.start - b.start) : D.entries;
+}
+gather();
+const span = e => e.end === null ? 0 : e.end - e.start;
+
+/* ---- totals ---- */
+function figure(t, all) {
+  const none = { n: null, text: "none" }, plain = (n, text = String(n)) => ({ n, text }), lasting = n => plain(n, lasts(n)), sum = list => list.reduce((a, b) => a + b, 0);
+  if (t.fixed) { const m = /^-?\d+(\.\d+)?/.exec(t.fixed); return plain(m ? +m[0] : null, t.fixed); }
+  const list = all.filter(e => !out(e) && (t.result ? resultOf(e) === t.result : !idle.has(resultOf(e)))), v = list.map(valueOf).filter(x => x !== null && x !== undefined), s = list.map(span).filter(x => x > 0);
+  const groupSums = () => { const sums = {}; for (const e of list) if (e.group) sums[e.group] = (sums[e.group] ?? 0) + (valueOf(e) ?? NaN); return Object.values(sums).filter(Number.isFinite); };
+  switch (t.how) {
+    case "count": return plain(list.length);
+    case "per_hour": return D.length ? plain(list.length / D.length * 3600, (list.length / D.length * 3600).toFixed(1)) : none;
+    case "share": { const judged = list.filter(e => typeof good[resultOf(e)] === "boolean"), n = Math.round(100 * judged.filter(e => good[resultOf(e)]).length / judged.length); return judged.length ? plain(n, `${n} %`) : none; }
+    case "streak": { let best = 0, run = 0; for (const e of [...list].sort((a, b) => a.start - b.start)) { const g = good[resultOf(e)]; if (g === true) best = Math.max(best, ++run); else if (g === false) run = 0; } return plain(best); }
+    case "longest": return s.length ? lasting(Math.max(...s)) : none;
+    case "time": return s.length ? lasting(sum(s)) : none;
+    case "mean_time": return s.length ? lasting(sum(s) / s.length) : none;
+    case "mean_gap": case "longest_gap": { const at = list.map(e => e.start).sort((a, b) => a - b), gaps = at.slice(1).map((t, i) => t - at[i]); if (!gaps.length) return none; const gap = t.how === "mean_gap" ? sum(gaps) / gaps.length : Math.max(...gaps); return plain(gap, gap < 60 ? amount(gap, "s", 1) : lasts(gap)); }
+    case "between": return list.length ? lasting(Math.max(...list.map(e => e.end ?? e.start)) - Math.min(...list.map(e => e.start))) : none;
+    case "best_group": { const full = groupSums(); return full.length ? plain(Math.max(...full), val(Math.max(...full))) : none; }
+    case "mean_group": { const full = groupSums(), n = sum(full) / full.length; return full.length ? plain(n, amount(n, V?.unit, Math.max(1, V?.digits ?? 1))) : none; }
+    case "groups": return plain(new Set(list.map(e => e.group).filter(Boolean)).size);
+    case "rest": return plain(t.limit - list.length);
+    case "above": return plain(v.filter(x => x > t.limit).length);
+  }
+  if (!v.length) return none;
+  if (t.how.startsWith("when_")) { const top = { when_max: Math.max(...v), when_min: Math.min(...v), when_last: v[v.length - 1] }[t.how], hits = list.filter(e => valueOf(e) === top); return { n: null, text: clock((t.how === "when_last" ? hits[hits.length - 1] : hits[0]).at) }; }
+  const n = { sum: sum(v), mean: sum(v) / v.length, max: Math.max(...v), min: Math.min(...v), last: v[v.length - 1] }[t.how]; return plain(n, val(n));
+}
+const total = (t, all) => figure(t, all).text;
+
+/* ---- who: a name a person gives to a group (a turn) or to a record ---- */
+let W = {}; const WHO = KEY + ":people", ownerKey = e => D.people && !D.people.each && e.group ? "g:" + e.group : "r:" + e.id;
+const names = given => { const kept = {}; if (given && typeof given === "object" && !Array.isArray(given)) for (const [k, v] of Object.entries(given)) if (/^[gr]:/.test(k) && typeof v === "string" && v.trim()) kept[k] = v.trim().slice(0, 60); return kept; };
+try { W = names(JSON.parse(localStorage.getItem(WHO))); } catch { /* first visit */ }
+const whoOf = e => D.people ? W[ownerKey(e)] || "" : "", everyone = () => [...new Set(E.map(whoOf).filter(Boolean))];
+function name(e, who) { who = who.trim().slice(0, 60); if (who) W[ownerKey(e)] = who; else delete W[ownerKey(e)]; keepNames(); }
+const keepNames = () => { try { localStorage.setItem(WHO, JSON.stringify(W)); } catch { /* private window: this visit only */ } };
+/* the names of the first groups, repeated in the same order for the groups after them */
+const groupsOf = list => [...new Set(list.map(e => e.group).filter(Boolean))];
+function order() { const all = groupsOf(D.entries), first = all.findIndex(g => !W["g:" + g]), some = all.slice(0, first < 0 ? all.length : first).map(g => W["g:" + g]); return first > 0 && new Set(some).size > 1 ? { all, some } : null; }
+function repeatOrder() { const o = order(); if (!o) return; o.all.forEach((g, i) => { if (!W["g:" + g]) W["g:" + g] = o.some[i % o.some.length]; }); keepNames(); }
+
+/* ---- history: this recording next to earlier ones ---- */
+const S = D.sessions, HISTORY = "logbook-history:" + (S ? S.names + ":" + D.noun[1] : "");
+function runs(given) {
+  if (!Array.isArray(given)) return [];
+  const text = v => typeof v === "string" ? v.slice(0, 80) : "", num = v => Number.isFinite(v) ? v : null;
+  return given.filter(r => r && typeof r === "object" && typeof r.key === "string" && Array.isArray(r.totals)).slice(0, 500).map(r => ({ key: r.key.slice(0, 80), name: text(r.name), date: /^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(r.date) ? r.date : "", length: num(r.length) ?? 0,
+    totals: r.totals.slice(0, 30).filter(t => t && typeof t.label === "string").map(t => ({ label: text(t.label), text: text(t.text), n: num(t.n) })),
+    steps: (Array.isArray(r.steps) ? r.steps : []).slice(0, 2000).filter(p => Array.isArray(p) && typeof p[0] === "string" && Number.isFinite(p[1])).map(p => [text(p[0]), p[1]]) }));
+}
+const byDate = list => list.map((r, i) => [r, i]).sort(([a, i], [b, j]) => (a.date || "9999") < (b.date || "9999") ? -1 : (a.date || "9999") > (b.date || "9999") ? 1 : i - j).map(p => p[0]);
+/* what this page shows now, with the corrections. The steps count from the first record. */
+function thisRun(name, date) {
+  const live = E.filter(e => !out(e) && !idle.has(resultOf(e))).sort((a, b) => a.start - b.start), zero = live[0]?.start ?? 0;
+  return { key: D.key, name, date, length: D.length, totals: D.totals.map(t => ({ label: t.label, ...figure(t, E) })), steps: S?.steps ? live.map(e => [titleOf(e) + (resultOf(e) ? ", " + resultOf(e) : ""), +(e.start - zero).toFixed(2)]) : [] };
+}
+const joinRuns = (old, more) => [...old.filter(r => !more.some(m => m.key === r.key)), ...more];
+/* two climbs of one route: the steps that both have, in the same order; the rest stays alone */
+function pairs(a, b) {
+  const n = a.length, m = b.length, best = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) best[i][j] = a[i][0] === b[j][0] ? best[i + 1][j + 1] + 1 : Math.max(best[i + 1][j], best[i][j + 1]);
+  const rows = []; let i = 0, j = 0;
+  while (i < n || j < m) { if (i < n && j < m && a[i][0] === b[j][0]) { rows.push([a[i][0], a[i++][1], b[j++][1]]); } else if (j >= m || i < n && best[i + 1][j] >= best[i][j + 1]) { rows.push([a[i][0], a[i++][1], null]); } else rows.push([b[j][0], null, b[j++][1]]); }
+  return rows;
+}
+/* seconds from the first step that both have: one of them may have been filmed from later on */
+function fromShared(rows) { const first = rows.find(r => r[1] !== null && r[2] !== null); return first ? rows.map(([n, p, q]) => [n, p === null ? null : +(p - first[1]).toFixed(2), q === null ? null : +(q - first[2]).toFixed(2)]) : rows; }
+
+/* ---- charts: one per quantity, all on the same time axis ---- */
+const COLOURS = ["#a58ef9", "#45a5e0", "#f8608d"], NS = "http://www.w3.org/2000/svg", R = 10; let L = 46;
+const x = (t, w) => L + (w - L - R) * t / (D.length || 1), nice = (span, most) => { const raw = span / most, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 5, 10].map(m => m * p).find(s => s >= raw) || raw; };
+function timeTicks(w) {
+  const most = Math.max(2, Math.floor((w - L) / (ZERO !== null || D.hours ? 74 : 60))), steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800];
+  const step = steps.find(s => D.length / s <= most) || D.length, shift = ZERO === null ? 0 : (step - ZERO / 1000 % step) % step, list = [];
+  for (let t = shift; t <= D.length + 1e-6; t += step) list.push([t, ZERO !== null ? (step >= 86400 || hm(t) === "00:00" ? day(t) : hm(t, step < 60)) : D.hours ? `${+(t / 3600).toFixed(2)} h` : film(t)]);
+  return list;
+}
+const near = (points, t) => { let a = 0, b = points.length - 1; while (b - a > 1) { const m = (a + b) >> 1; points[m][0] <= t ? a = m : b = m; } return !points.length ? null : Math.abs(points[a][0] - t) <= Math.abs(points[b][0] - t) ? points[a] : points[b]; };
+let current = null;
+/* a long name is cut to its first or last word, if no other name has that word */
+const short = (name, all, most = 12) => { const words = name.split(" "), own = word => all.every(n => n === name || !n.split(" ").includes(word)); return name.length <= most ? name : [words[0], words[words.length - 1]].find(own) ?? name; };
+/* moments at the same time would lie on top of each other: they are drawn side by side */
+function spread(dots, from, to) {
+  const spot = new Map(dots), rows = []; for (const [e, at] of [...dots].sort((p, q) => p[1] - q[1])) { const row = rows[rows.length - 1]; row && at - row[0][1] < 3 ? row.push([e, at]) : rows.push([[e, at]]); }
+  for (const row of rows) if (row.length > 1) { const gap = Math.min(11, (to - from) / row.length), size = gap * (row.length - 1), left = Math.max(from, Math.min(to - size, row[0][1] - size / 2)); row.forEach(([e], i) => spot.set(e, left + i * gap)); }
+  return spot;
+}
+/* records that overlap in time go below each other, in at most five rows: [record, left, right] */
+function pack(bars) {
+  const ends = [], row = new Map();
+  for (const [e, a, b] of [...bars].sort((p, q) => p[1] - q[1])) { let i = ends.findIndex(end => end <= a + 2); if (i < 0) i = ends.length < 5 ? ends.length : ends.indexOf(Math.min(...ends)); ends[i] = Math.max(ends[i] ?? 0, b); row.set(e, i); }
+  return [row, Math.max(1, ends.length)];
+}
+function drawCharts() {
+  const box = $("charts"), w = Math.max(280, box.clientWidth - (innerWidth <= 960 ? 28 : 40)), marksOn = 0; box.innerHTML = "";
+  const all = D.charts.length ? D.charts : [[]];
+  const lanes = !D.lanes ? [] : D.lanes === "group" ? [...new Set(E.map(e => e.group).filter(Boolean))] : D.results.map(r => r.name).filter(n => E.some(e => resultOf(e) === n));
+  const name = n => short(n, lanes); L = lanes.length > 1 ? Math.max(46, Math.min(w * .3, 14 + 6.9 * Math.max(...lanes.map(n => name(n).length)))) : 46;
+  all.forEach((curves, number) => {
+    const strip = number === marksOn, top = 8, plot = curves.length ? (all.length > 2 ? 96 : all.length > 1 ? 124 : 168) : 0, laneOf = D.lanes === "group" ? e => e.group : resultOf, rows = strip ? lanes : [], place = new Map(), tracks = []; let lane = 0;
+    if (strip && E.length) for (let i = 0; i < Math.max(1, rows.length); i++) {
+      const mine = E.filter(e => Math.max(0, rows.indexOf(laneOf(e))) === i), dot = e => x(e.end ?? e.start, w) - x(e.start, w) <= 9, spot = spread(mine.filter(dot).map(e => [e, (x(e.start, w) + x(e.end ?? e.start, w)) / 2]), L, w - R);
+      const [row, deep] = pack(mine.map(e => spot.has(e) ? [e, spot.get(e) - 3, spot.get(e) + 3] : [e, x(e.start, w), x(e.end, w)])), size = deep > 1 ? 11 * deep + 11 : 22;
+      for (const e of mine) place.set(e, { wide: !spot.has(e), at: spot.get(e), base: lane + (deep > 1 ? 11 * row.get(e) + 12 : 12), slim: deep > 1 }); tracks.push(lane + (deep > 1 ? size / 2 : 12)); lane += size;
+    }
+    const h = top + plot + lane + 22, last = number === all.length - 1;
+    const values = curves.flatMap(c => [...c.points.map(p => p[1]).filter(v => v !== null), ...c.marks.map(m => m[0])]);
+    let lo = Math.min(...values), hi = Math.max(...values); if (!values.length) { lo = 0; hi = 1; } if (lo > 0 && lo < .35 * hi) lo = 0; if (hi === lo) { hi += 1; lo -= 1; }
+    const step = Math.max(nice(hi - lo, plot > 100 ? 4 : 3), curves.length ? 10 ** -Math.max(...curves.map(c => c.digits)) : 0), room = .07 * (hi - lo), low = Math.floor(lo / step + 1e-9) * step, high = Math.ceil(hi / step - 1e-9) * step; lo = lo - low > .45 * step ? lo - room : low; hi = high - hi > .45 * step ? hi + room : high;
+    const y = v => top + plot * (1 - (v - lo) / (hi - lo)); let s = "";
+    for (const p of D.spans) { const a = x(p.start, w), b = x(p.end, w); s += `<g><title>${esc(p.label)}</title><rect x="${a}" y="${top}" width="${Math.max(1, b - a)}" height="${plot + lane}" fill="#45a5e0" opacity=".13"/>${[a, b].map(at => `<line x1="${at}" x2="${at}" y1="${top}" y2="${top + plot + lane}" stroke="#45a5e0" opacity=".4"/>`).join("")}${b - a > p.label.length * 6.6 && plot ? `<text x="${(a + b) / 2}" y="${top + 13}" text-anchor="middle">${esc(p.label)}</text>` : ""}</g>`; }
+    if (plot) for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step / 1e3; v += step) s += `<line x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2340"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${+v.toFixed(6)}</text>`;
+    for (const [t, name] of timeTicks(w)) s += `<text x="${x(t, w)}" y="${h - 5}" text-anchor="${x(t, w) < L + 14 ? "start" : x(t, w) > w - R - 14 ? "end" : "middle"}">${name}</text>`;
+    curves.forEach((c, i) => {
+      for (const [v, name] of c.marks) s += `<line x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}" stroke="#f1eefb" stroke-dasharray="5 4" opacity=".7"/><text x="${w - R}" y="${y(v) < top + 14 ? y(v) + 14 : y(v) - 5}" text-anchor="end" style="fill:#cbc7df">${esc(name)}</text>`;
+      let d = "", pen = false; for (const [t, v] of c.points) { if (v === null) { pen = false; continue; } d += `${pen ? "L" : "M"}${x(t, w).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; }
+      s += `<path d="${d}" fill="none" stroke="${COLOURS[i]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`; const gap = n => (c.points[n]?.[1] ?? null) === null; for (const [n, [t, v]] of c.points.entries()) if (v !== null && (c.points.length <= 60 || gap(n - 1) && gap(n + 1))) s += `<circle cx="${x(t, w)}" cy="${y(v)}" r="2.6" fill="${COLOURS[i]}"/>`;
+    });
+    if (lane) {
+      tracks.forEach((at, i) => { s += `<line x1="${L}" x2="${w - R}" y1="${top + plot + at}" y2="${top + plot + at}" stroke="#2a2340"/>${rows.length > 1 ? `<text x="${L - 8}" y="${top + plot + at + 4}" text-anchor="end">${esc(cap(name(rows[i])))}</text>` : ""}`; });
+      for (const e of E) { const k = state(e), { wide, at, base: down, slim } = place.get(e), base = top + plot + down, a = wide ? x(e.start, w) : at, b = wide ? x(e.end, w) : at, fill = { open: "#f8608d", ok: "#6f45f2", fixed: "#45a5e0", no: "#0e0a1a", plain: "#8f82c4" }[k], on = current === e, tall = (slim ? 9 : 10) + (on ? 4 : 0), edge = on ? "#f1eefb" : k === "no" ? "#9890b4" : "#060606", reach = slim ? 5.5 : 11;
+        s += `<g class="hit" data-open="${esc(e.id)}"><title>${esc(clock(e.at))}: ${esc(titleOf(e))}${stateName(e) ? ", " + stateName(e) : ""}</title><rect x="${wide ? a - 1 : at - 9}" y="${base - reach}" width="${wide ? b - a + 2 : 18}" height="${2 * reach}" fill="transparent"/>${wide ? `<rect class="ring" x="${a + 1}" y="${base - tall / 2}" width="${b - a - 2}" height="${tall}" rx="${slim ? 3 : 4}" fill="${fill}" stroke="${edge}" stroke-width="2"/>` : `<circle class="ring" cx="${at}" cy="${base}" r="${on ? 6.5 : 4.5}" fill="${fill}" stroke="${edge}" stroke-width="2"/>`}</g>`; }
+    }
+    if (V && number === 0 && curves.length && curves[0].unit === V.unit) for (const e of E) if (state(e) === "fixed" && said(e).value !== undefined && valueOf(e) !== null) s += `<circle cx="${x(e.at, w)}" cy="${y(Math.min(hi, Math.max(lo, valueOf(e))))}" r="5" fill="none" stroke="#45a5e0" stroke-width="2.5"><title>${esc(cap(stateName(e)))}: ${esc(val(valueOf(e), e))}</title></circle>`;
+    if (current) s += `<line x1="${x(current.at, w)}" x2="${x(current.at, w)}" y1="${top}" y2="${top + plot}" stroke="#f1eefb" opacity=".5"/>`;
+    s += `<g class="cross" visibility="hidden"><line y1="${top}" y2="${top + plot + lane}" stroke="#a58ef9"/>${curves.map((c, i) => `<circle r="4.5" fill="${COLOURS[i]}" stroke="#060606" stroke-width="2"/>`).join("")}</g>`;
+    const names = curves.length > 1 ? cap(curves[0].chart) : curves[0]?.label ?? cap(D.noun[1]), div = document.createElement("div"); div.className = "chart";
+    div.innerHTML = `<h2>${esc(names)}${curves[0]?.unit ? `<span>${esc(curves[0].unit)}</span>` : ""}${curves.length > 1 ? curves.map((c, i) => `<span><i style="background:${COLOURS[i]}"></i>${esc(c.label)}</span>`).join("") : ""}<output></output></h2><svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${esc(names)} over time, with the ${esc(D.noun[1])} below">${s}</svg>`;
+    box.append(div); const svg = div.querySelector("svg"), cross = svg.querySelector(".cross"), say = div.querySelector("output");
+    svg.addEventListener("pointermove", ev => { const r = svg.getBoundingClientRect(), t = ((ev.clientX - r.left) * w / r.width - L) / (w - L - R) * D.length; if (t < 0 || t > D.length || !curves.length) { cross.setAttribute("visibility", "hidden"); return; }
+      const hits = curves.map(c => near(c.points, t)), first = hits.find(Boolean); if (!first) return; cross.setAttribute("visibility", "visible"); const line = cross.querySelector("line"); line.setAttribute("x1", x(first[0], w)); line.setAttribute("x2", x(first[0], w));
+      cross.querySelectorAll("circle").forEach((c, i) => { const p = hits[i]; c.setAttribute("visibility", p && p[1] !== null ? "inherit" : "hidden"); if (p && p[1] !== null) { c.setAttribute("cx", x(p[0], w)); c.setAttribute("cy", y(p[1])); } });
+      say.textContent = `${clock(first[0])}: ${hits.map((p, i) => (curves.length > 1 ? curves[i].label + " " : "") + (p && p[1] !== null ? amount(p[1], curves[i].unit, curves[i].digits) : "nothing measured")).join(", ")}`; });
+    svg.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); say.textContent = ""; });
+  });
+}
+
+/* ---- the list ---- */
+let shown = [];
+const ORDER = { time: (a, b) => a.start - b.start, high: (a, b) => (valueOf(b) ?? -1e99) - (valueOf(a) ?? -1e99), low: (a, b) => (valueOf(a) ?? 1e99) - (valueOf(b) ?? 1e99), long: (a, b) => span(b) - span(a) };
+function filtered() {
+  const words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean), s = $("f-state").value, r = $("f-result").value, g = $("f-group").value, p = $("f-who").value;
+  return E.filter(e => (!s || (s === "open" ? state(e) === "open" : !["open", "plain"].includes(state(e)))) && (!r || resultOf(e) === r) && (!g || e.group === g) && (!p || whoOf(e) === p)
+    && words.every(w => [titleOf(e), resultOf(e), e.group, whoOf(e), reason(e), said(e).note || "", val(valueOf(e), e), ...Object.values(e.facts)].join(" ").toLowerCase().includes(w))).sort(ORDER[$("f-sort").value]);
+}
+function drawList() {
+  shown = filtered(); $("list").className = E.some(e => e.pictures.length) ? "" : "bare";
+  $("list").innerHTML = shown.map(e => { const k = state(e), under = [clock(e.start), span(e) ? lasts(span(e)) : "", e.group, whoOf(e)].filter(Boolean).join(", ");
+    return `<li><button class="item ${k === "no" ? "out" : ""}" data-open="${esc(e.id)}" ${e === current ? 'aria-current="true"' : ""}>${e.pictures.length ? `<img loading="lazy" src="data:image/jpeg;base64,${e.pictures[0][1]}" alt="">` : '<span class="none"></span>'}<span><b>${esc(titleOf(e))}</b><small>${esc(under)}</small>${k === "open" ? `<small class="why">${esc(cap(reason(e)))}</small>` : ""}</span><span class="v">${esc(val(valueOf(e), e))}${resultOf(e) ? `<small>${esc(cap(resultOf(e)))}</small>` : ""}</span><i class="dot ${k === "open" ? "" : k}" title="${stateName(e)}"></i></button></li>`; }).join("")
+    || `<li class="empty">${E.length ? "Nothing matches. Clear the search or the filters." : `No ${esc(D.noun[1])} in this recording.`}</li>`;
+}
+function drawTop() {
+  $("hero").innerHTML = D.totals.map(t => { const text = total(t, E), m = /^(-?[\d.,]+)\s*(.*)$/.exec(text); return `<div><b>${m && m[2] && m[2] !== "°" && !/\d/.test(m[2]) ? `${esc(m[1])} <small>${esc(m[2])}</small>` : esc(text)}</b><span>${esc(t.label)}</span></div>`; }).join(""); $("hero").hidden = !D.totals.length;
+  const asked = E.filter(asks), open = asked.filter(e => state(e) === "open").length;
+  choices("f-result", `Every ${D.result.toLowerCase()}`, D.results.map(r => r.name).filter(n => E.some(e => resultOf(e) === n)));
+  if (D.people) { choices("f-who", `Every ${D.people.name.toLowerCase()}`, everyone()); $("everyone").innerHTML = everyone().map(n => `<option value="${esc(n)}">`).join(""); }
+  $("to-check").innerHTML = `<i class="dot ${open ? "" : "ok"}"></i><span>${open ? "To check" : "All checked"}</span>${open ? `<b>${open}</b>` : ""}`; $("to-check").hidden = !asked.length;
+}
+
+/* ---- one record ---- */
+const video = document.createElement("video"); video.muted = video.playsInline = true; video.preload = "auto"; video.setAttribute("aria-label", "The recording");
+let loaded = -1, stopAt = null, showing = 0; const urls = {};
+function source(c) { if (urls[c]) return urls[c]; const e = $("clip-" + c); return urls[c] = e ? URL.createObjectURL(new Blob([Uint8Array.from(atob(e.textContent), x => x.charCodeAt(0))], { type: "video/mp4" })) : D.clips[c].src; }
+const front = e => e.clip !== null && source(e.clip) && !(D.pictured && e.pictures.length) ? -1 : 0;
+function open(e, quiet) { current = e; showing = front(e); go("log"); drawCharts(); drawList(); drawRecord(quiet); }
+function drawRecord(quiet) {
+  const e = current, side = $("right"); if (!e) { side.innerHTML = `<p class="muted">No ${esc(D.noun[1])} in this recording.</p>`; return; }
+  const a = said(e), src = e.clip !== null ? source(e.clip) : "", length = src ? D.clips[e.clip].duration : 0, moving = showing < 0;
+  const thumbs = (src ? 1 : 0) + e.pictures.length > 1 ? `<div class="shots">${src ? `<button data-show="-1" aria-pressed="${moving}">${e.pictures.length ? `<img src="data:image/jpeg;base64,${e.pictures[0][1]}" alt="">` : ""}<span>Clip</span></button>` : ""}${e.pictures.map((p, i) => `<button data-show="${i}" aria-pressed="${showing === i}"><img src="data:image/jpeg;base64,${p[1]}" alt=""><span>${esc(p[0])}</span></button>`).join("")}</div>` : e.pictures.length && !moving ? `<p class="caption">${esc(e.pictures[0][0])}</p>` : "";
+  const fixes = [D.titled || e.added ? `<label>${esc(D.titled || "Name")} <input type="text" id="fix-title" value="${esc(titleOf(e))}"></label>` : "", D.results.length && !picks(e).length ? `<label>${esc(D.result)} <select id="fix-result">${resultOf(e) ? "" : '<option value="">Choose</option>'}${D.results.map(r => `<option value="${esc(r.name)}" ${r.name === resultOf(e) ? "selected" : ""}>${esc(cap(r.name))}</option>`).join("")}</select></label>` : "", V?.fixable ? `<label>${esc(V.label)} <input type="number" step="any" id="fix-value" value="${valueOf(e) == null ? "" : +valueOf(e).toFixed(said(e).value === undefined ? V.digits : 6)}"> ${esc(e.unit || V.unit)}</label>` : "",
+    e.added && D.group ? `<label>${esc(D.group)} <select id="fix-group">${[...new Set(["", ...D.entries.map(o => o.group)])].map(g => `<option ${g === e.group ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label>` : ""].join("");
+  side.innerHTML = `${moving ? `<div class="stage film" id="stage"></div><div class="seam"><svg id="marks" aria-hidden="true"><rect y="8" width="100%" height="8" rx="4" fill="#181229"/><rect x="${100 * e.start / length}%" width="${Math.max(.6, 100 * span(e) / length)}%" y="5" height="14" rx="3" fill="#6f45f2"/></svg><input type="range" id="scrub" min="0" max="${length}" step="0.02" aria-label="Position in the recording"></div><div class="tools"><button class="go" id="play">Play</button><button data-seek="${e.at}">The moment</button><button id="slow" aria-pressed="${video.playbackRate < 1}">Slow</button><span id="pos"></span></div>` : e.pictures.length ? `<div class="stage"><img src="data:image/jpeg;base64,${e.pictures[showing][1]}" alt="${esc(e.pictures[showing][0])}"></div>` : ""}${thumbs}
+    <div class="head"><h2>${esc(titleOf(e))}</h2><span>${shown.includes(e) ? `${shown.indexOf(e) + 1} of ${shown.length}` : ""}</span><button id="prev" aria-label="Previous">◀</button><button id="next" aria-label="Next">▶</button></div>${reason(e) ? `<p class="${state(e) === "open" ? "why" : "muted"}">${esc(cap(reason(e)))}</p>` : ""}
+    <div class="verdict"><h3>${e.added ? "Added by hand" : esc(D.question)}</h3>${picks(e).length && e.result && !unanswered.has(e.result) ? `<p>The program says: ${esc(e.result)}.</p>` : ""}${e.added ? `<div>${moving ? '<button data-edge="start">Starts here</button><button data-edge="end">Ends here</button>' : ""}<button data-remove>Remove</button></div><p>Click in the chart to move it.</p>` : ""}<div ${e.added ? "hidden" : ""}>${picks(e).map((r, i) => `<button data-pick="${esc(r.name)}" aria-pressed="${a.v === "ok" && resultOf(e) === r.name}">${esc(cap(r.name))}<kbd>${i + 1}</kbd></button>`).join("")}${unanswered.has(e.result) || picks(e).length ? "" : `<button data-say="ok" aria-pressed="${a.v === "ok" && state(e) !== "fixed"}" ${state(e) === "fixed" ? "disabled" : ""}>Yes<kbd>Y</kbd></button>`}<button data-say="no" aria-pressed="${a.v === "no"}">${picks(e).length ? "Leave it out" : "No, leave it out"}<kbd>N</kbd></button>${Object.keys(a).length ? '<button data-undo>Undo</button>' : ""}</div>${fixes ? `<div>${fixes}</div>` : ""}<textarea id="note" rows="1" placeholder="Note" aria-label="Note">${esc(a.note || "")}</textarea></div>
+    ${D.people ? `<div class="who"><label for="who">${esc(D.people.name)}</label><input id="who" list="everyone" value="${esc(whoOf(e))}" placeholder="Type a name" autocomplete="off">${everyone().filter(n => n !== whoOf(e)).slice(0, 5).map(n => `<button data-who="${esc(n)}">${esc(n)}</button>`).join("")}${!D.people.each && e.group ? `<span>for all of ${esc(e.group)}</span>` : ""}</div>` : ""}
+    <dl><dt>Time</dt><dd>${clock(e.start)}${span(e) ? ` to ${clock(e.end)}, ${lasts(span(e))}` : ""}</dd>${D.titled && a.title !== undefined && !e.added ? `<dt>${esc(D.titled)}</dt><dd>${esc(a.title)}<s>${esc(e.title)}</s></dd>` : ""}${V && (e.value !== null || valueOf(e) !== null) ? `<dt>${esc(V.label)}</dt><dd>${esc(val(valueOf(e), e))}${a.value !== undefined ? `<s>${esc(val(e.value, e) || "none")}</s>` : ""}</dd>` : ""}${resultOf(e) ? `<dt>${esc(D.result)}</dt><dd>${esc(cap(resultOf(e)))}${a.result !== undefined ? `<s>${esc(cap(e.result))}</s>` : ""}</dd>` : ""}${e.group ? `<dt>${esc(D.group || "Group")}</dt><dd>${esc(e.group)}</dd>` : ""}${Object.entries(e.facts).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
+  if (moving) { const stage = $("stage"); stage.append(video); if (loaded !== e.clip) { loaded = e.clip; video.src = src; } const from = Math.max(0, e.start - 1); if (quiet) { video.pause(); stopAt = null; seek(e.at); } else { seek(from); stopAt = Math.min(length, (e.end ?? e.start) + 1); video.play().catch(() => {}); } } else video.pause();
+}
+const seek = t => { video.currentTime = t; };
+video.addEventListener("error", () => { const s = $("stage"); if (s && !s.querySelector("p")) s.insertAdjacentHTML("beforeend", "<p>The video cannot be played here. Keep this page in its folder next to the video.</p>"); });
+function tick() { if (stopAt !== null && video.currentTime >= stopAt && !video.paused) { video.pause(); stopAt = null; } const s = $("scrub"); if (s) { s.value = video.currentTime; $("pos").textContent = `${film(video.currentTime)} of ${film(D.clips[current.clip].duration)}`; $("play").textContent = video.paused ? "Play" : "Pause"; } if (!video.paused) requestAnimationFrame(tick); }
+for (const e of ["seeked", "loadeddata", "pause", "play"]) video.addEventListener(e, tick);
+function redraw() { const t = video.currentTime; drawTop(); drawCharts(); drawList(); const film = showing < 0; drawRecord(true); if (film) seek(t); }
+function change(e, part) { const a = { ...A[e.id], ...part }; for (const k in a) if (a[k] === undefined || a[k] === "" || a[k] === null) delete a[k]; if (Object.keys(a).length) A[e.id] = a; else delete A[e.id]; keep(); }
+/* the results as buttons, for pages whose question is which one it was */
+const picks = e => D.quick && !e.added ? D.results.filter(r => !r.open) : [];
+function pick(name) { if (current && picks(current).some(r => r.name === name)) say(current, { result: name === current.result ? undefined : name, v: "ok" }); }
+function answer(v) { if (!current || current.added || v === "ok" && (state(current) === "fixed" || unanswered.has(resultOf(current)))) return; const e = current; say(e, said(e).v === v ? { v: undefined } : v === "no" ? { v } : { v, value: undefined, result: undefined, title: undefined }); }
+function say(e, part) { const was = state(e) === "open"; change(e, part); if (was && $("f-state").value === "open") { const next = E.find(o => state(o) === "open"); if (next) { drawTop(); open(next, true); reveal(); return; } } redraw(); }
+const step = d => { const i = shown.indexOf(current), e = shown[i < 0 ? 0 : i + d]; if (e) { open(e, true); reveal(); } };
+const reveal = () => { if (innerWidth > 960) document.querySelector("#list [aria-current=true]")?.scrollIntoView({ block: "nearest" }); };
+
+/* ---- a record the program missed ---- */
+function put(id, added) { A[id] = { ...A[id], added: { ...A[id]?.added, ...added } }; keep(); gather(); current = find(id); }
+function add() {
+  const id = `added-${1 + Math.max(0, ...Object.keys(A).map(k => +/^added-(\d+)$/.exec(k)?.[1] || 0))}`, clip = current ? current.clip : D.clips.length ? 0 : null;
+  put(id, { start: +(showing < 0 && current ? video.currentTime : current ? current.at : D.length / 2).toFixed(2), group: current?.group || "", clip });
+  drawTop(); open(current, true); reveal(); if (innerWidth <= 960) $("right").scrollIntoView();
+}
+function edge(name) { const t = +video.currentTime.toFixed(2), e = current; put(e.id, name === "start" ? { start: t } : t > e.start ? { end: t } : { start: t, end: undefined }); redraw(); }
+function move(svg, ev) { const r = svg.getBoundingClientRect(), w = svg.viewBox.baseVal.width, t = ((ev.clientX - r.left) * w / r.width - L) / (w - L - R) * D.length; if (t < 0 || t > D.length) return; put(current.id, { start: +t.toFixed(2), end: current.end === null ? undefined : +(t + span(current)).toFixed(2) }); redraw(); if (showing < 0) seek(current.at); }
+
+/* ---- the table: totals per group, all records, files ---- */
+function drawTable() {
+  const byResult = !D.group && new Set(E.map(resultOf)).size > 1, groupOf = byResult ? resultOf : e => e.group, groupName = byResult ? D.result : D.group;
+  const groups = [...new Set(E.map(groupOf).filter(Boolean))], live = [...(byResult ? [{ label: cap(D.noun[1]), how: "count" }, ...(E.some(span) ? [{ label: "Time in all", how: "time" }] : [])] : []), ...D.totals.filter(t => !t.fixed && !["best_group", "mean_group", "groups"].includes(t.how) && !(byResult && (t.result || ["share", "streak", "count", "time"].includes(t.how))))], asked = E.some(asks), len = E.some(span), keys = [...new Set(E.flatMap(e => Object.keys(e.facts)))].slice(0, 5);
+  const named = D.people && !D.people.each && Boolean(D.group);
+  $("table").innerHTML = `<div class="line"><h2 style="margin:0">${D.people ? `Per ${esc(D.people.name.toLowerCase())}` : groupName && groups.length ? `Per ${esc(groupName.toLowerCase())}` : `All ${esc(D.noun[1])}`}</h2><button class="x" id="csv">Save table (CSV)</button><button id="save">Save answers</button><button id="load">Load answers</button><button id="print">Print</button><input type="file" id="file" accept=".json" hidden></div>`
+    + (D.people ? peopleTable(asked) : "")
+    + (groupName && groups.length ? `${D.people ? `<h2>Per ${esc(groupName.toLowerCase())}</h2>` : ""}<div class="wrap" style="margin-bottom:22px"><table><thead><tr><th>${esc(groupName)}</th>${named ? `<th>${esc(D.people.name)}</th>` : ""}${live.map(t => `<th>${esc(t.label)}</th>`).join("")}${asked ? "<th>To check</th>" : ""}</tr></thead><tbody>${groups.map(g => `<tr><td>${esc(byResult ? cap(g) : g)}</td>${named ? `<td><input class="name" data-name="${esc(g)}" list="everyone" value="${esc(W["g:" + g] || "")}" placeholder="Type a name" aria-label="${esc(`${D.people.name} of ${g}`)}" autocomplete="off"></td>` : ""}${live.map(t => `<td>${esc(total(byResult ? { ...t, result: g } : t, E.filter(e => groupOf(e) === g)))}</td>`).join("")}${asked ? `<td>${E.filter(e => groupOf(e) === g && state(e) === "open").length || ""}</td>` : ""}</tr>`).join("")}</tbody></table></div>` : "") + (D.people || groupName && groups.length ? `<h2>All ${esc(D.noun[1])}</h2>` : "")
+    + `<div class="wrap"><table><thead><tr><th>Time</th><th>${esc(cap(D.noun[0]))}</th>${D.group ? `<th>${esc(D.group)}</th>` : ""}${D.people ? `<th>${esc(D.people.name)}</th>` : ""}${V ? `<th>${esc(V.label)}</th>` : ""}${D.results.length ? `<th>${esc(D.result)}</th>` : ""}${len ? "<th>Lasted</th>" : ""}${keys.map(k => `<th>${esc(k)}</th>`).join("")}<th>State</th></tr></thead><tbody>${E.map(e => `<tr><td>${clock(e.start)}</td><td><button data-open="${esc(e.id)}">${esc(titleOf(e))}</button></td>${D.group ? `<td>${esc(e.group)}</td>` : ""}${D.people ? `<td>${esc(whoOf(e))}</td>` : ""}${V ? `<td>${esc(val(valueOf(e), e))}</td>` : ""}${D.results.length ? `<td>${esc(cap(resultOf(e)))}</td>` : ""}${len ? `<td>${span(e) ? lasts(span(e)) : ""}</td>` : ""}${keys.map(k => `<td>${esc(e.facts[k] ?? "")}</td>`).join("")}<td><i class="dot ${state(e) === "open" ? "" : state(e)}"></i> ${stateName(e)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function peopleTable(asked) {
+  const word = D.people.name.toLowerCase(), all = everyone(), live = D.totals.filter(t => !t.fixed), rest = E.filter(e => !whoOf(e)).length, o = D.people.each ? null : order();
+  return `${all.length ? `<div class="wrap" style="margin-bottom:10px"><table><thead><tr><th>${esc(D.people.name)}</th>${live.map(t => `<th>${esc(t.label)}</th>`).join("")}${asked ? "<th>To check</th>" : ""}</tr></thead><tbody>${all.map(p => { const mine = E.filter(e => whoOf(e) === p); return `<tr><td><b>${esc(p)}</b></td>${live.map(t => `<td>${esc(total(t, mine))}</td>`).join("")}${asked ? `<td>${mine.filter(e => state(e) === "open").length || ""}</td>` : ""}</tr>`; }).join("")}</tbody></table></div>` : ""}
+    <div class="line muted" style="margin-bottom:22px"><span>${rest ? `${rest} of ${E.length} ${esc(D.noun[1])} have no name yet. ${D.people.each || !D.group ? `Open a ${esc(D.noun[0])} and type one.` : `Type the ${esc(word)} of every ${esc(D.group.toLowerCase())} below.`}` : ""}</span>${o ? `<button id="same-order">Repeat this order for the rest</button>` : ""}</div>`;
+}
+const save = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); };
+function csv() {
+  const cell = v => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }, units = E.some(e => e.unit), keys = [...new Set(E.flatMap(e => Object.keys(e.facts)))];
+  save("logbook.csv", "\ufeff" + [["id", "record", ...(D.titled ? [`${D.titled.toLowerCase()} by the program`] : []), "time", "start_s", "end_s", ...(D.group ? [D.group] : []), ...(D.people ? [D.people.name] : []), ...(V ? [`${V.label}${V.unit ? ` (${V.unit})` : ""}`, "measured", ...(units ? ["unit"] : [])] : []), ...(D.results.length ? [D.result.toLowerCase(), `${D.result.toLowerCase()} by the program`] : []), ...keys, "doubt", "state", "note"],
+    ...E.map(e => [e.id, titleOf(e), ...(D.titled ? [e.added ? "" : e.title] : []), clock(e.start), e.start, e.end ?? "", ...(D.group ? [e.group] : []), ...(D.people ? [whoOf(e)] : []), ...(V ? [valueOf(e) ?? "", e.value ?? "", ...(units ? [e.unit || V.unit] : [])] : []), ...(D.results.length ? [resultOf(e), e.result] : []), ...keys.map(k => e.facts[k] ?? ""), reason(e), stateName(e), said(e).note || ""])].map(r => r.map(cell).join(",")).join("\r\n"), "text/csv");
+}
+
+/* ---- history: earlier recordings, one row each, a total over all of them, two side by side ---- */
+let H = [], about = { name: "", date: (D.clock || "").slice(0, 16) }, pickA = "", pickB = "", trend = 0;
+if (S) { try { H = runs(JSON.parse(localStorage.getItem(HISTORY))); } catch { /* first visit */ } const mine = H.find(r => r.key === D.key); if (mine) about = { name: mine.name, date: mine.date }; }
+const keepRuns = () => { try { localStorage.setItem(HISTORY, JSON.stringify(H)); } catch { /* private window: this visit only */ } };
+const dateText = d => d ? `${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}${d.length > 10 ? ", " + d.slice(11) : ""}` : "";
+function drawRuns() {
+  const inside = H.some(r => r.key === D.key), now = thisRun(about.name, about.date); if (inside) { H = H.map(r => r.key === D.key ? now : r); keepRuns(); }
+  const list = byDate(inside ? H : [...H, now]), called = r => r.name || dateText(r.date) || (r.key === D.key ? `This ${S.name}` : "No name"), labels = [...new Set(list.flatMap(r => r.totals.map(t => t.label)))], of = (r, l) => r.totals.find(t => t.label === l), numbers = labels.filter(l => list.filter(r => Number.isFinite(of(r, l)?.n)).length > 1);
+  let html = `<div class="line"><h2 style="margin:0">${esc(cap(S.names))}</h2><button class="x" id="run-save" ${H.length ? "" : "disabled"}>Save history</button><button id="run-load">Load history</button><input type="file" id="run-file" accept=".json" multiple hidden></div>
+    <div class="line"><label>This ${esc(S.name)} <input id="run-name" maxlength="80" value="${esc(about.name)}" placeholder="Name"></label><label>Date <input id="run-date" type="datetime-local" value="${esc(about.date.length === 10 ? about.date + "T00:00" : about.date)}"></label>${inside ? "" : `<button class="go" id="run-add">Add to history</button>`}</div>
+    <div class="wrap"><table><thead><tr><th>${esc(cap(S.name))}</th><th>Date</th>${labels.map(l => `<th>${esc(l)}</th>`).join("")}<th></th></tr></thead><tbody>${list.map(r => `<tr class="${r.key === D.key ? "now" : ""}"><td>${esc(called(r))}</td><td>${esc(dateText(r.date))}</td>${labels.map(l => `<td>${esc(of(r, l)?.text ?? "")}</td>`).join("")}<td>${H.includes(r) ? `<button data-drop="${esc(r.key)}" aria-label="Remove ${esc(called(r))}">Remove</button>` : "not added yet"}</td></tr>`).join("")}</tbody></table></div>`;
+  if (list.length < 2) html += `<p class="muted">Add this ${esc(S.name)}, then save the history and load it in the page of the next one. They are listed here together.</p>`;
+  if (numbers.length) { trend = Math.min(trend, numbers.length - 1); html += `<div class="line" style="margin:22px 0 10px"><h2 style="margin:0">From one ${esc(S.name)} to the next</h2><select id="run-trend" aria-label="Which total">${numbers.map((l, i) => `<option value="${i}" ${i === trend ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></div><div class="plot">${trendChart(list.map(r => [called(r), of(r, numbers[trend])]))}</div>`; }
+  const steps = list.filter(r => r.steps.length);
+  if (S.steps && steps.length > 1) {
+    const a = steps.find(r => r.key === pickA) || steps.find(r => r.key !== D.key), b = steps.find(r => r.key === pickB && r !== a) || steps.find(r => r.key === D.key && r !== a) || steps.find(r => r !== a), rows = fromShared(pairs(a.steps, b.steps)), both = rows.filter(r => r[1] !== null && r[2] !== null), choose = (id, mine) => `<select id="${id}" aria-label="Which ${esc(S.name)}">${steps.map(r => `<option value="${esc(r.key)}" ${r === mine ? "selected" : ""}>${esc(called(r))}</option>`).join("")}</select>`;
+    html += `<div class="line" style="margin:22px 0 10px"><h2 style="margin:0">Side by side</h2>${choose("run-a", a)}<span class="muted">and</span>${choose("run-b", b)}<span class="muted">${both.length} ${esc(D.noun[1])} in both, ${rows.length - both.length} in one only. ${both.length ? `Seconds from the first ${esc(D.noun[0])} they share: ${esc(both[0][0])}.` : `They share no ${esc(D.noun[0])}: is it the same one?`}</span></div>
+      <div class="plot">${raceChart(rows, called(a), called(b))}</div><div class="wrap" style="margin-top:12px"><table><thead><tr><th>${esc(cap(D.noun[0]))}</th><th>${esc(called(a))}</th><th>${esc(called(b))}</th><th>Difference</th><th>Since the one before</th></tr></thead><tbody>${(() => { let last = null; return rows.map(([n, p, q]) => { const d = p !== null && q !== null ? q - p : null, more = d !== null && last !== null ? d - last : null, at = v => `${v < -0.049 ? "−" : ""}${Math.abs(v).toFixed(1)} s`, sign = v => v === null ? "" : `${v > 0.049 ? "+" : v < -0.049 ? "−" : ""}${Math.abs(v).toFixed(1)} s`; if (d !== null) last = d; return `<tr><td>${esc(n)}</td><td>${p === null ? "" : at(p)}</td><td>${q === null ? "" : at(q)}</td><td>${sign(d)}</td><td class="${more === null ? "" : more > 0.5 ? "more" : more < -0.5 ? "less" : ""}">${sign(more)}</td></tr>`; }).join(""); })()}</tbody></table></div>`;
+  }
+  $("runs").innerHTML = html;
+}
+const wide = () => Math.max(280, $("runs").clientWidth - (innerWidth <= 960 ? 54 : 66));
+function trendChart(points) {
+  const w = wide(), h = 168, v = points.map(p => p[1]?.n).filter(Number.isFinite), lo = Math.min(...v), hi = Math.max(...v), px = i => points.length < 2 ? w / 2 : 60 + (w - 120) * i / (points.length - 1), py = n => hi === lo ? 74 : 112 - 76 * (n - lo) / (hi - lo), known = points.map((p, i) => [i, p]).filter(([, p]) => Number.isFinite(p[1]?.n)), tell = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(w / 110))));
+  return `<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="One total over all ${esc(S.names)}"><line x1="20" x2="${w - 20}" y1="126" y2="126" stroke="#2a2340"/><path d="${known.map(([i, p], k) => `${k ? "L" : "M"}${px(i).toFixed(1)} ${py(p[1].n).toFixed(1)}`).join("")}" fill="none" stroke="#a58ef9" stroke-width="2"/>${known.map(([i, p]) => `<g><title>${esc(p[0])}: ${esc(p[1].text)}</title><circle cx="${px(i)}" cy="${py(p[1].n)}" r="5" fill="#a58ef9" stroke="#0e0a1a" stroke-width="2"/>${i % tell === 0 || i === points.length - 1 ? `<text class="big" x="${px(i)}" y="${py(p[1].n) - 12}" text-anchor="middle">${esc(p[1].text)}</text>` : ""}</g>`).join("")}${points.map((p, i) => i % tell === 0 ? `<text x="${px(i)}" y="146" text-anchor="middle">${esc(p[0].length > 17 ? p[0].slice(0, 16) + "…" : p[0])}</text>` : "").join("")}</svg>`;
+}
+function raceChart(rows, a, b) {
+  const w = wide(), h = 142, all = rows.flatMap(r => [r[1] ?? 0, r[2] ?? 0]), least = Math.min(0, ...all), most = Math.max(1, ...all), px = t => 14 + (w - 28) * (t - least) / (most - least), step = nice(most - least, Math.max(3, w / 90)); let s = "";
+  for (let t = Math.ceil(least / step) * step; t <= most + 1e-6; t += step) s += `<text x="${px(t)}" y="${h - 4}" text-anchor="${px(t) < 30 ? "start" : px(t) > w - 30 ? "end" : "middle"}">${t < -1e-6 ? "−" : ""}${+Math.abs(t).toFixed(1)} s</text>`;
+  for (const [n, p, q] of rows) if (p !== null && q !== null) s += `<line x1="${px(p)}" y1="38" x2="${px(q)}" y2="98" stroke="#54468a" stroke-width="1.5"><title>${esc(n)}</title></line>`;
+  for (const [n, p, q] of rows) for (const [t, y, c] of [[p, 38, "#a58ef9"], [q, 98, "#45a5e0"]]) if (t !== null) s += `<circle cx="${px(t)}" cy="${y}" r="5" fill="${p !== null && q !== null ? c : "#0e0a1a"}" stroke="${p !== null && q !== null ? "#0e0a1a" : c}" stroke-width="2"><title>${esc(n)}: ${t.toFixed(1)} s</title></circle>`;
+  return `<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="When each of the two reached every ${esc(D.noun[0])}"><text class="big" x="8" y="20">${esc(a)}</text><text class="big" x="8" y="122">${esc(b)}</text>${s}</svg>`;
+}
+
+/* ---- events ---- */
+function go(p) { if ($(p).hidden && innerWidth <= 960) scrollTo(0, 0); for (const n of ["log", "table", "runs"]) $(n).hidden = n !== p; document.querySelectorAll("[data-go]").forEach(b => b.dataset.go === p ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")); if (p === "table") { video.pause(); drawTable(); } else if (p === "runs") { video.pause(); drawRuns(); } else if (!$("charts").children.length || $("charts").dataset.w != innerWidth) { $("charts").dataset.w = innerWidth; drawCharts(); } }
+const find = id => E.find(e => e.id === id);
+document.addEventListener("click", ev => {
+  const hit = ev.target.closest(".hit"); if (hit) { open(find(hit.dataset.open)); return; }
+  const chart = ev.target.closest(".chart svg"); if (chart && current?.added) { move(chart, ev); return; }
+  const b = ev.target.closest("button"); if (!b) return; const s = b.dataset;
+  if (s.go) go(s.go); else if (s.open !== undefined) { open(find(s.open)); if (innerWidth <= 960) $("right").scrollIntoView(); } else if (s.check !== undefined) { const e = E.find(o => state(o) === "open"); $("f-state").value = e ? "open" : ""; $("q").value = $("f-group").value = $("f-who").value = $("f-result").value = ""; if (e) { open(e, true); reveal(); if (innerWidth <= 960) $("right").scrollIntoView(); } else { go("log"); drawList(); } }
+  else if (b.id === "add") add(); else if (s.edge) edge(s.edge); else if (s.remove !== undefined) { const i = E.indexOf(current); delete A[current.id]; keep(); gather(); const next = E[Math.min(i, E.length - 1)]; drawTop(); if (next) open(next, true); else { current = null; showing = 0; redraw(); } }
+  else if (s.say) answer(s.say); else if (s.pick) pick(s.pick); else if (s.undo !== undefined) { delete A[current.id]; keep(); redraw(); } else if (s.show !== undefined) { showing = +s.show; drawRecord(true); } else if (s.seek) { video.pause(); stopAt = null; seek(+s.seek); }
+  else if (b.id === "play") { stopAt = null; video.paused ? video.play().catch(() => {}) : video.pause(); } else if (b.id === "slow") { video.playbackRate = video.playbackRate < 1 ? 1 : .25; b.setAttribute("aria-pressed", video.playbackRate < 1); } else if (b.id === "prev") step(-1); else if (b.id === "next") step(1);
+  else if (s.who !== undefined) { name(current, s.who); redraw(); } else if (b.id === "same-order") { repeatOrder(); drawTop(); drawList(); drawTable(); }
+  else if (b.id === "run-add") { H = joinRuns(H, [thisRun(about.name, about.date)]); keepRuns(); drawRuns(); } else if (s.drop !== undefined) { H = H.filter(r => r.key !== s.drop); keepRuns(); drawRuns(); } else if (b.id === "run-save") save("history.json", JSON.stringify({ history: HISTORY, runs: H }, null, 1), "application/json"); else if (b.id === "run-load") $("run-file").click();
+  else if (b.id === "csv") csv(); else if (b.id === "save") save("answers.json", JSON.stringify({ key: D.key, answers: A, ...(D.people ? { people: W } : {}) }, null, 1), "application/json"); else if (b.id === "load") $("file").click(); else if (b.id === "print") print(); });
+document.addEventListener("input", ev => { const id = ev.target.id; if (id === "scrub") { video.pause(); stopAt = null; seek(+ev.target.value); } else if (["q", "f-state", "f-result", "f-group", "f-who", "f-sort"].includes(id)) drawList(); else if (id === "note") change(current, { note: ev.target.value }); });
+document.addEventListener("change", ev => { const id = ev.target.id, e = current;
+  if (id === "fix-result") { const v = ev.target.value; change(e, { result: v === e.result ? undefined : v, v: "ok" }); redraw(); }
+  else if (id === "fix-value") { const v = ev.target.value === "" ? undefined : +ev.target.value; change(e, { value: v === undefined || v === e.value ? undefined : v, v: "ok" }); redraw(); }
+  else if (id === "fix-title") { const v = ev.target.value.trim(); change(e, { title: !v || v === e.title ? undefined : v, v: "ok" }); redraw(); }
+  else if (id === "fix-group") { put(e.id, { group: ev.target.value }); redraw(); }
+  else if (id === "who") { name(e, ev.target.value); redraw(); } else if (ev.target.dataset.name !== undefined) { const v = ev.target.value.trim(), g = ev.target.dataset.name; if (v) W["g:" + g] = v.slice(0, 60); else delete W["g:" + g]; keepNames(); drawTop(); drawList(); const next = groupsOf(E)[groupsOf(E).indexOf(g) + 1]; drawTable(); document.querySelector(`[data-name="${CSS.escape(next ?? g)}"]`)?.focus(); }
+  else if (id === "run-name" || id === "run-date") { about = { name: $("run-name").value.trim(), date: $("run-date").value }; drawRuns(); } else if (id === "run-trend") { trend = +ev.target.value; drawRuns(); } else if (id === "run-a") { pickA = ev.target.value; drawRuns(); } else if (id === "run-b") { pickB = ev.target.value; if (pickB === pickA || !pickA) pickA = byDate(H).find(r => r.key !== pickB && r.steps.length)?.key ?? ""; drawRuns(); }
+  else if (id === "run-file") { const files = [...ev.target.files]; Promise.all(files.map(f => f.text())).then(texts => { let more = [], wrong = 0; for (const text of texts) { let d = null; try { d = JSON.parse(text); } catch { /* told below */ } if (d?.history === HISTORY) more = joinRuns(more, runs(d.runs)); else wrong++; } H = joinRuns(H, more.filter(r => r.key !== D.key || !H.some(o => o.key === D.key))); const mine = H.find(r => r.key === D.key); if (mine) about = { name: mine.name, date: mine.date }; keepRuns(); drawRuns(); if (wrong) alert(`${wrong} of the files ${wrong === 1 ? "is" : "are"} not a history of ${S.names}.`); }); }
+  else if (id === "file" && ev.target.files[0]) ev.target.files[0].text().then(text => { let d = null; try { d = JSON.parse(text); } catch { /* told below */ } if (!d || d.key !== D.key || !d.answers || typeof d.answers !== "object") { alert("These answers belong to another recording."); return; } A = clean(d.answers); keep(); if (D.people) { W = names(d.people); keepNames(); } gather(); current = find(current?.id) || E[0] || null; $("charts").dataset.w = ""; drawTop(); drawTable(); drawList(); drawRecord(true); }); });
+document.addEventListener("keydown", ev => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName) && ev.target.type !== "range" || ev.ctrlKey || ev.metaKey || ev.altKey || $("log").hidden) return; const k = ev.key.toLowerCase();
+  if (/^[1-9]$/.test(k) && current) pick(picks(current)[k - 1]?.name); else if (k === "y") answer("ok"); else if (k === "n") answer("no"); else if (k === "arrowdown" || k === "j") { ev.preventDefault(); step(1); } else if (k === "arrowup" || k === "k") { ev.preventDefault(); step(-1); } else if (k === " " && ev.target.tagName !== "BUTTON" && $("play")) { ev.preventDefault(); $("play").click(); } });
+let wait = 0; addEventListener("resize", () => { clearTimeout(wait); wait = setTimeout(() => { if (!$("log").hidden) drawCharts(); else if (!$("runs").hidden) drawRuns(); }, 120); });
+
+document.title = D.title; $("title").innerHTML = `${esc(D.title)}<i>.</i>`; $("to-table").textContent = D.group ? `By ${D.group.toLowerCase()}` : "Table";
+if (S) { $("to-runs").hidden = false; $("to-runs").textContent = "History"; }
+$("add").hidden = !D.addable; $("add").textContent = `Add a missed ${D.noun[0]}`;
+$("source").innerHTML = esc(D.note).replace(/https?:\/\/[^\s,)&]+[^\s,.)&]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/|\/$/g, "")}</a>`); $("source").hidden = !D.note;
+function choices(id, name, list) { const was = $(id).value; $(id).innerHTML = `<option value="">${esc(name)}</option>` + list.map(v => `<option value="${esc(v)}">${esc(cap(v))}</option>`).join(""); $(id).value = list.includes(was) ? was : ""; $(id).hidden = list.length < 2; $(id).setAttribute("aria-label", name); }
+choices("f-group", `Every ${(D.group || "group").toLowerCase()}`, [...new Set(E.map(e => e.group).filter(Boolean))]);
+if (!V) for (const o of $("f-sort").querySelectorAll('[value=high],[value=low]')) o.remove(); if (!E.some(span)) $("f-sort").querySelector("[value=long]").remove(); $("f-sort").hidden = $("f-sort").options.length < 2; $("f-state").hidden = !E.some(asks);
+$("charts").dataset.w = innerWidth; current = E.find(e => state(e) === "open") || E[0] || null; if (current) showing = front(current); drawTop(); drawCharts(); drawList(); drawRecord(true);
+</script>
+</body>
+</html>
