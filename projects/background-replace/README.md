@@ -19,7 +19,7 @@ them and have a hand on them (wrists and elbows from YOLO26-pose) join the subje
 mask is smoothed over time where the picture is still → eroded 1 px and feathered → composited
 over a blurred, picture or colour background.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Edge quality and flicker](#edge-quality-and-flicker-against-ground-truth) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The matte check](#the-matte-check) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Edge quality and flicker](#edge-quality-and-flicker-against-ground-truth) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -43,6 +43,7 @@ cuts off hands and arms more often. Results go to `outputs/background-replace/`:
 | `sample_summary.json` | settings, frames with a subject, frames with two subjects, frames per held object class, mean matte share, mean and 95th-percentile flicker |
 | `sample_summary.csv` | one row per second: `second,frames,subjects,held_frames,held_objects,matte_pct,flicker_px` |
 | `sample_frames.csv` | one row per frame: `time_s,frame,people,subjects,held_objects,matte_pct,flicker_px,matte_held` |
+| `sample_review.html` | [the matte check](#the-matte-check): before and after on the same frame, the doubtful seconds, and the cut-out on any other colour or picture |
 
 The panel reads: **subjects** - people kept as the subject; **held** - objects added to them in
 this frame; **matte** - share of the frame that is subject; **flicker** - how much the matte
@@ -98,8 +99,36 @@ python projects/background-replace/app.py
 This opens a Gradio app at http://127.0.0.1:7860. Set `GRADIO_SERVER_PORT` to use another port.
 Upload a video or click the sample, choose the background (picture, blur, colour or matte), how
 many people to keep, whether held objects are kept, the temporal smoothing and the model, then
-get the new video, the cut-out PNG, the per-second table and the files (matte video included).
-The default model is slow on a CPU; `yolo26n-seg` in the model menu gives a quick preview.
+get the new video, the cut-out PNG, the per-second table, the files (matte video included) and,
+below them, the matte check. The default model is slow on a CPU; `yolo26n-seg` in the model menu
+gives a quick preview.
+
+## The matte check
+
+<p align="center"><img src="../../assets/background-replace/review.jpg" alt="The matte check: the room on the left of the line, the woman cut out on yellow on the right, and why this stretch is doubtful"></p>
+
+Every run also writes `sample_review.html`, one file with the video and the matte inside, opened
+with a double click. It is for whoever repairs the matte, or decides that it is good enough.
+
+**The doubtful seconds** come from the numbers of `sample_frames.csv`: the outline jumps although
+the picture stands still (four times the usual movement of this video, and at least 0.5 px), an
+object in the hands joins or leaves, nobody is found. On the sample that gives **six stretches**:
+the laptop joining on the first frames, the phone and the book coming and going around 4 and 6
+seconds, and the folder that is a "laptop" on one frame and not on the next around 9.5 seconds.
+
+- **Look**: two pictures of the same frame, with a line to drag across or side by side. Each side
+  shows the original, the new background, the matte, the cut-out on a checkerboard, or *Another
+  background*: pick a colour or a picture from your computer and see the whole video on it. The
+  page gives the command that makes the video with it. The picture stays on your computer.
+- **Answer** each stretch *Fine* or *Do again*, with a note. Keys: `1` and `2` answer, `N` next
+  open one, the arrows step frame by frame, `Space` plays.
+- **Mark this moment** (key `M`) for what the numbers do not show, with *Starts here* and *Ends
+  here*. A finger that is missing on every frame moves nothing, so it is not on the list.
+- **List**: everything with times and answers, to save as CSV for the person who repairs it.
+
+**Limits.** *Do again* is a note for a person: the program has no tool to repair a matte. The page
+works on a copy 960 px wide; judge fine hair in the full-size video. Answers stay in that browser
+until they are saved. `--set page=null` leaves the page out.
 
 ## Configuration
 
@@ -133,6 +162,9 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `background.image` | `null` | a picture (scaled to cover the frame); `null` = the built-in studio backdrop |
 | `background.colour`, `background.blur_sigma` | `#1f6f5c`, `18` | for `colour` and `blur` |
 | `output.*` | | panel, matte inset, matte video, cut-out time |
+| `page.title`, `page.note` | see file | heading of [the matte check](#the-matte-check) and the line under it: what the recording is, credit, licence. With `--source` the note is left out. Without a `page:` section there is no page |
+| `page.width`, `page.crf` | `960`, `24` | width and quality of the copy of the video in the page |
+| `page.embed_mb` | `40` | a larger copy is written next to the page instead of into it; the matte views and the other background need it inside |
 
 Command-line flags override the file:
 
@@ -160,6 +192,7 @@ Run `python projects/background-replace/run.py --help` for the full list.
 | Composite | `masked_blur`, `cover_fit`, `composite`, `studio_backdrop` | `alpha x frame + (1 - alpha) x background`. The blur mode blurs only the background (`blur(frame x (1 - alpha)) / blur(1 - alpha)`, at quarter resolution), so the person's colours do not bleed into a halo around them. |
 | Measure | `flicker_px`, `per_second`, `per_frame_rows` | Flicker per frame, the tables. |
 | Wire | [`pipeline.py`](pipeline.py) | the models, panel, matte inset, matte video, cut-out, JSON/CSV. |
+| Check | [`review_page.py`](review_page.py), [`core/review_table.py`](../../core/review_table.py) | Finds the doubtful stretches in the per-frame numbers and writes the page. Tested in [`tests/test_background_replace_page.py`](../../tests/test_background_replace_page.py). |
 
 **The opposite error tolerance to [privacy-blur](../privacy-blur).** There, covering too much
 is the safe mistake, so masks are dilated and every detection is covered. Here, every extra
@@ -222,8 +255,8 @@ end to end (decode + segmentation + pose + matte + compositing + panel + two H.2
 | CPU - Intel Core i5-14600K | 120 s | 3.0 fps |
 | GPU - NVIDIA RTX 5070 Ti | 44 s | 8.1 fps |
 
-Both were measured while other programs were using the machine; the lead re-times every demo
-later. On the GPU most of the time goes outside the models (full-resolution masks, compositing
+Both were measured while other programs were using the machine.
+On the GPU most of the time goes outside the models (full-resolution masks, compositing
 and the two video encodes), which is why it is only 2.7 times faster than the CPU. The CPU and
 GPU runs agree: the same per-second table, the same held-object frames, matte share within 0.01
 percentage points and flicker within 0.03 px in every frame.
@@ -260,7 +293,7 @@ The binders on the shelf behind her shoulder are never kept. **The held-object t
 reach is the smallest that keeps the phone, two frames in a row is what keeps the binders out,
 and the band of 4 px is what stops a put-down notebook fading out over five frames (with no band
 the sample's mean flicker is 0.355 px instead of 0.391, but the ghost shows). The edge and
-temporal steps came from the scouting work and were measured on the green-screen clips below,
+temporal steps came from an earlier trial and were measured on the green-screen clips below,
 not tuned on the sample.
 
 ## Edge quality and flicker against ground truth
@@ -382,6 +415,46 @@ checks; nothing in the pipeline was tuned on these clips.
 - **Not real time.** 3 fps on a CPU and 8 fps on the GPU with the default model, 6.5 fps on a
   CPU with `yolo26n-seg` (see [Measured](#measured-on-the-sample-video)): fine for recorded
   video, too slow for a live call.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Teachers and course makers without a studio | lessons filmed in different rooms get one look |
+| Post-production houses | rotoscoping starts from a first matte to correct, not from nothing |
+| Online shops | a person and the product in their hands are cut out together |
+
+**Features a product needs**
+
+1. **A look per series**: background, crop and logo saved once and applied to a folder of
+   recordings, with the sound kept. The demo writes one silent video at a time.
+2. **A list of doubtful seconds**: jumps of the matte, objects that come and go, one click each. The
+   [page](#the-matte-check) has the first version, without a server.
+3. **Repair by clicking**: add the microphone or remove the chair on one frame, and the change is
+   carried through the shot.
+4. **Choose who stays**: click on the speakers. Today the two largest people win.
+5. **Files an editor can open**: the subject with transparency, at the frame rate and size of the
+   original.
+
+**Before it can be trusted**
+
+- 5 of 24 checked frames are visibly wrong, four of them at the fingers or the phone.
+- An object the model has no name for is cut away: the reporter's microphone is missing in every
+  frame of the green-screen test.
+- The matte is a softened outline (boundary IoU 0.60 on 900 green-screen frames). Loose hair and
+  motion blur need a matting model.
+- 3 fps on the CPU and 8 on the GPU: for recordings, not for calls.
+
+**First pilot.** One team that makes courses, three weeks, 20 lessons of five minutes. An editor
+repairs every visible fault and notes the minutes. Go on if 15 of the 20 need less than ten minutes
+each; stop if the matte is redone from scratch in more than five.
+
+**Check first.** Background pictures need a licence for the customer's use, and a matting model
+brings the terms of its own training data. Say that the background was changed wherever the place
+matters: news, evidence, insurance claims, identity checks.
 
 ## Sample video
 

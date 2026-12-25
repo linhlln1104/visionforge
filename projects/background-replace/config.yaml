@@ -59,3 +59,14 @@ output:
   show_matte_inset: true       # small picture of the alpha matte, bottom right
   matte_video: true            # also write <stem>_matte.mp4 (alpha as a grey video)
   cutout_time: 4.5             # second saved as <stem>_cutout.png with transparency
+
+# The matte check, <name>_review.html (review_page.py). Delete this section to skip it.
+page:
+  title: Matte check
+  note: >-
+    "Young female employee having a video call with a client" by stockyana, Mixkit Stock Video Free
+    License: https://mixkit.co/free-stock-video/young-female-employee-having-a-video-call-with-a-client-4844/.
+    Hands are the weakest part of the matte.
+  width: 960
+  crf: 24                      # quality of the copy in the page, lower is better and larger
+  embed_mb: 40                 # the views with a matte need the copy inside the page

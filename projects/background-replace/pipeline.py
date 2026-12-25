@@ -40,10 +40,12 @@ from logic import (
     studio_backdrop,
 )
 from pydantic import Field
+from review_page import write as write_page
 
 from core.annotate import draw_panel
 from core.config import ConfigPath, ModelConfig, ProjectConfig, StrictModel
 from core.models import KEYPOINTS, Segmenter, build_segmenter
+from core.review_table import LayerClip, ReviewPage
 from core.runner import write_table
 from core.video import VideoInfo, VideoWriter
 
@@ -144,6 +146,8 @@ class BackgroundReplaceConfig(ProjectConfig):
     matte: MatteConfig = Field(default_factory=MatteConfig)
     background: BackgroundConfig = Field(default_factory=BackgroundConfig)
     output: OutputConfig = Field(default_factory=OutputConfig)
+    page: ReviewPage | None = None
+    """Also write the matte check, ``<stem>_review.html`` (``review_page.py``)."""
 
 
 def segmentation_model_config(config: BackgroundReplaceConfig) -> ModelConfig:
@@ -211,6 +215,8 @@ class BackgroundReplacePipeline:
         self._cutout: np.ndarray | None = None
         self._last: tuple[np.ndarray, np.ndarray] | None = None
         self._cutout_index = round(self.config.output.cutout_time * info.fps)
+        page = self.config.page
+        self.clip = LayerClip(info, 3, page.width, page.crf) if page else None
         self._matte_dir: Path | None = None
         self._matte_writer: VideoWriter | None = None
         if self.config.output.matte_video:
@@ -243,6 +249,8 @@ class BackgroundReplacePipeline:
         if self._cutout is None and index >= self._cutout_index:
             self._cutout = cutout_rgba(frame, alpha)
         self._last = (frame, alpha)
+        if self.clip is not None:
+            self.clip.add(index, frame, scene, alpha_u8)
 
         output = self.config.output
         if output.show_matte_inset and self.config.background.mode != "matte":
@@ -303,6 +311,12 @@ class BackgroundReplacePipeline:
             target = output_dir / f"{stem}_cutout.png"
             cv2.imwrite(str(target), self._cutout)
             files["cutout"] = target
+        if self.clip is not None and self.stats:
+            background = self.config.background
+            files.update(write_page(
+                output_dir / f"{stem}_review.html", self.config.page, self.clip, self.stats,
+                self.info.fps, self.config.source, self.summary(),
+                self._backdrop if background.mode == "image" else None, background.colour))
         return files
 
     # -- the subject ---------------------------------------------------------------------

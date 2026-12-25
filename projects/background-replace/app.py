@@ -1,11 +1,12 @@
 """Gradio demo: upload a video, choose what goes behind the subject, get the new video, the
-alpha matte and the per-second statistics.
+alpha matte, the per-second statistics and the matte check.
 
     python projects/background-replace/app.py
 """
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from pipeline import (
     segmentation_model_config,
 )
 
-from core.app import launch, result_outputs, run_upload
+from core.app import launch, page_frame, result_outputs, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -51,20 +52,26 @@ def replace(video: str | None, mode: str, image: str | None, colour: str, blur_s
     background = DEFAULTS.background.model_copy(update={
         "mode": mode, "image": Path(image) if image else None, "colour": colour or "#1f6f5c",
         "blur_sigma": float(blur_sigma)})
+    sample = filecmp.cmp(video, DEFAULTS.source, shallow=False)
     config = DEFAULTS.model_copy(update={
+        "source": DEFAULTS.source if sample else Path(video),
         "model": DEFAULTS.model.model_copy(update={"weights": weights}),
         "background": background,
         "subject": DEFAULTS.subject.model_copy(update={"max_subjects": int(subjects)}),
         "held": DEFAULTS.held.model_copy(update={"enabled": bool(held)}),
         "matte": DEFAULTS.matte.model_copy(update={"temporal": float(temporal)}),
     })
+    if config.page and not sample:
+        config = config.model_copy(  # the note is about the sample
+            update={"page": config.page.model_copy(update={"note": ""})})
     progress(0, desc="Loading model")
     pipeline = BackgroundReplacePipeline(config, segmenter=get_segmenter(weights, bool(held)),
                                          pose=get_pose() if held else None)
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     video_out, table, files = result_outputs(result)
     cutout = result.extras.get("cutout")
-    return video_out, table, str(cutout) if cutout else None, files
+    check = page_frame(result.extras["page"], "Matte check") if config.page else ""
+    return video_out, table, str(cutout) if cutout else None, files, check
 
 
 def build_demo() -> gr.Blocks:
@@ -111,15 +118,19 @@ def build_demo() -> gr.Blocks:
                                   interactive=False, height=200)
                 table = gr.Dataframe(label="Per second: subjects, held objects, matte share, "
                                            "flicker", interactive=False)
-                files = gr.File(label="Files (summary, per-frame table, matte video, cut-out)",
-                                interactive=False)
+                files = gr.File(label="Files (summary, per-frame table, matte video, cut-out, "
+                                      "check page)", interactive=False)
+        gr.Markdown("## The matte check\nThe seconds in which the outline was restless, and the "
+                    "cut-out on any other colour or picture. The same page is in the files as "
+                    "`..._review.html`: there it also keeps the answers.")
+        check = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
 
         run.click(replace,
                   inputs=[video, mode, image, colour, blur_sigma, subjects, held, temporal,
                           weights, max_seconds],
-                  outputs=[result_video, table, cutout, files])
+                  outputs=[result_video, table, cutout, files, check])
     return demo
 
 

@@ -38,6 +38,8 @@ def main() -> None:
     if args.no_held:
         overrides["held.enabled"] = False
     config = load_config(args.config, BackgroundReplaceConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
 
     print(f"source      {config.source}")
     pipeline = BackgroundReplacePipeline(config)
@@ -54,6 +56,8 @@ def main() -> None:
     print(f"subject in {s['frames_with_subject']}/{s['frames_processed']} frames, "
           f"matte {100 * s['matte_share_mean']:.1f}% of the frame, flicker {flicker}; "
           f"held objects (frames): {held_text}")
+    if "page" in result.extras:
+        print(f"open        {result.extras['page']}")
 
 
 if __name__ == "__main__":
