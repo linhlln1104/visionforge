@@ -1,0 +1,23 @@
+# Words of the event desk (core.desk): the page a reviewer uses to work through this run.
+title: Junction review
+note: A demo, no legal evidence. Alarms marked TEST come from a test rule and are no violations.
+question: Did this vehicle break the rule?
+decisions:
+  - {id: broke, label: "Yes, it did", right: true}
+  - {id: kept, label: "No, it did not", right: false}
+  - {id: exempt, label: "Allowed (emergency, directed by police)", right: false}
+  - {id: unsure, label: "Cannot tell from the clip"}
+subject: {one: vehicle, many: vehicles}
+types:
+  red_light: Crossed on red
+  wrong_way: Wrong way
+  no_stopping: Stopped where not allowed
+facts:
+  class: {label: Kind}
+  rule: {label: Rule}
+  light: {label: Light}
+  red_for_s: {label: Red for, unit: s}
+  head: {label: Signal head}
+  direction: {label: Direction}
+columns: [class, light, red_for_s]
+test_values: [test_rule]

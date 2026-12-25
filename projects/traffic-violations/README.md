@@ -23,7 +23,7 @@ direction for 1 s; **no stopping**: any box standing still in a zone for 5 s, ju
 not per tracker id, within the zone's days and hours → one `core.events` event per violation
 ([`logic.py`](logic.py)).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Towards a feature](#towards-a-feature) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -37,8 +37,8 @@ This processes the bundled 32-second sample: a signalised junction in Gaithersbu
 seen from a corner, cut as a 1280 × 400 band around the road and the signal heads (no scaling,
 so the heads keep their 11-13 px). Three signal heads on the mast arm face the camera and are
 red until 30.2 s, when they turn green; meanwhile the cross traffic drives right to left on its
-own green. The first run downloads the vehicle model (6.7 MB). **On a CPU it takes one to one
-and a half minutes** (see [Measured](#measured-on-the-sample-video)). Results go to
+own green. The first run downloads the vehicle model (6.7 MB). **On a CPU it takes about a
+minute** (see [Measured](#measured-on-the-sample-video)). Results go to
 `outputs/traffic-violations/`:
 
 | File | Content |
@@ -176,27 +176,27 @@ carries only their file names), each run replaces those of the previous run, and
 deletes them: delete `outputs/traffic-violations/` when you no longer need them. More in
 [Events](../README.md#events) of the projects guide.
 
-## Towards a feature
+### The event desk
 
-- **Who would use it.** Traffic engineers, for red-light compliance per approach and hour of the
-  day (`sample_crossings.csv` has every crossing with the light state and how long it had been
-  red); an enforcement **review queue**, where a person looks at each snapshot and clip and
-  decides - nothing here should issue a fine on its own; operators who need a **wrong-way alert
-  within seconds** (the `wrong_way` alarm through the webhook); bus-lane and no-stopping
-  enforcement within set hours.
-- **What they act on.** One event per violation, with the evidence and the numbers behind it, at
-  `warning` (red light, no stopping) or `alarm` (wrong way).
-- **A version 2 would add:** a live stream run around the clock with a daily report per approach;
-  several cameras; a camera-moved alarm beyond the `signal_unreadable` hint (heads and lines are
-  drawn in pixels, so a moved camera breaks every rule); number-plate reading, which is a legal
-  and privacy question before it is a technical one; and blurred faces and plates in stored
-  evidence.
-- **What is missing today:** the signal phase from the controller itself (reading lamps from
-  pixels is a stand-in; a controller feed is exact and works at night and in glare);
-  re-identification of a vehicle hidden by another (a lost track gets a new id); and footage with
-  real violations - none of the reuse-licensed clips had one, so the red-light rule is shown with
-  a test rule. Footage from your own camera, with its heads, lines and zones redrawn, is the way to
-  check it for real.
+<p align="center"><img src="../../assets/traffic-violations/desk.jpg" alt="The event desk of this project: the list of alarms, the clip of one, and the question to answer"></p>
+
+Every run also writes `sample_desk.html`, a page for a reviewer to work through the alarms: one
+file with the clips inside, opened with a double click. The app shows the same page below the
+results. On the sample it holds 37 crossings, all marked TEST because the sample has no real
+violation.
+
+- **To check**: the clip around the moment, what the camera saw step by step, and one question,
+  "Did this vehicle break the rule?", with its answers, a note and who handled it. Keys: `1` to
+  `9` answer, `N` next open one, `J` and `K` down and up.
+- **Records**: the light and how long it had been red per vehicle, to search, sort and save as
+  CSV.
+- **Report**: the alarms along the recording, and how many of those judged were right. That
+  share is the accuracy at your own site, by your own people.
+
+Answers stay in that browser; *Save answers* writes them to a file for the next shift. The words
+are in [`desk.yaml`](desk.yaml). Several cameras on one desk: `python -m core.desk --project
+traffic-violations outputs/gate-1 outputs/gate-2`. The page holds the same pictures of people as
+the evidence folder, so treat it the same way; `--set events.desk=null` leaves it out.
 
 ## Configuration
 
@@ -233,7 +233,7 @@ flags on top of the shared ones: `--no-test-rules`, `--whole-frame`.
    bright. The best third is the lit lamp when it beats the next one by `min_margin`; otherwise
    the reading is `unknown`. The colour comes from the **position** of the lit third, not its
    hue: on a 12 px head the red lamp of this clip often has a blue or purple hue after video
-   compression (the scout measured hue 117 and 145 on heads A and B), while its position is
+   compression (hue 117 and 145 on heads A and B), while its position is
    never in doubt. Heads under `min_width` px read `unknown`.
 2. **Signal state** ([`SignalTracker`](logic.py)). A new colour counts after `confirm_s` of
    readings (counted in video time, so a live source that skips frames is handled) and is dated
@@ -386,6 +386,47 @@ rather than the whole frame keeps the cars at full resolution for the least work
   for a person to review.
 - **Live runs.** The per-frame signal timeline, the crossings and the track histories grow
   without bound on an endless stream (see "Left for later" in the [projects guide](../README.md#events)).
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| City signal engineers | which approach runs the red, how late, and whether amber is too short |
+| Tunnel and motorway control rooms | a wrong-way driver on the screen within seconds |
+| Bus operators | who blocks the lane, where and for how long, as a case for the city |
+
+**Features a product needs**
+
+1. **Two reviewers per case.** The [event desk](../../core/desk.py) takes one answer. What leads to
+   a letter needs a second one, given without seeing the first.
+2. **A red-light report**: crossings on red per 1,000 vehicles, by approach, hour and seconds into
+   red.
+3. **A rule calendar**: roadworks, holidays, temporary signs. Every event names the version of the
+   rule it was judged by.
+4. **A wrong-way alarm that must be answered**, passed on when nobody does, with the next camera
+   down the road opened beside it.
+5. **One record per stop**: start, end, minutes, and the places where it happens every morning.
+6. **Sealed evidence**: a checksum per file, a list of who opened it, and rejected cases deleted.
+
+**Before it can be trusted**
+
+- The program has never seen a real violation. All 37 red-light events come from a test rule on
+  traffic that had its own green.
+- Wrong way was tested on a clip played backwards: 40 alarms for 38 vehicles, two reported twice.
+- A row of parked cars came out as 2 stops, most likely because passing traffic hid it.
+- The light is read from the lamps' pixels, and heads under 11 px cannot be read. Night, rain, low
+  sun and flickering LEDs were not tried. A feed from the signal controller would be exact.
+
+**First pilot.** One approach whose signal controller keeps a log, four weeks, day and night.
+Compare every light state with the log. Go on if nine of ten events are confirmed; stop if a single
+event after the first week shows the wrong colour.
+
+**Check first.** Nothing here is evidence for a fine: no calibration, no trusted clock, no chain of
+custody. Ask first who may record offences on this road at all. Plates and drivers can be
+recognisable in the snapshots, and they stay on disk until somebody deletes them.
 
 ## Sample video
 

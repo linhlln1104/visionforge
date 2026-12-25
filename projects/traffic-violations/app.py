@@ -19,7 +19,14 @@ import pandas as pd
 from logic import parse_hours
 from pipeline import TrafficViolationsConfig, TrafficViolationsPipeline
 
-from core.app import event_gallery, launch, result_outputs, run_upload
+from core.app import (
+    desk_frame,
+    desk_place,
+    event_gallery,
+    launch,
+    result_outputs,
+    run_upload,
+)
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -71,7 +78,7 @@ def analyse(video: str | None, test_rules: bool, grace_s: float, wrong_way_s: fl
          "changes": ", ".join(f"{c['state']} at {c['time_s']:.2f} s" for c in head["changes"])}
         for name, head in result.summary["heads"].items()])
     return (*result_outputs(result), violations.reindex(columns=VIOLATION_COLUMNS), heads,
-            event_gallery(result))
+            event_gallery(result), desk_frame(result))
 
 
 def build_demo() -> gr.Blocks:
@@ -128,12 +135,14 @@ def build_demo() -> gr.Blocks:
                                            "beside them)", columns=2, height="auto")
                 files = gr.File(label="Files (JSON, CSV, events log)", interactive=False)
 
+        desk = desk_place()
+
         gr.Examples(examples=[[SAMPLE]], inputs=[video],
                     label="Sample: MD-355 and MD-124, Gaithersburg MD (CC BY 4.0)")
         run.click(analyse,
                   inputs=[video, test_rules, grace, wrong_way, stop_s, hours, whole_frame,
                           weights, max_seconds],
-                  outputs=[result_video, table, files, violations, heads, gallery],
+                  outputs=[result_video, table, files, violations, heads, gallery, desk],
                   api_name="analyse")
     return demo
 

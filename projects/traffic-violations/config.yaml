@@ -118,6 +118,7 @@ annotation:
 # head enlarged on its own as <id>_signal.jpg for red-light events) and a clip in
 # sample_evidence/, and a webhook (see README.md, "Events"). --set events=null turns it off.
 events:
+  desk: desk.yaml              # also write <stem>_desk.html, the page to work through alarms
   evidence:
     min_severity: warning      # red_light, wrong_way, no_stopping, signal_unreadable
     before_s: 3
