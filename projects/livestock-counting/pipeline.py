@@ -7,6 +7,8 @@ also the ones drawn, so what you see is what is counted.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import tiled  # noqa: F401  (registers the opt-in "yolo-seg-tiled" backend)
 from logic import (
@@ -19,11 +21,13 @@ from logic import (
     frames_for,
 )
 from pydantic import Field
+from sheet_page import make_recorder, write_page
 
 from core.annotate import SceneAnnotator, draw_line, draw_panel, track_labels
 from core.config import LineConfig, ProjectConfig, StrictModel
 from core.counting import LineCounter
 from core.models import Segmenter, build_segmenter
+from core.tally import TallyPage, remember_class
 from core.tracking import Tracker
 from core.video import VideoInfo
 
@@ -38,12 +42,15 @@ class CountingConfig(StrictModel):
 
 
 class LivestockCountingConfig(ProjectConfig):
-    """``config.yaml`` schema: shared project fields, counting settings, optional line."""
+    """``config.yaml`` schema: shared project fields, counting settings, optional line, the count
+    sheet."""
 
     counting: CountingConfig = Field(default_factory=CountingConfig)
     line: LineConfig | None = None
     """Counting line for animals walking through a gate or along a path; ``null`` for a
     static herd (then only the live count, peak and unique ids are reported)."""
+    page: TallyPage | None = None
+    """Also write the count sheet, ``<stem>_sheet.html`` (``sheet_page.py``)."""
 
 
 class LivestockCountingPipeline:
@@ -73,6 +80,8 @@ class LivestockCountingPipeline:
             line = self.config.line
             start, end = line.to_pixels(info.width, info.height)
             self.counter = LineCounter(start, end, anchor=line.anchor, min_frames=line.min_frames)
+        self.recorder = None if self.config.page is None else make_recorder(
+            info, self.config.page, self.class_names, self.counter, self.unique.min_frames)
         self.current = dict.fromkeys([*self.class_names.values(), TOTAL], 0)
         self._sums = dict.fromkeys(self.current, 0)
         self.frames = 0
@@ -80,6 +89,8 @@ class LivestockCountingPipeline:
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         detections = self.segmenter.predict(frame)
+        if self.recorder is not None:
+            remember_class(detections)
         tracked = self.tracker.update(detections)
 
         # Windows are in video frames: on a live source that skips frames, a processed frame
@@ -90,8 +101,9 @@ class LivestockCountingPipeline:
         self.peaks.update(self.current, index)
         self.series.update(self.current, index)
         self.unique.update(tracked, index, frames=step)
-        if self.counter is not None:
-            self.counter.update(tracked, frame_index=index)
+        crossings = [] if self.counter is None else self.counter.update(tracked, frame_index=index)
+        if self.recorder is not None:
+            self.recorder.add(frame, index, tracked, crossings, in_view=self.current[TOTAL])
         for name, value in self.current.items():
             self._sums[name] = self._sums.get(name, 0) + value
         self.frames += 1
@@ -152,6 +164,15 @@ class LivestockCountingPipeline:
             "count_per_second": self.series.rows(),
             "line": None if self.counter is None else self.counter.summary(self.class_names),
         }
+
+    def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
+        """Write the count sheet."""
+        if self.recorder is None:
+            return {}
+        files = write_page(output_dir / f"{stem}_sheet.html", self.recorder,
+                           None if self.counter is not None else self.unique.confirmed())
+        return {"count sheet" if name == "page" else "count sheet video": path
+                for name, path in files.items()}
 
     # -- drawing -------------------------------------------------------------------------
 

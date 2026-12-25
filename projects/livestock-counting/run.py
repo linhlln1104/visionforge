@@ -37,6 +37,8 @@ def main() -> None:
         overrides["line.start"] = args.line[:2]
         overrides["line.end"] = args.line[2:]
     config = load_config(args.config, LivestockCountingConfig, overrides)
+    if config.page is not None:  # its note and way names are about the sample
+        config.page = config.page.elsewhere(bool(args.source), bool(args.line), overrides)
     if args.no_line:
         config = config.model_copy(update={"line": None})
 
@@ -52,6 +54,8 @@ def main() -> None:
     print(f"peak in view      {headline['peak_simultaneous']}")
     print(f"unique ids        {headline['unique_ids_estimate']} "
           "(estimate - tracker id switches inflate it)")
+    if "count sheet" in result.extras:
+        print(f"open    {result.extras['count sheet']}")
 
 
 if __name__ == "__main__":

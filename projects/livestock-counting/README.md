@@ -16,7 +16,7 @@ a line, each counted once.
 tracking (ByteTrack) → per-frame count smoothed with a rolling median, peak, unique track ids,
 and an optional line-crossing count (`supervision.LineZone`).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The count sheet](#the-count-sheet) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -35,6 +35,7 @@ past a fixed camera), downloading the model weights (6.7 MB) on first run, and w
 | `sample_annotated.mp4` | the video with masks, `#id cow` labels, the counting line and a live count panel |
 | `sample_summary.json` | headline numbers, per-class stats, the count averaged per second of video, every line-crossing event (frame, id, class, direction) |
 | `sample_summary.csv` | one row per class plus `TOTAL`: `class,peak,average,unique_ids,in,out,crossed` |
+| `sample_sheet.html` | [the count sheet](#the-count-sheet): every animal that crossed, to be checked by a person |
 
 Expected result on the sample (identical on CPU and GPU):
 
@@ -68,8 +69,36 @@ python projects/livestock-counting/app.py
 
 Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another port): upload a video or click the sample, tick the animals to
 count, switch the counting line on or off and place it with the sliders (a preview shows it on the
-first frame), choose the confidence and the model, then get the annotated video, the count table
-and the JSON/CSV files. A checkbox enables tiled inference for small, distant animals.
+first frame), choose the confidence and the model, then get the annotated video, the count table,
+the JSON/CSV files and the count sheet. A checkbox enables tiled inference for small, distant
+animals.
+
+## The count sheet
+
+<p align="center"><img src="../../assets/livestock-counting/count-sheet.jpg" alt="The count sheet: the herd at the counting line, the line over time with the eight cows side by side, nine expected and one missing"></p>
+
+Every run also writes `sample_sheet.html`, the record of a passing: one file with the video inside,
+opened with a double click. On the sample it says:
+
+- **8 cows crossed**, all to the left, one small picture each. Click one to see it on the line.
+- **The line over time**: the pixels on the line, side by side for every frame, which puts the whole
+  herd in one row. An animal without a number in this row was missed.
+- **Cows expected**: type 9 and the page says "1 missing", type 7 and it says "1 too many".
+- **One to check**: No. 6 crossed with a low score (0.44, the others have 0.85) and is half hidden by
+  No. 7. It is the white cow behind the brown one, and it is right.
+- **Not counted**, 6 tracks, with the reason. Four were already past the line when the video starts,
+  so "13 unique ids" and "8 crossed" are both explained.
+
+Leave one out, join two that are the same animal, or click a missed one in the strip. The total and
+the number missing follow, and both numbers stay ("Program 8, after checking 9"). The report has
+fields for the gate and the two pastures, bars over time, the number in view, CSV files and a print
+view. *Spot check* hides the marks, plays a random part and compares your taps with the count.
+Corrections stay in that browser.
+
+**Limits.** A cow that walks on the far side of another all the way shows neither in the count nor in
+the strip. With so few animals a spot check can only give a wide range: look at all of them instead.
+Without a line (`--no-line`) the sheet lists the different animals seen, which id switches inflate,
+and it asks where one may be the same as another.
 
 ## Configuration
 
@@ -93,6 +122,10 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `line.anchor` | `center` | which point of the box must cross |
 | `line.min_frames` | `2` | frames an animal must stay on the far side before the crossing counts |
 | `annotation.*` | | toggle masks / boxes / traces / labels |
+| `page.title`, `page.note` | see the file | words of the [count sheet](#the-count-sheet); the note about the sample is dropped with `--source`. Without the `page` section (`--set page=null`) no sheet is written |
+| `page.expected` | `null` | how many animals there should be; it can be typed on the sheet too |
+| `page.ways` | `to the left`, `to the right` | what "in" and "out" are called on the sheet; dropped with `--source` or `--line` |
+| `page.embed_mb` | `40` | a larger video is not put into the sheet but played from the folder next to it |
 
 **Direction.** Stand at `start` and look towards `end`: animals moving to your left are counted
 "in", to your right "out". The arrow drawn on the line points in the "in" direction. On the sample
@@ -203,6 +236,47 @@ elevated or drone footage of small animals, and the larger `model.imgsz` is the 
   the animals and crossings are miscounted.
 - People and dogs walking with the herd are not counted (not in `model.classes`), and they occlude
   the animals - as at the end of the sample, where the drovers walk past.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Cattle and sheep farms | a missing animal is noticed the same evening, not at the next round |
+| Alpine and shared pastures | the herd that comes down is compared with the herd that went up |
+
+**Features a product needs**
+
+1. **A record per passing**: date, gate, from which field to which, animals in and out, how many
+   were expected. The [count sheet](#the-count-sheet) is one such record; the list of all passings
+   is missing.
+2. **"Two missing".** When the herd is through and the count is short, the farmer gets the clip and
+   answers: found, sold, or count again.
+3. **Count again on pictures**: one per crossing, add or remove an animal, keep both numbers. The
+   sheet has the first version, without a server.
+4. **Where is which herd**: animals per field today, days on each pasture, earlier seasons, and an
+   export for the farm's herd program.
+5. **Ear tags beside the count.** A tag reader says who passed, the count says how many passed
+   without being read.
+
+**Before it can be trusted**
+
+- 8 of 8 crossings were right, on 13 seconds of film. The same model at 960 or 1280 px counts 9, and
+  so does the tracker's default setting: small changes tip the result.
+- A dense herd is counted too low: on five frames 6, 7, 5, 6 and 4 cows were found where about 8,
+  8-9, 9-10, 9 and 6 could be seen.
+- Small, distant sheep are mostly missed (49 found by the nano model, 154 by the largest, over the
+  same six frames). Goats, pigs and poultry are not known at all.
+
+**First pilot.** One gate where the animals pass one or two abreast, 60 passings, a camera above.
+Two people count each one from the video. Go on if 57 of the 60 are exactly right; stop if more than
+6 are wrong, because a count that is often one off finds no missing animal.
+
+**Check first.** Whether COCO's terms reach weights trained on it is not settled (see
+[Licence notes](#licence-notes)). Where a register of single animals is required, a count does not
+replace it. People use paths and ramps too: keep the clip of a passing, not the whole day.
 
 ## Sample video
 

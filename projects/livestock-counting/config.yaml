@@ -33,6 +33,18 @@ line:
   anchor: center               # box point that must cross
   min_frames: 2
 
+# The count sheet, <name>_sheet.html (sheet_page.py). Delete this section to skip it.
+page:
+  title: Herd count sheet
+  note: >-
+    Video: "Départ de la transhumance des Montbéliardes" by Gzen92, Wikimedia Commons, CC BY-SA 4.0
+    https://creativecommons.org/licenses/by-sa/4.0/. An animal that walks hidden behind another
+    can cross unseen: look for it in the strip.
+  ways:                        # what the two directions are called on the page
+    in: to the left
+    out: to the right
+  expected: null               # how many there should be; it can be typed on the page too
+
 annotation:
   color_by: track
   show_masks: true
