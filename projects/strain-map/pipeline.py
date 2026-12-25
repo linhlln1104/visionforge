@@ -8,6 +8,7 @@ import numpy as np
 from logic import CELLS
 from map_view import chart, dashboard
 from pydantic import Field, model_validator
+from specimen_page import SpecimenPage, SpecimenRecorder
 from texture import Tracker, vertical
 
 from core.config import ConfigPath, StrictModel, VideoSource
@@ -23,6 +24,8 @@ class StrainConfig(StrictModel):
     output_dir: ConfigPath
     device: Literal["cpu", "cuda:0", "auto"] = "cpu"
     adapt_patches: bool = True
+    page: SpecimenPage | None = None
+    """Also write the specimen page, ``<stem>_specimen.html`` (``specimen_page.py``)."""
     max_frames: int | None = Field(None, ge=1)
     show: bool = False
 
@@ -40,6 +43,8 @@ class StrainPipeline(OfflinePipeline):
     def start(self, info):
         self.rows = []
         self.states = []
+        page = self.config.page
+        self.recorder = SpecimenRecorder(page, info) if page else None
         self.device = self.config.device
         if self.device != "cpu":
             import torch
@@ -58,6 +63,8 @@ class StrainPipeline(OfflinePipeline):
         else:
             reading = self.tracker.update(frame)
         self.states.append((self.tracker.points, reading))
+        if self.recorder:
+            self.recorder.add(frame, index, self.tracker.points, self.tracker.good)
         self.rows.append(
             dict(
                 frame=index,
@@ -106,4 +113,9 @@ class StrainPipeline(OfflinePipeline):
                     writer.writerow(
                         [index, j, k, round(float(value), 6) if np.isfinite(value) else ""]
                     )
-        return {"cell readings": path}
+        files = {"cell readings": path}
+        if self.recorder:
+            files |= self.recorder.finish(
+                output_dir, stem, self.rows, [reading for _, reading in self.states]
+            )
+        return files

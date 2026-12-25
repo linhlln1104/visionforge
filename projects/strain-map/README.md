@@ -46,6 +46,56 @@ python projects/strain-map/run.py --source my-test.mp4 --output-dir outputs/my-t
 python projects/strain-map/run.py --max-frames 50 --output-dir outputs/strain-short
 ```
 
+## The specimen page
+
+The run also writes `sample_specimen.html`, one file that opens with a double click and needs no
+server. The app shows the same page below its results. A specimen is pulled once. Its gauges can
+be placed here afterwards, as many as wanted.
+
+<p align="center"><img src="../../assets/strain-map/specimen.jpg" alt="The strip at frame 514 with the extension of every cell in colour, an area, a two-point gauge and a point on it. Below, their curves over the whole test. On the right the list of gauges and three things to check."></p>
+
+- **Strip.** The video with the extension of each of the 207 cells over it. Point at a cell to
+  read it. The upper end of the colour scale can be typed. **Growing now** colours how much each
+  cell grew within five frames, which shows a band while it runs.
+- **Gauges.** Choose *Point*, *Area* or *Two points* and click the strip. The curve for the whole
+  test is there at once, and frames in which the texture was lost stay empty. Two examples are on
+  the page from the start. At the last reading, frame 514, the area *Last band* reads 24.01%, the
+  two-point gauge *Left third* 20.05% and the whole length 20.69%.
+- **Compare.** Hold a moment, then go to another one. The colours, the gauges and the whole length
+  show the change between them.
+- **Bands.** A picture of the whole test: across it the frames, down it the places along the
+  strip. The program lists **15 bands** with their first and last frame, where they are, which way
+  they move and how much extension they leave behind. The largest one runs from right to left over
+  most of the measured length between frames 387 and 453 and leaves 4.56 points. Answer *A band*
+  or *Not one* and the count follows.
+- **To check.** Frames without a reading and why (515 to 518 here), the highest cell when it comes
+  close to the 35% at which cells are dropped (34.63%), bands that only just count (B-02) or were
+  still growing at the last reading (B-15).
+- **Report.** Every gauge at the same extension of the whole length, the maps of those moments and
+  a record with name, material, width and note. Type the width of the strip to read lengths in
+  millimetres. Curves and bands are saved as CSV.
+
+What you place and type stays in your browser. **Save the gauges as a file** writes
+`gauges.json`; the same places go onto the next test with
+
+```bash
+python projects/strain-map/run.py --source next-test.mp4 --gauges gauges.json --output-dir outputs/next
+```
+
+A band is a run of at least 4 of the 23 places along the strip that grow by 0.7 percentage points
+or more within 5 frames. These limits were chosen by looking at this one test. Smaller bands are
+visible in the picture and not in the list. Another material or frame rate needs other limits.
+Nothing here is a force, a stress or a time.
+
+| Key in [config.yaml](config.yaml) | Default | Meaning |
+| --- | --- | --- |
+| `page` | on | Delete the section, or use `--set page=null`, to skip the page. |
+| `page.title`, `page.note` | the sample | Shown at the top. Dropped with `--source`. |
+| `page.gauges` | two examples | `name`, `kind` (`point`, `area`, `extensometer`) and `at`: places along and across the measured part, 0 to 1. |
+| `page.scale` | 24 | Upper end of the colour scale in percent. |
+| `page.bands.frames`, `.growth`, `.places` | 5, 0.7, 4 | When a growing part counts as a band. |
+| `page.width`, `page.crf`, `page.embed_mb` | 1200, 25, 60 | Size and quality of the video in the page. A larger file is written beside it. |
+
 ## Read the outputs
 
 Outputs default to `outputs/strain-map/`. Frame numbers start at zero. The sample is a replay
@@ -57,6 +107,7 @@ at 20 frames per second. Its playback clock cannot provide a material strain rat
 | `sample_summary.json` | Backend, `adapt_patches` setting, comparison counts, first withheld and last reported indices, valid cells and processing rate. |
 | `sample_summary.csv` | Status, valid cells, available full spans and `gauge_percent` for every frame. Frame 0 sets the reference. A blank value means no reading. |
 | `sample_cells.csv` | 207 rows per comparison. `axial` runs from 0 to 22 left to right, `transverse` from 0 at the bottom to 8 at the top. Rejected cells have a blank `local_percent`. |
+| `sample_specimen.html` | [The specimen page](#the-specimen-page): gauges, bands and a report, with the video inside. |
 
 The colour scale clips values below 0% and above 24% for display. The CSV retains the
 unclipped measurements. Grey marks a rejected cell. The graph never connects readings
@@ -178,6 +229,48 @@ Texture also matters. In the separate synthetic
 test with single-pixel noise, a translation left just 164 valid cells and translation plus
 1% stretch left 139 on this system. Both readings were withheld. Blurring the test pattern
 with a 5 × 5 Gaussian before either transform kept all 207 cells.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Materials laboratories | where a specimen stretches, not only how much between two points |
+| Makers of sheet and profiles | batches are compared by where the bands form and how early |
+
+**Features a product needs**
+
+1. **A record per specimen**: alloy, batch, rolling direction, width and thickness, machine, video
+   and curves, to put a batch side by side at the same extension. The
+   [page](#the-specimen-page) has this for one specimen.
+2. **Force beside extension**: load the machine's file, click the same moment in both, get one
+   curve. The demo has no force at all.
+3. **Gauges placed afterwards**: points, areas and two-point gauges, as often as wanted, from one
+   recording. The [page](#the-specimen-page) has the first version, without a server.
+4. **A band diary**: when each band started, where, how fast it moved. The page lists them by
+   frame. Speeds need the camera's real frame rate; the sample only has a playback clock.
+5. **A speckle test before clamping**: a photo of the painted strip answers "fine enough" or "paint
+   again", because a specimen is pulled only once.
+
+**Before it can be trusted**
+
+- No other sensor measured this specimen. The largest overall error, 0.016 percentage points, comes
+  from pictures stretched on the computer, not from metal.
+- One alloy and two tests were tried. On the sample 514 of 518 comparisons gave a reading.
+- The paint decides: a pattern of single-pixel noise kept 164 of 207 cells, two too few for a
+  reading.
+- The highest cell reads 34.63 %, just under the 35 % where cells are rejected: a metal that
+  stretches further needs another limit.
+
+**First pilot.** One laboratory, 30 specimens of two alloys, each with a calibrated extensometer on
+the same length. Go on if the two differ by less than 0.1 percentage points on 27 of them; stop if
+one differs by more than 0.5 and the reading was not withheld.
+
+**Check first.** No weights are used; the test videos need their credit (see
+[Source and licence](#source-and-licence)). It is no certified extensometer, so its values do not
+belong in a material certificate. It sees one surface in the picture plane and predicts no fracture.
 
 ## Source and licence
 

@@ -102,6 +102,7 @@ class Tracker:
             [cv.getRectSubPix(first, (SIDE, SIDE), tuple(p)) for p in self.origin]
         )
         self.alive = np.ones(len(self.origin), bool)
+        self.good = self.alive.copy()  # points that count in the current frame
         self.threshold = first.mean() * 0.55
 
     def update(self, frame):
@@ -118,5 +119,6 @@ class Tracker:
         # A lost reference cannot be recovered by a later high score.
         self.alive &= ok & stable
         agree = self.alive & (np.linalg.norm(self.points - self.flow_points, axis=1) <= 2)
+        self.good = agree
         gap = has_gap(frame, self.points[ROWS * COLS // 2], self.threshold)
         return measure(self.origin, self.points, agree, gap)

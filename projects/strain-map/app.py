@@ -6,11 +6,12 @@ import cv2 as cv
 import gradio as gr
 from logic import CELLS
 from map_view import LABELS
-from pipeline import StrainConfig, StrainPipeline
+from pipeline import DIGEST, StrainConfig, StrainPipeline
 from texture import vertical
 
-from core.app import launch, preview_frame, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, run_upload, to_rgb
 from core.config import load_config
+from core.review import matches_sample
 
 DEFAULTS = load_config(Path(__file__).with_name("config.yaml"), StrainConfig)
 
@@ -48,7 +49,12 @@ def control(count=0, index=0):
 def analyse(video, adapt_patches=DEFAULTS.adapt_patches, progress=gr.Progress()):
     if not video:
         raise gr.Error("Choose a recording of a speckled tensile specimen.")
-    cfg = DEFAULTS.model_copy(update={"source": Path(video), "adapt_patches": adapt_patches})
+    page = DEFAULTS.page
+    if page and not matches_sample(Path(video), DIGEST):
+        page = page.for_other_video()
+    cfg = DEFAULTS.model_copy(
+        update={"source": Path(video), "adapt_patches": adapt_patches, "page": page}
+    )
     try:
         result = run_upload(StrainPipeline(cfg), video, progress=progress)
     except (ValueError, OSError, RuntimeError, cv.error) as exc:
@@ -82,6 +88,7 @@ def analyse(video, adapt_patches=DEFAULTS.adapt_patches, progress=gr.Progress())
         *inspect(state, index),
         str(result.video_path),
         [str(p) for p in files],
+        page_frame(result.extras["specimen page"], "Specimen") if page else "",
     )
 
 
@@ -97,6 +104,7 @@ def reset():
         "",
         None,
         [],
+        "",
     )
 
 
@@ -143,11 +151,18 @@ def build_demo():
                 )
         annotated = gr.Video(label="Full replay", interactive=False)
         files = gr.File(
-            label="Summary, frame readings and local cell values",
+            label="Summary, frame readings, local cell values and specimen page",
             file_count="multiple",
             interactive=False,
         )
+        gr.Markdown(
+            "## The specimen page\n"
+            "Place gauges after the test and go through the bands. The same page is in the files "
+            "as `..._specimen.html`: there it also keeps what you place and type."
+        )
+        page = gr.HTML()
         results = [state, overview, frame, last, first, review, specimen, note, annotated, files]
+        results.append(page)
         video.change(reset, outputs=results)
         adaptive.change(reset, outputs=results)
         run.click(analyse, inputs=[video, adaptive], outputs=results, api_name="map_extension")

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Specimen</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+#map .stage{flex:none;height:clamp(210px,30vw,340px)} #map .key{border-bottom:1px solid var(--edge)}
+.curves{flex:1;min-height:210px;position:relative;padding:12px 16px 6px} .curves svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair}
+.led{display:flex;gap:26px;align-items:baseline} .led b{display:block;font:680 34px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums} .led small{color:var(--soft);font-size:13px}
+.warn{margin:8px 0 0;color:var(--pink)}
+.row{display:flex;align-items:center;gap:10px} .head{display:flex;align-items:center;gap:10px} .head b{font-size:19px;color:var(--ink)} .head h2{margin:0}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:none;padding:10px 16px;white-space:normal} .item:hover{background:var(--raise)!important} .item b{color:var(--ink);font-weight:600} .item .t{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap} .item small{display:block;color:var(--soft)}
+.line{width:22px;height:0;border-top:3px solid;border-radius:2px;flex:none} .line.dash{border-top-style:dashed}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.compare{border:1px solid var(--lit);border-radius:10px;padding:10px 12px;margin-top:12px} .compare b{color:var(--ink)}
+.scale{display:inline-flex;align-items:center;gap:7px} .scale canvas{width:120px;height:10px;border-radius:3px} .scale input{width:62px;padding:2px 6px}
+.float label{background:rgba(14,10,26,.86)}
+label.f{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:8px;margin-top:8px;color:var(--soft)}
+#wave{position:relative} #wave svg{display:block;width:100%} #wave canvas{position:absolute;image-rendering:pixelated}
+th{vertical-align:bottom} th button{text-align:left} tbody tr[data-b],tbody tr[data-g]{cursor:pointer} tbody tr[data-b]:hover,tbody tr[data-g]:hover{background:var(--raise)} tr[aria-selected=true]{background:var(--raise)} td canvas,th canvas{display:block;image-rendering:pixelated;border-radius:3px;margin:-2px 0} td.n{min-width:150px;white-space:normal} td.n input{width:100%;padding:3px 8px} td.off{color:var(--soft)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px} @media (max-width:960px){ .two{grid-template-columns:minmax(0,1fr)} .led b{font-size:28px} }
+.limits{margin:0;padding-left:18px} .limits li{margin:3px 0}
+</style>
+</head>
+<body>
+<header><h1>Specimen<i>.</i></h1>
+  <nav><button data-go="map" aria-current="page">Strip</button><button data-go="waves">Bands</button><button data-go="past">Report</button></nav>
+  <span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="map" class="split">
+    <div class="view"><div class="stage" id="stage">
+        <div class="float" style="left:12px;top:8px" id="layer" role="group" aria-label="What the colours show"><button data-layer="sum">Extension</button><button data-layer="grow">Growing now</button><button data-layer="">Video only</button></div></div>
+      <div class="key" id="key"></div>
+      <div class="curves" id="plot"><h2 id="plot-title">Extension over the whole test</h2><svg id="curves" role="img" aria-label="Extension of every gauge in each frame"></svg><div class="tip"></div></div></div>
+    <aside><section><div class="led"><div><b id="led"></b><small id="led-of"></small></div><div><b id="led-cells"></b><small id="led-cells-of"></small></div></div><p class="warn" id="warn" role="status"></p><div id="compare"></div></section><div id="panel"></div></aside>
+  </div>
+  <div id="waves" class="page" hidden>
+    <div class="plot"><h2>Where the strip grows, frame by frame</h2><p class="cap" style="margin:0 0 8px" id="wave-cap"></p><div id="wave"><canvas id="kymo"></canvas><svg id="marks" role="img" aria-label="Every band in time and along the strip"></svg></div><div class="row" id="wave-sel" style="flex-wrap:wrap;min-height:36px"></div></div>
+    <div class="filters" style="margin:16px 0 12px"><span class="muted" id="wave-count"></span><button id="csv-bands" class="x">Save bands as CSV</button></div>
+    <div class="wrap"><table><thead><tr><th></th><th>Band</th><th>Frames</th><th>Where</th><th>Moves</th><th>Leaves behind</th><th>Whole length then</th><th>Remark</th><th>Your answer</th><th>Note</th></tr></thead><tbody id="band-rows"></tbody></table></div>
+  </div>
+  <div id="past" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="cols"><div class="two">
+      <div class="plot"><h2>This specimen</h2><div id="record"></div></div>
+      <div class="plot"><h2>What these numbers are</h2><ul class="limits" id="limits"></ul></div></div>
+      <div class="filters" style="margin:0"><h2 style="margin:0">Every gauge at the same extension of the whole length</h2><button id="csv" class="x">Save curves as CSV</button><button id="save-gauges">Save the gauges as a file</button></div>
+      <div class="wrap"><table><thead id="gauge-head"></thead><tbody id="gauge-rows"></tbody></table></div>
+    </div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by specimen_page.py
+/*PLAYER.JS*/
+const SKY="#45a5e0", PINK="#f8608d", LIME="#a8e06a", INK="#f1eefb", MUTE="#6d6880";
+const N=DATA.overall.length, ROWS=DATA.rows, COLS=DATA.cols, PLACES=ROWS-2, POINTS=ROWS*COLS, S=DATA.scale, FPS=DATA.fps;
+const bytes=code=>Uint8Array.from(atob(code),c=>c.charCodeAt(0));
+const MOVED=new Int16Array(bytes(DATA.moved).buffer), GOOD=bytes(DATA.good), GOODW=Math.ceil(POINTS/8), CELLS=new Uint16Array(bytes(DATA.cells).buffer);
+const num=(v,d=2)=>v.toFixed(d).replace(/^-(0(\.0*)?)$/,"$1"), pct=(v,d=2)=>v===null?"no reading":`${num(v,d)}%`, plus=v=>v===null?"no reading":`${v<0?"−":"+"}${num(Math.abs(v))} points`;
+const capital=s=>s.slice(0,1).toUpperCase()+s.slice(1), median=l=>{ if(!l.length) return null; const s=[...l].sort((a,b)=>a-b), m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; };
+
+/* ---- what was measured: the grid is ROWS along the strip by COLS across it; a cell is one interval of two rows ---- */
+const ok=(k,r,c)=>{ const i=r*COLS+c; return (GOOD[k*GOODW+(i>>3)]>>(7-(i&7)))&1; };
+const pt=(k,r,c)=>{ const i=r*COLS+c, m=2*(k*POINTS+i); return [DATA.origin[i][0]+MOVED[m]*DATA.unit,DATA.origin[i][1]+MOVED[m+1]*DATA.unit]; };
+const cell=(k,j,c)=>{ const v=CELLS[(k*PLACES+j)*COLS+c]; return v===0xffff?null:v/1000-5; };
+const across=(k,j)=>{ const l=[]; for(let c=0;c<COLS;c++){ const v=cell(k,j,c); if(v!==null) l.push(v); } return l.length*2>COLS?median(l):null; };
+const RULE=DATA.rules, HALF=Math.floor((RULE.frames+1)/2);
+/* growth over the last few frames, noted at their middle, as in bands.py */
+const grown=(k,get)=>{ const a=k-HALF, b=a+RULE.frames; if(a<0||b>=N) return null; const x=get(a), y=get(b); return x===null||y===null?null:y-x; };
+/* a place on the strip that moves with the metal: [u along, v across] in grid steps. Each square of four points is two triangles */
+const square=(u,v)=>{ const r=Math.min(ROWS-2,Math.floor(u)), c=Math.min(COLS-2,Math.floor(v)), s=u-r, t=v-c; return s>=t?[[r,c,1-s],[r+1,c,s-t],[r+1,c+1,t]]:[[r,c,1-t],[r,c+1,t-s],[r+1,c+1,s]]; };
+function at(k,[u,v]){ let x=0,y=0,good=true; for(const [r,c,w] of square(u,v)){ if(w<1e-9) continue; const p=pt(k,r,c); x+=w*p[0]; y+=w*p[1]; good=good&&!!ok(k,r,c); } return {x,y,good}; }
+function onGrid(k,[x,y]){ for(let r=0;r<ROWS-1;r++) for(let c=0;c<COLS-1;c++) for(const [m,f] of [[[r+1,c],(a,b)=>[a+b,b]],[[r,c+1],(a,b)=>[b,a+b]]]){ if(!ok(k,r,c)||!ok(k,...m)||!ok(k,r+1,c+1)) continue; const A=pt(k,r,c), B=pt(k,...m), C=pt(k,r+1,c+1), d=(B[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(B[1]-A[1]); if(!d) continue; const a=((x-A[0])*(C[1]-A[1])-(C[0]-A[0])*(y-A[1]))/d, b=((B[0]-A[0])*(y-A[1])-(x-A[0])*(B[1]-A[1]))/d; if(a>=-1e-6&&b>=-1e-6&&a+b<=1+1e-6){ const [s,t]=f(a,b); return [Math.min(ROWS-1,Math.max(0,r+s)),Math.min(COLS-1,Math.max(0,c+t))]; } } return null; }
+const share=([u,v])=>[u/(ROWS-1),v/(COLS-1)], steps=([u,v])=>[u*(ROWS-1),v*(COLS-1)], whereText=(a,b)=>`${Math.round(100*a/(ROWS-1))} to ${Math.round(100*b/(ROWS-1))}%`;
+
+/* ---- gauges. In the store: name, kind, at (fractions of the measured part, as in the config) ---- */
+const store=memory("specimen:"+DATA.key), sound=g=>g&&typeof g.name==="string"&&["point","area","extensometer"].includes(g.kind)&&Array.isArray(g.at)&&g.at.length===(g.kind==="point"?1:2)&&g.at.every(q=>Array.isArray(q)&&q.length===2&&q.every(n=>n>=0&&n<=1));
+store.all.gauges=(Array.isArray(store.all.gauges)?store.all.gauges:DATA.gauges).filter(sound); store.all.bands=store.all.bands||{}; store.all.record=store.all.record||{};
+const COLOURS=[SKY,PINK,LIME], look=i=>({colour:COLOURS[i%3],dash:i%6>2});
+const nearest=([u,v])=>[Math.min(PLACES-1,Math.max(0,Math.round(u)-1)),Math.min(COLS-1,Math.max(0,Math.round(v)))];
+function cellsOf(g){ const q=g.at.map(steps); if(g.kind==="point") return [nearest(q[0])]; const [u0,u1]=q.map(p=>p[0]).sort((a,b)=>a-b), [v0,v1]=q.map(p=>p[1]).sort((a,b)=>a-b), l=[]; for(let j=0;j<PLACES;j++) for(let c=0;c<COLS;c++) if(j+1>=u0-1e-6&&j+1<=u1+1e-6&&c>=v0-1e-6&&c<=v1+1e-6) l.push([j,c]); return l; }
+const between=(k,g)=>{ const [a,b]=g.at.map(q=>at(k,steps(q))); return a.good&&b.good?Math.hypot(a.x-b.x,a.y-b.y):null; };
+let gauges=[];
+function build(){ gauges=store.all.gauges.map((g,i)=>{ const l=g.kind==="extensometer"?null:cellsOf(g), base=l?null:between(0,g); const values=Array.from({length:N},(_,k)=>{ if(!l){ const d=between(k,g); return d===null||!base?null:(d/base-1)*100; } const v=l.map(([j,c])=>cell(k,j,c)).filter(v=>v!==null); return v.length&&v.length>=.8*l.length-1e-9?median(v):null; }); return {...g,i,...look(i),cells:l,base,values}; }); }
+build();
+const WHOLE={name:"Whole length",colour:INK,values:DATA.overall.map((v,k)=>k?v:0)};
+const lastOf=g=>{ let k=N-1; while(k>0&&g.values[k]===null) k--; return k; }, topOf=g=>g.values.reduce((b,v,k)=>v!==null&&v>g.values[b]?k:b,0), firstAt=(g,v)=>g.values.findIndex(x=>x!==null&&x>=v);
+/* runs of frames without a value */
+const gaps=g=>{ const r=[]; g.values.forEach((v,k)=>{ if(v!==null) return; const l=r[r.length-1]; if(l&&l[1]===k-1) l[1]=k; else r.push([k,k]); }); return r; }, framesText=([a,b])=>a===b?`frame ${a}`:`frames ${a} to ${b}`;
+
+/* ---- bands ---- */
+const BANDS=DATA.bands.map((b,i)=>({...b,i,id:`B-${two(i+1)}`,why:[b.open&&"still growing when the last reading was taken",b.fastest<RULE.growth*1.15&&`weak: at most ${num(b.fastest)} points in ${RULE.frames} frames, ${RULE.growth} are needed`].filter(Boolean)}));
+const answer=b=>(store.all.bands[b.id]||{}).is||"", counted=()=>BANDS.filter(b=>answer(b)!=="no"), openBands=()=>BANDS.filter(b=>b.why.length&&!answer(b)), wayText={right:"to the right",left:"to the left",stays:"stays there"};
+const tellBand=(id,what)=>{ const next={...store.all.bands[id],...what}; for(const k in next) if(!next[k]) delete next[k]; if(Object.keys(next).length) store.all.bands[id]=next; else delete store.all.bands[id]; store.keep(); };
+
+/* ---- colours ---- */
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), ramp=stops=>{ const c=stops.map(rgb), t=Array.from({length:256},(_,n)=>{ const f=Math.min(.9999,n/255)*(c.length-1), i=Math.floor(f); return c[i].map((a,k)=>Math.round(a+(c[i+1][k]-a)*(f-i))); }); return v=>t[Math.round(255*Math.min(1,Math.max(0,v)))]; };
+const HEAT=ramp(["#1d1440","#4a2fb0","#8a4bf5","#db3bf1","#ff9ac0","#fff0d8"]), css=c=>`rgb(${c})`;
+const GROWS=(()=>{ const l=[]; for(let k=0;k<N;k++) for(let j=0;j<PLACES;j++){ const v=grown(k,q=>across(q,j)); if(v!==null) l.push(v); } l.sort((a,b)=>a-b); return Math.max(1,Math.ceil(2*(l[Math.floor(l.length*.99)]||0))/2); })();
+let layer="sum", sel="", page="map", tool="", first=null, held=null, upper=+store.all.top||DATA.range, F=-1, bandSel=null, hint="";
+const topNow=()=>layer==="grow"?GROWS:held!==null?Math.max(1,Math.ceil(heldTop)):upper; let heldTop=1;
+const shownCell=(k,j,c)=>layer==="grow"?grown(k,q=>cell(q,j,c)):held===null?cell(k,j,c):(()=>{ const a=cell(held,j,c), b=cell(k,j,c); return a===null||b===null?null:b-a; })();
+const rel=(g,k)=>{ const v=g.values[k]; if(held===null) return v; const a=g.values[held]; return v===null||a===null?null:v-a; };
+
+/* ---- the picture ---- */
+const field=document.createElement("canvas"), fctx=field.getContext("2d"), SPREAD=Math.abs(DATA.origin[1][1]-DATA.origin[0][1])/2;
+/* the outline of a cell in picture j: the middle half of its two rows, and halfway to its neighbours */
+function outline(k,j,c){ const mid=(r,c)=>{ if(c<0||c>=COLS||!ok(k,r,c)||!ok(k,r+1,c)) return null; const a=pt(k,r,c), b=pt(k,r+1,c); return [(a[0]+b[0])/2,(a[1]+b[1])/2]; }, side=(r,d)=>{ const m=mid(r,c)||[0,1].map(n=>(pt(k,r,c)[n]+pt(k,r+1,c)[n])/2), o=mid(r,c+d), way=Math.sign(DATA.origin[1][1]-DATA.origin[0][1])*d; return o?[(m[0]+o[0])/2,(m[1]+o[1])/2]:[m[0],m[1]+way*SPREAD]; }; return [side(j,-1),side(j+1,-1),side(j+1,1),side(j,1)]; }
+const REC_W=N/FPS, frameOf=v=>Math.min(N-1,Math.max(0,Math.round(v*FPS)));
+const P=player({data:DATA,clip:CLIP,label:"The strip with the measured extension in colour. Click it to place a gauge or to open one.",leap:1,speeds:[.25,1,4],speed:1,
+  jump:["Next band",()=>{ const b=counted().find(b=>b.start>F+1); return b?b.start/FPS:null; }],
+  tick(){},
+  pick(q){ if(P.picking) return null; const m=q.map(n=>n/S); if(tool) return null; const near=gauges.find(g=>hit(g,m)); if(near) return "g"+near.i; if(!layer) return null; const g=onGrid(F,m); return g?"c"+nearest(g).join():null; },
+  name(h){ if(h[0]==="g"){ const g=gauges[+h.slice(1)]; return `${g.name}: ${held===null?pct(g.values[F]):plus(rel(g,F))}`; } const [j,c]=h.slice(1).split(",").map(Number), v=shownCell(F,j,c); return v===null?"not measured here":layer==="grow"?`${plus(v)} in ${RULE.frames} frames`:held===null?pct(v):`${plus(v)} since frame ${held}`; },
+  choose(h,q){ if(!tool){ choose(h&&h[0]==="g"?+h.slice(1):""); return; } const g=onGrid(F,q.map(n=>n/S)); if(!g){ hint="Outside the measured part. Click between the two white lines."; panel(true); return; } if(tool==="point") place("point",[g]); else if(tool==="extensometer"){ if(!first){ first=g; hint="Now click the other end."; panel(true); P.draw(); } else place("extensometer",[first,g]); } },
+  drag(a,b){ const x=[a[0],b[0]].map(n=>n/S).sort((p,q)=>p-q), y=[a[1],b[1]].map(n=>n/S).sort((p,q)=>p-q), inside=[]; for(let j=0;j<PLACES;j++) for(let c=0;c<COLS;c++){ const p=pt(F,j+1,c); if(ok(F,j+1,c)&&p[0]>=x[0]&&p[0]<=x[1]&&p[1]>=y[0]&&p[1]<=y[1]) inside.push([j+1,c]); }
+    if(inside.length<2){ hint="Pull a larger box: it must hold at least two cells."; panel(true); return; } const us=inside.map(q=>q[0]), vs=inside.map(q=>q[1]); place("area",[[Math.min(...us),Math.min(...vs)],[Math.max(...us),Math.max(...vs)]]); },
+  paint(p){ const k=frameOf(p.v); if(k!==F){ F=k; frame(); } $("now").textContent=`frame ${F} of ${N-1}`; const c=p.ctx, scr=q=>p.scr([q[0]*S,q[1]*S]), d=devicePixelRatio||1;
+    if(layer){ if(field.width!==Math.round(p.cw*d)||field.height!==Math.round(p.ch*d)){ field.width=Math.round(p.cw*d); field.height=Math.round(p.ch*d); } fctx.setTransform(d,0,0,d,0,0); fctx.clearRect(0,0,p.cw,p.ch); fctx.lineWidth=1; const t=topNow();
+      for(let j=0;j<PLACES;j++) for(let q=0;q<COLS;q++){ const v=shownCell(F,j,q); fctx.fillStyle=fctx.strokeStyle=v===null?"#3a3648":css(HEAT(v/t)); fctx.beginPath(); outline(F,j,q).forEach((e,i)=>i?fctx.lineTo(...scr(e)):fctx.moveTo(...scr(e))); fctx.closePath(); fctx.fill(); fctx.stroke(); }
+      c.globalAlpha=.84; c.drawImage(field,0,0,p.cw,p.ch); c.globalAlpha=1; }
+    for(const r of [0,ROWS-1]){ const l=[]; for(let q=0;q<COLS;q++) if(ok(F,r,q)) l.push(scr(pt(F,r,q))); if(l.length>1){ c.beginPath(); l.forEach((e,i)=>i?c.lineTo(...e):c.moveTo(...e)); c.lineWidth=2; c.strokeStyle=INK; c.stroke(); } }
+    if(first&&tool==="extensometer"){ const a=at(F,first), [x,y]=scr([a.x,a.y]); dot(c,x,y,INK); }
+    for(const g of gauges) mark(p,c,g,scr); },
+  strip(X,w){ return `<image href="${KYMO}" x="4" y="0" width="${w-8}" height="28" preserveAspectRatio="none" style="image-rendering:pixelated"/>${held===null?"":`<line x1="${X(held/FPS)}" x2="${X(held/FPS)}" y1="0" y2="28" stroke="${INK}" stroke-width="2" stroke-dasharray="4 3"/>`}`; }});
+P.R.axis=(X,y,a,b,n)=>ticks(N-1,n).map(k=>`<text x="${X(k/FPS)}" y="${y}" text-anchor="${k?k>N*.96?"end":"middle":"start"}">${k}</text>`).join("");   // this clock counts frames: the test has no real time
+{ const [back,on]=$("bar").querySelectorAll("[data-by]"), n=Math.round(FPS); back.textContent=`−${n}`; back.setAttribute("aria-label",`${n} frames back`); on.textContent=`+${n}`; on.setAttribute("aria-label",`${n} frames on`); back.insertAdjacentHTML("afterend",`<button data-by="${-1/FPS}" aria-label="One frame back">−1</button><button data-by="${1/FPS}" aria-label="One frame on">+1</button>`); }
+const ticks=(max,n)=>{ const s=[1,2,5,10,20,50,100,200,500,1000,2000,5000].find(s=>max/s<=n)||10000; return Array.from({length:Math.floor(max/s)+1},(_,i)=>i*s); };
+function dot(c,x,y,colour){ c.beginPath(); c.arc(x,y,6,0,7); c.fillStyle=colour; c.fill(); c.lineWidth=2.5; c.strokeStyle="#060606"; c.stroke(); }
+function shape(g,k){ const q=g.at.map(steps); if(g.kind!=="area") return q.map(e=>at(k,e)); const [[u0,v0],[u1,v1]]=q, grow=.45, cu=u=>Math.min(ROWS-1,Math.max(0,u)), cv=v=>Math.min(COLS-1,Math.max(0,v)), l=[]; const a=cu(Math.min(u0,u1)-grow), b=cu(Math.max(u0,u1)+grow), e=cv(Math.min(v0,v1)-grow), f=cv(Math.max(v0,v1)+grow); for(let i=0;i<=6;i++) l.push(at(k,[a+(b-a)*i/6,e])); for(let i=0;i<=6;i++) l.push(at(k,[b-(b-a)*i/6,f])); return l; }
+function hit(g,[x,y]){ const s=shape(g,F), reach=9/(P.view.k*S); if(g.kind==="point") return Math.hypot(s[0].x-x,s[0].y-y)<reach; if(g.kind==="extensometer"){ const [a,b]=s, l=(b.x-a.x)**2+(b.y-a.y)**2, t=l?Math.min(1,Math.max(0,((x-a.x)*(b.x-a.x)+(y-a.y)*(b.y-a.y))/l)):0; return Math.hypot(a.x+t*(b.x-a.x)-x,a.y+t*(b.y-a.y)-y)<reach; } const e=s.map(q=>[q.x,q.y]); return e.some((q,i)=>{ const r=e[(i+1)%e.length], l=(r[0]-q[0])**2+(r[1]-q[1])**2, t=l?Math.min(1,Math.max(0,((x-q[0])*(r[0]-q[0])+(y-q[1])*(r[1]-q[1]))/l)):0; return Math.hypot(q[0]+t*(r[0]-q[0])-x,q[1]+t*(r[1]-q[1])-y)<reach; }); }
+function mark(p,c,g,scr){ const l=shape(g,F).map(q=>scr([q.x,q.y])), on=g.i===sel||p.hover==="g"+g.i, lost=g.values[F]===null; c.globalAlpha=lost?.5:1; if(l.length>1){ for(const [w,s] of [[on?7:5.5,"rgba(6,6,6,.8)"],[on?3.5:2.2,g.colour]]){ c.beginPath(); l.forEach((e,i)=>i?c.lineTo(...e):c.moveTo(...e)); if(g.kind==="area") c.closePath(); c.setLineDash(s===g.colour&&g.dash?[7,5]:[]); c.lineWidth=w; c.strokeStyle=s; c.stroke(); } c.setLineDash([]); } if(g.kind!=="area") l.forEach(e=>dot(c,e[0],e[1],g.colour)); c.globalAlpha=1; const x=mean(l.map(e=>e[0])), y=Math.min(...l.map(e=>e[1])); p.pill(g.name,x,y-9,on?INK:g.colour); }
+
+/* ---- gauges: placing, choosing ---- */
+function setTool(t){ tool=tool===t?"":t; first=null; hint={point:"Click a place on the strip.",extensometer:"Click one end of the gauge.",area:"Pull a box on the strip."}[tool]||""; P.picking=tool==="area"; $("stage").classList.toggle("pick",!!tool); panel(true); P.draw(); }
+function place(kind,at){ if(kind==="extensometer"&&Math.hypot((at[0][0]-at[1][0])*1.0,(at[0][1]-at[1][1])*1.0)<1){ first=null; hint="The two ends are too close. Click the first end again."; panel(true); return; } const word={point:"Point",area:"Area",extensometer:"Gauge"}[kind]; let n=1; while(gauges.some(g=>g.name===`${word} ${n}`)) n++; store.all.gauges.push({name:`${word} ${n}`,kind,at:at.map(share)}); store.keep(); build(); tool=""; first=null; hint=""; P.picking=false; $("stage").classList.remove("pick"); choose(gauges.length-1); draw(); }
+function choose(i){ sel=i; panel(true); curves(); P.draw(); }
+
+/* ---- side panel ---- */
+const swatch=g=>`<i class="line${g.dash?" dash":""}" style="border-color:${g.colour}"></i>`, kindText={point:"one cell",area:"middle value of an area",extensometer:"between two points"};
+let sig="";
+function panel(force){ const box=$("panel"), g=gauges[sel]; const mark=[sel,F,held,tool,layer].join(); if(!force&&mark===sig) return; if(!force&&box.contains(document.activeElement)&&document.activeElement.tagName==="INPUT") return; sig=mark;
+  if(g){ const t=topOf(g), miss=gaps(g), n=sum(miss.map(([a,b])=>b-a+1)); box.innerHTML=`<section><div class="head">${swatch(g)}<b>${esc(g.name)}</b><button class="x" data-close aria-label="Close the gauge">✕</button></div>
+    <dl><dt>${held===null?`Extension, frame ${F}`:`Since frame ${held}`}</dt><dd>${held===null?pct(g.values[F]):plus(rel(g,F))}</dd><dt>Highest reading</dt><dd>${pct(g.values[t])}, frame ${t}</dd>${g.base?`<dt>Length in frame 0</dt><dd>${lengthText(g.base)}</dd><dt>Length now</dt><dd>${between(F,g)===null?"no reading":lengthText(between(F,g))}</dd>`:""}${g.cells?`<dt>Cells</dt><dd>${g.cells.length}</dd>`:""}<dt>No reading</dt><dd>${n?`${n} frames, from ${miss[0][0]}`:"never"}</dd></dl>
+    <label class="f" style="grid-template-columns:52px 1fr">Name <input data-name maxlength="40" value="${esc(g.name)}"></label>
+    <div class="stack"><button data-frame="${t}">Show the highest</button><button data-del>Delete this gauge</button></div><p class="cap" style="margin-top:10px">${{point:"The one cell under the point: the stretch between two rows of the grid.",area:"The middle value of its cells. Left out when fewer than 80% of them were found again.",extensometer:"The distance between two places that move with the metal, against their distance in frame 0."}[g.kind]}</p></section>`; return; }
+  const checks=toCheck();
+  box.innerHTML=`<section style="padding-bottom:12px"><div class="head"><h2>Gauges</h2></div><div class="stack" style="margin-top:8px" role="group" aria-label="Place a gauge">${[["point","Point"],["area","Area"],["extensometer","Two points"]].map(([k,t])=>`<button data-tool="${k}" aria-pressed="${tool===k}">${t}</button>`).join("")}</div><p class="cap" role="status">${esc(hint)||(gauges.length?"Place as many as you like. Each one has its curve for the whole test at once.":"None yet. Choose one, then click the strip: its curve for the whole test is there at once.")}</p></section>`+
+    [WHOLE,...gauges].map((g,i)=>`<${i?`button data-gauge="${g.i}"`:"div"} class="item">${swatch(g)}<span><b>${esc(g.name)}</b><small>${i?kindText[g.kind]:"middle of nine lines, end to end"}</small></span><span class="t">${held===null?pct(g.values[F]):plus(rel(g,F))}</span></${i?"button":"div"}>`).join("")+
+    (checks.length?`<section><h2 style="margin-bottom:4px">To check</h2></section>${checks.map(([k,t,s])=>`<button class="item" data-frame="${k}"${s!==undefined?` data-to-band="${s}"`:""}><span>${t}</span></button>`).join("")}`:""); }
+/* what the program itself is unsure about */
+function toCheck(){ const l=gaps(WHOLE).map(r=>{ const k=r[0]; return [k,`<b>${framesText(r).replace(/^f/,"F")}: no reading</b><small>${esc(capital(DATA.reasons[DATA.status[k]]||""))}. ${DATA.valid[k]===DATA.valid[r[1]]?DATA.valid[k]:`${DATA.valid[k]}, then ${DATA.valid[r[1]]}`} left.</small>`]; }); const h=highest(); if(h.v>=30) l.push([h.k,`<b>Highest cell: ${pct(h.v)}</b><small>Cells from 35% are dropped, so more may be missing here.</small>`]); const b=openBands(); if(b.length) l.push([b[0].start,`<b>${b.length} of ${BANDS.length} bands to confirm</b><small>${b.map(q=>q.id).join(", ")}. See Bands.</small>`,b[0].i]); return l; }
+const HIGH=(()=>{ let k=0, v=-1; for(let i=0;i<CELLS.length;i++) if(CELLS[i]!==0xffff&&CELLS[i]>v){ v=CELLS[i]; k=i; } return {k:Math.floor(k/(PLACES*COLS)),v:v/1000-5}; })(), highest=()=>HIGH;
+const WIDTH=Math.abs(DATA.origin[COLS-1][1]-DATA.origin[0][1]), mmPerPx=()=>{ const w=+store.all.record.width; return w>0&&store.all.record.px>0?w/store.all.record.px:0; }, lengthText=px=>mmPerPx()?`${(px*mmPerPx()).toFixed(2)} mm`:`${px.toFixed(1)} px`;
+$("panel").onclick=e=>{ const q=k=>e.target.closest(`[data-${k}]`); let b; if(b=q("tool")){ setTool(b.dataset.tool); return; } if(b=q("gauge")){ choose(+b.dataset.gauge); return; } if(q("close")){ choose(""); return; } if(q("del")){ store.all.gauges.splice(sel,1); store.keep(); build(); sel=""; draw(); return; } if(b=q("to-band")){ bandSel=+b.dataset.toBand; go("waves"); return; } if(b=q("frame")) P.seek(+b.dataset.frame/FPS); };
+$("panel").addEventListener("input",e=>{ if(e.target.dataset.name===undefined) return; const n=e.target.value.trim(); if(n){ store.all.gauges[sel].name=n; store.keep(); build(); $("panel").querySelector(".head b").textContent=n; curves(); P.draw(); } });
+
+function comparePanel(){ const g=WHOLE, v=rel(g,F); $("compare").innerHTML=held===null?`<div class="stack"><button id="hold">Compare frame ${F} with another moment</button></div>`:`<div class="compare"><b>${held===F?`Frame ${F} is held`:`Frame ${F} against frame ${held}`}</b><p class="cap">${held===F?"Go to another moment: everything then shows the change since this one.":`Whole length ${pct(g.values[held])}, now ${pct(g.values[F])}: ${plus(v)}.${layer==="sum"?" The colours show the change of every cell.":""}`}</p><div class="stack"><button id="unhold">Stop comparing</button><button id="swap">Go to frame ${held}</button></div></div>`;
+  if($("hold")) $("hold").onclick=()=>{ held=F; draw(); }; if($("unhold")) $("unhold").onclick=()=>{ held=null; draw(); }; if($("swap")) $("swap").onclick=()=>{ const k=held; held=F; P.seek(k/FPS); draw(); }; }
+
+/* ---- the curves ---- */
+let cx=null;
+function curves(){ const v=$("curves"), box=$("plot"), h=Math.max(150,box.clientHeight-$("plot-title").offsetHeight-32), w=svgBox(v,h), l=38, r=w<560?70:112, tp=8, b=22, series=[WHOLE,...gauges], X=k=>l+(w-l-r)*k/Math.max(1,N-1), high=Math.max(1,...series.flatMap(g=>g.values.filter(q=>q!==null))), low=Math.min(0,...series.flatMap(g=>g.values.filter(q=>q!==null))), step=[.5,1,2,5,10,20].find(s=>(high-low)/s<=5)||50, t=Math.ceil(high/step)*step, f=low<-.05*t?Math.floor(low/step)*step:0, Y=q=>tp+(h-tp-b)*(t-Math.max(f,q))/(t-f);
+  let g=""; for(let q=f;q<=t+1e-9;q+=step) g+=`<line x1="${l}" x2="${w-r}" y1="${Y(q)}" y2="${Y(q)}" stroke="#2a2340"/><text x="${l-7}" y="${Y(q)+4}" text-anchor="end">${+q.toFixed(1)}%</text>`;
+  g+=ticks(N-1,w<560?4:10).map(k=>`<text x="${X(k)}" y="${h-4}" text-anchor="middle">${k}</text>`).join("")+`<text x="${w-r+8}" y="${h-4}">frame</text>`+gaps(WHOLE).map(([a,b])=>`<rect x="${X(a)}" width="${Math.max(2,X(b)-X(a))}" y="${tp}" height="${h-tp-b}" fill="#f1eefb" opacity=".1"/>`).join("");
+  const line=q=>{ let d="", up=true; q.values.forEach((v,k)=>{ if(v===null){ up=true; return; } d+=`${up?"M":"L"}${X(k).toFixed(1)} ${Y(v).toFixed(1)}`; if(up&&(k===N-1||q.values[k+1]===null)) d+="h1.5"; up=false; }); return d; };
+  g+=series.map((q,i)=>`<path d="${line(q)}" fill="none" stroke="${q.colour}" stroke-width="${i&&q.i===sel?3.5:2}" stroke-linejoin="round"${q.dash?' stroke-dasharray="7 5"':""}/>`).join("");
+  const ends=series.map(q=>({q,y:Y(q.values[lastOf(q)])})).sort((a,b)=>a.y-b.y); ends.forEach((e,i)=>{ e.y=Math.max(e.y,i?ends[i-1].y+15:tp+6); }); for(let i=ends.length-1, m=h-b-2;i>=0;i--){ ends[i].y=Math.min(ends[i].y,m); m=ends[i].y-15; }
+  g+=ends.map(({q,y})=>{ const n=w<560?8:14; return `<line x1="${w-r+4}" x2="${w-r+12}" y1="${y}" y2="${y}" stroke="${q.colour}" stroke-width="3"/><text x="${w-r+16}" y="${y+4}" fill="#cbc7df">${esc(q.name.length>n?q.name.slice(0,n-1)+"…":q.name)}</text>`; }).join("");
+  if(held!==null) g+=`<line x1="${X(held)}" x2="${X(held)}" y1="${tp}" y2="${h-b}" stroke="#cbc7df" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+  v.innerHTML=`<g ${FONT}>${g}<line id="cursor" y1="${tp}" y2="${h-b}" stroke="${INK}" stroke-width="1.5"/></g>`; cx=X; cursor();
+  const tip=box.querySelector(".tip"), frameUnder=e=>{ const q=v.getBoundingClientRect(), k=Math.round((e.clientX-q.left-l)/(w-l-r)*(N-1)); return k>=0&&k<N?k:null; };
+  v.onpointermove=e=>{ const k=frameUnder(e); if(k===null){ tip.style.display="none"; return; } tip.innerHTML=`frame ${k}${series.map(q=>`<br><b>${pct(q.values[k])}</b> ${esc(q.name)}`).join("")}`; tip.style.display="block"; const q=box.getBoundingClientRect(), x=e.clientX-q.left; tip.style.left=(x+14+tip.offsetWidth>q.width?x-tip.offsetWidth-14:x+14)+"px"; tip.style.top=Math.max(2,Math.min(e.clientY-q.top-20,q.height-tip.offsetHeight-6))+"px"; };
+  v.onpointerleave=()=>tip.style.display="none"; v.onclick=e=>{ const k=frameUnder(e); if(k!==null) P.seek(k/FPS); }; }
+const cursor=()=>{ const c=$("cursor"); if(c&&cx){ c.setAttribute("x1",cx(F)); c.setAttribute("x2",cx(F)); } };
+
+/* ---- bands page: every place along the strip (down) in every frame (across) ---- */
+const kymo=(()=>{ const c=document.createElement("canvas"); c.width=N; c.height=PLACES; const x=c.getContext("2d"), im=x.createImageData(N,PLACES); for(let k=0;k<N;k++) for(let j=0;j<PLACES;j++){ const v=grown(k,q=>across(q,j)), e=4*(j*N+k), q=v===null?[14,10,26]:HEAT(Math.max(0,v)/GROWS); im.data[e]=q[0]; im.data[e+1]=q[1]; im.data[e+2]=q[2]; im.data[e+3]=255; } x.putImageData(im,0,0); return c; })(), KYMO=kymo.toDataURL();
+const whereAt=j=>100*(j+1)/(ROWS-1);
+function wave(){ const v=$("marks"), h=innerWidth<560?220:290, w=svgBox(v,h), l=44, r=8, tp=4, b=36, X=k=>l+(w-l-r)*k/N, Y=j=>tp+(h-tp-b)*j/PLACES, c=$("kymo"); c.width=N; c.height=PLACES; c.getContext("2d").drawImage(kymo,0,0); c.style.cssText=`left:${l}px;top:${tp}px;width:${w-l-r}px;height:${h-tp-b}px`;
+  let g=ticks(N-1,w<560?4:10).map(k=>`<text x="${X(k+.5)}" y="${h-20}" text-anchor="${k?"middle":"start"}">${k}</text>`).join("")+`<text x="${(l+w-r)/2}" y="${h-4}" text-anchor="middle">frame</text>`+[[0,"left"],[PLACES/2,"middle"],[PLACES,"right"]].map(([j,t],i)=>`<text x="${l-6}" y="${Y(j)+[11,4,-3][i]}" text-anchor="end">${t}</text>`).join("");
+  for(const q of BANDS){ const no=answer(q)==="no", on=q.i===bandSel, x0=X(q.start-1), x1=X(q.end+2), y0=Y(q.places[0]-.4), y1=Y(q.places[1]+1.4); g+=`<g data-i="${q.i}" style="cursor:pointer" opacity="${no?.35:1}"><rect x="${x0}" y="${y0}" width="${Math.max(10,x1-x0)}" height="${y1-y0}" rx="4" fill="${on?"rgba(241,238,251,.12)":"transparent"}" stroke="${on?INK:q.why.length&&!answer(q)?PINK:"rgba(241,238,251,.6)"}" stroke-width="${on?2.5:1.2}"${no?' stroke-dasharray="4 3"':""}/>${w>700||on?`<text x="${x1+4}" y="${y0+13}" fill="${INK}" stroke="#060606" stroke-width="3" paint-order="stroke">${two(q.i+1)}</text>`:""}</g>`; }
+  v.innerHTML=`<g ${FONT}>${g}<line x1="${X(F+.5)}" x2="${X(F+.5)}" y1="${tp}" y2="${h-b}" stroke="${INK}" stroke-width="1.5"/></g>`; v.style.position="relative";
+  hoverable(v,i=>{ const q=BANDS[i]; return `${q.id}: frames ${q.start} to ${q.end}, ${wayText[q.way]}`; },i=>pickBand(+i));
+  $("wave-cap").innerHTML=`Bright: growing fast, up to ${GROWS} points and more in ${RULE.frames} frames. A slanted streak is a band that runs along the strip. Click a frame around a band to open it.`; const q=BANDS[bandSel]; $("wave-sel").innerHTML=q?`<b style="color:var(--ink)">${q.id}</b> <span class="muted">frames ${q.start} to ${q.end}, ${Math.round(whereAt(q.places[0]))} to ${Math.round(whereAt(q.places[1]))}% of the length, ${wayText[q.way]}, leaves ${plus(q.grew)}</span><button class="x" id="on-strip">Show it on the strip</button>`:""; if(q) $("on-strip").onclick=()=>{ layer="grow"; pressed(); go("map"); P.seek(Math.round((q.start+q.end)/2)/FPS); }; }
+function pickBand(i){ bandSel=i; bandsPage(); P.seek(Math.round((BANDS[i].start+BANDS[i].end)/2)/FPS); }
+/* the whole strip at the middle of a band: which cells grow */
+function drawThumb(c,q){ const k=Math.round((q.start+q.end)/2); c.width=PLACES; c.height=COLS; const x=c.getContext("2d"); for(let j=0;j<PLACES;j++) for(let i=0;i<COLS;i++){ const v=grown(k,e=>cell(e,j,i)); x.fillStyle=v===null?"#3a3648":css(HEAT(Math.max(0,v)/GROWS)); x.fillRect(j,i,1,1); } }
+function bandsPage(){ const l=counted(); $("wave-count").textContent=`${l.length} ${l.length===1?"band":"bands"}${BANDS.length-l.length?`, ${BANDS.length-l.length} taken out`:""}. A band: at least ${RULE.places} of ${PLACES} places next to each other grow by ${RULE.growth} points or more within ${RULE.frames} frames.`;
+  $("band-rows").innerHTML=BANDS.map(q=>{ const a=answer(q), k=Math.max(1,q.start); return `<tr data-b="${q.i}" aria-selected="${q.i===bandSel}"><td><canvas style="width:92px;height:27px;image-rendering:pixelated"></canvas></td><td><b>${q.id}</b></td><td>${q.start} to ${q.end}</td><td>${Math.round(whereAt(q.places[0]))} to ${Math.round(whereAt(q.places[1]))}%</td><td>${wayText[q.way]}</td><td>${plus(q.grew)}</td><td>${pct(DATA.overall[k])}</td><td class="n">${q.why.map(esc).join("; ")}</td><td><button data-is="yes" aria-pressed="${a==="yes"}">A band</button> <button data-is="no" aria-pressed="${a==="no"}">Not one</button></td><td class="n"><input data-note="${q.id}" aria-label="Note for ${q.id}" maxlength="80" value="${esc((store.all.bands[q.id]||{}).note||"")}"></td></tr>`; }).join("")||'<tr><td colspan="10" class="muted">No part of the strip grew fast enough to count.</td></tr>';
+  document.querySelectorAll("#band-rows canvas").forEach((c,i)=>drawThumb(c,BANDS[i])); wave(); }
+$("band-rows").onclick=e=>{ const r=e.target.closest("[data-b]"); if(!r||e.target.tagName==="INPUT") return; const q=BANDS[+r.dataset.b], a=e.target.closest("[data-is]"); if(a){ tellBand(q.id,{is:answer(q)===a.dataset.is?"":a.dataset.is}); bandSel=q.i; bandsPage(); return; } pickBand(q.i); };
+$("band-rows").addEventListener("input",e=>{ const id=e.target.dataset.note; if(id) tellBand(id,{note:e.target.value.trim()}); });
+$("csv-bands").onclick=()=>saveCsv("bands.csv",[["band","counted","from_frame","to_frame","from_percent_of_length","to_percent_of_length","moves","leaves_behind_points","whole_length_percent","remark","note"],...BANDS.map(q=>[q.id,answer(q)==="no"?"no":"yes",q.start,q.end,whereAt(q.places[0]).toFixed(1),whereAt(q.places[1]).toFixed(1),wayText[q.way],q.grew,DATA.overall[q.start]??"",q.why.join("; "),(store.all.bands[q.id]||{}).note||""])]);
+
+/* ---- report ---- */
+const FIELDS=[["name","Name","AA-02"],["material","Material","aluminium, sheet"],["width","Width of the strip, mm",""],["note","Note",""]];
+function report(){ const f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`, last=lastOf(WHOLE), read=DATA.status.filter(s=>s==="measured").length, h=highest(), b=counted(), r=store.all.record;
+  $("facts").innerHTML=f(pct(WHOLE.values[last]),`whole length at the last reading, frame ${last}`)+f(pct(h.v),`highest single cell, frame ${h.k}`)+f(b.length,b.length?`bands, the first from frame ${Math.min(...b.map(q=>q.start))} at ${pct(DATA.overall[Math.max(1,Math.min(...b.map(q=>q.start)))])}`:"bands")+f(`${read} of ${N-1}`,"frames with a reading of the whole length");
+  $("record").innerHTML=FIELDS.map(([k,t,p])=>`<label class="f">${t} <input data-field="${k}" ${k==="width"?'type="number" min="0" step="0.1"':'maxlength="120"'} value="${esc(r[k]||"")}"${p?` placeholder="for example ${p}"`:""}></label>`).join("")+`<p class="cap" style="margin-top:10px" id="width-says"></p>`; widthSays();
+  $("limits").innerHTML=[`Extension is relative: the length now against the length in frame 0, in the plane of the picture.`,`Force and stress are not measured. This is not a stress-strain curve.`,`Frames are counted, not seconds: the clock of the video is not the clock of the test.`,`A gap in a curve means the texture could not be followed. It is not the moment of fracture.`,`The outer parts of the strip, beyond the two white lines, are not measured.`].map(t=>`<li>${t}</li>`).join("");
+  const goals=[1,2,5,10,15,20,25,30].filter(v=>firstAt(WHOLE,v)>0).slice(-5), cols=[...goals.map(v=>[`${v}%`,firstAt(WHOLE,v)]),["Last reading",last]];
+  $("gauge-head").innerHTML=`<tr><th>Gauge</th><th>What it is</th>${cols.map(([t,k])=>`<th><button data-frame="${k}" aria-label="Show frame ${k}"><canvas data-map="${k}" style="width:92px;height:36px;margin-bottom:5px"></canvas>${t}<br><small>frame ${k}</small></button></th>`).join("")}<th>No reading</th></tr>`;
+  for(const c of $("gauge-head").querySelectorAll("canvas")){ c.width=PLACES; c.height=COLS; const x=c.getContext("2d"); for(let j=0;j<PLACES;j++) for(let i=0;i<COLS;i++){ const v=cell(+c.dataset.map,j,i); x.fillStyle=v===null?"#3a3648":css(HEAT(v/upper)); x.fillRect(j,i,1,1); } }
+  $("gauge-rows").innerHTML=[WHOLE,...gauges].map((g,i)=>`<tr${i?` data-g="${g.i}"`:""}><td><span class="row">${swatch(g)}<b>${esc(g.name)}</b></span></td><td>${i?kindText[g.kind]+(g.base?`, ${lengthText(g.base)}`:""):"middle of nine lines"}</td>${cols.map(([,k])=>`<td${g.values[k]===null?' class="off"':""}>${pct(g.values[k])}</td>`).join("")}<td>${sum(gaps(g).map(([a,b])=>b-a+1))} frames</td></tr>`).join(""); }
+/* the grid covers 76% of the bright width that the program found in frame 0 */
+const BRIGHT=WIDTH/.76;
+function widthSays(){ const w=+store.all.record.width; $("width-says").textContent=w>0?`${w} mm are ${BRIGHT.toFixed(0)} px in frame 0, measured between the bright edges. Lengths are now in millimetres, extension stays the same.`:`Type the width to read lengths in millimetres. The strip is ${BRIGHT.toFixed(0)} px wide in frame 0.`; }
+$("record").addEventListener("input",e=>{ const k=e.target.dataset.field; if(!k) return; if(e.target.value.trim()) store.all.record[k]=e.target.value.trim(); else delete store.all.record[k]; store.all.record.px=BRIGHT; store.keep(); widthSays(); title(); }); $("record").addEventListener("change",()=>report());
+$("gauge-head").onclick=e=>{ const b=e.target.closest("[data-frame]"); if(b){ go("map"); P.seek(+b.dataset.frame/FPS); } };
+$("gauge-rows").onclick=e=>{ const r=e.target.closest("[data-g]"); if(r){ go("map"); choose(+r.dataset.g); } };
+$("csv").onclick=()=>{ const l=[WHOLE,...gauges]; saveCsv(`${fileName()}-curves.csv`,[["frame",...l.map(g=>`${g.name} (percent)`)],...Array.from({length:N},(_,k)=>[k,...l.map(g=>g.values[k]===null?"":g.values[k].toFixed(4))])]); };
+$("save-gauges").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify({gauges:store.all.gauges.map(({name,kind,at})=>({name,kind,at:at.map(q=>q.map(n=>+n.toFixed(5)))}))},null,1)],{type:"application/json"})); a.download="gauges.json"; a.click(); };
+const fileName=()=>(store.all.record.name||"specimen").replace(/[^\w-]+/g,"-").toLowerCase(), title=()=>{ const n=store.all.record.name; document.querySelector("h1").innerHTML=`${n?esc(n):"Specimen"}<i>.</i>`; };
+
+/* ---- shell ---- */
+function legend(){ const t=topNow(), what=layer==="grow"?`growth within ${RULE.frames} frames, in points`:held!==null?`change since frame ${held}, in points`:"extension of every cell";
+  $("key").innerHTML=layer?`<span class="scale">0<canvas width="120" height="1"></canvas>${layer==="sum"&&held===null?`<input id="top" type="number" min="1" max="35" step="1" value="${upper}" aria-label="Upper end of the colour scale in percent">% and more`:`${t} and more`}</span><span>${what}</span><span><i style="background:#3a3648"></i>not measured</span><span><i style="background:${INK};width:3px"></i>ends of the measured length</span>`:`<span><i style="background:${INK};width:3px"></i>ends of the measured length</span>`;
+  const c=$("key").querySelector("canvas"); if(c){ const x=c.getContext("2d"); for(let i=0;i<120;i++){ x.fillStyle=css(HEAT(i/119)); x.fillRect(i,0,1,1); } } if($("top")) $("top").onchange=e=>{ upper=Math.min(35,Math.max(1,+e.target.value||DATA.range)); store.all.top=upper; store.keep(); e.target.blur(); legend(); P.draw(); }; }
+function frame(){ const v=WHOLE.values[F], r=rel(WHOLE,F); if(held!==null){ heldTop=1; for(let j=0;j<PLACES;j++) for(let c=0;c<COLS;c++){ const a=cell(held,j,c), b=cell(F,j,c); if(a!==null&&b!==null) heldTop=Math.max(heldTop,b-a); } legend(); }
+  $("led").textContent=!F?"0%":v===null?"none":pct(v); $("led-of").textContent=!F?"every length is measured against this frame":v===null?"no reading of the whole length":"extension of the whole length"; const n=F?DATA.valid[F]:PLACES*COLS; $("led-cells").textContent=n; $("led-cells-of").textContent=`of ${PLACES*COLS} cells`; $("warn").textContent=F&&v===null?`Left out: ${DATA.reasons[DATA.status[F]]}.`:"";
+  if(page==="map"){ panel(); comparePanel(); cursor(); } if(page==="waves") wave(); }
+const pressed=()=>{ for(const b of $("layer").children) b.setAttribute("aria-pressed",b.dataset.layer===layer); };
+function draw(){ sig=""; frame(); panel(true); legend(); curves(); P.strip(); P.draw(); }
+$("layer").onclick=e=>{ const b=e.target.closest("[data-layer]"); if(b){ layer=b.dataset.layer; pressed(); legend(); comparePanel(); P.draw(); } };
+const go=pages(["map","waves","past"],id=>{ page=id; if(F<0) return; if(id==="map") draw(); if(id==="waves") bandsPage(); if(id==="past") report(); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&page==="map") tool?setTool(tool):choose(""); }); addEventListener("resize",()=>{ if(page==="map") curves(); if(page==="waves") wave(); });
+title(); pressed(); P.start(); draw();
+</script>
+</body>
+</html>

@@ -6,3 +6,20 @@ device: cpu
 adapt_patches: true
 max_frames: null
 show: false
+
+# The specimen page, <name>_specimen.html (specimen_page.py). Delete this section to skip it.
+page:
+  title: AA5086 aluminium, tensile test 02
+  note: >-
+    Recorded by Baptiste Reyne and Pierre-Yves Manach (2018), https://doi.org/10.5281/zenodo.1312836,
+    CC BY 4.0, turned, cropped and made smaller. The camera's real frame rate and the force are not
+    in this video: only the extension in each frame is measured.
+  scale: 24                    # upper end of the colour scale, percent
+  gauges:                      # on the page from the start, two examples; more are placed there
+    - {name: Last band, kind: area, at: [[0.6, 0.0], [0.8, 1.0]]}          # along, across (0-1)
+    - {name: Left third, kind: extensometer, at: [[0.04, 0.5], [0.33, 0.5]]}
+  bands:                       # a band: places next to each other that grow at once
+    frames: 5                  # growth is taken over this many frames
+    growth: 0.7                # percentage points within them
+    places: 4                  # of the 23 places along the strip
+  embed_mb: 60                 # a larger video is written next to the page
