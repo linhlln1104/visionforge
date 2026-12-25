@@ -32,6 +32,7 @@ opens Gradio. The default output folder is `outputs/video-synopsis/`.
 | `sample_summary.json` | Mode, lengths, speed, cache usage, tracks, reasons for rejected joins and measured label conflicts |
 | `sample_summary.csv` | All reported tracks, gates, source times, missing and possibly partial observations, and replay offsets |
 | `sample_index.csv` | One row per displayed vehicle per replay frame, with its original frame, time and optional `partial` warning. Header only in original mode |
+| `sample_synopsis.html` | The [review page](#the-review-page), one file with both videos in it. Only when there is a composite |
 | `sample_vehicle_22.mp4` | Optional original-view clip made by `--review 22` |
 
 Frame indices start at zero. The first and last frames in the table are inclusive. For any
@@ -52,6 +53,35 @@ road. For a new view, edit them in the app and click **Preview gates** or use th
 python -m core.draw --project video-synopsis
 python projects/video-synopsis/run.py --config my-camera.yaml --source junction.mp4
 ```
+
+## The review page
+
+![The review page: a van in the composite on the left and at its real moment on the right](../../assets/video-synopsis/review.jpg)
+
+A run that makes a composite also writes `<name>_synopsis.html`. It opens with a double click,
+needs no server and works offline.
+
+**Review.** The composite is on the left and the original on the right, held at the real time of the
+chosen vehicle. Click a vehicle in either picture, in the list or on the time line. The page names
+the tracked vehicles that were really there with it at that moment, and *Play this part* runs both
+videos together. On the sample van 22 is next to three cars in the composite; in the original, at
+0:00:36, it is behind the orange truck.
+
+- **Filters**: kind of vehicle, way, and a piece of the original's time, pulled over the time line.
+  Vehicles the filter leaves out disappear from the composite.
+- **Not shown here**: the 3 tracks that are not in the composite, each with a picture and the
+  reason. Truck 21 and car 23 were still in the picture when the recording ended, and car 8 was lost
+  after 0.6 s. Below them are the 8 vehicles that are missing from the composite for 0.2 s or more
+  because they were not found in those frames.
+- **Looked at**: tick a vehicle off. The count is over all 18 tracks, shown or not.
+
+**Case.** Vehicles you added, with your notes, saved as a CSV with the times of the original. For
+each of them the page gives the `run.py --review` command that cuts its part out of the original.
+
+A sign on the composite says all the time that these vehicles were not there together. The page
+does not change the composite: a filter hides vehicles and does not close the gaps they leave.
+Ticks, notes and the case stay in this browser until you save the CSV. A vehicle that was never
+tracked is in neither list.
 
 ## How it works
 
@@ -106,6 +136,7 @@ and output playback use the nominal frame rate. Variable-rate playback is unsupp
 | `synopsis.background_frames` | 30 | Maximum number of background samples |
 | `synopsis.cache_mib` | 256 | Combined crop, mask and background array budget. Model and working memory are separate |
 | `synopsis.frame_limit` / `synopsis.detection_limit` | 6,000 / 24,000 | Maximum frames and detections for analysis |
+| `page.*` | on | The [review page](#the-review-page): `title`, `note`, and `width` (960), `original_width` (640), `fps` (15) and `crf` (29) of its videos. Above `embed_mb` (60) a video is written next to it. `--set page=null` leaves it out |
 
 Exceeding a cache, frame or detection limit discards partial tracks and returns the original
 interval. The scheduler also stops after five million placement and comparison operations.
@@ -223,6 +254,47 @@ tracks have gaps, totalling 118 missing observations. The app returned the origi
 - Redrawing the gates is essential for another camera. We have not tested an independent
   junction. The schedule is greedy and offers no guaranteed compression ratio.
 - Review clips contain the original scene and may show bystanders or plates. Audio is omitted.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Security at a quiet gate or depot | a night of single vehicles is looked through in minutes |
+| Traffic engineers | all journeys of one movement in a row, to see how drivers take the bend |
+| Insurers, accident investigators | find the minute that matters, then work with the original |
+
+**Features a product needs**
+
+1. **Choose before condensing**: only `far` to `side`, only trucks, only 14:00 to 15:00. The
+   [page](#the-review-page) filters the finished composite, which does not make it shorter.
+2. **Click a car in the picture** and the original shows its moment. The [page](#the-review-page)
+   has the first version, without a server.
+3. **Whole nights**, in chapters per hour with a background each, so that dawn does not smear. The
+   default limit of 6,000 frames is over after 3 minutes.
+4. **"Not shown here"**: every incomplete track as a thumbnail beside the synopsis, to be ticked off
+   one by one. On the [page](#the-review-page).
+5. **Notes and cases**: mark a vehicle, write why, export the original clip with its real time. The
+   [page](#the-review-page) saves the list; the clips still need a command each.
+6. **A slider for how crowded the picture may get**, from one vehicle at a time to many.
+
+**Before it can be trusted**
+
+- On the earlier interval 4 of 7 movements were missing from the synopsis, and it saved only 0.60 s.
+  Somebody who trusted it would have missed four vehicles.
+- 12 of the 15 journeys on the sample have gaps, 136 vehicle observations in all.
+- Busy traffic hardly condenses: the sample became 34.5 % shorter. Quiet roads, where the gain
+  should be, have not been tried.
+
+**First pilot.** One gate with little traffic, ten nights. Somebody watches ten hours of the
+original and lists every vehicle. Go on if 98 % are in the synopsis or the "not shown" list and the
+review takes a quarter of the time; stop if vehicles are in neither on two nights.
+
+**Check first.** The picture shows cars together that never met. Print "composite" on every frame
+and never hand it over as evidence. The review clips are the real scene, with bystanders and plates,
+and need the same care as the recording.
 
 ## Sample video
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import gradio as gr
 from pipeline import SynopsisConfig, SynopsisPipeline, coverage_message, write_review
 
 from core.annotate import draw_polygons
-from core.app import launch, preview_frame, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, run_upload, to_rgb
 from core.config import load_config
 from core.models import build_segmenter
 from core.turning import gates_to_yaml, parse_gates
@@ -47,6 +48,8 @@ def analyse(video: str | None, text: str, limit: float, gap: int, progress=gr.Pr
         raise gr.Error("Choose a video first.")
     settings = DEFAULTS.synopsis.model_copy(update={"gap_px": int(gap)})
     cfg = DEFAULTS.model_copy(update={"gates": gates_for(text), "synopsis": settings})
+    if cfg.page and not filecmp.cmp(video, DEFAULTS.source, shallow=False):
+        cfg.page = cfg.page.model_copy(update={"title": "", "note": ""})  # about the sample
     progress(0, desc="Loading model")
     pipe = SynopsisPipeline(cfg, detector())
     result = run_upload(pipe, video, max_seconds=limit, progress=progress)
@@ -65,8 +68,10 @@ def analyse(video: str | None, text: str, limit: float, gap: int, progress=gr.Pr
     files = [result.summary_path, result.table_path, *result.extras.values()]
     state = {"path": video, "folder": str(result.video_path.parent), "rows": rows,
              "length": result.frames}
+    page = result.extras.get("review page")
     return (str(result.video_path), message, data, [str(path) for path in files], state,
-            gr.update(choices=choices, value=None, interactive=bool(rows)), None)
+            gr.update(choices=choices, value=None, interactive=bool(rows)), None,
+            page_frame(page, "Synopsis review", 900) if page else "")
 
 
 def original_window(key, state):
@@ -115,13 +120,18 @@ def build_demo() -> gr.Blocks:
                 original = gr.Video(label="Original view with up to 1 s of context on each side",
                                     interactive=False)
         table = gr.Dataframe(label="Vehicle index including unfinished tracks", interactive=False)
-        files = gr.File(label="Summary and frame index", interactive=False)
+        files = gr.File(label="Summary, frame index and review page", interactive=False)
+        gr.Markdown("## The review page\nThe composite next to the original, when there is a "
+                    "composite. The same page is in the files as `..._synopsis.html`: there it "
+                    "also keeps the case.")
+        page = gr.HTML()
         gr.Examples(examples=[[str(DEFAULTS.source), GATES]], inputs=[video, text],
                     label="Sample recording and gates")
         show.click(preview, inputs=[video, text], outputs=zones, api_visibility="private")
         reset.click(lambda: GATES, outputs=text, api_visibility="private")
         run.click(analyse, [video, text, limit, gap],
-                  [result, message, table, files, state, choice, original], api_name="analyse")
+                  [result, message, table, files, state, choice, original, page],
+                  api_name="analyse")
         choice.input(original_window, [choice, state], original, api_visibility="private")
     return demo
 

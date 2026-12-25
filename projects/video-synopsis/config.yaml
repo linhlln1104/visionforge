@@ -39,3 +39,18 @@ synopsis:
   cache_mib: 256          # source crops, binary masks and background samples
   frame_limit: 6000       # longer files revert to original timing
   detection_limit: 24000  # maximum detections submitted to the tracker
+
+# The review page, <name>_synopsis.html (synopsis_page.py): the composite next to the original,
+# with every vehicle, what was left out and a case list. Delete this section to skip it.
+page:
+  title: A T-junction, 40 seconds in 26
+  note: >-
+    From "Gau-Bischofsheim - Eine Minute an der L 415" by ManuelB701, CC0 1.0,
+    https://commons.wikimedia.org/wiki/File:Gau-Bischofsheim_-_Eine_Minute_an_der_L_415.webm. The
+    composite puts vehicles from different moments into one picture. What happened between them is
+    only in the original.
+  width: 960                   # of the composite in the page
+  original_width: 640
+  fps: 15
+  crf: 29
+  embed_mb: 60                 # a larger video is written next to the page

@@ -17,7 +17,12 @@ def main() -> None:
     parser.add_argument("--review", type=int, metavar="ID",
                         help="also extract the original interval for this vehicle")
     args = parser.parse_args()
-    config = load_config(args.config, SynopsisConfig, overrides_from_args(args))
+    overrides = overrides_from_args(args)
+    config = load_config(args.config, SynopsisConfig, overrides)
+    if args.source and config.page:  # title and note are about the sample
+        for field in ("title", "note"):
+            if f"page.{field}" not in overrides:
+                setattr(config.page, field, "")
     if isinstance(config.source, LiveSource):
         parser.error("Video synopsis requires a local video file")
     print("Use a fixed frame rate. The replay is timed in frames at the source's nominal fps.")
@@ -35,6 +40,8 @@ def main() -> None:
             parser.error(f"Vehicle #{args.review} is absent from this run")
         dest = config.output_dir / f"{config.source.stem}_vehicle_{args.review}.mp4"
         print("Review", write_review(config.source, row, result.frames, dest))
+    if "review page" in result.extras:
+        print(f"open  {result.extras['review page']}")
 
 
 if __name__ == "__main__":

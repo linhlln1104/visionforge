@@ -21,6 +21,7 @@ from logic import (
     schedule,
 )
 from pydantic import Field, field_validator
+from synopsis_page import SynopsisPage, SynopsisRecorder
 
 from core.config import PolygonConfig, ProjectConfig, StrictModel
 from core.models import Segmenter, build_segmenter
@@ -54,6 +55,8 @@ class SynopsisConfig(ProjectConfig):
     gates: list[PolygonConfig] = Field(min_length=2)
     turning: TurningConfig = Field(default_factory=TurningConfig)
     synopsis: SynopsisSettings = Field(default_factory=SynopsisSettings)
+    page: SynopsisPage | None = None
+    """Also write the review page, ``<stem>_synopsis.html`` (``synopsis_page.py``)."""
 
     @field_validator("gates")
     @classmethod
@@ -87,6 +90,8 @@ class SynopsisPipeline(OfflinePipeline):
         if self.config.max_frames:
             n = min(n, self.config.max_frames)
         self.step = max(1, n // self.settings.background_frames)
+        self.recorder = (None if self.config.page is None
+                         else SynopsisRecorder(self.config.page, info))
 
     def _abort(self, reason: str) -> None:
         self.plan = Plan(reason=reason)
@@ -109,6 +114,8 @@ class SynopsisPipeline(OfflinePipeline):
             self._abort("frame_limit")
             return
         self.times.append(time_s)
+        if self.recorder is not None:
+            self.recorder.observe(frame, index)
         if index % self.step == 0 and len(self.backgrounds) < self.settings.background_frames:
             if not self._reserve(frame.nbytes):
                 return
@@ -199,6 +206,8 @@ class SynopsisPipeline(OfflinePipeline):
                 offset = self.plan.offsets[key]
                 row.update(replay_start=patches[0].source - offset,
                            replay_end=patches[-1].source - offset, offset_frames=offset)
+        if self.recorder is not None and self.plan.composite:
+            self.recorder.keep(self.crops, [row["vehicle"] for row in self.rows])
         self.crops.clear()  # plan keeps only the crops used for the composite
 
     def render(self, source: Path) -> Iterator[np.ndarray]:
@@ -211,8 +220,10 @@ class SynopsisPipeline(OfflinePipeline):
         self.backgrounds.clear()
         n = self.plan.frames
         for i in range(n):
-            yield compose(bg, self.plan.slots.get(i, []), i, n, self.frames,
-                          self.info.fps, self.times, self.layout)
+            slot = self.plan.slots.get(i, [])
+            if self.recorder is not None:
+                self.recorder.replay(bg, slot, i)
+            yield compose(bg, slot, i, n, self.frames, self.info.fps, self.times, self.layout)
 
     def summary(self) -> dict:
         plan = self.plan
@@ -249,7 +260,8 @@ class SynopsisPipeline(OfflinePipeline):
         return self.rows
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """Exact reverse lookup. Omit dropped frames, missing observations and fallback tracks."""
+        """Exact reverse lookup. Omit dropped frames, missing observations and fallback tracks.
+        With a composite and a ``page:`` section also the review page."""
         path = output_dir / f"{stem}_index.csv"
         with path.open("w", newline="", encoding="utf-8") as handle:
             writer = csv.writer(handle)
@@ -259,7 +271,13 @@ class SynopsisPipeline(OfflinePipeline):
                     for key, patch in slot:
                         writer.writerow([i, round(i / self.info.fps, 4), key, patch.source,
                                          round(self.times[patch.source], 4), patch.partial])
-        return {"frame index": path}
+        if self.recorder is None or not self.plan.composite:
+            return {"frame index": path}
+        written = self.recorder.write(output_dir / f"{stem}_synopsis.html", self.rows, self.plan,
+                                      self.frames)
+        names = {"page": "review page", "video": "review page video",
+                 "original": "review page original"}
+        return {"frame index": path, **{names[key]: file for key, file in written.items()}}
 
 
 def coverage_message(summary: dict) -> str:

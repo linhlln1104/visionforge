@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synopsis review</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+#now::before{content:"Replay ";color:var(--soft);font-weight:500;font-size:14px}
+.duo{height:100%;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.right{border-left:1px solid var(--edge);background:var(--panel);display:flex;flex-direction:column;min-height:0;min-width:0}
+.real{position:relative;background:var(--well);aspect-ratio:16/9;flex:none} .real canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.sign{position:absolute;left:12px;top:12px;border-radius:8px;padding:5px 12px;font-weight:600;pointer-events:none;max-width:calc(100% - 24px)} .stage .sign{background:var(--pink);color:#1c030b} .real .sign{background:var(--sky);color:#04121d}
+.under{flex:1;min-height:0;overflow-y:auto} .card{flex:none}
+.time{border-top:1px solid var(--edge);padding:10px 14px 8px;background:var(--panel)} .time .filters{margin:0 0 6px;gap:8px 10px} .time select{padding:4px 8px} .time button{padding:3px 12px}
+.lanes{position:relative} .lanes svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair;user-select:none} .lanes [data-i]{cursor:pointer}
+.card{padding:12px 16px;border-bottom:1px solid var(--edge)} .card h2{font-size:18px;margin:0;display:flex;align-items:center;gap:8px} .card h2 span{font-weight:500;font-size:14px;color:var(--soft)} .card h2 .x{margin-left:auto;font-size:14px;font-weight:400;padding:3px 13px} .card p{margin:4px 0 0} .card b{color:var(--ink);font-weight:600}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} .stack input{flex:1;min-width:140px}
+.tabs{display:flex;gap:4px;padding:9px 14px;border-bottom:1px solid var(--edge);position:sticky;top:0;background:var(--panel);z-index:2} .tabs button{padding:4px 13px}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:none;padding:7px 16px;white-space:normal} .item{scroll-margin:52px 0 0} .item:hover,.item[aria-current=true]{background:var(--raise)!important} .item b{color:var(--ink);font-weight:600} .item small{color:var(--soft);font-size:13px;display:block} .item .grow{flex:1;min-width:0} .item .t{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap} .item .t small{font-weight:400}
+.item img,.item i.none,td img{width:64px;height:40px;border-radius:5px;object-fit:cover;background:var(--well);flex:none;display:block}
+.tag{display:inline-block;background:var(--violet);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;font-weight:600;margin-left:6px} .tag.ok{background:var(--edge);color:var(--soft)}
+.sub{padding:10px 16px;color:var(--soft);font-size:13px;margin:0} .warn{color:var(--pink)}
+td input{width:100%;min-width:180px} td img{width:96px;height:60px}
+code{font:13px ui-monospace,Consolas,monospace;color:var(--ink);background:var(--well);border:1px solid var(--edge);border-radius:6px;padding:3px 8px;display:inline-block;overflow-wrap:anywhere}
+@media (max-width:960px){ .duo{display:flex;flex-direction:column;height:auto} .view,.right{display:contents} .stage{order:1;height:auto;aspect-ratio:16/9;min-height:0} .real{order:2;border-top:1px solid var(--edge)} .card{order:3;border-top:1px solid var(--edge)} .time{order:4} .under{order:5;overflow:visible} .sign{font-size:12px;padding:3px 8px;left:8px;top:8px} }
+</style>
+</head>
+<body>
+<header><h1>Synopsis review<i>.</i></h1>
+  <nav><button data-go="review" aria-current="page">Review</button><button data-go="case">Case <span id="case-n"></span></button></nav>
+  <span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="review" class="duo">
+    <div class="view"><div class="stage" id="stage"><div class="sign">Composite: these vehicles were not here together</div></div>
+      <div class="time"><div class="filters"><select id="f-kind" aria-label="Kind of vehicle"></select><select id="f-way" aria-label="Way"></select><span class="muted" id="f-text"></span><button id="f-clear">Show all</button><span class="x muted" id="seen-n"></span></div>
+        <div class="lanes"><svg id="lanes" role="img" aria-label="Every vehicle at its time in the original recording"></svg></div></div></div>
+    <div class="right"><div class="real" id="real"><canvas aria-label="The original recording at the time of the chosen vehicle"></canvas><div class="sign" id="real-sign"></div></div>
+      <div class="card" id="card"></div><div class="under"><div class="tabs" id="tabs"></div><div id="list"></div></div></div>
+  </div>
+  <div id="case" class="page" hidden>
+    <div class="filters"><span class="muted">Times are those of the original recording.</span><button id="csv" class="x go">Save the case as CSV</button></div>
+    <div class="cols"><div class="wrap"><table><thead><tr><th></th><th>Vehicle</th><th>Way</th><th>In the original</th><th>In the composite</th><th>Note</th><th></th></tr></thead><tbody id="case-rows"></tbody></table></div>
+      <div class="plot"><h2>The original part as a video</h2><p style="margin:0 0 8px">This cuts the vehicle's time out of the recording, with a second before and after. For a video of your own, add its <span style="white-space:nowrap">--source</span> again.</p><code id="cut"></code></div></div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by synopsis_page.py
+/*PLAYER.JS*/
+const VIOLET="#6f45f2", LIGHT="#a58ef9", SKY="#45a5e0", PINK="#f8608d", INK="#f1eefb", MUTE="#6d6880", W=DATA.width, H=DATA.height, ALL=DATA.vehicles, SHOWN=ALL.filter(c=>c.offset!==null), LEFT=ALL.filter(c=>c.offset===null), get=id=>ALL.find(c=>c.id===+id);
+const store=memory("synopsis:"+DATA.key), E=store.all; E.case??=[]; E.notes??={}; E.seen??={}; E.case=E.case.filter(get);
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1), title=c=>`${cap(c.kind)} ${c.id}`, secs=f=>`${(f/DATA.source_fps).toFixed(1)} s`, many=(n,a,b)=>`${n} ${n===1?a:b||a+"s"}`, way=c=>c.origin&&c.destination?`${c.origin} to ${c.destination}`:c.origin?`from ${c.origin}`:c.destination?`to ${c.destination}`:"way unknown";
+const WHY={in_progress:"Still in the picture when the recording ended",never_left:"Came in, then was lost before it left",never_entered:"First seen in the middle, then left",inside_only:"Seen only in the middle"};
+const why=c=>`${WHY[c.status]||"No complete journey"}, seen for ${secs(c.last-c.first+1)}`;
+for(const c of ALL){ c.url=pictureUrl(c.picture); c.at=new Map(c.places.map(p=>[p[0],p])); }
+const back=new Image(); back.onload=()=>P.draw(); back.src=pictureUrl(DATA.background);
+
+/* ---- filters: kind, way, and a piece of the original's time ---- */
+let kind="", route="", span=null, sel=(SHOWN[0]||ALL[0])?.id, tab="shown", page="review", pull=null;
+const on=c=>(!kind||c.kind===kind)&&(!route||way(c)===route)&&(!span||c.to>=span[0]&&c.from<=span[1]), filtered=()=>kind||route||span;
+const options=(id,first,values)=>$(id).innerHTML=`<option value="">${first}</option>`+[...new Set(values)].sort().map(v=>`<option value="${esc(v)}">${esc(cap(v))}</option>`).join("");
+options("f-kind","All kinds",ALL.map(c=>c.kind)); options("f-way","All ways",ALL.map(way));
+
+/* ---- the composite. A vehicle the filter leaves out is covered with the empty road ---- */
+const replayFrame=()=>Math.round(P.v*DATA.fps)*DATA.every, placeIn=c=>c.offset===null?null:c.at.get(replayFrame()+c.offset);
+const marks=(p,c,q,k,colour,strong)=>p.corners(q.slice(1,5).map(v=>v*k),colour,strong);
+const P=player({data:DATA,clip:CLIP,label:"The composite. Click a vehicle to see its real moment next to it.",leap:2,speeds:[.5,1,2,4],speed:1,
+  jump:["Next vehicle",()=>{ const l=SHOWN.filter(on); if(!l.length) return null; choose(l[(l.findIndex(c=>c.id===sel)+1)%l.length].id); return null; }], tick(){},
+  pick(q){ for(const c of SHOWN) if(on(c)){ const b=placeIn(c); if(b&&q[0]>=b[1]-3&&q[0]<=b[3]+3&&q[1]>=b[2]-3&&q[1]<=b[4]+3) return c.id; } return null; },
+  name:id=>`${title(get(id))}, really at ${hms(realTime(get(id)))}`, choose(id){ if(id!==null) choose(id,false); },
+  paint(p){ const c=p.ctx; if(filtered()&&back.complete) for(const v of SHOWN){ const b=placeIn(v); if(!b||on(v)) continue; const m=3, x=Math.max(0,b[1]-m), y=Math.max(0,b[2]-m), w=Math.min(W,b[3]+m)-x, h=Math.min(H,b[4]+m)-y, [sx,sy]=p.scr([x,y]); c.drawImage(back,x,y,w,h,sx,sy,w*p.view.k,h*p.view.k); }
+    for(const v of [...SHOWN].sort((a,b)=>(a.id===sel)-(b.id===sel))){ const b=placeIn(v); if(!b||!on(v)) continue; const own=v.id===sel, colour=own?INK:LIGHT; p.corners(b.slice(1,5),colour,own||p.hover===v.id); if(p.cw<560&&!own) continue; const [x,y]=p.scr([(b[1]+b[3])/2,b[2]]); p.pill(`${v.id}   ${hms(realTime(v))}`,x,y-6,colour,"#0b0814",own); }
+    follow(); },
+  strip(X){ const l=pack(SHOWN.map(c=>({c,a:(c.first-c.offset)/DATA.source_fps,b:(c.last-c.offset)/DATA.source_fps}))), h=28/l.n; return l.map(({c,a,b,k})=>`<rect x="${X(a).toFixed(1)}" width="${Math.max(2,X(b)-X(a)).toFixed(1)}" y="${(k*h+.6).toFixed(1)}" height="${Math.max(1.5,h-1.2).toFixed(1)}" rx="1.5" fill="${c.id===sel?INK:VIOLET}" opacity="${c.id===sel?1:on(c)?.75:.15}"/>`).join(""); }});
+/* bars that overlap in time go below each other */
+function pack(list){ const ends=[]; for(const q of list.sort((a,b)=>a.a-b.a)){ let k=ends.findIndex(e=>e<=q.a); if(k<0) k=ends.length; ends[k]=q.b; q.k=k; } list.n=Math.max(1,ends.length); return list; }
+const realTime=c=>Math.min(c.last,Math.max(c.first,replayFrame()+(c.offset||0)))/DATA.source_fps;
+
+/* ---- the original, held at the chosen vehicle's real time ---- */
+const real=document.createElement("video"), sheet=$("real").querySelector("canvas"), pen=sheet.getContext("2d"); real.muted=true; real.playsInline=true; real.preload="auto"; let alone=false, hot=[];
+real.src=DATA.original.startsWith("file:")?DATA.original.slice(5):URL.createObjectURL(new Blob([Uint8Array.from(atob(DATA.original),c=>c.charCodeAt(0))],{type:"video/mp4"}));
+/* alone: a vehicle that is not in the composite plays in the original only */
+function follow(){ const c=get(sel); if(!c||real.readyState<1||alone) return; if(c.offset===null){ if(real.paused===false) real.pause(); return; } const f=replayFrame()+c.offset, inside=f>=c.first&&f<=c.last, want=realTime(c)+.5/DATA.fps;
+  if(inside&&!P.video.paused){ real.playbackRate=P.video.playbackRate; if(real.paused) real.play().catch(()=>{}); if(Math.abs(real.currentTime-want)>.2) real.currentTime=want; }
+  else { if(!real.paused) real.pause(); if(!real.seeking&&Math.abs(real.currentTime-want)>.02) real.currentTime=want; else sheetDraw(); } }
+const show=t=>{ alone=false; real.pause(); real.currentTime=t+.5/DATA.fps; };
+real.addEventListener("seeked",()=>{ sheetDraw(); follow(); }); real.addEventListener("loadeddata",()=>{ get(sel)?.offset===null?show(get(sel).from):follow(); });
+if(real.requestVideoFrameCallback){ const f=()=>{ sheetDraw(); real.requestVideoFrameCallback(f); }; real.requestVideoFrameCallback(f); } else real.addEventListener("timeupdate",()=>sheetDraw());
+const originalFrame=()=>Math.min(Math.ceil(DATA.length*DATA.fps)-1,Math.floor(real.currentTime*DATA.fps+1e-3))*DATA.every;
+let there="";
+function sheetDraw(){ const r=$("real").getBoundingClientRect(), d=devicePixelRatio||1; if(!r.width||real.readyState<2) return; if(sheet.width!==Math.round(r.width*d)||sheet.height!==Math.round(r.height*d)){ sheet.width=Math.round(r.width*d); sheet.height=Math.round(r.height*d); }
+  const f=originalFrame(), own=get(sel), k=Math.min(r.width/W,r.height/H), x0=(r.width-W*k)/2, y0=(r.height-H*k)/2; pen.setTransform(d,0,0,d,0,0); pen.fillStyle="#030206"; pen.fillRect(0,0,r.width,r.height); pen.drawImage(real,x0,y0,W*k,H*k); hot=[];
+  for(const c of ALL){ const b=c.at.get(f); if(!b) continue; const q=[x0+b[1]*k,y0+b[2]*k,x0+b[3]*k,y0+b[4]*k], me=c===own; hot.push([c.id,...q]); for(const [w,s] of [[me?5:3.5,"rgba(0,0,0,.55)"],[me?3:1.6,me?INK:SKY]]){ pen.lineWidth=w; pen.strokeStyle=s; pen.strokeRect(q[0],q[1],q[2]-q[0],q[3]-q[1]); } pen.font="600 12.5px Inter,'Segoe UI',system-ui,sans-serif"; const t=String(c.id), w=pen.measureText(t).width+10, y=Math.max(2,q[1]-20), x=Math.max(2,Math.min(r.width-w-2,(q[0]+q[2]-w)/2)); pen.fillStyle=me?INK:SKY; pen.beginPath(); pen.roundRect(x,y,w,17,4); pen.fill(); pen.fillStyle="#0b0814"; pen.textBaseline="middle"; pen.textAlign="left"; pen.fillText(t,x+5,y+9); }
+  $("real-sign").textContent=`Original at ${hms(f/DATA.source_fps)}`; const others=ALL.filter(c=>c!==own&&c.at.has(f)), text=others.length?`Really there with it now: ${others.map(c=>`${c.kind} ${c.id}`).join(", ")}.`:"No other tracked vehicle was there with it now."; if(text!==there){ there=text; if($("there")) $("there").textContent=text; } cursor(f/DATA.source_fps);
+  if(alone&&own&&f>=own.last){ alone=false; real.pause(); } }
+sheet.onclick=e=>{ const r=sheet.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, h=hot.filter(q=>x>=q[1]-3&&x<=q[3]+3&&y>=q[2]-3&&y<=q[4]+3).sort((a,b)=>(a[3]-a[1])*(a[4]-a[2])-(b[3]-b[1])*(b[4]-b[2]))[0]; if(h) choose(h[0]); };
+
+/* ---- choosing and playing ---- */
+/* seek: go to the vehicle in the composite; a vehicle clicked in the picture is already there */
+function choose(id,seek=true){ sel=id; const c=get(id); alone=false; if(c.offset===null){ P.video.pause(); show((c.from+c.to)/2); tab="left"; } else { if(tab==="left") tab="shown"; if(seek) P.seek(((c.first+c.last)/2-c.offset)/DATA.source_fps); } draw(); document.querySelector("#list [aria-current=true]")?.scrollIntoView({block:"nearest"}); }
+let stopAt=null;
+function playPart(c){ if(c.offset===null){ P.video.pause(); real.currentTime=c.from+.5/DATA.fps; real.playbackRate=+$("speed").value; alone=true; real.play(); return; } P.seek((c.first-c.offset)/DATA.source_fps); P.video.addEventListener("seeked",()=>{ stopAt=(c.last-c.offset)/DATA.source_fps; $("play").click(); },{once:true}); }
+P.video.addEventListener("timeupdate",()=>{ if(stopAt!==null&&P.video.currentTime>=stopAt-.05){ stopAt=null; P.video.pause(); } }); P.video.addEventListener("seeking",()=>stopAt=null);
+
+/* ---- the original's time line: click a bar, or pull over a piece of time ---- */
+let TX=null, TH=0;
+function lanes(){ const v=$("lanes"), a=pack(SHOWN.map(c=>({c,a:c.from,b:c.to+.15}))), b=pack(LEFT.map(c=>({c,a:c.from,b:c.to+.15}))), bh=Math.max(9,Math.min(17,Math.floor(112/(a.n+b.n)))), top=2, gap=LEFT.length?7:0, h=top+(a.n+(LEFT.length?b.n:0))*bh+gap+18, w=svgBox(v,h), X=t=>4+(w-8)*t/DATA.length; TX=X; TH=h-16;
+  const bar=(q,y,left)=>{ const c=q.c, x=X(c.from), wd=Math.max(3,X(c.to)-x), me=c.id===sel; return `<g data-i="${c.id}" opacity="${on(c)?1:.2}"><rect x="${x}" width="${wd}" y="${y}" height="${bh-2}" rx="3" fill="${me?INK:left?"#181229":VIOLET}" ${left&&!me?`stroke="${PINK}" stroke-dasharray="3 2"`:""} opacity="${E.seen[c.id]&&!me?.5:1}"/>${bh>11&&wd>18?`<text x="${x+5}" y="${y+bh/2+3}" font-size="11" fill="${me?"#0b0814":INK}">${c.id}${E.case.includes(c.id)?" ●":""}</text>`:""}</g>`; };
+  v.innerHTML=`<g font-family="Inter,Segoe UI,sans-serif"><rect x="4" y="0" width="${w-8}" height="${TH}" fill="#0a0713"/>${span?`<rect x="${X(span[0])}" width="${X(span[1])-X(span[0])}" y="0" height="${TH}" fill="rgba(69,165,224,.2)" stroke="${SKY}"/>`:""}${a.map(q=>bar(q,top+q.k*bh,false)).join("")}${b.map(q=>bar(q,top+a.n*bh+gap+q.k*bh,true)).join("")}<line id="cursor" y1="0" y2="${TH}" stroke="${SKY}" stroke-width="2"/></g><g font-size="11" fill="#9890b4" font-family="Inter,Segoe UI,sans-serif">${recording([[0,DATA.length,0]]).axis(X,h-3,0,DATA.length,w<560?4:8)}</g>`; cursor(originalFrame()/DATA.source_fps); }
+function cursor(t){ const l=$("cursor"); if(l&&TX){ l.setAttribute("x1",TX(t)); l.setAttribute("x2",TX(t)); } }
+{ const v=$("lanes"), time=e=>{ const r=v.getBoundingClientRect(); return Math.min(DATA.length,Math.max(0,(e.clientX-r.left-4)/(r.width-8)*DATA.length)); };
+  hoverable(v,i=>`${title(get(i))}, ${way(get(i))}, ${hms(get(i).from)} to ${hms(get(i).to)}${get(i).offset===null?", not in the composite":""}`); const tipMove=v.onpointermove;
+  v.onpointerdown=e=>{ pull={t:time(e),x:e.clientX,i:e.target.closest("[data-i]")?.dataset.i,far:false}; v.setPointerCapture(e.pointerId); }; v.onpointermove=e=>{ if(!pull){ tipMove(e); return; } if(Math.abs(e.clientX-pull.x)>5) pull.far=true; if(pull.far){ const t=time(e); span=[Math.min(t,pull.t),Math.max(t,pull.t)]; draw(); } };
+  v.onpointerup=()=>{ const p=pull; pull=null; if(p?.far) refilter(); else if(p?.i!==undefined) choose(+p.i); }; v.onpointercancel=()=>pull=null; }
+
+/* ---- lists ---- */
+const keep=()=>{ store.keep(); draw(); }, marksOf=c=>`${E.case.includes(c.id)?'<span class="tag">Case</span>':""}${E.seen[c.id]?'<span class="tag ok">Looked at</span>':""}`;
+const item=(c,small)=>`<button class="item" data-i="${c.id}" aria-current="${c.id===sel}">${c.url?`<img src="${c.url}" alt="">`:'<i class="none"></i>'}<span class="grow"><b>${esc(title(c))}</b>${marksOf(c)}<small>${small}</small></span><span class="t">${hms(c.from)}<small>to ${hms(c.to)}</small></span></button>`;
+function draw(){ card(); const l=SHOWN.filter(on), m=LEFT.filter(on), seen=ALL.filter(c=>E.seen[c.id]).length;
+  $("tabs").innerHTML=[["shown",`In the composite ${l.length}`],["left",`Not shown here ${m.length}`]].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${tab===k}">${t}</button>`).join("");
+  $("list").innerHTML=tab==="shown"?l.map(c=>item(c,esc(way(c))+(c.hidden?`, partly hidden ${secs(c.hidden)}`:""))).join("")||'<p class="sub">No vehicle fits the filter.</p>':leftList(m);
+  $("f-kind").value=kind; $("f-way").value=route; $("f-clear").disabled=!filtered(); $("f-text").textContent=span?`${hms(span[0])} to ${hms(span[1])}`:"Pull over the time line to pick a time"; $("seen-n").textContent=`Looked at ${seen} of ${ALL.length}`; $("case-n").textContent=E.case.length||""; lanes(); P.strip(); P.draw(); sheetDraw(); if(page==="case") casePage(); }
+/* a vehicle in the composite still misses the moments in which it was not found */
+function leftList(m){ const gaps=SHOWN.filter(c=>on(c)&&c.missing/DATA.source_fps>=.2).sort((a,b)=>b.missing-a.missing);
+  return `${m.map(c=>item(c,`<span class="warn">${esc(why(c))}</span>`)).join("")||`<p class="sub">Every tracked vehicle${filtered()?" of this filter":""} is in the composite.</p>`}${gaps.length?`<p class="sub">In the composite, but with moments missing where the vehicle was not found:</p>${gaps.map(c=>item(c,`missing for ${secs(c.missing)} of ${secs(c.last-c.first+1)}`)).join("")}`:""}<p class="sub">A vehicle that was never tracked is in neither list. One that stood still all the time is part of the background.</p>`; }
+function card(){ const c=get(sel), box=$("card"); if(!c){ box.innerHTML='<p class="muted">No vehicle was tracked.</p>'; return; } const inCase=E.case.includes(c.id);
+  box.innerHTML=`<h2>${esc(title(c))} <span>${esc(way(c))}</span><button class="x" data-seen aria-pressed="${!!E.seen[c.id]}">Looked at</button></h2>
+    <p>Really there <b>${hms(c.from)} to ${hms(c.to)}</b>${c.offset===null?`, <span class="warn">not in the composite</span>`:`, in the composite ${hms((c.first-c.offset)/DATA.source_fps)} to ${hms((c.last-c.offset)/DATA.source_fps)}`}</p>
+    ${c.offset===null?`<p class="warn">${esc(why(c))}</p>`:""}<p class="muted"><span id="there">${esc(there)}</span>${c.hidden?` Partly hidden for ${secs(c.hidden)}.`:""}${c.ids.includes("+")?` Lost and found again: joined from tracks ${esc(c.ids.replaceAll("+"," and "))}.`:""}</p>
+    <div class="stack"><button class="go" data-play>Play this part</button><button data-case aria-pressed="${inCase}">${inCase?"In the case":"Add to the case"}</button>${inCase?`<input id="note" maxlength="160" value="${esc(E.notes[c.id]||"")}" placeholder="Note" aria-label="Note on this vehicle">`:""}</div>`; }
+function toggleCase(id){ E.case=E.case.includes(id)?E.case.filter(q=>q!==id):[...E.case,id]; keep(); }
+$("card").onclick=e=>{ const c=get(sel); if(e.target.closest("[data-play]")) playPart(c); if(e.target.closest("[data-case]")) toggleCase(c.id); if(e.target.closest("[data-seen]")){ if(E.seen[c.id]) delete E.seen[c.id]; else E.seen[c.id]=true; keep(); } };
+const noted=(id,v)=>{ v=v.trim(); if(v) E.notes[id]=v; else delete E.notes[id]; store.keep(); };
+$("card").addEventListener("change",e=>{ if(e.target.id==="note") noted(sel,e.target.value); });
+$("list").onclick=e=>{ const b=e.target.closest("[data-i]"); if(b){ const t=tab; choose(+b.dataset.i); if(t!==tab){ tab=t; draw(); } } }; $("tabs").onclick=e=>{ const t=e.target.closest("[data-tab]"); if(t){ tab=t.dataset.tab; draw(); } };
+/* the chosen vehicle is always one the filter shows */
+const refilter=()=>{ const c=get(sel), first=[...SHOWN,...LEFT].find(on); if(c&&!on(c)&&first) choose(first.id); else draw(); };
+$("f-kind").onchange=e=>{ kind=e.target.value; refilter(); }; $("f-way").onchange=e=>{ route=e.target.value; refilter(); }; $("f-clear").onclick=()=>{ kind=route=""; span=null; draw(); };
+
+/* ---- the case ---- */
+const caseList=()=>E.case.map(get).sort((a,b)=>a.from-b.from);
+function casePage(){ const l=caseList(); $("case-rows").innerHTML=l.map(c=>`<tr><td>${c.url?`<img src="${c.url}" alt="">`:""}</td><td><b style="color:var(--ink)">${esc(title(c))}</b></td><td>${esc(way(c))}</td><td>${hms(c.from)} to ${hms(c.to)}</td><td>${c.offset===null?"not shown":`${hms((c.first-c.offset)/DATA.source_fps)} to ${hms((c.last-c.offset)/DATA.source_fps)}`}</td><td><input data-note="${c.id}" maxlength="160" value="${esc(E.notes[c.id]||"")}" placeholder="Note" aria-label="Note on ${esc(title(c))}"></td><td><button data-show="${c.id}">Show</button> <button data-out="${c.id}">Take out</button></td></tr>`).join("")||'<tr><td colspan="7" class="muted">Nothing here yet. Choose a vehicle on the review page and add it to the case.</td></tr>';
+  $("csv").disabled=!l.length; $("cut").innerHTML=(l.length?l:[get(sel)]).filter(Boolean).map(c=>`python projects/video-synopsis/run.py --review ${c.id}`).join("<br>"); }
+$("case-rows").onclick=e=>{ const s=e.target.closest("[data-show]"), o=e.target.closest("[data-out]"); if(s){ go("review"); choose(+s.dataset.show); } if(o) toggleCase(+o.dataset.out); }; $("case-rows").addEventListener("change",e=>{ if(e.target.dataset.note) noted(e.target.dataset.note,e.target.value); });
+const at=f=>(f/DATA.source_fps).toFixed(2);
+const caseTable=()=>[["vehicle","class","from","to","status","original_first_s","original_last_s","composite_first_s","composite_last_s","partly_hidden_s","missing_s","note"],...caseList().map(c=>[c.id,c.kind,c.origin,c.destination,c.status,c.from.toFixed(2),c.to.toFixed(2),c.offset===null?"":at(c.first-c.offset),c.offset===null?"":at(c.last-c.offset),at(c.hidden),at(c.missing),E.notes[c.id]||""])];
+$("csv").onclick=()=>saveCsv("case.csv",caseTable());
+
+/* ---- shell ---- */
+const go=pages(["review","case"],id=>{ page=id; if(id==="case"){ P.video.pause(); real.pause(); casePage(); } $("bar").hidden=id!=="review"; if(id==="review") draw(); });
+addEventListener("resize",()=>{ if(page==="review"){ lanes(); sheetDraw(); } });
+DATA.start=SHOWN.length?((SHOWN[0].first+SHOWN[0].last)/2-SHOWN[0].offset)/DATA.source_fps:0; P.start(); draw();
+</script>
+</body>
+</html>
