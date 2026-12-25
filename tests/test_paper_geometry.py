@@ -155,5 +155,6 @@ def test_webcam_bounds_dimensions_and_checks_previous_orientation():
 def test_camera_registers_the_browser_callback():
     app = load_project_module("paper-geometry", "app")
     demo = app.build_demo()
-    [view] = [b for b in demo.blocks.values() if isinstance(b, app.gr.HTML)]
+    views = [b for b in demo.blocks.values() if isinstance(b, app.gr.HTML)]
+    [view] = [b for b in views if b.server_fns]  # the other one shows the lesson
     assert app.camera_frame in view.server_fns

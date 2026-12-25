@@ -16,6 +16,12 @@ RED = (125, 136, 255)
 AA = cv2.LINE_AA
 
 
+def on_marker(points):
+    """From the unit cube to marker widths: the cube stands centred on the marker, with an edge
+    of 1.8 marker widths."""
+    return (points - (0.5, 0.5, 0)) * 1.8
+
+
 def label(img, x, y, text, scale=0.53, color=LIGHT, weight=1):
     cv2.putText(img, text, (x, y), 0, scale, color, weight, AA)
 
@@ -74,7 +80,7 @@ def preview(image, sample, camera, marker_id, level, *, live=False):
     p = np.rint(center * (width / w, height / h) + (x, y)).astype(int)
     cv2.circle(board, p, 11, MINT, 2, AA)
 
-    world = (np.vstack([POINTS, xyz]) - (0.5, 0.5, 0)) * 1.8
+    world = on_marker(np.vstack([POINTS, xyz]))
     xy = cv2.projectPoints(world, *sample.view, camera, None)[0].reshape(-1, 2)
     # Keep all projected corners inside the magnifier, even when the cube tilts.
     scale = 212 / max(radius, np.abs(xy - center).max() * 1.09)

@@ -4,3 +4,11 @@ device: cpu  # Only grayscale conversion supports CUDA.
 marker_id: 37  # DICT_5X5_50
 focal_widths: 1.0  # Full field of view. The sample assumes a 2560 px focal length.
 period_s: 6.4  # Full round trip of the cutting plane
+
+# The lesson, <name>_lesson.html (lesson_page.py). Delete this section to skip it.
+page:
+  title: Sections of a cube
+  note: >-
+    The paper on the wall is sequence 01 of the G+ArUco dataset by Romero-Ramirez, Muñoz-Salinas
+    and Garrido-Jurado, doi.org/10.5281/zenodo.21027919, CC BY 4.0, cropped and made smaller. The
+    cube on it stands about right, the lengths and areas are exact.

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 from drawing import preview
+from lesson_page import LessonPage, PaperRecorder
 from logic import area, cut, status, sweep
 from pydantic import Field
 
@@ -24,6 +25,8 @@ class PaperConfig(StrictModel):
     marker_id: int = Field(37, ge=0, le=49)
     focal_widths: float = Field(1.0, gt=0, allow_inf_nan=False)
     period_s: float = Field(6.4, gt=0, allow_inf_nan=False)
+    page: LessonPage | None = None
+    """Also write the lesson, ``<stem>_lesson.html`` (``lesson_page.py``)."""
 
 
 def grayscale(frame, device):
@@ -133,6 +136,8 @@ class PaperPipeline(OfflinePipeline):
         self.camera = np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1]])
         self.samples = []
         self.previous = None
+        page = self.config.page
+        self.lesson = PaperRecorder(page, info, self.camera) if page and not info.realtime else None
 
     def track(self, frame, index, time_s, level):
         """Estimate pose for a single image without storing frames in a live session."""
@@ -150,6 +155,8 @@ class PaperPipeline(OfflinePipeline):
     def render(self, source):
         frames = replay_frames(source, len(self.samples))
         for frame, sample in zip(frames, self.samples, strict=True):
+            if self.lesson is not None:
+                self.lesson.add(frame, sample)
             yield preview(frame, sample, self.camera, self.config.marker_id, sample.level)
 
     def summary(self):
@@ -166,3 +173,8 @@ class PaperPipeline(OfflinePipeline):
 
     def table(self):
         return [sample.row() for sample in self.samples]
+
+    def finish(self, output_dir, stem):
+        if self.lesson is None:
+            return {}
+        return self.lesson.write(output_dir / f"{stem}_lesson.html")

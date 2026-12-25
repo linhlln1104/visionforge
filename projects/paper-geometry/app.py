@@ -1,5 +1,6 @@
-"""Explore sections on a recording, a still frame or a live browser camera."""
+"""Explore sections on a recording, a still frame, in a lesson or with a live browser camera."""
 
+import filecmp
 from base64 import b64decode, b64encode
 from io import BytesIO
 from pathlib import Path
@@ -12,7 +13,7 @@ from PIL import Image
 from pipeline import PaperConfig, PaperPipeline
 from pydantic import Field
 
-from core.app import launch, preview_frame, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, run_upload, to_rgb
 from core.config import StrictModel, load_config
 from core.paths import ASSETS_DIR
 from core.video import VideoInfo
@@ -59,7 +60,9 @@ def controls(count=0, selected=1):
 def analyse(video, progress=gr.Progress()):
     if not video:
         raise gr.Error("Choose a recorded video.")
-    config = DEFAULTS.model_copy(update={"source": Path(video)})
+    config = DEFAULTS.model_copy(update={"source": Path(video)}, deep=True)
+    if config.page and not filecmp.cmp(video, DEFAULTS.source, shallow=False):
+        config.page.title = config.page.note = ""  # both are about the sample
     pipeline = PaperPipeline(config)
     try:
         result = run_upload(pipeline, video, progress=progress)
@@ -80,10 +83,12 @@ def analyse(video, progress=gr.Progress()):
         note += f"Frame {selected} has the largest marker among frames without a jump warning."
     else:
         note += f"Show a single DICT_5X5_50 marker with ID {config.marker_id} and a white border."
+    page = result.extras.get("page")
     return (
+        page_frame(page, "The lesson") if page else "",
         str(result.video_path),
         note,
-        [str(result.table_path), str(result.summary_path)],
+        [str(path) for path in (result.table_path, result.summary_path, page) if path],
         recording,
         *controls(len(samples), selected),
         still,
@@ -92,7 +97,7 @@ def analyse(video, progress=gr.Progress()):
 
 
 def clear():
-    return None, "", [], None, *controls(), None, None
+    return "", None, "", [], None, *controls(), None, None
 
 
 class CameraFrame(StrictModel):
@@ -160,7 +165,7 @@ def webcam_view():
     )
 
 
-def recording_view():
+def recording_view(lesson):
     with gr.Row():
         with gr.Column(scale=1):
             video = gr.Video(value=str(DEFAULTS.source), sources=["upload"], label="Recording")
@@ -184,7 +189,7 @@ def recording_view():
         frame, level = controls()
     view = gr.Image(interactive=False, label="Frozen view", format="webp")
     files = gr.File(interactive=False, label="Frame measurements and summary")
-    outputs = [movie, note, files, recording, frame, level, still, view]
+    outputs = [lesson, movie, note, files, recording, frame, level, still, view]
     run.click(analyse, video, outputs, api_name="slice_cube")
     frame.release(choose, [recording, frame, level], [still, view], trigger_mode="always_last")
     level.input(redraw, [still, level], view, show_progress="hidden", trigger_mode="always_last")
@@ -199,8 +204,16 @@ def build_demo():
             "Can a cube have a six-sided cross section? Follow the gold plane through the "
             "wireframe. The right panel shows the section viewed straight on."
         )
+        lesson = gr.HTML(render=False)
         with gr.Tab("Recorded video"):
-            recording_view()
+            recording_view(lesson)
+        with gr.Tab("Lesson"):
+            gr.Markdown(
+                "Eight questions about the cube, for one pupil or a class. Run the sweep on "
+                "**Recorded video** first. Open `..._lesson.html` from the result files to keep "
+                "the votes or to print the worksheet. Here nothing is kept."
+            )
+            lesson.render()
         with gr.Tab("Live camera"):
             webcam_view()
     return demo

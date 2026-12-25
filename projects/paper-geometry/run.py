@@ -21,6 +21,9 @@ def main():
     overrides["device"] = overrides.pop("model.device", None)
     try:
         config = load_config(args.config, PaperConfig, overrides)
+        if args.source and config.page:
+            for name in {"title", "note"} - {key.removeprefix("page.") for key in overrides}:
+                setattr(config.page, name, "")  # both are about the sample
         result = run_pipeline(
             PaperPipeline(config),
             config.source,
@@ -37,6 +40,8 @@ def main():
         f"{s['unstable_frames']} pose jumps. {result.seconds:.2f}s ({result.fps:.2f} fps)."
     )
     print(result.video_path, result.summary_path, result.table_path, sep="\n")
+    if "page" in result.extras:
+        print(f"open {result.extras['page']}")
 
 
 if __name__ == "__main__":

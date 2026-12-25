@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cut the cube</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.pill{margin-left:auto;border:1px solid var(--lit);border-radius:999px;padding:5px 14px;color:var(--ink)} .pill b{margin-left:6px}
+.board{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);background:var(--well)} .board>div{position:relative;min-width:0;min-height:0;overflow:hidden} .board svg,.board canvas{position:absolute;inset:0;width:100%;height:100%;display:block} #left{cursor:grab;touch-action:none} #left.still{cursor:default} #right{border-left:1px solid var(--edge)}
+.unseen .board{grid-template-columns:minmax(0,1fr)} .unseen #right,.unseen .move{display:none}
+.way{position:absolute;left:12px;top:12px;display:flex;gap:4px;z-index:2} .way button{background:rgba(14,10,26,.86)} .way button[aria-pressed=true]{background:var(--ink)}
+.name{position:absolute;left:18px;top:14px;right:14px} .name b{display:block;font-size:21px;color:var(--ink)} .name span{color:var(--soft)}
+.lost{position:absolute;inset:auto 0 18px;text-align:center;color:var(--ink)} .lost span{background:rgba(3,2,6,.8);border-radius:8px;padding:5px 12px}
+.move{background:var(--panel);border-top:1px solid var(--edge);padding:10px 14px;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap} .move .go{min-width:74px} .dirs{display:flex;gap:4px;flex-wrap:wrap} .along{position:relative;flex:1;min-width:220px;height:40px} .along input{position:absolute;left:0;right:0;top:0;width:100%;padding:0} .along svg{position:absolute;left:0;top:18px;width:100%;height:22px;pointer-events:none} #level{font:600 17px var(--mono,ui-monospace,Consolas,monospace);color:var(--ink);min-width:148px;text-align:right;font-variant-numeric:tabular-nums}
+.steps{display:flex;gap:3px;flex-wrap:wrap} .steps button{min-width:32px;padding:4px 8px;justify-content:center} .steps button.done{border-color:var(--violet)}
+.ask{font-size:18px;line-height:1.4;color:var(--ink);margin:14px 0}
+.opt{display:flex;gap:6px;margin-top:6px} .opt>button:first-child{flex:1;text-align:left;display:flex;gap:12px;align-items:center;border-radius:12px;padding:10px 14px;font-size:16px;position:relative;overflow:hidden} .opt i{font-style:normal;color:var(--soft);width:14px} .opt em{margin-left:auto;font-style:normal;font-weight:650;font-variant-numeric:tabular-nums} .opt button:disabled{opacity:.75} .opt .right:disabled{opacity:1} .opt .right{border-color:var(--violet);background:rgba(108,68,240,.28);color:var(--ink)} .opt .mine{border-color:var(--ink)} .opt .wrong{color:var(--soft)} .opt .less{border-radius:12px;padding:0 13px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;align-items:center} .why{margin:14px 0 0;color:var(--ink);line-height:1.5} .verdict{margin:14px 0 0;font-size:18px;font-weight:650;color:var(--violet)} .verdict.no{color:var(--pink)}
+.votes{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px} .votes .plot{display:flex;flex-direction:column} .votes h2{font-size:14.5px;line-height:1.4;font-weight:600;margin-bottom:10px} .one{display:grid;grid-template-columns:96px 1fr 30px;gap:3px 10px;align-items:center;margin-top:5px;color:var(--soft)} .one b{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums} .one u{display:block;height:9px;border-radius:2px;background:var(--mute);min-width:0;text-decoration:none} .one u.r{background:var(--violet)} .one u.a{background:var(--sky);margin-top:2px} .one .is{color:var(--ink);font-weight:600} .votes .row{margin-top:auto;padding-top:12px}
+label.f{display:flex;gap:8px;align-items:center;color:var(--soft)}
+.sheets{max-width:820px;margin:0 auto} .sheet{background:#fff;color:#111;padding:34px 40px;margin-bottom:18px;border-radius:4px;font:14.5px/1.45 var(--sans)} .sheet h2{font-size:21px;margin:0;color:#111;letter-spacing:-.01em} .sheet .who{display:flex;gap:18px;margin:12px 0 4px;color:#333} .sheet .who span{flex:1;border-bottom:1px solid #777;padding-bottom:2px;min-height:24px} .job{display:grid;grid-template-columns:1fr 200px;gap:20px;border-top:1px solid #bbb;padding:14px 0 10px;break-inside:avoid} .job p{margin:0 0 10px} .job ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px} .job li:before{content:"";display:inline-block;width:13px;height:13px;border:1.4px solid #111;margin-right:9px;vertical-align:-2px} .job svg{width:200px;height:178px;display:block} .answers .job{grid-template-columns:1fr 106px;padding:7px 0} .answers .job svg{width:106px;height:88px} .answers .job p{margin:0 0 3px} .sheet .net{display:block;width:150mm;max-width:100%;margin:6px auto 0}
+@media (max-width:960px){ .board{flex:none;grid-template-columns:minmax(0,1fr);grid-template-rows:92vw 66vw} .unseen .board{grid-template-rows:92vw} #left svg{inset:40px 0 0;height:calc(100% - 40px)} #right{border-left:0;border-top:1px solid var(--edge)} .job{grid-template-columns:1fr} .sheet{padding:22px 18px} #level{min-width:0} }
+@page{size:A4;margin:13mm}
+@media print{ html,body{background:#fff!important;height:auto!important;overflow:visible!important;display:block!important} header,.source,main>*,.sheets-bar{display:none!important} main{display:block!important;overflow:visible!important;height:auto!important} main>#worksheet{display:block!important;overflow:visible!important;height:auto!important;padding:0!important} .sheets{max-width:none} .sheet{padding:0;margin:0;border-radius:0;break-after:page} .sheet:last-child{break-after:auto} .job{grid-template-columns:1fr 200px} .answers .job{grid-template-columns:1fr 106px} }
+</style>
+</head>
+<body>
+<header><h1>Cut the cube<i>.</i></h1>
+  <nav><button data-go="lesson" aria-current="page">Lesson</button><button data-go="class">Class</button><button data-go="worksheet">Worksheet</button></nav>
+  <span class="pill" id="pill"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="lesson" class="split">
+    <div class="view"><div class="board" id="stage"><div id="left"><div class="way" id="way"><button data-way="draw">Drawing</button><button data-way="paper">On the paper</button></div><svg id="cube" role="img" aria-label="The cube with the cut"></svg><canvas id="film" hidden aria-label="The cube on the printed marker, with the cut"></canvas><div class="lost" id="lost" hidden><span>The paper is not found on this frame.</span></div></div><div id="right"><svg id="flat" role="img" aria-label="The cut seen straight on"></svg><div class="name" id="name"></div></div></div>
+      <div class="move"><button class="go" id="play">Play</button><div class="along"><input type="range" id="where" min="0" step="1" aria-label="Position of the cut"><svg id="ticks" aria-hidden="true"></svg></div><span id="level"></span><div class="dirs" id="dirs"></div></div></div>
+    <aside><section><div class="steps" id="steps"></div><div id="task"></div></section></aside>
+  </div>
+  <div id="class" class="page" hidden>
+    <div class="filters"><label class="f">Class <input id="c-name" maxlength="40"></label><label class="f">Date <input id="c-date" type="date"></label><button id="csv" class="x">Save as CSV</button><button id="clear">Start over</button></div>
+    <div class="facts" id="facts"></div><div class="votes" id="votes"></div>
+  </div>
+  <div id="worksheet" class="page" hidden>
+    <div class="filters sheets-bar"><button class="go" id="print">Print</button><label class="f">Net with the cut <select id="n-cut"></select></label><label class="f"><input type="checkbox" id="n-key" checked> With the answers for the teacher</label><span class="muted" id="hint"></span></div>
+    <div class="sheets" id="sheets"></div>
+  </div>
+</main>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by lesson_page.py
+/*PLAYER.JS*/
+const TASKS=DATA.tasks, CUTS=DATA.cuts, FREE=TASKS.length, LETTER="ABCDEFGH", many=(n,w)=>`${n} ${w}${n===1?"":"s"}`, up=s=>s[0].toUpperCase()+s.slice(1);
+const DARK={edge:"#f1eefb",hidden:"#6d6880",fill:"rgba(165,142,249,.42)",line:"#a58ef9",dot:"#f1eefb",mark:"#f8608d",text:"#cbc7df",w:2}, PAPER={edge:"#111",hidden:"#888",fill:"rgba(0,0,0,.14)",line:"#111",dot:"#111",mark:"#111",text:"#111",w:1.5};
+const store=memory("cut-the-cube:"+TASKS.map(t=>t.id).join()), all=store.all; Object.assign(all,{votes:{},shown:{},mode:"one",task:0,name:"",date:"",...all});
+let page="lesson", dir="corner", k=0, way="draw", turn=[214,22], moving=null, second=false, sure=false;
+const task=()=>TASKS[all.task], open=()=>all.task>=FREE||!!all.shown[task().id], D=()=>CUTS[dir], step=()=>D().steps[k], at=level=>Math.round(level/DATA.step), pos=()=>k*DATA.step;
+const vote=t=>all.votes[t.id]||(all.votes[t.id]={first:t.options.map(()=>0),again:null}), last=t=>{ const v=vote(t); return v.again&&sum(v.again)?v.again:v.first; };
+const formula=(c,level)=>`${c.normal.map((n,i)=>n?`${n===1?"":n}${"xyz"[i]}`:"").filter(Boolean).join(" + ")} = ${level.toFixed(2)}`;
+
+/* ---- drawing: the corners of every cut come from the program, this only turns and draws them ---- */
+function eye([yaw,pitch]){ const a=yaw*Math.PI/180, b=pitch*Math.PI/180, ca=Math.cos(a), sa=Math.sin(a), cb=Math.cos(b), sb=Math.sin(b); return ([x,y,z])=>{ x-=.5; y-=.5; z-=.5; return [-sa*x+ca*y,ca*sb*x+sa*sb*y-cb*z,ca*cb*x+sa*cb*y+sb*z]; }; }
+function cubeSvg(w,h,t,look,cut,hint){ const see=eye(look), s=Math.min(w,h)/1.86, P=p=>{ const [x,y]=see(p); return [w/2+x*s,h/2+y*s]; }, C=DATA.corners, far=C.reduce((a,c,i)=>see(c)[2]<see(C[a])[2]-1e-9?i:a,0), seg=(p,q,c,wd,dash)=>{ const [a,b]=[P(p),P(q)]; return `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${wd}" ${dash?`stroke-dasharray="${dash}"`:""} stroke-linecap="round"/>`; }, dot=(p,c,r)=>{ const [x,y]=P(p); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${c}"/>`; }; let g="";
+  for(const [i,j] of DATA.edges) if(i===far||j===far) g+=seg(C[i],C[j],t.hidden,t.w*.8,"5 5");
+  if(hint&&hint.line) g+=seg(...hint.line,t.mark,t.w,"2 6");
+  if(cut&&cut[2].length>1) g+=`<polygon points="${cut[2].map(p=>P(p).map(v=>v.toFixed(1)).join()).join(" ")}" fill="${t.fill}" stroke="${t.line}" stroke-width="${t.w*1.5}" stroke-linejoin="round"/>`;
+  for(const [i,j] of DATA.edges) if(i!==far&&j!==far) g+=seg(C[i],C[j],t.edge,t.w);
+  if(hint&&hint.edges) for(const e of hint.edges) g+=seg(...e,t.mark,t.w*2.4);
+  if(cut) for(const p of cut[2]) g+=dot(p,t.dot,t.w*2.1);
+  if(hint&&hint.dot&&!cut) g+=dot(hint.dot,t.mark,t.w*3); if(hint&&hint.dots&&!cut) for(const p of hint.dots) g+=dot(p,t.mark,t.w*3);
+  return g; }
+function flatSvg(w,h,t,cut,k0){ const p=cut[3], s=k0||Math.min(w,h)/2.05, X=q=>w/2+q[0]*s, Y=q=>h/2-q[1]*s; let g=""; if(p.length<2) return p.length?`<circle cx="${w/2}" cy="${h/2}" r="4" fill="${t.dot}"/>`:""; g+=`<polygon points="${p.map(q=>`${X(q).toFixed(1)},${Y(q).toFixed(1)}`).join(" ")}" fill="${t.fill}" stroke="${t.line}" stroke-width="2.4" stroke-linejoin="round"/>`;
+  p.forEach((q,i)=>{ const r=p[(i+1)%p.length], len=Math.hypot(q[0]-r[0],q[1]-r[1]); if(p.length===2&&i) return; g+=`<circle cx="${X(q).toFixed(1)}" cy="${Y(q).toFixed(1)}" r="4" fill="${t.dot}"/>`; if(len*s<26) return; const m=[(q[0]+r[0])/2,(q[1]+r[1])/2], n=Math.hypot(...m)||1; g+=`<text x="${(X(m)+m[0]/n*24).toFixed(1)}" y="${(Y(m)-m[1]/n*18).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="13" fill="${t.text}" font-family="Inter,Segoe UI,sans-serif">${len.toFixed(2)}</text>`; }); return g; }
+function draw(){ const seen=open(), cut=seen?step():null; $("lesson").classList.toggle("unseen",!seen); const box=way==="draw"?$("cube"):$("left"), w=box.clientWidth, h=box.clientHeight, f=$("flat"), fw=f.clientWidth, fh=f.clientHeight; if(!w) return;
+  if(way==="draw"){ $("cube").setAttribute("viewBox",`0 0 ${w} ${h}`); $("cube").innerHTML=cubeSvg(w,h,DARK,turn,cut,seen?null:task()); }
+  f.setAttribute("viewBox",`0 0 ${fw} ${fh}`); f.innerHTML=cut?flatSvg(fw,fh+44,DARK,cut):""; const n=cut?cut[2].length:0; if(cut) $("name").innerHTML=`<b>${n<3?(n?`Only a ${cut[0]}`:"No cut"):up(cut[0])}</b><span>${n<3?"&nbsp;":`${n} sides, area ${cut[1].toFixed(3)}`}</span>`;
+  $("where").max=D().steps.length-1; $("where").value=k; $("level").textContent=formula(D(),pos()); for(const b of $("dirs").children)b.setAttribute("aria-pressed",b.dataset.d===dir); }
+function ticks(){ const v=$("ticks"), w=svgBox(v,22), X=l=>8+(w-16)*l/D().top; v.innerHTML=`<g ${FONT}>${D().turns.map(l=>`<line x1="${X(l)}" x2="${X(l)}" y1="0" y2="6" stroke="#6d6880"/><text x="${X(l)}" y="19" text-anchor="${l===0?"start":l===D().top?"end":"middle"}">${l}</text>`).join("")}</g>`; }
+$("dirs").innerHTML=Object.entries(CUTS).map(([key,c])=>`<button data-d="${key}">${c.name}</button>`).join("");
+$("dirs").onclick=e=>{ const b=e.target.closest("[data-d]"); if(b) choose(b.dataset.d,CUTS[b.dataset.d].top/2); };
+function choose(d,level){ stop(); dir=d; k=at(level); draw(); ticks(); }
+/* the cut moves through these positions, one after the other, at the same speed */
+function play(path){ stop(); const speed=.62*D().top/3, legs=path.slice(1).map((b,i)=>[path[i],b,Math.abs(b-path[i])/speed*1000]), total=sum(legs.map(l=>l[2])), t0=performance.now(); $("play").textContent="Pause"; const tickOn=now=>{ let t=Math.min(total,Math.max(0,now-t0)), level=path[path.length-1]; for(const [a,b,ms] of legs){ if(t<=ms){ level=a+(b-a)*(ms?t/ms:1); break; } t-=ms; } k=at(level); draw(); if(now-t0>=total) stop(); else moving=requestAnimationFrame(tickOn); }; moving=requestAnimationFrame(tickOn); }
+function stop(){ if(moving!==null) cancelAnimationFrame(moving); moving=null; $("play").textContent="Play"; }
+$("play").onclick=()=>{ if(moving!==null) return stop(); const top=D().top; play(pos()>=top-1e-9?[top,0]:[pos(),top]); };
+$("where").oninput=e=>{ stop(); k=+e.target.value; draw(); };
+{ let from=null; const l=$("left"); l.onpointerdown=e=>{ if(way!=="draw"||e.target.closest("button")) return; l.setPointerCapture(e.pointerId); from=[e.clientX,e.clientY,...turn]; }; l.onpointermove=e=>{ if(!from) return; turn=[from[2]-(e.clientX-from[0])*.5,Math.max(-80,Math.min(80,from[3]+(e.clientY-from[1])*.4))]; draw(); }; l.onpointerup=l.onpointercancel=()=>from=null; }
+
+/* ---- the recording: the marker close up, with the cube where the program found the paper ---- */
+const film=document.createElement("video"); film.muted=film.loop=film.playsInline=true; film.preload="auto"; let at_=0;
+function paper(){ const c=$("film"), x=c.getContext("2d"), d=devicePixelRatio||1, w=c.clientWidth, h=c.clientHeight; if(way!=="paper"||!w) return; if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){ c.width=Math.round(w*d); c.height=Math.round(h*d); } x.setTransform(d,0,0,d,0,0); x.fillStyle="#030206"; x.fillRect(0,0,w,h); const s=Math.min(w,h)/DATA.size, ox=(w-DATA.size*s)/2, oy=(h-DATA.size*s)/2; if(film.readyState>=2) x.drawImage(film,ox,oy,DATA.size*s,DATA.size*s);
+  const M=DATA.places[Math.min(DATA.places.length-1,at_)]; $("lost").hidden=!!M; if(!M) return; const P=([a,b,c])=>{ const z=M[8]*a+M[9]*b+M[10]*c+M[11]; return [ox+s*(M[0]*a+M[1]*b+M[2]*c+M[3])/z,oy+s*(M[4]*a+M[5]*b+M[6]*c+M[7])/z]; }, C=DATA.corners.map(P), cut=open()?step()[2].map(P):[]; x.lineJoin=x.lineCap="round";
+  const cube=(c,l)=>{ x.strokeStyle=c; x.lineWidth=l; x.beginPath(); for(const [i,j] of DATA.edges){ x.moveTo(...C[i]); x.lineTo(...C[j]); } x.stroke(); }; cube("rgba(3,2,6,.75)",5.5); if(cut.length>1){ x.beginPath(); cut.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p)); x.closePath(); x.fillStyle="rgba(108,68,240,.55)"; x.fill(); x.lineWidth=6; x.strokeStyle="rgba(3,2,6,.75)"; x.stroke(); } cube("#f1eefb",2.4); if(cut.length>1){ x.beginPath(); cut.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p)); x.closePath(); x.lineWidth=3.4; x.strokeStyle="#a58ef9"; x.stroke(); } }
+if(film.requestVideoFrameCallback){ const f=(_,m)=>{ at_=Math.round(m.mediaTime*DATA.fps); paper(); film.requestVideoFrameCallback(f); }; film.requestVideoFrameCallback(f); } else film.addEventListener("timeupdate",()=>{ at_=Math.floor(film.currentTime*DATA.fps); paper(); });
+function show(w){ way=w; const p=w==="paper"; $("cube").style.display=p?"none":""; $("film").hidden=!p; $("left").classList.toggle("still",p); $("lost").hidden=true; for(const b of $("way").children) b.setAttribute("aria-pressed",b.dataset.way===w); if(p){ if(!film.src) film.src=CLIP.startsWith("file:")?CLIP.slice(5):URL.createObjectURL(new Blob([Uint8Array.from(atob(CLIP),c=>c.charCodeAt(0))],{type:"video/mp4"})); film.play().catch(()=>{}); } else film.pause(); draw(); paper(); }
+$("way").onclick=e=>{ const b=e.target.closest("[data-way]"); if(b) show(b.dataset.way); };
+{ const plain=draw; draw=()=>{ plain(); paper(); }; }
+
+/* ---- the task ---- */
+function panel(){ const n=TASKS.length; $("steps").innerHTML=TASKS.map((t,i)=>`<button data-n="${i}" class="${all.shown[t.id]?"done":""}" aria-pressed="${i===all.task}">${i+1}</button>`).join("")+`<button data-n="${FREE}" aria-pressed="${all.task===FREE}">Try it</button>`;
+  if(all.task>=FREE){ $("task").innerHTML='<p class="ask">Move the cut, choose another way to cut, and turn the cube. Which shapes can you get?</p>'+`<p class="muted">Longer sides are drawn with their length. An edge of the cube is 1.</p>`; return; }
+  const t=task(), v=vote(t), done=open(), now=second?v.again:v.first, votes=done?last(t):now, total=sum(votes), solo=all.mode==="one", mine=votes.findIndex(x=>x>0);
+  $("task").innerHTML=`<p class="ask">${esc(t.question)}</p>${second&&!done?'<p class="muted" style="margin:0 0 8px">Second vote, after talking</p>':""}${t.options.map((o,i)=>`<div class="opt"><button data-o="${i}" class="${done?i===t.right?"right":"wrong":solo&&votes[i]?"mine":""}" ${done?"disabled":""}><i>${LETTER[i]}</i>${esc(o)}${solo?(votes[i]&&done&&i!==t.right?"<em>your guess</em>":""):`<em>${votes[i]||(done?0:"")}</em>`}</button>${!done&&!solo?`<button class="less" data-less="${i}" ${votes[i]?"":"disabled"} aria-label="One vote less for ${esc(o)}">−</button>`:""}</div>`).join("")}
+  ${done?`${total?solo?`<p class="verdict ${mine===t.right?"":"no"}">${mine===t.right?"Your guess was right.":`It is ${LETTER[t.right]}.`}</p>`:`<p class="verdict">${votes[t.right]} of ${total} were right</p>`:`<p class="verdict">It is ${LETTER[t.right]}.</p>`}<p class="why">${esc(t.reason)}</p><div class="row"><button data-again>Play it again</button>${t.then?`<button data-then>${esc(t.then.text)}</button>`:""}<button data-next class="go">${all.task+1<n?"Next task":"Try it yourself"}</button></div>`
+  :`<div class="row"><button data-show class="go" ${total||second&&sum(v.first)?"":"disabled"}>Show the answer</button>${!solo&&sum(v.first)&&!second?"<button data-second>Talk and vote again</button>":""}</div><div class="row"><span class="muted">Guessing</span><button data-mode="one" aria-pressed="${solo}">One pupil</button><button data-mode="class" aria-pressed="${!solo}">A class</button></div>${solo?"":'<p class="muted" style="margin:10px 0 0">Tap once for every hand that is up.</p>'}`}`; }
+$("steps").onclick=e=>{ const b=e.target.closest("[data-n]"); if(b) enter(+b.dataset.n); };
+$("task").onclick=e=>{ const q=n=>e.target.closest(`[data-${n}]`), t=task(); let b;
+  if(b=q("o")){ const v=vote(t), l=second?v.again:v.first, i=+b.dataset.o; if(all.mode==="one") l.fill(0); l[i]++; }
+  else if(b=q("less")){ const v=vote(t), l=second?v.again:v.first; l[+b.dataset.less]=Math.max(0,l[+b.dataset.less]-1); }
+  else if(q("second")){ second=true; vote(t).again=t.options.map(()=>0); }
+  else if(b=q("mode")){ if(all.mode!==b.dataset.mode){ all.mode=b.dataset.mode; second=false; delete all.votes[t.id]; } }
+  else if(q("show")){ all.shown[t.id]=true; second=false; dir=t.direction; keep(); play(t.path); return; }
+  else if(q("again")){ dir=t.direction; ticks(); play(t.path); return; }
+  else if(q("then")){ choose(t.then.direction,t.then.level); return; }
+  else if(q("next")) return enter(all.task+1);
+  else return; keep(); };
+function enter(n){ stop(); all.task=n; second=false; const t=TASKS[n]; if(t){ dir=t.direction; k=at(all.shown[t.id]?t.path[t.path.length-1]:0); const v=vote(t); if(v.again&&!all.shown[t.id]) second=true; } else { dir="corner"; k=at(1.5); } keep(); ticks(); draw(); }
+
+/* ---- the class ---- */
+function klass(){ $("c-name").value=all.name; $("c-date").value=all.date; const asked=TASKS.filter(t=>sum(vote(t).first)), done=asked.filter(t=>all.shown[t.id]), twice=done.filter(t=>vote(t).again&&sum(vote(t).again)), pc=(l,pick)=>{ const n=sum(l.map(t=>sum(pick(t)))); return n?Math.round(100*sum(l.map(t=>pick(t)[t.right]))/n)+"%":"none"; }, f=(v,s)=>`<div><b>${v}</b><span>${s}</span></div>`, weak=done.filter(t=>last(t)[t.right]*2<sum(last(t)));
+  $("facts").innerHTML=f(`${done.length} of ${TASKS.length}`,"tasks answered")+(done.some(t=>sum(vote(t).first))?f(pc(done,t=>vote(t).first),"of the first votes were right"):"")+(twice.length?f(pc(twice,t=>vote(t).again),`right after talking, ${many(twice.length,"task")}`):"")+(done.length?f(weak.length||"none",weak.length?`to go over again: ${weak.map(t=>TASKS.indexOf(t)+1).join(", ")}`:"to go over again"):"");
+  $("votes").innerHTML=TASKS.map((t,n)=>{ const v=vote(t), top=Math.max(1,...v.first,...(v.again||[])), shown=all.shown[t.id], again=v.again&&sum(v.again); return `<div class="plot"><h2>${n+1}. ${esc(t.question)}</h2>${sum(v.first)?t.options.map((o,i)=>`<div class="one"><span class="${shown&&i===t.right?"is":""}">${esc(o)}</span><span><u class="${shown&&i===t.right?"r":""}" style="width:${100*v.first[i]/top}%"></u>${again?`<u class="a" style="width:${100*v.again[i]/top}%"></u>`:""}</span><b>${v.first[i]}${again?`<br>${v.again[i]}`:""}</b></div>`).join(""):'<p class="muted" style="margin:0">No votes yet.</p>'}${again?'<p class="cap">Upper bar: first vote. Lower bar: after talking.</p>':""}<div class="row"><button data-task="${n}">${shown?"See it again":sum(v.first)?"Go on":"Ask it"}</button>${shown?`<button data-hide="${t.id}">Ask it once more</button>`:""}</div></div>`; }).join(""); }
+$("votes").onclick=e=>{ const b=e.target.closest("[data-task]"), h=e.target.closest("[data-hide]"); if(h){ delete all.shown[h.dataset.hide]; delete all.votes[h.dataset.hide]; keep(); } else if(b){ go("lesson"); enter(+b.dataset.task); } };
+$("c-name").oninput=e=>{ all.name=e.target.value; store.keep(); pill(); }; $("c-date").oninput=e=>{ all.date=e.target.value; store.keep(); };
+$("csv").onclick=()=>saveCsv(`${(all.name||"class").replace(/[\\/:*?"<>|\s]+/g,"-")}-votes.csv`,[["class","date","task","question","option","right","first_vote","after_talking"],...TASKS.flatMap((t,n)=>t.options.map((o,i)=>[all.name,all.date,n+1,t.question,o,i===t.right?"yes":"no",vote(t).first[i],vote(t).again?vote(t).again[i]:""]))]);
+$("clear").onclick=()=>{ if(!sure){ sure=true; $("clear").textContent="Clear all votes?"; setTimeout(()=>{ sure=false; $("clear").textContent="Start over"; },4000); return; } sure=false; $("clear").textContent="Start over"; all.votes={}; all.shown={}; second=false; keep(); };
+
+/* ---- the worksheet: black on white, A4 ---- */
+const N=DATA.net; $("n-cut").innerHTML=N.cuts.map((c,i)=>`<option value="${i}">${CUTS[c.direction].steps[at(c.level)][0]}, ${formula(CUTS[c.direction],c.level)}</option>`).join("");
+function netSvg(cut){ const X=x=>(x*45+13).toFixed(1), Y=y=>((4-y)*45+13).toFixed(1), L=([a,b],more)=>`<line x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" ${more}/>`; const tab=([a,b])=>{ const d=[b[0]-a[0],b[1]-a[1]], o=[d[1],-d[0]], p=(s,u)=>[a[0]+d[0]*s+o[0]*u,a[1]+d[1]*s+o[1]*u]; return `<polygon points="${[p(0,0),p(.17,.2),p(.83,.2),p(1,0)].map(q=>`${X(q[0])},${Y(q[1])}`).join(" ")}" fill="#e4e4e4" stroke="#777" stroke-width=".3"/>`; };
+  return `<svg class="net" viewBox="0 0 161 206" role="img" aria-label="A net of the cube">${N.tabs.map(tab).join("")}${N.outline.map(e=>L(e,'stroke="#111" stroke-width=".6" stroke-linecap="round"')).join("")}${N.folds.map(e=>L(e,'stroke="#777" stroke-width=".4" stroke-dasharray="2 1.6"')).join("")}${cut.lines.map(e=>L(e,'stroke="#111" stroke-width="1.3" stroke-linecap="round"')).join("")}${N.start.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="1.5" fill="#111"/>`).join("")}</svg>`; }
+function sheets(){ const head=t=>`<h2>${t}</h2>`, who=`<div class="who"><span>Name</span><span>Class ${esc(all.name)}</span><span>Date ${esc(all.date)}</span></div>`, pic=(t,cut,w,h)=>`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${cubeSvg(w,h,PAPER,[214,22],cut,cut?null:t)}</svg>`, job=(t,n)=>`<div class="job"><div><p><b>${n+1}.</b> ${esc(t.question)}</p><ol>${t.options.map(o=>`<li>${esc(o)}</li>`).join("")}</ol></div>${pic(t,null,200,178)}</div>`, cut=N.cuts[+$("n-cut").value], c=CUTS[cut.direction], s=c.steps[at(cut.level)];
+  $("sheets").innerHTML=[0,4].filter(i=>i<TASKS.length).map(i=>`<div class="sheet">${head(i?"Cut the cube, page 2":"Cut the cube")}${i?"":who+'<p style="margin:10px 0 12px">Tick your guess. Then draw the cut into the cube. An edge of the cube is 1.</p>'}${TASKS.slice(i,i+4).map((t,j)=>job(t,i+j)).join("")}</div>`).join("")+
+  `<div class="sheet">${head("A cube to fold")}<p style="margin:8px 0 0">Cut along the outer line, fold the dashed lines back and glue the grey tabs. The thick line runs around the cube and closes: it is where the cut meets the faces. The dots come together in the corner where the cut starts. Which shape is it?</p>${netSvg(cut)}</div>`+
+  ($("n-key").checked?`<div class="sheet answers">${head("Answers for the teacher")}<p style="margin:6px 0 10px">The thick line on the net: ${s[0]}, ${formula(c,cut.level)}.</p>${TASKS.map((t,n)=>`<div class="job"><div><p><b>${n+1}. ${esc(t.options[t.right])}</b></p><p>${esc(t.reason)}</p></div>${pic(t,CUTS[t.direction].steps[at(t.id==="five"?1.5:t.path[t.path.length-1])],124,104)}</div>`).join("")}</div>`:""); $("hint").textContent=self!==top?"To print, open the saved page itself in the browser.":""; }
+$("n-cut").onchange=$("n-key").onchange=sheets; $("print").onclick=()=>window.print(); addEventListener("beforeprint",sheets);
+
+/* ---- shell ---- */
+$("source").innerHTML=`<b>${esc(DATA.title)}</b> ${esc(DATA.note)}`; $("source").hidden=!(DATA.title||DATA.note);
+function pill(){ const done=TASKS.filter(t=>all.shown[t.id]).length; $("pill").innerHTML=`${all.name?esc(all.name)+", t":"T"}asks <b>${done} of ${TASKS.length}</b>`; }
+function keep(){ store.keep(); render(); }
+function render(){ pill(); if(page==="lesson"){ panel(); draw(); ticks(); } if(page==="class") klass(); if(page==="worksheet") sheets(); }
+const go=pages(["lesson","class","worksheet"],id=>{ page=id; stop(); if(id==="lesson") show(way); else film.pause(); render(); });
+new ResizeObserver(()=>{ if(page==="lesson"){ draw(); ticks(); } }).observe($("stage"));
+if(all.task>FREE) all.task=0; enter(all.task); show("draw");
+</script>
+</body>
+</html>
