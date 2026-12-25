@@ -13,6 +13,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from logbook_page import Album, write_page
 from logic import (
     FailedReads,
     LinkSettings,
@@ -33,6 +34,7 @@ from text_model import RecognizerConfig, TextModel, TextSpotter
 
 from core.annotate import BLACK, FONT, draw_panel, text_scale
 from core.config import PolygonConfig, ProjectConfig, StrictModel
+from core.logbook import LogbookPage
 from core.runner import write_table
 from core.video import VideoInfo
 
@@ -123,6 +125,8 @@ class TextReadingConfig(ProjectConfig):
     """Parts of the frame that are not read and are blurred in the output video (a number
     plate, a screen); ``[]`` reads everything."""
     overlay: OverlayConfig = Field(default_factory=OverlayConfig)
+    page: LogbookPage | None = None
+    """Also write the text log as a page, ``<stem>_logbook.html`` (``logbook_page.py``)."""
 
     @field_validator("ignore_regions", "find", mode="before")
     @classmethod
@@ -164,6 +168,7 @@ class TextReadingPipeline:
         self.last_read: int | None = None
         self.on_screen: list[tuple[Reading, int]] = []
         self.crops: dict[int, np.ndarray] = {}
+        self.album = None if self.config.page is None else Album()
         self.frames_read = 0
         self.words_detected = 0
         self.words_recognised = 0
@@ -249,7 +254,19 @@ class TextReadingPipeline:
         sheet = output_dir / f"{stem}_log.jpg"
         if not cv2.imwrite(str(sheet), self.render_log()):
             raise OSError(f"Could not write {sheet}")
-        return {"readings": readings, "log image": sheet}
+        files = {"readings": readings, "log image": sheet}
+        if self.album is not None:
+            entries = self.entries()
+            files["logbook"] = write_page(
+                output_dir / f"{stem}_logbook.html", self.config.page, entries, self.album,
+                output_dir / f"{stem}_annotated.mp4", fps=self.info.fps,
+                frames=round(self.last_time * self.info.fps) + 1,
+                read_every=self.config.read_every, frame_wh=(self.info.width, self.info.height),
+                settle=self.settle, min_confidence=self.config.min_text_confidence,
+                left_out=len(self.log.entries) - len(entries),
+                found={word: [hit["id"] for hit in hits]
+                       for word, hits in self.search().items()})
+        return files
 
     # -- results -------------------------------------------------------------------------
 
@@ -384,9 +401,16 @@ class TextReadingPipeline:
                 box=boxes[i], corners=tuple((float(x), float(y)) for x, y in corners[i])))
         ids = self.log.update(readings)
         by_id = {entry.id: entry for entry in self.log.entries}
+        shown = None
         for reading, entry_id in zip(readings, ids, strict=True):
             if by_id[entry_id].best is reading:  # keep a picture of the best reading
                 self.crops[entry_id] = _crop(frame, reading.box)
+                if self.album is not None:
+                    if shown is None:  # the page shows no more than the video
+                        shown = frame if self.ignore_mask is None else frame.copy()
+                        if self.ignore_mask is not None:
+                            self._blur_ignored(shown)
+                    self.album.keep(entry_id, shown, reading.box)
         self.on_screen = on_screen + list(zip(readings, ids, strict=True))
 
     def _blur_ignored(self, scene: np.ndarray) -> None:

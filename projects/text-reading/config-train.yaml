@@ -1,0 +1,54 @@
+# The train register: every car of a train that passes a fixed camera.
+#   python projects/text-reading/run.py --config projects/text-reading/config-train.yaml
+# Relative paths are resolved against this file's folder.
+
+source: ../../assets/text-reading/sample-train.mp4
+output_dir: ../../outputs/text-reading
+
+model:                         # the text detector, as in config.yaml
+  backend: yolo-text
+  weights: yolo26n-text.pt
+  imgsz: 1280
+  confidence: 0.25
+  iou: 0.7
+  device: auto
+
+recognizer:
+  weights: PP-OCRv6_medium_rec.onnx
+  device: auto
+  batch: 8
+
+# How the camera sees the side of the train. Marked once; places are shares of the picture.
+side:
+  top: [[0.4401, 0.4861], [0.6901, 0.3444]]    # the upper edge of a container, far and near ...
+  top_m: 3.96                                  # ... this far above the rail
+  rail: [[0.4922, 0.6901], [1.0, 0.9311]]      # the near rail
+  span: [0.4401, 0.6901]                       # that container is a 53-foot one ...
+  span_m: 16.15                                # ... so this long
+
+train:
+  slit: 0.78                   # the column that unrolls the train
+  seen: [0.45, 0.985]          # where its side is large enough to read
+  fastest_kmh: 130
+  looks: 5                     # each spot is read about this often
+  coupling_m: 6.5              # bogies closer than this: two cars with a coupling between them
+  longest_span_m: 22.5         # bogies further apart than this: engines in between
+  least_letter_m: 0.12         # smaller letters are not a reporting mark
+
+page:
+  title: Train register
+  note: >-
+    25 seconds of "Cargo train going through level crossing" by Howard Cameron, Pexels
+    (https://www.pexels.com/video/cargo-train-going-through-level-crossing-10263047/),
+    Pexels licence. The recording ends while the train is still going by.
+  width: 1280
+  fps: 30
+  crf: 30
+  embed_mb: 60
+  # What the yard expects, in order. This list is made up for the demo.
+  expected_note: >-
+    An example, made from this recording with four differences put in on purpose.
+  expected: ["2728", "8772", ELTX 8125, ELTX 3147, ELTX 7451, DOWX 73964, DOWX 21198, DOWX 66845,
+             SP 248060, KLRX 525104, UTCX 59223, CBFX 471148, EQUX 016669, NATX 231325,
+             RACX 51362, SHPX 211051, CBTX 725949, UTLX 954657, PROX 633062, UTLX 647121,
+             GATX 20486, TELX 49011, UTLX 212006, XCRX 701691, XOMX 717221]

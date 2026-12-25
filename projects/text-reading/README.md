@@ -5,7 +5,8 @@
 Read the text in a video - container codes, company names, signs, labels - and turn it into a
 **text log**: one entry per physical piece of text, with the text voted over every frame it was
 read on, when it was first and last seen, where it was, and how sure the reading is. Then
-search it: *when and where does `UETU` appear?*
+search it: *when and where does `UETU` appear?* For a train that passes a fixed camera there is also
+a [train register](#the-train-register): every car with its number, kind and length.
 
 <p align="center"><img src="../../assets/text-reading/demo.gif" alt="Text reading demo"></p>
 
@@ -21,7 +22,7 @@ has been read on 3 frames → the log, the search and the annotated video. A wor
 known is not read again on every frame: on the sample, only about one detected word box in six
 goes to the recognizer, the slow part.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The logbook](#the-logbook) · [The train register](#the-train-register) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -43,6 +44,7 @@ into `weights/`. It writes to `outputs/text-reading/`:
 | `sample_summary.csv` | the log, one row per text: `id,text,first_seen,last_seen,...,where,best_frame,x0,y0,x1,y1` (box in fractions of the frame) |
 | `sample_readings.csv` | every single reading behind the log: frame, time, entry, text as read, confidence, box |
 | `sample_log.jpg` | the log as a picture: the best crop of every text next to its voted text |
+| `sample_logbook.html` | the [logbook](#the-logbook): every text with its picture, to search, check and correct |
 
 Expected result on the sample (CPU; the GPU run gave the same 19 texts with the same voted
 text, see below; columns trimmed):
@@ -94,8 +96,113 @@ python projects/text-reading/app.py
 Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` to change it): upload a
 video or click the sample, type the words to look for, choose how often to read and the
 detector size, then get the annotated video, the text log (table and picture), the search
-results and all files. *Search the log again* searches the finished log for other words
-without processing the video again.
+results, all files and the [logbook](#the-logbook). *Search the log again* searches the finished log for other words
+without processing the video again. The second tab writes the [train register](#the-train-register).
+
+## The logbook
+
+<p align="center"><img src="../../assets/text-reading/logbook.jpg" alt="The text log as a page: the number of texts, the texts in view over time, one record per text with its picture, and the record of 4561 with the reason to check it and the field to correct it"></p>
+
+Every run also writes `sample_logbook.html`, the log for a clerk who has to get the texts right: one
+file with the video inside, opened with a double click. The app shows the same page below the
+results. On the sample it holds the 19 texts, at most 13 of them in view at once.
+
+- **One record per text**: its best picture enlarged, where it is, the video at that moment, how many
+  of the readings agree with the voted text (weighted by confidence), what else was read, and when it
+  was first and last seen.
+- **Correct a text**: type what the picture says. The list, the search and the table use the
+  corrected text, and the saved table keeps the program's own next to it. *No, leave it out* is for
+  something that is no text, *Add a missed text* for one the program did not log.
+- **Search**: by the text and also by what else was read, so `45G1` finds the record that says
+  `4561`. With `--find`, the matching texts carry their search word, and a total says how many of the
+  words were found.
+- *Table* shows all texts, to save as CSV.
+
+**To check** holds the texts the program itself is unsure of, with the reason: less than 75 % of the
+readings agree, it was read fewer than 4 times (the two limits of a [settled](#configuration) text),
+the mean confidence is less than 0.1 above the limit for dropping a reading, or the same text was
+there before and is perhaps the same sign. On the sample those are 6 of 19: `4561`, `CU.CAP`, `DAI`,
+`ETEREX`, the second `UES` and `11`. That is every mistake of the
+[check by eye](#measured-on-the-sample-video), and one text that is right (`CU.CAP`). It is one short
+clip: a mistake the recognizer makes with confidence on every frame is not marked.
+
+Answers stay in that browser; *Save answers* writes them to a file. `Y` and `N` answer, `J` and `K`
+go down and up.
+
+**Limits.** *Left out by the program* counts texts that were read on fewer than 3 frames or are part
+of a longer one: 11 on the sample. They are only in `sample_readings.csv`. A correction changes the
+page, not the CSV and JSON files. The page shows what the video shows: `ignore_regions` are blurred
+in its pictures too, and `--set page=null` leaves it out.
+
+## The train register
+
+<p align="center"><img src="../../assets/text-reading/train.jpg" alt="The train register: a freight train at a level crossing with a number under each car, the train unrolled below it, and the card of car 11, hopper CBFX 471148"></p>
+
+```bash
+python projects/text-reading/run.py --config projects/text-reading/config-train.yaml
+```
+
+For a camera that **stands still beside the track**. The bundled sample is 25 seconds of a freight
+train; the run writes `sample-train_cars.html` (open it with a double click), an annotated video, the
+unrolled train as a picture, and a CSV and JSON with one row per car.
+
+- **Train.** The recording with a number under each car, and below it the whole train unrolled into
+  one long picture. Pull it, or click a car, to go to that moment. The card shows the car, the number
+  as it is painted, kind, length and axles. Correct the number or kind, write a note, hold the car for
+  inspection, cut one car in two or make two into one.
+- **Check the list.** Paste the numbers the yard expects. Each car is as expected, has a number to look
+  at, stands at another place, is missing, or is not on the list. The sample comes with a made-up list
+  with four differences.
+- **Register.** All cars in a table, by kind and by owner's letters, with search and CSV.
+
+<p align="center"><img src="../../assets/text-reading/train-list.jpg" alt="The expected list beside the train: twenty cars as expected, three numbers to look at, one car at another place, one missing and one not on the list"></p>
+
+**How it works.** The side of a train is flat and moves along a line. Two lines and one known length,
+marked once per camera, straighten it into metres. How well two frames fit when shifted gives the
+distance moved, so everything seen has a fixed place on the train, and one column of the picture
+unrolls it. A small filter ([`bogies.npz`](bogies.npz), 5 KB) finds the bogies, the frames with the
+wheels: two close together have a coupling between them, two far apart carry one car. A second filter
+([`kinds.npz`](kinds.npz), 10 KB) names the kind. Every spot is read about five times, and
+[`cars.py`](cars.py) picks out the owner's letters and number. A number that was read once, may lack a
+part, was read differently in another picture or was not found waits under **To check**.
+
+**Measured** on the bundled 25 seconds and on the whole recording they come from, 295 seconds that are
+not part of the repository. The numbers were read by eye from enlarged pictures; 19 of the 186 were
+covered, faded or not certain to the eye and are not judged.
+
+| | Sample | Whole train |
+|---|---|---|
+| Cars found | 25 of 25 | 186 of 186 |
+| Numbers right, of those legible to the eye | 23 of 25 | 135 of 167 |
+| Wrong or not found, and marked **To check** | 2 | 29 |
+| Wrong and **not** marked | 0 | 3 |
+| Right, but marked all the same | 6 | 20 |
+| Time, detector on an NVIDIA RTX 5070 Ti, recognizer on the CPU | 174 s | 1,295 s |
+
+Other programs were running during both runs. The register was not timed without a GPU. The three
+wrong numbers nobody is asked about are one last digit (`330161` for `330165`) and twice an `O` for a
+`Q` (`SHOX`, `EOUX`): a list of known owners would catch the last two.
+
+**All of this is one train.** Both filters were learnt from it and the rules for doubt were set on it,
+so expect less on another. Judged only on cars it had not been shown, the filter for kinds named 186
+of 186 right, and the bogie filter, learnt from one half of the train, found 230 of 231 and 165 of 176
+bogies in the other half. Length and speed, 4,238 m at 74 km/h, rest on the one length marked in
+`side.span_m`; there was nothing to check them against.
+
+**Limits.** Engines are found by what is missing: their bogies have three axles, which the filter does
+not know. A car that is only partly in the recording is left out. A number under graffiti stays
+unread. The kinds and lengths fit North American freight cars. Containers are listed only where their
+number was read with confidence. Corrections stay in that browser; *Save my work* writes them to a
+file.
+
+| Key in [`config-train.yaml`](config-train.yaml) | Default | Meaning |
+|---|---|---|
+| `side.top`, `side.rail`, `side.top_m` | | two points on an upper edge of a car, two on the near rail, and the metres between them |
+| `side.span`, `side.span_m` | | from where to where something of known length reaches on that edge, such as a 53-foot container |
+| `train.slit` | `0.78` | the column that unrolls the train, as a share of the picture's width |
+| `train.looks` | `5` | how often each spot is read while it goes by |
+| `train.coupling_m`, `train.longest_span_m` | `6.5`, `22.5` | bogies closer than the first belong to two cars, further apart than the second have engines between them |
+| `page.expected` | the example | the list the page starts with; left out for another `--source` |
 
 ## Configuration
 
@@ -127,6 +234,8 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `find` | `[]` | words to search for (case, accents, spaces and punctuation ignored) |
 | `find_similarity` | `0.8` | 1 = exact; 0.8 lets one letter in five be misread (`MAERS` is found for `maersk`) |
 | `ignore_regions` | `[]` | polygons (fractions of the frame) that are not read and are blurred in the video - for a number plate, a screen, a name tag |
+| `page.title`, `page.note`, `page.question` | `Text log`, ... | texts of the [logbook](#the-logbook); the note is left out for `--source` and uploads. Without the `page` section it is not written |
+| `page.embed_mb` | `40` | a video up to this size (MB) is put into the page itself, a larger one is played from its folder |
 | `overlay.show_pending`, `overlay.log_rows` | `true`, `8` | draw words not yet in the log; rows of the on-screen panel |
 
 Command-line flags override the file:
@@ -158,6 +267,7 @@ swaps the detector. Run `python projects/text-reading/run.py --help` for the ful
 | Link | [`logic.py`](logic.py) `TextLog.update` | a reading joins the open entry that fits best: its box overlaps the entry's last box (or is within two text heights of it), with and without the pan since that entry was last seen, and its string is similar enough; each entry takes at most one reading per frame. |
 | Vote | [`logic.py`](logic.py) `vote` | the length with the largest total confidence wins; each character is a confidence-weighted majority over the readings of that length. *Agreement* = the share of readings that match the result. |
 | Confirm, search | [`logic.py`](logic.py) | `min_readings`, `min_length`, fragments (a shorter text whose box lies inside a longer one's on most shared frames and whose letters occur in it: the detector boxes `ES` inside `UES`); `find` compares upper-case, accent-free, letters-and-digits-only keys and allows misreadings by edit distance. |
+| Logbook | [`logbook_page.py`](logbook_page.py) | one record per text, why one is in doubt, and its pictures from the frame of the best reading; the page itself is `core/logbook.py`. |
 | Draw | [`pipeline.py`](pipeline.py) | rotated boxes, the voted text as an ASCII label (accents folded: OpenCV fonts are ASCII), the panel (`core.annotate.draw_panel`), the log picture. |
 
 **The models.** `yolo26n-text.pt` is the nano YOLO26 text detector (5.7 MB; its training
@@ -293,6 +403,50 @@ project without it (and with a lower `min_text_confidence`) split `NET`, `MAX`, 
   Cyrillic, Korean, Arabic, Devanagari, Thai and Hebrew not at all (see *The models* above).
   Only Latin-script text was checked here.
 
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Container terminals and depots | which container passed the gate and when, with the picture |
+| Rail yards, warehouse gates | wagon and trailer numbers are logged without a clipboard |
+
+**Features a product needs**
+
+1. **One record per container, not per word.** The log has `UETU`, `504274` and `1` as three
+   entries; a gate needs one number, with time, lane, direction and best picture.
+2. **A number that checks itself.** Container codes carry a
+   [check digit](https://www.bic-code.org/check-digit-calculator/). If it does not fit, a clerk gets
+   the picture and types the number. The [logbook](#the-logbook) has the picture and the field,
+   without a server, but not the check digit.
+3. **Expected today**: the arrivals list beside the log, with containers that are missing, early or
+   unknown. The [train register](#the-train-register) does this for one train and a pasted list; a
+   yard needs it from its own system.
+4. **In and out paired**: how many days each one stood in the yard.
+5. **Search over all days and gates**: "where was it last seen?", with near misses shown as such.
+   The logbook searches one recording.
+6. **Lists of known names**, such as shipping lines, so that `DAI` is offered as `CAI`.
+
+**Before it can be trusted**
+
+- 14 of 17 texts were read exactly and 3 with one wrong character. For a container, one wrong
+  character is another container.
+- Voting does not help when the same mistake wins: `45G1` was read as `4561` in 60 % of the
+  readings.
+- One entry was invented (`11`), and one logo got two entries.
+- The 32-second clip took 149 s on a CPU and 101 s with a GPU: too slow for a live lane.
+
+**First pilot.** One gate lane with lamps and a camera at the side, four weeks, 1,000 containers,
+with the clerk's entries as the truth. Go on if 95 % of the full numbers are right without help;
+stop if more than 5 wrong ones pass the check digit unnoticed.
+
+**Check first.** Whether the terms of the detector's training pictures reach the weights is not
+settled (see [Licence notes](#licence-notes)). A gate camera also sees number plates and drivers:
+blank them with `ignore_regions` unless they are the purpose. Promise no Cyrillic, Arabic, Korean or
+Thai.
+
 ## Sample video
 
 [“Container reach stacker, Port of Rauma”](https://commons.wikimedia.org/wiki/File:Container_reach_stacker,_Port_of_Rauma.webm)
@@ -306,6 +460,11 @@ re-encoded to H.264. The demo GIF and the annotated outputs are derived from it.
 shows company names and container codes; the only vehicle number plate (a truck at the very
 end) is not legible at 720p, and the part of the original video with a close-up of it was
 left out.
+
+The train register uses 25 seconds, from 1:00.6, of
+[“Cargo train going through level crossing”](https://www.pexels.com/video/cargo-train-going-through-level-crossing-10263047/)
+by Howard Cameron, Pexels 10263047, [Pexels License](https://www.pexels.com/license/); audio removed,
+re-encoded to H.264. `bogies.npz` and `kinds.npz` were learnt from the same recording.
 
 ## Licence notes
 

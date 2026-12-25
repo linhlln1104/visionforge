@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train register</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.pillnote{display:inline-flex;align-items:center;gap:8px} .pillnote b{color:var(--ink)} .pillnote i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--pink)}
+.score{font:650 19px/1 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums} .score small{font-size:14px;font-weight:400;color:var(--soft);margin-left:6px}
+.stack{display:flex;gap:8px;flex-wrap:wrap;align-items:center} .stack button{padding:5px 12px}
+.split{grid-template-rows:minmax(0,1fr)}
+.train{position:relative;height:206px;flex:none;overflow:hidden;background:#0c0b12;border-top:1px solid var(--edge);touch-action:none;cursor:grab;user-select:none} .train.pan{cursor:grabbing}
+.train>div{position:absolute;left:0;top:0;height:176px;will-change:transform} .train img{position:absolute;top:0;height:176px;filter:brightness(1.3);-webkit-user-drag:none;pointer-events:none}
+.train button{position:absolute;top:0;height:206px;padding:0;border:0;border-left:1px solid rgba(165,142,249,.34);border-radius:0;background:none;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums} .train button span{position:absolute;left:0;right:0;bottom:5px;text-align:center;overflow:hidden;text-overflow:ellipsis;padding:0 4px} .train button b{color:var(--ink);font-weight:650;margin-right:5px} .train button:hover:not([aria-pressed=true]){background:rgba(165,142,249,.07)} .train button[aria-pressed=true]{background:none;color:var(--ink)} .train button[aria-pressed=true]::before{content:"";position:absolute;inset:1px 1px 30px 1px;border:2px solid var(--accent);border-radius:6px} .train button.ask span,.train button.ask b{color:var(--pink)}
+.train>i{position:absolute;left:50%;top:0;height:176px;width:2px;margin-left:-1px;background:var(--pink);pointer-events:none}
+.top{display:flex;align-items:flex-end;gap:14px;margin-bottom:12px} .top>b{font:700 46px/.9 var(--sans);letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums} .top span{color:var(--soft)} .top strong{display:block;font-size:19px;color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+canvas.car{display:block;background:#0c0b12;border-radius:8px;filter:brightness(1.3)} .side{width:100%;height:112px;margin-bottom:10px} .proof{display:block;max-width:100%;max-height:150px;border-radius:8px;margin:0 0 10px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0} .fields label{color:var(--soft);font-size:13px;display:grid;gap:4px} .fields .all{grid-column:1/-1} .fields select,.fields input{width:100%;color:var(--ink);font-size:14px}
+.why{margin:0 0 8px;color:var(--pink)} h3{font-size:13px;font-weight:600;color:var(--soft);margin:14px 0 6px} .also{margin:0;color:var(--text)}
+.desk{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start} .desk textarea{width:100%;height:46vh;min-height:240px;resize:vertical;font:14px/1.6 ui-monospace,Consolas,monospace;color:var(--ink);margin-bottom:10px}
+.wrap canvas{width:150px;height:34px;border-radius:5px} [data-i]{cursor:pointer} tbody tr[data-i]:hover{background:var(--raise)} td{vertical-align:middle} td b{color:var(--ink);font-weight:650} td.n{white-space:normal;min-width:180px;color:var(--pink)}
+.st{display:inline-flex;align-items:center;gap:7px} .st i{font-style:normal;width:18px;text-align:center;font-weight:700} .st.bad{color:var(--pink)} .st.warn{color:#e9b154} .st.ok{color:var(--soft)}
+.kinds{display:grid;gap:7px;margin-bottom:18px} .kinds button{display:grid;grid-template-columns:120px minmax(0,1fr) 34px;gap:12px;align-items:center;text-align:left;border:0;background:none;padding:2px 0;border-radius:6px} .kinds i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--violet)} .kinds b{color:var(--ink);font-variant-numeric:tabular-nums} .kinds button[aria-pressed=true]{color:var(--ink);background:none} .kinds button[aria-pressed=true] i{background:var(--accent)}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#0b0814;border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;z-index:9;max-width:94vw} .toast button{background:#0b0814;color:var(--ink);padding:3px 12px} .toast span{padding-right:8px}
+@media (max-width:960px){ .stage{height:56vw} .desk{grid-template-columns:minmax(0,1fr)} .desk textarea{height:200px} }
+</style>
+</head>
+<body>
+<header><h1><span id="name">Train register</span><i>.</i></h1>
+  <nav><button data-go="floor" aria-current="page">Train</button><button data-go="desk">Check the list</button><button data-go="list">Register</button></nav>
+  <button id="checks" class="pillnote"></button><span class="score" id="score"></span><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="floor" class="split">
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;top:12px"><button id="marks" aria-pressed="true">Numbers</button></div></div>
+      <div class="train" id="train" aria-label="The train, unrolled. Pull it to move in time"><div id="roll"></div><i></i></div></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="desk" class="page" hidden><div class="desk">
+    <div class="plot"><h2>Cars you expect</h2><p class="cap" id="from" style="margin:0 0 10px"></p>
+      <textarea id="want" spellcheck="false" aria-label="Expected car numbers, one on each line" placeholder="One number on each line, from the front of the train:&#10;GATX 203947&#10;TILX 336525"></textarea>
+      <div class="stack"><button id="want-this">Start from this train</button><button id="want-clear">Clear</button></div></div>
+    <div><div class="facts" id="sums"></div>
+      <div class="filters"><label><input type="checkbox" id="only-off" checked> Only what is not right</label><span class="x"><button id="csv-off">Save as CSV</button></span></div>
+      <div class="wrap"><table><thead><tr><th>Expected</th><th>In the train</th><th></th><th></th><th>What to do</th></tr></thead><tbody id="w-body"></tbody></table></div></div>
+  </div></div>
+  <div id="list" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="kinds" id="kinds"></div>
+    <div class="filters"><label>Owner's letters <select id="owner"></select></label><label>Look for <input id="look" placeholder="number, text, note" autocomplete="off"></label><label><input type="checkbox" id="held"> Held for inspection</label><span class="x stack"><button id="work-save">Save my work</button><button id="work-open">Open saved work</button><button id="csv">Save as CSV</button></span><input id="work-file" type="file" accept=".json" hidden></div>
+    <div class="wrap"><table><thead><tr><th>No.</th><th></th><th>Number</th><th>Kind</th><th>Length</th><th>Axles</th><th>Passed</th><th>Note</th><th>To check</th></tr></thead><tbody id="t-body"></tbody></table></div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by car_page.py
+/*PLAYER.JS*/
+const LEN=DATA.parts[0][1], INK="#f1eefb", PINK="#f8608d", VIOLET="#a58ef9";
+const one=(n,w)=>`${n} ${w}${n===1?"":"s"}`, big=s=>s.charAt(0).toUpperCase()+s.slice(1), clock=t=>{ const q=Math.round(t*10); return `${Math.floor(q/600)}:${two(Math.floor(q/10)%60)}.${q%10}`; };
+const KINDS=["tank car","hopper","boxcar","gondola","container car","engine","other"];
+
+/* ---- what a person decided ---- by car: mark (its number), kind, note, held, sure (answered), join (one car with the
+   next one). cuts: places where a car was cut in two. want: the expected list ---- */
+const store=memory("cars:"+DATA.key), S=store.all, EMPTY=()=>({mark:{},kind:{},note:{},held:{},sure:{},join:{},cuts:[],want:DATA.expected.join("\n")});
+for(const [k,v] of Object.entries(EMPTY())) S[k]??=v;
+let undo=[], sel="", page="floor", T=0, marks=true, kindOnly="";
+function change(f,said){ undo.push(JSON.stringify(S)); if(undo.length>30) undo.shift(); f(); store.keep(); refresh(); if(said) toast(said,true); }
+function restore(text){ const old=JSON.parse(text); for(const k in S) delete S[k]; Object.assign(S,EMPTY(),old); store.keep(); refresh(); }
+function toast(text,back){ document.querySelector(".toast")?.remove(); const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.innerHTML=`<span>${esc(text)}</span>${back?"<button>Undo</button>":""}`; document.body.append(t); t.querySelector("button")?.addEventListener("click",()=>{ if(undo.length) restore(undo.pop()); t.remove(); }); setTimeout(()=>t.remove(),6000); }
+
+/* ---- places are metres along the train; the train moves by travel(t) ---- */
+const travel=t=>{ const l=DATA.travel||[0], q=Math.min(l.length-1,Math.max(0,t/DATA.step)), i=Math.max(0,Math.min(l.length-2,Math.floor(q))); return l.length<2?0:l[i]+(l[i+1]-l[i])*(q-i); };
+const atSlit=t=>DATA.slit-DATA.origin-travel(t);
+const when=place=>{ const l=DATA.travel||[0], s=DATA.right?1:-1, want=(DATA.slit-DATA.origin-place)*s; if(want<=l[0]*s) return 0; for(let i=1;i<l.length;i++) if(l[i]*s>=want) return DATA.step*(i-1+(want-l[i-1]*s)/((l[i]-l[i-1])*s||1)); return LEN; };
+const carKey=t=>t.trim().toUpperCase().replace(/[^A-Z0-9]+/g,"").replace(/^([A-Z]+)0*(\d+)$/,"$1$2");   // DOWX 073964 = DOWX 73964
+const neat=t=>{ const m=t.trim().toUpperCase().match(/^([A-Z]{2,4})[\s-]*(\d+)$/); return m?`${m[1]} ${m[2]}`:t.trim().toUpperCase(); };
+let cars=[], byId=new Map();
+function build(){ let l=[];
+  for(const d of DATA.cars){ const last=l[l.length-1]; if(last&&S.join[last.end]){ last.left=Math.min(last.left,d.left); last.right=Math.max(last.right,d.right); last.tall=Math.max(last.tall,d.tall); last.end=d.id; last.axles+=d.axles; last.texts=[...last.texts,...d.texts]; last.containers=[...last.containers,...d.containers]; if(!last.mark&&d.mark){ last.mark=d.mark; last.photo=d.photo; } last.asks=[]; last.joined=true; } else l.push({...d,end:d.id}); }
+  for(const place of S.cuts){ const i=l.findIndex(c=>place>c.left+1&&place<c.right-1); if(i<0) continue; const c=l[i], front=DATA.right?{left:place}:{right:place}, back=DATA.right?{right:place}:{left:place},
+      bare={mark:"",photo:"",reads:0,or:[],texts:[],containers:[],asks:["Cut off by hand. What is its number?"]}, own={asks:[]}, ahead=c.paint!==null&&(DATA.right?c.paint>=place:c.paint<=place);   /* the number stays with the half it is painted on */
+    l.splice(i,1,{...c,...front,...(ahead?own:bare),axles:0,t:null},{...c,...back,...(ahead?bare:own),id:c.id+"/"+place,end:c.id+"/"+place,axles:0,cut:place,t:null}); }
+  cars=l.map((c,i)=>{ const mark=S.mark[c.id]??c.mark; return {...c,no:i+1,read:c.mark,mark,kind:S.kind[c.id]||c.kind||"other",note:S.note[c.id]||"",held:!!S.held[c.id],asks:S.sure[c.id]||S.mark[c.id]!==undefined?[]:c.asks,mid:(c.left+c.right)/2,len:c.right-c.left}; });
+  for(const c of cars) c.at=c.t??when(c.mid); byId=new Map(cars.map(c=>[c.id,c])); }
+const name=c=>c.mark||big(c.kind), letters=c=>c.mark.match(/^[A-Z]+/)?.[0]||"";
+
+/* ---- the picture ---- */
+const [VX,VY,ST,RISE,EYE]=DATA.view||[0,0,1,1,1], X=al=>VX-ST/al, Y=(x,up)=>VY+(x-VX)*RISE*(EYE-up), leftSeen=DATA.slit<0;
+/* the stretch of track in the picture, in metres from the camera */
+const REACH=leftSeen?[-ST/(DATA.width*.16),-ST/(DATA.width-VX)]:[ST/VX,ST/(DATA.width*.16)];
+const span=(c,t)=>{ const m=travel(t)+DATA.origin, a=Math.max(c.left+m,REACH[0]), b=Math.min(c.right+m,REACH[1]); return b-a>.2?[a,b]:null; };
+const P=player({data:DATA,clip:CLIP,label:"The train",leap:5,speeds:[.1,.25,.5,1,2],speed:3,tick(){},
+  jump:["Next car",()=>{ const c=cars.find(c=>c.at>T+.05); return c?c.at:null; }],
+  pick:([x,y])=>{ for(const c of cars){ const q=span(c,T); if(!q) continue; const [a,b]=[X(q[0]),X(q[1])]; if(x>=Math.min(a,b)&&x<=Math.max(a,b)&&y>=Y(x,c.tall)&&y<=Y(x,-.2)) return c.id; } return null; }, name:i=>{ const c=byId.get(i); return `No. ${c.no}, ${name(c)}`; }, choose:i=>{ if(i) open(i,false); },
+  paint(p){ T=p.v; if(marks&&DATA.view) for(const c of cars){ const q=span(c,T); if(!q) continue; const on=c.id===sel, col=on?INK:c.asks.length?PINK:VIOLET, [a,b]=[X(q[0]),X(q[1])]; p.ctx.save(); p.ctx.beginPath(); p.ctx.rect(p.view.x,p.view.y,DATA.width*p.view.k,DATA.height*p.view.k); p.ctx.clip(); if(on){ p.outline([[a,Y(a,c.tall)],[b,Y(b,c.tall)],[b,Y(b,0)],[a,Y(a,0)]]); p.ctx.lineWidth=2; p.ctx.strokeStyle=col; p.ctx.stroke(); } else { p.ctx.lineWidth=3; p.ctx.strokeStyle=col; p.ctx.beginPath(); p.ctx.moveTo(...p.scr([a+4,Y(a,0)])); p.ctx.lineTo(...p.scr([b-4,Y(b,0)])); p.ctx.stroke(); } p.ctx.restore(); const m=X((q[0]+q[1])/2); if(Math.abs(b-a)*p.view.k>54){ const [x,y]=p.scr([m,Y(m,0)]); p.pill(`${c.no}  ${name(c)}`,x,Math.min(y+30,p.ch-6),col,"#0b0814",true); } } roll(); follow(); },
+  strip(X){ return cars.map(c=>`<g><title>No. ${c.no}, ${esc(name(c))}, ${clock(c.at)}</title><rect x="${X(c.at)-1.2}" width="2.4" y="5" height="18" fill="${c.id===sel?INK:c.asks.length?PINK:VIOLET}"/></g>`).join(""); }});
+P.R.axis=(X,y,a,b,n)=>{ const step=[5,10,15,30,60,120,300,600,1200].find(s=>(b-a)/s<=n)||3600; let g=""; for(let t=0;t<=b+1e-6;t+=step) g+=`<text x="${X(t)}" y="${y}" text-anchor="${t<step*.3?"start":b-t<step*.3?"end":"middle"}">${dur(t)}</text>`; return g; };
+$("marks").onclick=()=>{ marks=!marks; $("marks").setAttribute("aria-pressed",marks); P.draw(); };
+
+/* ---- the unrolled train. It moves as the train does; pulling it moves the time ---- */
+const B=DATA.strip||{pieces:[],piece:1,width:0,low:0,high:1}, Z=176/(B.high-B.low), near=[...Array(B.pieces.length)], urls=B.pieces.map(pictureUrl);
+const pics=urls.map(u=>{ const i=new Image(); i.src=u; return i; });
+function lay(){ $("roll").innerHTML=`<div id="pieces"></div>`+cars.map(c=>`<button data-open="${esc(c.id)}" class="${c.asks.length?"ask":""}" aria-pressed="${c.id===sel}" aria-label="No. ${c.no}, ${esc(name(c))}" style="left:${c.left*Z}px;width:${c.len*Z}px"><span><b>${c.no}</b>${esc(name(c))}</span></button>`).join(""); near.fill(false); roll(); }
+function roll(){ const w=$("train").clientWidth, x=w/2-atSlit(T)*Z; $("roll").style.transform=`translateX(${x}px)`; const box=$("pieces"); if(!box) return;   /* only the pieces in sight: a long train has hundreds */
+  urls.forEach((u,i)=>{ const a=i*B.piece*Z+x, b=a+B.piece*Z, see=b>-w&&a<2*w; if(see&&!near[i]) box.insertAdjacentHTML("beforeend",`<img alt="" data-n="${i}" src="${u}" style="left:${i*B.piece*Z}px">`); else if(!see&&near[i]) box.querySelector(`[data-n="${i}"]`)?.remove(); near[i]=see; }); }
+let pull=null;
+$("train").onpointerdown=e=>{ pull={x:e.clientX,place:atSlit(T),moved:false}; };
+addEventListener("pointermove",e=>{ if(!pull) return; const dx=e.clientX-pull.x; if(Math.abs(dx)>4&&!pull.moved){ pull.moved=true; $("train").classList.add("pan"); } if(pull.moved) P.seek(when(pull.place-dx/Z)); });
+addEventListener("pointerup",e=>{ const d=pull; pull=null; if(!d) return; $("train").classList.remove("pan"); if(!d.moved){ const b=e.target.closest?.("#train [data-open]"); if(b) open(b.dataset.open); } });
+$("train").onkeydown=e=>{ const b=e.target.closest("[data-open]"); if(b&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); e.stopPropagation(); open(b.dataset.open); } };
+let auto="";
+function follow(){ $("now").textContent=clock(T); if(page!=="floor"||P.video.paused) return; const m=atSlit(T), c=cars.find(c=>m>=c.left&&m<c.right); if(c&&c.id!==auto){ auto=sel=c.id; panel(); document.querySelectorAll("#train [data-open]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.open===sel)); P.strip(); } }
+/* the side of a car, drawn from the unrolled train into every canvas that asks for it */
+function draw(cv){ const c=byId.get(cv.dataset.car); if(!c) return; const w=cv.clientWidth, h=cv.clientHeight, d=devicePixelRatio||1, k=Math.min(w/c.len,h/(B.high-B.low)); if(!w) return; cv.width=w*d; cv.height=h*d; const x=cv.getContext("2d"); x.scale(d,d); x.beginPath(); const off=(w-c.len*k)/2, y=(h-(B.high-B.low)*k)/2; x.rect(off,0,c.len*k,h); x.clip();
+  for(let i=Math.max(0,Math.floor(c.left/B.piece));i<=Math.min(pics.length-1,Math.floor(c.right/B.piece));i++){ const p=pics[i], put=()=>x.drawImage(p,off+(i*B.piece-c.left)*k,y,p.naturalWidth/p.naturalHeight*(B.high-B.low)*k,(B.high-B.low)*k); p.complete&&p.naturalWidth?put():p.addEventListener("load",put,{once:true}); } }
+const seen=new IntersectionObserver(l=>{ for(const e of l) if(e.isIntersecting){ seen.unobserve(e.target); draw(e.target); } },{rootMargin:"300px"});
+const sides=box=>box.querySelectorAll("canvas[data-car]").forEach(c=>seen.observe(c)), side=(c,cls="")=>`<canvas class="car ${cls}" data-car="${esc(c.id)}" role="img" aria-label="Side of car ${c.no}"></canvas>`;
+
+/* ---- one car ---- */
+const options=(l,now)=>l.map(n=>`<option${n===now?" selected":""}>${esc(n)}</option>`).join("");
+function panel(){ const c=byId.get(sel); if(!c){ $("panel").innerHTML='<section class="muted">No train was found.</section>'; return; }
+  $("panel").innerHTML=`<section><div class="top"><b>${c.no}</b><span><strong>${esc(name(c))}</strong>${c.mark?`${esc(c.kind)}, `:""}${c.len.toFixed(1)} m${c.units>1?`, ${c.units} units`:""}, at ${clock(c.at)}</span></div>
+  ${side(c,"side")}${c.photo?`<img class="proof" src="data:image/jpeg;base64,${c.photo}" alt="The number as it is painted">`:""}
+  ${c.asks.map(a=>`<p class="why">${esc(a)}</p>`).join("")}${c.asks.length?`<div class="stack"><button class="go" data-sure>${c.mark?"Yes, it is":"It is one car"}</button></div>`:""}
+  <div class="fields"><label>Number<input id="e-mark" maxlength="14" value="${esc(c.mark)}" autocomplete="off" spellcheck="false"></label><label>Kind<select id="e-kind">${options(KINDS,c.kind)}</select></label><label class="all">Note<input id="e-note" maxlength="160" value="${esc(c.note)}" placeholder="door open, leak, damage" autocomplete="off"></label></div>
+  <div class="stack"><button data-held aria-pressed="${c.held}">Hold for inspection</button><button data-play>Play it</button></div>
+  ${c.mark&&c.mark===c.read?`<h3>How it was read</h3><p class="also">${one(c.reads,"picture")} agree${c.reads===1?"s":""}${c.places>1?`, and it is painted on ${c.places} places`:""}.${c.or.length?` Also read here: ${esc(c.or.join(", "))}.`:""}</p>`:c.read?`<h3>How it was read</h3><p class="also">${esc(c.read)}, changed by hand.</p>`:""}
+  ${c.containers.length?`<h3>Containers</h3><p class="also">${esc(c.containers.join(", "))}</p>`:""}${c.texts.length?`<h3>Also written on it</h3><p class="also">${esc(c.texts.join(" · "))}</p>`:""}</section>
+  <section><h2>Not one car?</h2><div class="stack"><button data-cut>Cut at the pink line</button>${c.no<cars.length?"<button data-join>One car with the next</button>":""}${c.joined||c.cut!==undefined?"<button data-back>As it was found</button>":""}</div></section>`; sides($("panel")); }
+function open(id,move=true){ const c=byId.get(id); if(!c) return; sel=auto=id; if(move) P.seek(Math.min(c.at,LEN-.1)); panel(); lay(); P.strip(); P.draw(); $("panel").scrollTop=0; }
+$("panel").onclick=e=>{ const g=k=>e.target.closest(`[data-${k}]`), c=byId.get(sel); if(!c) return;
+  if(g("sure")) change(()=>S.sure[c.id]=1,`No. ${c.no} is right`);
+  else if(g("held")) change(()=>{ if(c.held) delete S.held[c.id]; else S.held[c.id]=1; },c.held?"":`No. ${c.no} is held for inspection`);
+  else if(g("cut")){ const m=Math.round(atSlit(T)*100)/100; if(m>c.left+1&&m<c.right-1) change(()=>S.cuts=[...S.cuts,m],`No. ${c.no} is two cars now`); else toast("The pink line is not on this car. Pull the train until it is."); }
+  else if(g("join")) change(()=>S.join[c.end]=1,`No. ${c.no} and ${c.no+1} are one car now`);
+  else if(g("back")) change(()=>{ if(c.cut!==undefined) S.cuts=S.cuts.filter(p=>p!==c.cut); else for(const d of DATA.cars) if(d.left>=c.left-.01&&d.right<=c.right+.01) delete S.join[d.id]; });
+  else if(g("play")){ P.seek(Math.max(0,c.at-.8)); P.video.addEventListener("seeked",()=>{ if(P.video.paused) $("play").click(); },{once:true}); } };
+$("panel").addEventListener("change",e=>{ const c=byId.get(sel), v=e.target.value.trim(); if(e.target.id==="e-mark") change(()=>{ const n=neat(v); if(n===c.read) { delete S.mark[c.id]; S.sure[c.id]=1; } else S.mark[c.id]=n; },`No. ${c.no}: ${neat(v)||"no number"}`); if(e.target.id==="e-kind") change(()=>S.kind[c.id]=v); if(e.target.id==="e-note") change(()=>{ if(v) S.note[c.id]=v; else delete S.note[c.id]; }); });
+
+/* ---- the expected list beside the train: the same steps as cars.compare ---- */
+function distance(a,b){ let p=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ const n=[i]; for(let j=1;j<=b.length;j++) n[j]=Math.min(p[j]+1,n[j-1]+1,p[j-1]+(a[i-1]!==b[j-1])); p=n; } return p[b.length]; }
+const wanted=()=>S.want.split(/\n/).map(t=>t.trim()).filter(Boolean);
+function compare(want,have){ const w=want.map(carKey), h=have.map(carKey), fits=(a,b)=>!b?.35:a===b?1:1-distance(a,b)/Math.max(a.length,b.length)>=.75?.6:-1, M=[...Array(w.length+1)].map(()=>new Float64Array(h.length+1));
+  for(let i=1;i<=w.length;i++) for(let j=1;j<=h.length;j++) M[i][j]=Math.max(M[i-1][j],M[i][j-1],M[i-1][j-1]+fits(w[i-1],h[j-1]));
+  const out=[]; let i=w.length, j=h.length; while(i||j){ const f=i&&j?fits(w[i-1],h[j-1]):-1; if(f>0&&Math.abs(M[i][j]-M[i-1][j-1]-f)<1e-9){ i--; j--; out.push({want:i,have:j,state:w[i]===h[j]?"same":"near"}); } else if(j&&Math.abs(M[i][j]-M[i][j-1])<1e-9){ j--; out.push({want:null,have:j,state:"extra"}); } else { i--; out.push({want:i,have:null,state:"missing"}); } }
+  out.reverse(); const spare=new Map(out.filter(r=>r.state==="extra"&&h[r.have]).map(r=>[h[r.have],r])); for(const r of out) if(r.state==="missing"&&spare.has(w[r.want])){ const o=spare.get(w[r.want]); spare.delete(w[r.want]); r.have=o.have; r.state="moved"; o.state="taken"; } return out.filter(r=>r.state!=="taken"); }
+const SAY={same:["ok","✓","as expected"],near:["warn","?","look at the number"],moved:["warn","↕","at another place"],missing:["bad","−","not in this train"],extra:["bad","+","not on the list"]};
+let result=[];
+function deskPage(){ const want=wanted(); if(document.activeElement!==$("want")) $("want").value=S.want; $("from").textContent=S.want===DATA.expected.join("\n")?DATA.expectedNote:""; $("from").hidden=!$("from").textContent;
+  result=want.length?compare(want,cars.map(c=>c.mark)).map(r=>({...r,car:r.have===null?null:cars[r.have],text:r.want===null?"":want[r.want]})).filter(r=>!(r.state==="extra"&&r.car.kind==="engine")):[];   /* lists of cars seldom name the engines */ const n=s=>result.filter(r=>r.state===s).length, f=(v,s)=>`<div><b>${v}</b><span>${s}</span></div>`;
+  $("sums").innerHTML=want.length?f(n("same"),"as expected")+f(n("near"),"numbers to look at")+f(n("moved"),"at another place")+f(n("missing"),"missing")+f(n("extra"),"not on the list"):"";
+  const l=result.filter(r=>!$("only-off").checked||r.state!=="same");
+  $("w-body").innerHTML=l.map(r=>{ const c=r.car, [cls,sign,said]=SAY[r.state]; const todo=r.state==="near"?`<button data-take="${esc(c.id)}" data-as="${esc(neat(r.text))}">It is ${esc(neat(r.text))}</button>`:""; return `<tr${c?` tabindex="0" data-i="${esc(c.id)}"`:""}><td><b>${esc(neat(r.text))||'<span class="muted">–</span>'}</b></td><td>${c?`${esc(c.mark||"no number")} <span class="muted">no. ${c.no}</span>`:'<span class="muted">–</span>'}</td><td>${c?side(c):""}</td><td><span class="st ${cls}"><i>${sign}</i>${said}</span></td><td>${todo}</td></tr>`; }).join("")||`<tr><td colspan="5" class="muted">${want.length?"Every car is as expected.":"Paste the list on the left, one number on each line."}</td></tr>`; sides($("w-body")); }
+let typing=0; $("want").oninput=()=>{ clearTimeout(typing); typing=setTimeout(()=>{ S.want=$("want").value; store.keep(); deskPage(); },250); };
+$("want-this").onclick=()=>{ const l=cars.filter(c=>c.mark).map(c=>c.mark).join("\n"); $("want").blur(); change(()=>S.want=l,"The list is this train now"); }; $("want-clear").onclick=()=>change(()=>S.want="","The list is empty now"); $("only-off").onchange=deskPage;
+$("w-body").onclick=e=>{ const b=e.target.closest("[data-take]"), r=e.target.closest("[data-i]"); if(b) change(()=>S.mark[b.dataset.take]=b.dataset.as,`No. ${byId.get(b.dataset.take).no} is ${b.dataset.as}`); else if(r){ go("floor"); open(r.dataset.i); } }; $("w-body").onkeydown=e=>{ if(e.key==="Enter"&&e.target.matches("tr[data-i]")){ go("floor"); open(e.target.dataset.i); } };
+$("csv-off").onclick=()=>saveCsv("train-check.csv",[["expected","in_the_train","position","result"],...result.map(r=>[neat(r.text),r.car?.mark||"",r.car?.no||"",SAY[r.state][2]])]);
+
+/* ---- the register ---- */
+function listPage(){ const t=DATA.train||{}, f=(v,s)=>`<div><b>${v}</b><span>${s}</span></div>`, first=when(DATA.right?B.width:0), count=k=>cars.filter(c=>c.kind===k).length, most=Math.max(1,...KINDS.map(count)), l0=cars[0], l1=cars[cars.length-1], took=l0?Math.abs(when(DATA.right?l1.left:l1.right)-when(DATA.right?l0.right:l0.left)):0;
+  $("facts").innerHTML=f(cars.length,"cars and engines")+f(`${(t.length_m||0).toLocaleString("en")} m`,"length")+f(`${Math.round(t.speed_kmh||0)} km/h`,"speed")+f(dur(took),"to go by")+f(cars.filter(c=>c.mark).length,"with a number");
+  $("kinds").innerHTML=KINDS.filter(count).map(k=>`<button data-kind="${k}" aria-pressed="${k===kindOnly}"><span>${big(k)}</span><span><i style="width:${100*count(k)/most}%"></i></span><b>${count(k)}</b></button>`).join("");
+  const own=[...new Set(cars.map(letters).filter(Boolean))].sort(), now=$("owner").value; $("owner").innerHTML='<option value="">all</option>'+own.map(o=>`<option value="${o}"${o===now?" selected":""}>${o} (${cars.filter(c=>letters(c)===o).length})</option>`).join("");
+  const w=$("look").value.trim().toLowerCase(), squash=s=>s.toLowerCase().replace(/\s+/g,""), rows=cars.filter(c=>(!kindOnly||c.kind===kindOnly)&&(!$("owner").value||letters(c)===$("owner").value)&&(!$("held").checked||c.held)&&(!w||[c.mark,c.note,...c.texts,...c.containers].join(" ").toLowerCase().includes(w)||squash(c.mark).includes(squash(w))));
+  $("t-body").innerHTML=rows.map(c=>`<tr tabindex="0" data-i="${esc(c.id)}"><td><b>${c.no}</b></td><td>${side(c)}</td><td><b>${esc(c.mark)||'<span class="muted">–</span>'}</b></td><td>${esc(c.kind)}${c.units>1?`, ${c.units} units`:""}</td><td>${c.len.toFixed(1)} m</td><td>${c.axles||'<span class="muted">–</span>'}</td><td>${clock(c.at)}</td><td>${c.held?"held":""}${c.held&&c.note?", ":""}${esc(c.note)}</td><td class="n">${esc(c.asks.join(" "))}</td></tr>`).join("")||'<tr><td colspan="9" class="muted">No car fits this.</td></tr>'; sides($("t-body")); }
+$("t-body").onclick=e=>{ const r=e.target.closest("[data-i]"); if(r){ go("floor"); open(r.dataset.i); } }; $("t-body").onkeydown=e=>{ if(e.key==="Enter"&&e.target.matches("tr[data-i]")){ go("floor"); open(e.target.dataset.i); } };
+$("kinds").onclick=e=>{ const b=e.target.closest("[data-kind]"); if(b){ kindOnly=kindOnly===b.dataset.kind?"":b.dataset.kind; listPage(); } }; $("owner").onchange=$("held").onchange=$("look").oninput=listPage;
+$("csv").onclick=()=>saveCsv("train.csv",[["position","number","kind","length_m","units","axles","passed_s","held","note","containers","also_written","to_check"],...cars.map(c=>[c.no,c.mark,c.kind,c.len.toFixed(1),c.units,c.axles||"",c.at.toFixed(1),c.held?"yes":"",c.note,c.containers.join(" "),c.texts.join(" / "),c.asks.join(" ")])]);
+$("work-save").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify({recording:DATA.key,work:S})],{type:"application/json"})); a.download="train-work.json"; a.click(); }; $("work-open").onclick=()=>$("work-file").click();
+$("work-file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; let d=null; try{ d=JSON.parse(await f.text()); }catch{} if(d?.recording!==DATA.key||!d.work){ toast("This file belongs to another recording."); return; } undo.push(JSON.stringify(S)); restore(JSON.stringify(d.work)); toast("Your saved work is back",true); };
+
+/* ---- shell ---- */
+const PAGES={floor(){ panel(); lay(); P.strip(); P.draw(); },desk:deskPage,list:listPage};
+function refresh(){ build(); if(!byId.has(sel)) sel=cars[0]?.id||""; const n=cars.filter(c=>c.asks.length).length; $("checks").innerHTML=`${n?"<i></i>":""}To check <b>${n}</b>`; $("score").innerHTML=`${cars.length}<small>cars</small>`; PAGES[page](); }
+const go=pages(["floor","desk","list"],id=>{ page=id; scrollTo(0,0); $("bar").hidden=$("now").hidden=id!=="floor"; if(id!=="floor") P.video.pause(); refresh(); });
+$("checks").onclick=()=>{ const l=cars.filter(c=>c.asks.length), c=l[(l.findIndex(q=>q.id===sel)+1)%Math.max(1,l.length)]; go("floor"); if(c) open(c.id); };
+let later=0; addEventListener("resize",()=>{ clearTimeout(later); later=setTimeout(()=>{ if(page==="floor") PAGES.floor(); },120); });
+document.title=$("name").textContent=DATA.title||"Train register";
+build(); refresh(); P.start(); if(cars[0]) open(cars.find(c=>c.mark)?.id||cars[0].id);
+</script>
+</body>
+</html>

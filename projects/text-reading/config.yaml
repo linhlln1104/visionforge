@@ -47,6 +47,16 @@ find_similarity: 0.8           # 1 = exact match (ignoring case, accents, spaces
 
 ignore_regions: []             # polygons (fractions of the frame) not read and blurred in the video
 
+# The text log as a page, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Text log
+  note: >-
+    Thirty-two seconds at a container berth in the Port of Rauma, Finland. Video: "Container reach
+    stacker, Port of Rauma" by Work With Sounds, via Wikimedia Commons, CC BY 3.0,
+    https://creativecommons.org/licenses/by/3.0/, shortened and scaled.
+  question: Is the text read right? If not, type what it says.
+  embed_mb: 40                 # a video up to this size is put into the page itself
+
 overlay:
   show_pending: true           # draw words not yet confirmed, in grey
   log_rows: 8                  # rows of the on-screen text log
