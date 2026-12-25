@@ -15,8 +15,11 @@ and `pipeline.py`, add your sample, fill in the README outline, and add a row to
 
 ```
 projects/<name>/
-├── README.md       what it does, GIF, quickstart, config, measured results, sample credit
+├── README.md       what it does, GIF, quickstart, config, measured results, limits, the way to
+│                   production, sample credit
 ├── config.yaml     defaults; relative paths resolve against this file
+├── desk.yaml       (optional, with events) the words of the project's event desk
+├── logbook_page.py (optional) which records, curves and totals go into the project's logbook
 ├── pipeline.py     config schema + a FramePipeline or OfflinePipeline
 ├── logic.py        (optional) pure, model-free logic worth unit-testing
 ├── run.py          CLI:    python projects/<name>/run.py
@@ -53,6 +56,14 @@ import their siblings (`from pipeline import ...`) and the installed `core` pack
 | `core.video`, `core.device`, `core.paths` | video I/O (files, and `LiveSource` for a webcam or stream), GPU/CPU selection, repo paths |
 | `core.config` (geometry) | `LineConfig.to_pixels`, `PolygonConfig.to_pixels(w, h)` (rounded; `exact=True` or `scale_points(...)` keeps sub-pixel positions for a calibration); `annotation.smart_labels: true` moves overlapping labels apart |
 | `core.geometry`, `core.draw` | `python -m core.draw --project NAME` shows the lines, zones and boxes of your `config.yaml` on a frame and lets a user redraw them by clicking. It finds them by shape, not by name: a mapping with `start` and `end`, a mapping with `points`, a list called `boxes` - keep to those and your project works with it unchanged |
+| `core.desk` | `events: {desk: desk.yaml}` → `<stem>_desk.html`, the page on which a person works through the alarms: clip, question, answers, records, report. `desk.yaml` has the project's words ([`fall-detection/desk.yaml`](fall-detection/desk.yaml) is a short example); `python -m core.desk FOLDER ...` puts several runs or cameras on one desk. In an app, `desk_place()` and `desk_frame(result)` of `core.app` show it. `core/theme.css` is the look of all operator pages |
+| `core.finder` | `write_finder(out, page, clips, items, ...)` → a page to search what was found in one or many videos, by typed words or by attributes, with a picture per item and a jump to its moment ([`video-search/library.py`](video-search/library.py), [`vehicle-attributes/search_page.py`](vehicle-attributes/search_page.py)) |
+| `core.logbook` | `write_logbook(out, page, length, entries, curves=..., totals=...)` → a page with curves over time and one `Entry` per reading, repetition or visit. A record with a `doubt` waits in "To check"; a person confirms, corrects, leaves out or adds, and the totals follow. `people=People("Player")` lets a person type who it was, `sessions=Sessions("climb", "climbs")` adds a history over several recordings. Return it from `finish` ([`lifting-posture/logbook_page.py`](lifting-posture/logbook_page.py) is a complete example) |
+| `core.tally` | `TallyRecorder(info, page, class_names, counter)`, fed with the tracks of every frame → a count sheet: a picture of every single thing that was counted, corrections, a spot check ([`vehicle-counting`](vehicle-counting), [`fruit-counting`](fruit-counting)) |
+| `core.survey` | `write_survey(out, page, clip, found, ...)` → records on a picture from above or on a stitched map, with areas to draw and measure ([`aerial-counting`](aerial-counting), [`drone-mosaic`](drone-mosaic)) |
+| `core.review_table` | `write_review(out, page, clip, views=..., stretches=..., answers=...)` → before and after on the same frame, one answer per doubtful stretch, and a file that the program can read back with `load_review` ([`privacy-blur/review_page.py`](privacy-blur/review_page.py)) |
+| `core.bench` | `write_bench(out, page, options, measures, scenes)` → which option passes the limits a person sets, and where two of them disagree in the video ([`model-comparison/bench_page.py`](model-comparison/bench_page.py)) |
+| `core.recording` | for a page that replays a long recording: `Clock` (time of day, with breaks), `PageClip` (a small time lapse of the video) and `write_page(template, out, data, clip, embed_mb)`, which puts the shared look, the picture with its buttons (`player.css`, `player.js`) and your data into one HTML file ([`footfall-heatmap/floor_page.py`](footfall-heatmap/floor_page.py), [`zone-dwell-time/tables_page.py`](zone-dwell-time/tables_page.py)) |
 | `core.report` | `python -m core.report --project NAME` makes one HTML page from a run's output folder: video, summary, tables and charts. It reads the files, not your code: name them `<stem>_summary.json`, `<stem>_annotated.mp4`, `<stem>_*.csv`, `<stem>_*.png` (the runner and `finish` extras already do), and give a table that runs over time a `time_s` column with one row per moment to get its charts |
 | `core.projects` | `list_projects()`, `load_project_module(name, "pipeline")` - how the tests and the all-in-one `app.py` load project folders side by side |
 
@@ -194,8 +205,7 @@ class MyPipeline(EventSource):                 # adds self.events (does nothing 
 
 Left for later (not in `core.events` yet): splitting endless live runs into segments (the
 annotated video, the CSVs and the per-frame histories grow without bound), bounded histories
-inside the pipelines, several cameras in one process or page, and a viewer across runs and
-cameras.
+inside the pipelines, and several cameras in one process.
 
 ## Conventions
 
