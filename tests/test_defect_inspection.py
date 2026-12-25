@@ -155,6 +155,25 @@ def test_centred_crop_is_always_the_taught_size_and_trimmed():
     assert logic.trimmed(np.zeros((20, 30)), 2).shape == (16, 26)
 
 
+def test_whole_box_puts_back_the_side_cut_off_by_the_edge():
+    view, seen = (0, 20, 400, 180), (150, 50, 250, 150)
+    assert logic.whole_box((120, 50, 220, 150), seen, view) == (120, 50, 220, 150)
+    assert logic.whole_box((0, 50, 70, 150), seen, view) == (-30, 50, 70, 150)      # left
+    assert logic.whole_box((1, 50, 70, 151), seen, view) == (-30, 50, 70, 151)      # 1 px off
+    assert logic.whole_box((360, 50, 400, 150), seen, view) == (360, 50, 460, 150)  # right
+    assert logic.whole_box((120, 20, 220, 60), seen, view) == (120, -40, 220, 60)   # top
+    assert logic.whole_box((120, 140, 220, 180), seen, view) == (120, 140, 220, 240)
+    assert logic.whole_box((0, 50, 400, 150), seen, view) == (0, 50, 400, 150)      # both
+
+
+def test_leaving_box_is_the_rest_of_the_part_at_the_same_edge():
+    view, last = (0, 0, 400, 200), (0, 50, 50, 150)
+    rest, following, speck = (0, 50, 30, 150), (45, 50, 145, 150), (0, 10, 12, 30)
+    assert logic.leaving_box(last, [speck, rest, following], view) == rest
+    assert logic.leaving_box(last, [speck, following], view) is None
+    assert logic.leaving_box((150, 50, 250, 150), [(140, 50, 180, 150)], view) is None
+
+
 def test_book_counts_yield_and_relabels_without_rerunning():
     book = logic.InspectionBook()
     book.add(10, 0.4, 1, 1.2, 2.0, (5, 5), (0, 0, 10, 10))
@@ -209,6 +228,41 @@ def make_config(tmp_path):
     belt = config.belt.model_copy(update={"zone": config.belt.zone.model_copy(update={
         "points": [(0.0, 0.15), (1.0, 0.15), (1.0, 0.95), (0.0, 0.95)]})})
     return config.model_copy(update={"belt": belt, "output_dir": tmp_path, "events": None})
+
+
+@pytest.mark.parametrize("step", [-10, 10])      # out over the left edge, over the right edge
+def test_heat_map_and_ring_stay_on_a_part_cut_off_by_the_edge(tmp_path, monkeypatch, step):
+    pipe = pipeline_module.DefectInspectionPipeline(make_config(tmp_path),
+                                                    inspector=FakeInspector())
+    pipe.events = Recorder()
+    pipe.start(VideoInfo(width=400, height=200, fps=10, total_frames=None))
+    rings, heats, tags = [], [], []
+    monkeypatch.setattr(pipeline_module, "_peak_ring", lambda image, point: rings.append(point))
+    monkeypatch.setattr(pipeline_module._HeatLayer, "blend",
+                        lambda self, scene, x, y: heats.append((x, y)))
+    monkeypatch.setattr(pipeline_module, "draw_tag",
+                        lambda scene, label, centre, color: tags.append(centre))
+    spot = 40                                       # the defect: a red mark 40 px into the part
+    drawn_cut = 0
+    for index in range(60):
+        x = (420 if step < 0 else -120) + step * index
+        frame = np.full((200, 400, 3), BELT, np.uint8)
+        frame[:20] = 20
+        frame[50:150, max(0, x):max(0, x + 100)] = (30, 30, 30)
+        frame[90:110, max(0, x + spot):max(0, x + spot + 20)] = (0, 0, 255)
+        rings.clear()
+        heats.clear()
+        tags.clear()
+        pipe.process(frame, index)
+        in_sight = min(400, x + 100) - max(0, x)
+        if not pipe.book.parts or in_sight < 10:    # not inspected yet, or gone
+            continue
+        assert heats == [(x + 2, 52)]                # 2 = the trim
+        assert rings[-1] == (x + spot, 90)           # (the ones before: the evidence pictures)
+        assert tags == ([(x + 50, 126)] if 0 <= x + 50 < 400 else [])   # goes with the part
+        drawn_cut += in_sight < 100
+    assert drawn_cut == 9                           # 90, 80 ... 10 px left in sight
+    assert pipe.summary()["inspected"] == 1         # what is left is not a new part
 
 
 def test_pipeline_inspects_each_part_once_and_rejects_the_marked_one(tmp_path):

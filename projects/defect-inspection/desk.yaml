@@ -1,0 +1,18 @@
+# Words of the event desk (core.desk): the page quality staff use to work through this run.
+title: Inspection desk
+note: A demo that learned only from good parts. The score says how unusual a part looks.
+question: Is this part really bad?
+decisions:
+  - {id: scrap, label: "Yes, scrap it", right: true}
+  - {id: rework, label: "Yes, can be reworked", right: true}
+  - {id: good, label: "No, the part is good", right: false}
+  - {id: unsure, label: "Measure it by hand"}
+subject: {one: part, many: parts, id: part}
+types:
+  part_rejected: Rejected
+facts:
+  score: {label: Score}
+  threshold: {label: Reject above}
+  ratio: {label: Score / limit}
+  reasons: {label: Reason}
+columns: [score, threshold, reasons]

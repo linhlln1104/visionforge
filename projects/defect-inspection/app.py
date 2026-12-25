@@ -16,7 +16,7 @@ import pandas as pd
 from inspector import Inspector, read_images
 from pipeline import DefectInspectionConfig, DefectInspectionPipeline, build_inspector
 
-from core.app import launch, run_upload, to_rgb
+from core.app import desk_frame, desk_place, launch, run_upload, to_rgb
 from core.config import load_config
 
 HERE = Path(__file__).resolve().parent
@@ -98,7 +98,7 @@ def analyse(video: str | None, good_files: list[str] | None, backbone: str, marg
                 "or lower the threshold below.")
     return (str(result.video_path), verdict_text(pipeline.book.counts(), pipeline.threshold)
             + note, pd.DataFrame(rows), gallery(state, rows), files, state,
-            gr.update(value=round(pipeline.threshold, 2)))
+            gr.update(value=round(pipeline.threshold, 2)), desk_frame(result))
 
 
 def relabel(state: dict | None, threshold: float):
@@ -150,10 +150,14 @@ def build_demo() -> gr.Blocks:
                 files = gr.File(label="Files (JSON, CSV, events, ZIP of rejects and evidence)",
                                 interactive=False)
         state = gr.State()
+
+        desk = desk_place()
+
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
         run.click(analyse,
                   inputs=[video, good, backbone, margin, part_w, part_h, max_seconds],
-                  outputs=[result_video, verdict, parts, rejects, files, state, threshold])
+                  outputs=[result_video, verdict, parts, rejects, files, state, threshold,
+                           desk])
         threshold.release(relabel, inputs=[state, threshold],
                           outputs=[verdict, parts, rejects])
     return demo

@@ -51,6 +51,7 @@ heat_opacity: 0.6
 # for each rejected part in sample_evidence/, and a webhook (see README.md, "Events").
 # Remove this section (or --set events=null) to turn it all off.
 events:
+  desk: desk.yaml              # also write <stem>_desk.html, the page to work through alarms
   evidence:
     min_severity: warning      # part_rejected; not part_passed / yield_report
     before_s: 1.5              # clip: 1.5 s before the part reaches the line ...

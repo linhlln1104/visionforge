@@ -22,7 +22,7 @@ score = the largest distance on the product (the candles, not the cloth), heat m
 above the threshold → a `part_rejected` event with a snapshot, a clip and the heat map
 ([`core.events`](../README.md#events)).
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Towards a feature](#towards-a-feature) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Events](#events) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -132,7 +132,7 @@ output folder):
 ```
 
 On the sample a run logs 22 events - 17 `part_passed`, 4 `part_rejected`, 1 `yield_report` -
-with 4 snapshots, 4 heat maps and 4 clips (1.85 MB). Every snapshot box is on the rejected
+with 4 snapshots, 4 heat maps and 4 clips (1.75 MB). Every snapshot box is on the rejected
 tray, and every heat map's ring is on the tray's defect (checked by eye, all four).
 
 To send the rejects to a webhook (the URL is read only from the environment):
@@ -152,21 +152,26 @@ events off (the other outputs do not change). The evidence stays in the output f
 webhook carries only file names), each run replaces that of the previous run, and nothing else
 deletes it. More in [Events](../README.md#events) of the projects guide.
 
-## Towards a feature
+### The event desk
 
-- **Who uses it.** Quality and line engineers on lines where defects are rare, varied and never
-  labelled: a few hundred photos of good parts are easy to get, a catalogue of every possible
-  defect is not.
-- **What they act on.** A `part_rejected` event: kick the part off the line (or flag it for a
-  person), with the heat map showing where to look; the `yield_report` per run or shift.
-- **Version 2.** Live camera with alerts (the events and webhook are already there), a daily
-  yield report from the events log, one memory bank per product with a product switch, a
-  "mark as good" button that adds a wrongly rejected part to the bank, and a drift alarm when
-  the scores of passing parts creep up (lighting, camera or material changes).
-- **Missing today.** A real part trigger (a light barrier or PLC signal) and fixed poses instead
-  of finding parts by colour; a real, labelled clip from a line instead of a montage of stills;
-  a faster coreset for teaching from thousands of images (the 5-fold calibration teaches six
-  banks); a product mask that is learnt rather than a brightness rule.
+<p align="center"><img src="../../assets/defect-inspection/desk.jpg" alt="The event desk of this project: the list of alarms, the clip of one, and the question to answer"></p>
+
+Every run also writes `sample_desk.html`, a page for a quality inspector to work through the
+alarms: one file with the clips inside, opened with a double click. The app shows the same page
+below the results. On the sample it holds 4 rejected parts.
+
+- **To check**: the clip around the moment, what the camera saw step by step, and one question,
+  "Is this part really bad?", with its answers, a note and who handled it. Keys: `1` to `9`
+  answer, `N` next open one, `J` and `K` down and up.
+- **Records**: every part inspected, passed ones too, with its score, to search, sort and save
+  as CSV.
+- **Report**: the alarms along the recording, and how many of those judged were right. That
+  share is the accuracy at your own site, by your own people.
+
+Answers stay in that browser; *Save answers* writes them to a file for the next shift. The words
+are in [`desk.yaml`](desk.yaml). Several cameras on one desk: `python -m core.desk --project
+defect-inspection outputs/gate-1 outputs/gate-2`. The page holds copies of the evidence, so
+treat it the same way; `--set events.desk=null` leaves it out.
 
 ## Configuration
 
@@ -207,7 +212,7 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | Score | [`patchcore.py`](patchcore.py) | ResNet-18 `layer2` + `layer3` features, each averaged over 3 x 3, `layer3` upsampled to the `layer2` grid: 64 x 58 patches of 384 numbers for a 512 x 464 input. Teaching keeps 1 % of all good patches (1,856 of 185,600) by greedy k-centre coreset; a part's patch map is each patch's distance to its nearest neighbour in that bank. |
 | Decide | [`logic.py`](logic.py) | Score = the largest distance inside the product mask; peak = the hottest point of the smoothed map in the mask. The mask (`product_pixels`) is the candles themselves: pixels brighter than 120, opened, blobs under 0.5 % of the crop dropped, each blob filled inside its outline (so the dark wick counts); a patch counts when any of its pixels is candle, so the rim counts and the cloth around it does not. Threshold = the highest of the good images' held-out scores x `margin`, so no defect is needed to set it; `calibration_outlier` warns when one image alone sets it. `InspectionBook` keeps every part, the yield, and re-labels at another threshold. |
 | Teach once | [`inspector.py`](inspector.py) | Teach images scaled to the part size and trimmed like the crops. **Calibration by 5 folds** (`calibration_folds`): image `j` (by name) goes to group `j mod 5`; for each group a bank taught on the other four scores it, so all 50 images get a score from a bank that never saw them. The bank that inspects is then taught on all 50 (it knows a little more than the fold banks, so the threshold errs on the side of passing). Bank and scores cached under a hash of the images' pixels and every setting. Weights checked against a pinned SHA-256, downloaded to a temp file and renamed only when the hash matches. |
-| Draw and report | [`pipeline.py`](pipeline.py) | Boxes, scores and heat maps that move with the parts; events from `process` at the crossing, a reject with its heat map as `extras`; `finish` writes the parts table and emits the yield report. |
+| Draw and report | [`pipeline.py`](pipeline.py) | Boxes, scores and heat maps that move with the parts. At the edge of the picture the box of a part is cut off, so the heat map, the ring and the label are placed from the side still in sight ([`logic.whole_box`](logic.py)); they stay on their spot until the part is out of the picture, also when less than `belt.min_area` of it is left; events from `process` at the crossing, a reject with its heat map as `extras`; `finish` writes the parts table and emits the yield report. |
 
 Time is `frame index / fps`, so the same code runs on a live source (`--source 0`). Two more
 scripts rebuild and check the data: [`make_sample.py`](make_sample.py) makes the teach images
@@ -223,8 +228,8 @@ parts + tracking + 21 inspections + drawing + H.264 encode), with the memory ban
 | CPU - Intel Core i5-14600K | 14 s | 52 fps |
 | GPU - NVIDIA RTX 5070 Ti | 12 s | 58 fps |
 
-The timings were measured while other programs were using the machine, so they are upper bounds;
-the lead re-times later. The first run also teaches, once: six banks (five to set the threshold,
+The timings were measured while other programs were using the machine, so they are upper bounds.
+The first run also teaches, once: six banks (five to set the threshold,
 one to inspect), 50 s on the CPU and 5 s on the GPU while the machine was busy (one bank took
 7-19 s on the CPU before the 5-fold calibration), plus the one-off download. The network is a
 small part of the time - one inspection takes 0.07 s on the CPU and 0.015 s on the GPU
@@ -360,6 +365,46 @@ first version's grown mask.
   5-fold calibration runs it six times: 50 images take 50 s on a busy CPU (5 s on the GPU), once
   per set of images, then cached; thousands would take long. The bank lives in memory (1,856 x
   384 numbers here).
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Makers of candles, ceramics, mouldings | inspection starts with photos of good parts, before any defect was collected |
+| Contract manufacturers | a picture and a decision for every rejected part when the customer asks |
+
+**Features a product needs**
+
+1. **Passed parts on the desk too.** The [event desk](../../core/desk.py) asks an inspector about
+   each reject. Without a few passed parts per shift nobody learns what was missed.
+2. **A name for the defect**: missing wax, dent, foreign particle. The model only says "unusual".
+3. **Parts found again by lot number**, with score, picture and answer, when a complaint comes in
+   months later. The desk keeps its answers in one browser.
+4. **Lots on hold**: a lot whose yield is under its limit waits until somebody releases or blocks
+   it.
+5. **Defects by type, hour and mould**, so that the cause can be found on the machine.
+6. **A threshold set on answered parts**: the slider shows how many known defects would pass and how
+   many good parts would go.
+7. **"This one is good"**: a button that adds a wrongly rejected part to the good examples.
+
+**Before it can be trusted**
+
+- Parts are found by their colour. A line needs a trigger, such as a light barrier.
+- No real line has been filmed. The clip is a montage of stills, and 4 of its 7 defects were caught.
+- On other stills 86 of 100 defects were caught and 1 of 100 good parts rejected; of the odd wicks
+  only 3 of 9 were caught.
+- Other products are harder: AUROC about 0.87-0.90 on capsules, against 0.986 on candles.
+
+**First pilot.** One product at one station with fixed light and a light barrier, four weeks, while
+the inspectors work as before. Keep their rejects and 1,000 random passed parts. Go on if 95 % of
+their rejects are caught with at most 2 % of good parts rejected; stop below 85 %.
+
+**Check first.** Treat the ImageNet weights as fit for research and demos until their terms are
+settled (see [Licence notes](#licence-notes)). "Passed" means "looks like the parts it was taught",
+not "free of defects": keep every test that safety depends on.
 
 ## Sample video
 

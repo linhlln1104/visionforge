@@ -20,10 +20,13 @@ from inspector import Inspector, TeachSettings, list_images, read_images
 from logic import (
     InspectionBook,
     centred_crop,
+    crop_corner,
     estimate_belt_bgr,
-    find_parts,
+    find_blobs,
     heat_overlay,
+    leaving_box,
     size_ok,
+    whole_box,
 )
 from pydantic import Field
 
@@ -39,6 +42,7 @@ GREY = (190, 190, 190)
 GREEN = (80, 200, 80)
 RED = (60, 60, 230)
 AMBER = (0, 190, 255)
+LEAVING_AREA = 0.01         # an inspected part is drawn until this share of it is left in sight
 MAX_KEPT_IMAGES = 2000      # small heat images kept in memory for the app's gallery
 
 
@@ -148,6 +152,8 @@ class DefectInspectionPipeline(EventSource):
         self.zone = config.belt.zone.to_pixels(width, height)
         self.zone_mask = np.zeros((height, width), np.uint8)
         cv2.fillPoly(self.zone_mask, [self.zone.astype(np.int32)], 1)
+        x, y, w, h = cv2.boundingRect(self.zone_mask)
+        self.view = (x, y, x + w, y + h)         # outside it parts are not seen
         start, end = config.line.to_pixels(width, height)
         self.line = (start, end)
         self.counter = LineCounter(start, end, anchor=config.line.anchor,
@@ -157,8 +163,10 @@ class DefectInspectionPipeline(EventSource):
         self.belt_bgr: tuple[int, int, int] | None = None if colour == "auto" else tuple(colour)
         part_w, part_h = self.inspector.part_size
         self.min_area = int(config.belt.min_area * part_w * part_h)
+        self.leaving_area = min(self.min_area, int(LEAVING_AREA * part_w * part_h))
         self.book = InspectionBook()
         self.by_track: dict[int, tuple] = {}     # track id -> (inspection, heat level, peak)
+        self.last_boxes: dict[int, tuple] = {}   # inspected parts in sight: track id -> box
         self.thumbs: dict[int, np.ndarray] = {}  # part -> small heat overlay (for the app)
         self.images_dropped = 0
         self.last_index = 0
@@ -168,8 +176,9 @@ class DefectInspectionPipeline(EventSource):
         self.last_index = index
         if self.belt_bgr is None:
             self.belt_bgr = estimate_belt_bgr(frame, self.zone_mask)
-        boxes = find_parts(frame, self.belt_bgr, self.config.belt.tolerance, self.zone_mask,
-                           self.min_area)
+        blobs = find_blobs(frame, self.belt_bgr, self.config.belt.tolerance, self.zone_mask,
+                           self.leaving_area)
+        boxes = [box for box, area in blobs if area >= self.min_area]
         detections = sv.Detections(
             xyxy=np.asarray(boxes, dtype=np.float32).reshape(-1, 4),
             confidence=np.ones(len(boxes), dtype=np.float32),
@@ -181,7 +190,23 @@ class DefectInspectionPipeline(EventSource):
             track_id = int(tracked.tracker_id[i])
             if track_id in crossed:
                 self._inspect(frame, tuple(int(v) for v in tracked.xyxy[i]), track_id, index)
-        return self._draw(frame, tracked)
+        shown = {int(track_id): tuple(int(v) for v in box)
+                 for track_id, box in zip(tracked.tracker_id, tracked.xyxy, strict=True)} \
+            if len(tracked) else {}
+        shown.update(self._leaving(shown, [box for box, _ in blobs]))
+        self.last_boxes = {k: box for k, box in shown.items() if k in self.by_track}
+        return self._draw(frame, shown)
+
+    def _leaving(self, shown: dict[int, tuple], blobs: list[tuple]) -> dict[int, tuple]:
+        """Inspected parts more than half out of the picture: too small to be tracked, but
+        still drawn. They are never counted or inspected from here."""
+        free = [box for box in blobs if box not in shown.values()]
+        found = {}
+        for track_id, last in self.last_boxes.items():
+            if track_id not in shown and (box := leaving_box(last, free, self.view)):
+                found[track_id] = box
+                free.remove(box)
+        return found
 
     def _inspect(self, frame: np.ndarray, box: tuple[int, int, int, int], track_id: int,
                  index: int) -> None:
@@ -231,22 +256,23 @@ class DefectInspectionPipeline(EventSource):
 
     # -- drawing --------------------------------------------------------------------------
 
-    def _draw(self, frame: np.ndarray, tracked: sv.Detections) -> np.ndarray:
+    def _draw(self, frame: np.ndarray, shown: dict[int, tuple]) -> np.ndarray:
+        """The annotated frame; ``shown``: track id -> box of every part to draw."""
         scene = frame.copy()
         draw_polygon(scene, self.zone, color=GREY, fill_opacity=0)
         draw_line(scene, *self.line, color=AMBER, show_direction=False)
-        part_w, part_h = self.inspector.part_size
-        trim = self.inspector.trim
-        for i in range(len(tracked)):
-            track_id = int(tracked.tracker_id[i])
-            x0, y0, x1, y1 = (int(v) for v in tracked.xyxy[i])
+        for track_id, box in shown.items():
+            x0, y0, x1, y1 = box
+            middle = (x0 + x1) // 2
             entry = self.by_track.get(track_id)
             if entry is None:
                 colour, label = GREY, "waiting"
             else:
                 record, layer, peak = entry
-                cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-                hx, hy = int(round(cx - part_w / 2)) + trim, int(round(cy - part_h / 2)) + trim
+                # at the edge of the picture the box is cut off: its centre is not the part's
+                whole = whole_box(box, record.box, self.view)
+                hx, hy = crop_corner(whole, self.inspector.part_size, self.inspector.trim)
+                middle = (whole[0] + whole[2]) // 2
                 layer.blend(scene, hx, hy)
                 colour = RED if record.rejected else GREEN
                 label = f"#{record.part} {'REJECT' if record.rejected else 'pass'} " \
@@ -255,7 +281,8 @@ class DefectInspectionPipeline(EventSource):
                     _peak_ring(scene, (hx + peak[0], hy + peak[1]))
             cv2.rectangle(scene, (x0, y0), (x1, y1), BLACK, 6, cv2.LINE_AA)
             cv2.rectangle(scene, (x0, y0), (x1, y1), colour, 3, cv2.LINE_AA)
-            draw_tag(scene, label, ((x0 + x1) // 2, y1 - 24), color=colour)
+            if 0 <= middle < scene.shape[1]:     # the label leaves with the part's middle
+                draw_tag(scene, label, (middle, y1 - 24), color=colour)
         counts = self.book.counts()
         yield_text = "-" if counts["yield_pct"] is None else f"{counts['yield_pct']:.1f} %"
         draw_panel(scene, [["inspected", counts["inspected"]], ["passed", counts["passed"]],

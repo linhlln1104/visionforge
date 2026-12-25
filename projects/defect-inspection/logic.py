@@ -180,7 +180,15 @@ def estimate_belt_bgr(frame: np.ndarray, zone_mask: np.ndarray | None = None,
 def find_parts(frame: np.ndarray, belt_bgr: Sequence[int], tolerance: float,
                zone_mask: np.ndarray | None = None, min_area: int = 1,
                open_px: int = 9) -> list[Box]:
-    """Boxes of the blobs that differ from the belt colour inside the zone.
+    """Boxes of the blobs of at least ``min_area`` pixels, see :func:`find_blobs`."""
+    return [box for box, _ in find_blobs(frame, belt_bgr, tolerance, zone_mask, min_area,
+                                         open_px)]
+
+
+def find_blobs(frame: np.ndarray, belt_bgr: Sequence[int], tolerance: float,
+               zone_mask: np.ndarray | None = None, min_area: int = 1,
+               open_px: int = 9) -> list[tuple[Box, int]]:
+    """Box and area (pixels) of the blobs that differ from the belt colour inside the zone.
 
     A pixel belongs to a part when its colour is more than ``tolerance`` away from the belt
     (sum of the three channel differences). Thin noise is removed with an opening of
@@ -195,18 +203,73 @@ def find_parts(frame: np.ndarray, belt_bgr: Sequence[int], tolerance: float,
     if open_px > 1:
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((open_px, open_px), np.uint8))
     count, _, stats, _ = cv2.connectedComponentsWithStats(mask)
-    boxes = []
+    blobs = []
     for k in range(1, count):
         x, y, w, h, area = (int(v) for v in stats[k])
         if area >= min_area:
-            boxes.append((x, y, x + w, y + h))
-    return sorted(boxes)
+            blobs.append(((x, y, x + w, y + h), area))
+    return sorted(blobs)
+
+
+EDGE_SLACK_PX = 2       # a box this close to the edge of the view counts as touching it
+
+
+def cut_sides(box: Box, view: Box) -> tuple[bool, bool, bool, bool]:
+    """Which sides (left, top, right, bottom) of ``box`` touch the edge of ``view``: there the
+    part may go on out of sight, so that side of the box is not the side of the part."""
+    return (box[0] <= view[0] + EDGE_SLACK_PX, box[1] <= view[1] + EDGE_SLACK_PX,
+            box[2] >= view[2] - EDGE_SLACK_PX, box[3] >= view[3] - EDGE_SLACK_PX)
+
+
+def whole_box(box: Box, inspected: Box, view: Box) -> Box:
+    """``box`` with the side cut off by the edge of ``view`` put back where the part really
+    ends, even outside the picture.
+
+    The part has the size it had when it was ``inspected``, so the hidden side is that far
+    from the side still in sight. A direction with both sides in sight, or both cut off, is
+    left as it is.
+    """
+    left, top, right, bottom = cut_sides(box, view)
+    width, height = inspected[2] - inspected[0], inspected[3] - inspected[1]
+    x0, y0, x1, y1 = box
+    if left != right:
+        x0, x1 = (x1 - width, x1) if left else (x0, x0 + width)
+    if top != bottom:
+        y0, y1 = (y1 - height, y1) if top else (y0, y0 + height)
+    return x0, y0, x1, y1
+
+
+def leaving_box(last: Box, blobs: Sequence[Box], view: Box) -> Box | None:
+    """The blob that is what remains of a part leaving the picture, or ``None``.
+
+    ``last`` is the part's box one frame earlier. Both must touch the same edge of ``view``;
+    of several such blobs the one overlapping ``last`` most is taken.
+    """
+    best, best_overlap = None, 0
+    for blob in blobs:
+        if not any(a and b for a, b in zip(cut_sides(last, view), cut_sides(blob, view),
+                                           strict=True)):
+            continue
+        overlap = max(0, min(last[2], blob[2]) - max(last[0], blob[0])) \
+            * max(0, min(last[3], blob[3]) - max(last[1], blob[1]))
+        if overlap > best_overlap:
+            best, best_overlap = blob, overlap
+    return best
 
 
 def size_ok(box: Box, part_wh: tuple[int, int], tolerance: float) -> bool:
     """True when the box is within ``tolerance`` (a fraction) of the taught part size."""
     width, height = box[2] - box[0], box[3] - box[1]
     return abs(width / part_wh[0] - 1) <= tolerance and abs(height / part_wh[1] - 1) <= tolerance
+
+
+def crop_corner(box: Box | Sequence[float], size_wh: tuple[int, int],
+                trim: int = 0) -> tuple[int, int]:
+    """Top-left corner, in frame pixels, of the crop :func:`centred_crop` cuts for ``box``."""
+    centre_x = (float(box[0]) + float(box[2])) / 2
+    centre_y = (float(box[1]) + float(box[3])) / 2
+    return (int(round(centre_x - int(size_wh[0]) / 2)) + trim,
+            int(round(centre_y - int(size_wh[1]) / 2)) + trim)
 
 
 def centred_crop(frame: np.ndarray, box: Box | Sequence[float], size_wh: tuple[int, int],
@@ -220,10 +283,7 @@ def centred_crop(frame: np.ndarray, box: Box | Sequence[float], size_wh: tuple[i
     frame pixels.
     """
     width, height = int(size_wh[0]), int(size_wh[1])
-    centre_x = (float(box[0]) + float(box[2])) / 2
-    centre_y = (float(box[1]) + float(box[3])) / 2
-    x0 = int(round(centre_x - width / 2)) + trim
-    y0 = int(round(centre_y - height / 2)) + trim
+    x0, y0 = crop_corner(box, size_wh, trim)
     inner_w, inner_h = width - 2 * trim, height - 2 * trim
     if inner_w <= 0 or inner_h <= 0:
         raise ValueError(f"trim {trim} leaves nothing of a {width} x {height} crop")
