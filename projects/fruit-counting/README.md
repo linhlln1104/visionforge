@@ -19,7 +19,7 @@ counting. The count depends on the footage:
 - **Camera moving over still fruit** (a crate, a tree): no line. The headline is the number of
   **distinct fruit tracked** ("seen"), next to the number **in view** in the current frame.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Compared with COCO YOLO](#compared-with-coco-yolo) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The count sheet](#the-count-sheet) · [Configuration](#configuration) · [How it works](#how-it-works) · [Compared with COCO YOLO](#compared-with-coco-yolo) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -39,6 +39,7 @@ lemons, and writes these files to `outputs/fruit-counting/`:
 | `sample_annotated.mp4` | the video with masks, `#id lemon` labels and a live count panel |
 | `sample_summary.json` | model and prompts used, distinct and peak counts per fruit (plus every line crossing when a line is set) |
 | `sample_summary.csv` | one row per fruit: `class,unique,peak_in_view` (plus `crossed` with a line) |
+| `sample_sheet.html` | [the count sheet](#the-count-sheet): every counted lemon, to be checked by a person |
 
 Expected output (a GPU run; the counts are identical on CPU and GPU, the timing line is not):
 
@@ -66,9 +67,38 @@ Upload a video or click the sample, then type
 the fruit to count (comma-separated, e.g. `orange, lemon`), edit the look-alike names counted
 as each fruit (the synonyms, see below) and set the confidence. You can also
 tick **Count crossings of a line** and place the line with the sliders; a preview shows it on the
-first frame. You get back the annotated video, the count table and the JSON and CSV files. The
-**Model** menu offers the nano, small and medium prompt-free checkpoints and the free-text
+first frame. You get back the annotated video, the count table, the JSON and CSV files and the count
+sheet. The **Model** menu offers the nano, small and medium prompt-free checkpoints and the free-text
 checkpoint, which needs an extra package (see below).
+
+## The count sheet
+
+<p align="center"><img src="../../assets/fruit-counting/count-sheet.jpg" alt="The count sheet: the crate with a number on each of the 28 lemons, one small picture of each beside it, and the one lemon to check at the left edge"></p>
+
+Every run also writes `sample_sheet.html`, the record of one crate or one tree: one file with the
+video inside, opened with a double click. On the sample it says:
+
+- **28 lemons**, each with a number that stays on it while the camera moves, and one small picture
+  of each. Click one to see where it is and from when it was counted.
+- **One to check**: No. 28, at the left edge, was never completely in the picture. It lies in the
+  neighbouring crate, so *Leave it out* if only this crate counts.
+- **Lemons expected**: type the number on the delivery note, and the page says how many are missing
+  or too many.
+
+**Correcting it.** Click a lemon without a number to add it: the new mark then moves along with its
+neighbours. Join two marks that sit on the same fruit, or leave one out. The total follows and both
+numbers stay ("Program 28, after checking 29").
+
+**Spot check** stops the video at a random moment. You click the marks that are wrong and every lemon
+without one; the page then gives a range for the true number, wide when little was looked at.
+*Report* has a field for the tree or crate, when each lemon came into view, CSV files and a print
+view. Corrections stay in that browser.
+
+**Limits.** Only what can be seen can be checked: the page knows nothing of the layers below. A
+lemon that was added by hand follows its neighbours by a simple shift and scale, so its mark drifts
+when the camera turns around the crate. With a line (a conveyor) the sheet shows the line over time
+instead, as in [vehicle-counting](../vehicle-counting/README.md#the-count-sheet); this was tried on
+synthetic video only.
 
 ## Configuration
 
@@ -89,6 +119,9 @@ Everything lives in [`config.yaml`](config.yaml). The main keys:
 | `counting.max_box_area` | `null` | e.g. `0.25`: ignore boxes over 25 % of the frame, such as a whole bin segmented as one "fruit" |
 | `tracker.*` | | ByteTrack settings |
 | `annotation.*` | | toggle masks / boxes / traces / labels |
+| `page.title`, `page.note` | see the file | words of the [count sheet](#the-count-sheet); the note about the sample is dropped with `--source`. Without the `page` section (`--set page=null`) no sheet is written |
+| `page.expected` | `null` | how many there should be, such as on the delivery note; it can be typed on the sheet too |
+| `page.embed_mb` | `40` | a larger video is not put into the sheet but played from the folder next to it |
 
 Command-line flags override the file:
 
@@ -150,7 +183,7 @@ touching `core/` (a project can still do that:
    package the backend stops with an explanation. It does not let Ultralytics auto-install
    anything. When the package is present, the encoder file is downloaded into `weights/`
    (Ultralytics would otherwise drop it into the current directory). This path has not been run
-   end to end here, because installing the package was out of scope.
+   end to end here, because the package was not installed here.
 
 **Synonyms.** The prompt-free vocabulary finds fruit well but names it badly. On the sample, most
 lemons score highest as "apple", and a few as "orange" or "mandarin orange". Restricted to `lemon`
@@ -220,6 +253,48 @@ counted vs about 31 present (−3, −10 %), all misses at the frame edge.** The
 - With a line, the result depends on where it is placed. Put it where fruit is well separated.
   The line mode is tested on synthetic video only; the bundled sample has no conveyor.
 - The sample is 8.9 s long, which is shorter than the other demos. It is the whole clip.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Fruit growers | pickers and crates are booked by a count per row, not by a walk through it |
+| Packing houses | what arrives is compared with the delivery note, crate by crate |
+| Breeders, trial stations | fruit per tree, counted the same way for every variety and year |
+
+**Features a product needs**
+
+1. **One record per tree or crate**: scan its label, film one sweep, get the count, the frame with
+   every counted fruit marked. The [count sheet](#the-count-sheet) has the first version; its label
+   is typed.
+2. **Tap to correct**: add a missed fruit, remove one counted twice. The sheet does it and keeps both
+   numbers.
+3. **A map of the orchard**: fruit per tree in colours, so that a weak tree stands out.
+4. **The season as a curve**: the same trees every two weeks, how many fruit dropped, last year
+   beside it.
+5. **From seen to picked.** Leaves hide a part of the crop. A few trees counted by hand give the
+   factor for the block, and with it crates and picker hours.
+6. **Intake check**: a list of crates that differ from the delivery note, for the packing house's
+   own system.
+
+**Before it can be trusted**
+
+- One crate of lemons was measured: 28 counted of about 31. No tree was tried, and the line for
+  conveyors only on synthetic video.
+- A fruit that leaves the picture and returns is counted again, so walking back along a row counts
+  too many.
+- Most of the lemons score highest as "apple": mixed crates cannot be split by kind.
+
+**First pilot.** One block of one variety: film 60 trees the week before picking, then count the
+fruit of each as it is picked. Take the factor from 20 trees and test it on the other 40. Go on if
+their total is within 10 %; stop if it is more than 25 % off.
+
+**Check first.** Part of the checkpoint's training data is for academic or non-commercial use only
+(see [Licence notes](#licence-notes)). The count gives an estimate: no supply contract or insurance
+claim should rest on it alone.
 
 ## Sample video
 

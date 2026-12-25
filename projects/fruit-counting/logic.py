@@ -78,9 +78,14 @@ class FruitTally:
         return [tid for tid, n in self._track_frames.items() if n >= self.min_frames]
 
     @property
+    def confirmed(self) -> dict[int, int]:
+        """The same ids with their class."""
+        return {tid: self._track_class[tid] for tid in self.confirmed_tracks}
+
+    @property
     def unique(self) -> Counter[int]:
         """Distinct confirmed tracks per class."""
-        return Counter(self._track_class[tid] for tid in self.confirmed_tracks)
+        return Counter(self.confirmed.values())
 
     @property
     def unique_total(self) -> int:

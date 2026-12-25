@@ -32,6 +32,15 @@ counting:
   min_track_frames: 5           # frames a track needs before it counts as a distinct fruit
   max_box_area: null            # e.g. 0.25: ignore boxes over 25% of the frame (a whole bin)
 
+# The count sheet, <name>_sheet.html (sheet_page.py). Delete this section to skip it.
+page:
+  title: Fruit count sheet
+  note: >-
+    Video: "Lemon 1 2019-09-13.webm" by FASTILY, Wikimedia Commons, CC BY-SA 4.0
+    https://creativecommons.org/licenses/by-sa/4.0/. Only fruit that can be seen is counted, not
+    what lies below or behind.
+  expected: null               # how many there should be; it can be typed on the page too
+
 annotation:
   color_by: track
   show_masks: true

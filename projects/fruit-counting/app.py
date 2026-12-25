@@ -1,11 +1,12 @@
 """Gradio demo: upload a video, name the fruit to look for, optionally place a counting line,
-get the annotated video and the counts.
+get the annotated video, the counts and the count sheet.
 
     python projects/fruit-counting/app.py
 """
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import gradio as gr
 from pipeline import FruitCountingConfig, FruitCountingPipeline
 
 from core.annotate import draw_line
-from core.app import launch, preview_frame, result_outputs, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, result_outputs, run_upload, to_rgb
 from core.config import LineConfig, load_config
 from core.models import Segmenter, build_segmenter
 from core.models.yoloe_seg import parse_prompts, parse_synonyms
@@ -76,10 +77,16 @@ def analyse(video: str | None, use_line: bool, x1: float, y1: float, x2: float, 
         segmenter = get_segmenter(weights, names, groups, confidence)
     except (ValueError, RuntimeError) as error:  # unknown fruit name, missing CLIP package
         raise gr.Error(str(error)) from None
-    config = DEFAULTS.model_copy(update={"line": make_line(use_line, x1, y1, x2, y2)})
+    line = make_line(use_line, x1, y1, x2, y2)
+    page = DEFAULTS.page
+    if page is not None:  # its note and way names are about the sample
+        own = not filecmp.cmp(video, DEFAULTS.source, shallow=False)
+        page = page.elsewhere(video=own, line=line != DEFAULTS.line)
+    config = DEFAULTS.model_copy(update={"line": line, "page": page})
     pipeline = FruitCountingPipeline(config, segmenter=segmenter)
-    return result_outputs(run_upload(pipeline, video, max_seconds=max_seconds,
-                                     progress=progress))
+    result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
+    sheet = result.extras.get("count sheet")
+    return *result_outputs(result), page_frame(sheet, "Count sheet") if sheet else ""
 
 
 def build_demo() -> gr.Blocks:
@@ -123,7 +130,12 @@ def build_demo() -> gr.Blocks:
             with gr.Column():
                 result_video = gr.Video(label="Annotated result", interactive=False)
                 counts = gr.Dataframe(label="Counts by fruit", interactive=False)
-                files = gr.File(label="Summary files (JSON, CSV)", interactive=False)
+                files = gr.File(label="Files (JSON, CSV, count sheet)", interactive=False)
+
+        gr.Markdown("## The count sheet\nEvery fruit that was counted, to be checked. The same "
+                    "page is in the files as `..._sheet.html`: there it also keeps the "
+                    "corrections.")
+        sheet = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
 
@@ -133,7 +145,7 @@ def build_demo() -> gr.Blocks:
                              show_progress="hidden")
         run.click(analyse,
                   inputs=[*line_inputs, prompts, synonyms, confidence, weights, max_seconds],
-                  outputs=[result_video, counts, files])
+                  outputs=[result_video, counts, files, sheet])
     return demo
 
 

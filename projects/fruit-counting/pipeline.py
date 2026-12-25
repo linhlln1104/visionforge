@@ -14,14 +14,18 @@ too.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 from logic import FruitTally, count_rows, drop_oversized
 from pydantic import Field
+from sheet_page import make_recorder, write_page
 
 from core.annotate import SceneAnnotator, draw_line, draw_panel, track_labels
 from core.config import LineConfig, ProjectConfig, StrictModel
 from core.counting import LineCounter
 from core.models import Segmenter, build_segmenter
+from core.tally import TallyPage, remember_class
 from core.tracking import Tracker
 from core.video import VideoInfo
 
@@ -37,10 +41,13 @@ class CountingConfig(StrictModel):
 
 
 class FruitCountingConfig(ProjectConfig):
-    """``config.yaml`` schema: the shared project fields, an optional line, count settings."""
+    """``config.yaml`` schema: the shared project fields, an optional line, count settings, the
+    count sheet."""
 
     line: LineConfig | None = None
     counting: CountingConfig = Field(default_factory=CountingConfig)
+    page: TallyPage | None = None
+    """Also write the count sheet, ``<stem>_sheet.html`` (``sheet_page.py``)."""
 
 
 class FruitCountingPipeline:
@@ -59,17 +66,23 @@ class FruitCountingPipeline:
             line = self.config.line
             start, end = line.to_pixels(info.width, info.height)
             self.counter = LineCounter(start, end, anchor=line.anchor, min_frames=line.min_frames)
+        self.recorder = None if self.config.page is None else make_recorder(
+            info, self.config.page, self.class_names, self.counter, self.tally.min_frames)
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, self.config.annotation)
         self.resolution_wh = info.resolution_wh
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         detections = drop_oversized(self.segmenter.predict(frame), self.resolution_wh,
                                     self.config.counting.max_box_area)
+        if self.recorder is not None:
+            remember_class(detections)
         tracked = self.tracker.update(detections)
         self.tally.update(tracked)
+        crossings = [] if self.counter is None else self.counter.update(tracked, frame_index=index)
+        if self.recorder is not None:
+            self.recorder.add(frame, index, tracked, crossings, in_view=self.tally.current_total)
         scene = frame.copy()
         if self.counter is not None:
-            self.counter.update(tracked, frame_index=index)
             # Line first, so masks and id labels are drawn on top of it and stay readable.
             draw_line(scene, self.counter.start, self.counter.end)
         scene = self.annotator.draw(scene, tracked, track_labels(tracked, self.class_names))
@@ -115,3 +128,12 @@ class FruitCountingPipeline:
         if self.counter is not None:
             result["line_crossings"] = self.counter.summary(self.class_names)
         return result
+
+    def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
+        """Write the count sheet."""
+        if self.recorder is None:
+            return {}
+        files = write_page(output_dir / f"{stem}_sheet.html", self.recorder,
+                           None if self.counter is not None else self.tally.confirmed)
+        return {"count sheet" if name == "page" else "count sheet video": path
+                for name, path in files.items()}
