@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from bench_page import share, write_page
 from pipeline import ModelComparisonConfig, ModelComparisonPipeline
 
 from core.cli import base_parser, format_table, overrides_from_args, print_progress, print_result
@@ -20,9 +21,11 @@ HERE = Path(__file__).resolve().parent
 
 
 def run_clip(config: ModelComparisonConfig, *, quiet: bool = False):
+    """One clip. ``quiet``: it is one of several, which get one table and one page together."""
     stem = config.clip or config.source.stem
     print(f"clip    {stem}   source {config.source}")
     pipeline = ModelComparisonPipeline(config)
+    pipeline.own_page = not quiet
     print(f"models  {', '.join(config.checkpoints)} on {pipeline.device}, "
           f"imgsz {config.model.imgsz}, confidence {config.model.confidence}")
     if config.truth_note:
@@ -32,7 +35,9 @@ def run_clip(config: ModelComparisonConfig, *, quiet: bool = False):
                           progress=print_progress)
     if not quiet:
         print_result(result)
-    return result
+        if "page" in result.extras:
+            print(f"open    {result.extras['page']}")
+    return result, pipeline
 
 
 def main() -> None:
@@ -59,22 +64,31 @@ def main() -> None:
         parser.error(f"unknown clip(s) {unknown}; choose from {list(base.clips)} or 'all'")
 
     if len(names) == 1:
-        run_clip(load_config(args.config, ModelComparisonConfig, {**overrides, "clip": names[0]}))
+        config = load_config(args.config, ModelComparisonConfig, {**overrides, "clip": names[0]})
+        if args.source and config.page:  # nothing about the samples holds for another video
+            config.page = config.page.other_video(overrides.get("page.note", ""))
+        run_clip(config)
         return
 
     from benchmark import write_benchmark
 
-    results = {}
+    results, shares = {}, []
     for name in names:
         config = load_config(args.config, ModelComparisonConfig, {**overrides, "clip": name})
-        result = run_clip(config, quiet=True)
+        result, pipeline = run_clip(config, quiet=True)
         print(f"{result.frames} frames in {result.seconds:.1f}s ({result.fps:.1f} fps)\n")
         results[name] = result
+        if config.page and not args.source:  # one video under several rules gets no page
+            shares.append(share(pipeline))
     files, rows = write_benchmark(results, base.output_dir)
+    if shares:
+        files |= write_page(base.output_dir / "bench.html", base.page, shares)
     print(format_table(rows))
     print()
     for label, path in files.items():
         print(f"{label:<8} {path}")
+    if shares:
+        print(f"open     {files['page']}")
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 
 Pick one of the repository's sample clips (its model settings, tracker, line or gates and
 count by eye come with it), tick the model sizes, and compare the counts, the detections and
-the time per frame.
+the time per frame, or decide on the bench below them.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import gradio as gr
 from logic import SIZE_NAMES, SIZES, format_truth
 from pipeline import ModelComparisonConfig, ModelComparisonPipeline, build_model
 
-from core.app import launch, result_outputs, run_upload
+from core.app import launch, page_frame, result_outputs, run_upload
 from core.config import ModelConfig, load_config
 from core.models import Segmenter
 from core.video import video_info
@@ -67,7 +67,8 @@ def analyse(clip_name: str, sizes: list[str], device: str, max_seconds: float,
     note += ("`added` / `lost`: counting events a model has and the first (reference) model "
              "does not, and the reverse, matched in time; `x_reference`: its time per frame "
              "over the reference's, frame by frame.")
-    return (*result_outputs(result), note)
+    bench = page_frame(result.extras["page"], "Decision bench") if config.page else ""
+    return (*result_outputs(result), note, bench)
 
 
 def build_demo() -> gr.Blocks:
@@ -98,11 +99,16 @@ def build_demo() -> gr.Blocks:
                                         interactive=False)
                 note = gr.Markdown()
                 table = gr.Dataframe(label="One row per model", interactive=False)
-                files = gr.File(label="Result files (JSON, CSV)", interactive=False)
+                files = gr.File(label="Result files (JSON, CSV, the bench)",
+                                interactive=False)
+
+        gr.Markdown("## The decision bench\nThe same page is in the files as `..._bench.html`: "
+                    "there it also keeps your limits and answers, and can be printed.")
+        bench = gr.HTML()
 
         clip.change(pick_clip, inputs=clip, outputs=video, api_visibility="private")
         run.click(analyse, inputs=[clip, sizes, device, max_seconds],
-                  outputs=[result_video, table, files, note], api_name="compare")
+                  outputs=[result_video, table, files, note, bench], api_name="compare")
     return demo
 
 

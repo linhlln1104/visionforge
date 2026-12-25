@@ -23,7 +23,7 @@ model: the count against the count by eye, every counting event matched in time 
 nano model's (added / lost), detection statistics and the cost (milliseconds per frame, the
 ratio to nano measured on the same frames, weights size).
 
-**Contents:** [Quickstart](#quickstart) · [Where the models disagree](#where-the-models-disagree-and-why) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [The cost](#the-cost) · [Measured](#measured-on-the-default-clip) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Where the models disagree](#where-the-models-disagree-and-why) · [Interactive app](#interactive-app) · [The decision bench](#the-decision-bench) · [Configuration](#configuration) · [How it works](#how-it-works) · [The cost](#the-cost) · [Measured](#measured-on-the-default-clip) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
 
 Each tile of the video is one model: boxes coloured by id (thick once counted), the line or
 gates, and a header with its running count next to the count by eye (green when inside it,
@@ -54,6 +54,7 @@ model, and writes to `outputs/model-comparison/`:
 | `footfall-heatmap_summary.json` | the source settings used for every model, the count by eye and its source; per model: the count (and by direction), every counting event (id, frame), the comparison with the reference (matched / added / lost events, with ids and times), detection statistics (per frame, score quantiles and histogram, the share below the tracker's high threshold), ids, short ids, probable breaks, the times (model call, network alone, tracker and counter, ratio to the reference) and the weights size |
 | `footfall-heatmap_summary.csv` | one row per model (the table below) |
 | `footfall-heatmap_events.csv` | one row per counting event of every model: `reference`, `matched` (with the reference's id and frame), `added` or `lost` |
+| `footfall-heatmap_bench.html` | the page to choose with, one file to open in the browser: see [The decision bench](#the-decision-bench). With several clips there is one `bench.html` for all of them |
 
 On a fresh machine the default run downloads the two checkpoints into `weights/`:
 6.7 MB (nano) + 23.5 MB (small) = **30 MB**. `--models n s m` adds 54.8 MB, `x` 142.1 MB.
@@ -255,6 +256,47 @@ are kept between runs. When only the first seconds of a clip are processed, the 
 (which is for the whole clip) is not compared. On a CPU keep medium and extra-large to a few
 seconds of video.
 
+## The decision bench
+
+<p align="center"><img src="../../assets/model-comparison/bench.jpg" alt="The decision bench: the limits a person sets, the model size to take with the reason, a table of every size on every recording and a chart of the error against the speed"></p>
+
+Every run also writes a page for the person who has to choose: one file with the videos inside,
+opened with a double click. The picture shows it for five clips and three sizes:
+
+```bash
+python projects/model-comparison/run.py --clip all --models n s m
+```
+
+**Choose** starts from what you need: how far the count may be off, how fast the model has to be,
+how large the download may be. A size that fails is struck out with the reason, and one sentence
+names the size to take. There is no score, only the measured figures and your limits. On these
+clips:
+
+| What you need | The page says |
+|---|---|
+| the count off by 1 at most, 15 pictures a second on a CPU | take nano: never off by more than 1, 17.2 pictures a second. Small is off by 2 on the shopping street and manages 7.5, medium 5.4 |
+| no error at all | take medium: right on all five clips, the only one of the three |
+| the smallest download, off by 2 at most | take nano, 6.7 MB. All three pass |
+
+**Compare** shows two sizes on the same moment, one above the other or on one picture, and lists
+where they disagree: one counted and the other did not, an id changed in one only, or one had a
+box for a second or more where the other had none. Nano and medium differ in two crossings on
+the shopping street, at 0:08.7 and 0:11.3, the two explained
+[above](#where-the-models-disagree-and-why). You say who is right (keys `1`, `2`, `3`), and the page
+adds up your answers. For a video of your own, which nobody has counted, that is the only accuracy
+figure on the page. What both sizes missed is not in the list.
+
+**Sheet** is the decision on paper: your limits, the size to take, the table, the differences you
+judged and where every figure comes from. Print it or save it as CSV. Answers and limits stay in that
+browser.
+
+**Limits.** The speeds are the published medians of the model call [below](#measured-on-the-default-clip)
+and in livestock-counting, not times of your run; decoding, tracking and drawing come on top. They
+were taken at each clip's own input size, so a figure with a `*` leaves a recording out and cannot
+pass a speed limit. With `--source` the page shows the times of the run itself, which are only worth
+something on an idle machine. An "id changed" can also be two people passing each other: look before
+you answer.
+
 ## Configuration
 
 Everything lives in [`config.yaml`](config.yaml); the main keys:
@@ -269,6 +311,12 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `tile_scale` | `0.5` | size of one tile relative to the input frame |
 | `measures.event_tolerance_seconds` | `1.0` | two models' counting events this close in time, in the same direction, are the same event |
 | `measures.break_gap_seconds`, `break_distance`, `border_margin`, `entry_zones` | `1.0`, `1.0`, `0.03`, per clip | the probable-break measure, as in tracker-comparison |
+| `page.title`, `page.note` | see the file | words of the [decision bench](#the-decision-bench); the note about the samples is dropped with `--source`. Without the `page` section (`--set page=null`) no page is written |
+| `page.questions` | three | the ready questions: allowed error (`within`, `percent`), `limits` per measure, and the measure to `prefer` |
+| `page.published` | CPU and GPU times | measured figures the page may show, each with the clips they hold for and their source |
+| `page.run_times` | `false` | also show the times of this run; on with `--source` |
+| `page.scenes` | per clip | its title, what is counted, and the credit line of the video |
+| `page.width`, `page.fps`, `page.crf`, `page.embed_mb` | `960`, `15`, `30`, `40` | the small video in the page; a larger one is written next to it |
 
 Command-line flags override the file. `--source` runs another video with the chosen clip's
 settings. The clip's count by eye is dropped, with a printed note, whenever the run is not that
@@ -399,6 +447,49 @@ one below the range) and small at 15 (9 / 6, red).
   the end-to-end time of a source project with a bigger model (the grid, several trackers);
   the model-call times and their ratios are the figures to carry over.
 - **COCO classes only**, as in the source projects (no van, no pickup).
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Teams that install counting cameras | the smallest model that counts right on this scene |
+| Whoever maintains such a system | a clear no to an update that loses crossings |
+| Buyers comparing offers | what the "larger model" changes, and its cost per camera |
+
+**Features a product needs**
+
+1. **A library of clips per customer**, each with its line, its count by eye, who counted and when.
+   Today five clips are written into a config file, and a count typed into the page stays in one
+   browser.
+2. **A verdict on an update.** The model in use and the candidate run over the library; the release
+   stops when a clip gets worse than agreed.
+3. **Disagreements to judge.** The [page](#the-decision-bench) has the first version, without a
+   server: every crossing only one model counted, with both sets of boxes, and a person says which is
+   right. Missing: the answer joins the library.
+4. **A hardware sheet**: how many cameras a given machine carries with each size, at the site's
+   frame rate. The page only compares published times with a limit.
+5. **History per clip**: error by release, to find the update that broke a scene.
+
+**Before it can be trusted**
+
+- One to three events per clip decide the table. The small model lost one person hidden in the
+  crowd, and one turn to a link that was 6 pixels too long.
+- The thresholds were tuned with nano: raised by 0.1, nano drops from 16 to 10 crossings, medium
+  only from 18 to 17. Each model needs its own settings, tuned on other clips.
+- The GPU ratios (1.05 for small, 1.18 for medium) come from a busy machine. Measure the target
+  machine, idle.
+
+**First pilot.** Four cameras of one customer, two separate hours each, at least 500 crossings
+counted by two people. Rank the models on the first hour and check on the second. Go on if the
+winner stays the same on all four cameras; stop if it changes on two.
+
+**Check first.** Customers must agree that their recordings are kept as test material. Blurring
+faces can change what a model finds, so test with and without. Outputs from the cow and suitcase
+clips are CC BY-SA. Do not publish the table as a ranking of the checkpoints: it covers five short
+clips.
 
 ## Sample videos
 

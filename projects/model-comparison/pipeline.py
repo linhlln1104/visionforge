@@ -19,6 +19,7 @@ from typing import Any
 import cv2
 import numpy as np
 import supervision as sv
+from bench_page import ModelBench, share, write_page
 from logic import (
     CountKeeper,
     DetectionStats,
@@ -38,6 +39,7 @@ from logic import (
 from pydantic import Field, model_validator
 
 from core.annotate import BLACK, FONT, WHITE
+from core.bench import Recorder
 from core.config import (
     AnchorName,
     LineConfig,
@@ -177,6 +179,8 @@ class ModelComparisonConfig(ProjectConfig):
     tile_scale: float = Field(0.5, gt=0.05, le=1.0)
     warmup: int = Field(3, ge=0)
     """Calls of every model on a blank frame before the clock starts."""
+    page: ModelBench | None = None
+    """Optional: also write ``<stem>_bench.html``, the decision bench (``bench_page.py``)."""
 
     @model_validator(mode="before")
     @classmethod
@@ -283,6 +287,9 @@ class ModelComparisonPipeline:
             self.runs.append(Run(weights, segmenter))
         self.reference = self.runs[0]
         self.class_names = self.reference.segmenter.class_names
+        self.bench: Recorder | None = None
+        self.own_page = True
+        """``False``: this run is one of several, they get one page together."""
 
     @property
     def device(self) -> str:
@@ -312,6 +319,7 @@ class ModelComparisonPipeline:
         scale = self.config.tile_scale
         self.tile_wh = (round(width * scale) // 2 * 2, round(height * scale) // 2 * 2)
         self.scale = (self.tile_wh[0] / width, self.tile_wh[1] / height)
+        self.bench = Recorder(self.config.page, info) if self.config.page else None
 
     def _keeper(self) -> CountKeeper:
         count = self.config.count
@@ -350,6 +358,9 @@ class ModelComparisonPipeline:
             run.track_ms.append((time.perf_counter() - started) * 1000)
             run.stats.add(detections.confidence)
         self.frames = index + 1
+        if self.bench is not None:
+            counted = not self.bench.told and self.reference.keeper.total > 0
+            self.bench.add(frame, index, telling=counted)
         return self._draw_grid(frame)
 
     # -- drawing -------------------------------------------------------------------------
@@ -435,7 +446,7 @@ class ModelComparisonPipeline:
         return {"ids": len(table), "short_ids": int(short),
                 "mid_starts": sum(end.mid_start for end in ends), "breaks": breaks}
 
-    def _results(self) -> list[dict]:
+    def results(self) -> list[dict]:
         if getattr(self, "_cache", (None,))[0] == self.frames:
             return self._cache[1]
         fps = self.info.fps
@@ -476,14 +487,14 @@ class ModelComparisonPipeline:
     def table(self) -> list[dict]:
         """One row per model (see ``logic.comparison_rows``)."""
         truth = self.config.truth
-        return comparison_rows(self._results(), None if truth is None else truth.model_dump(),
+        return comparison_rows(self.results(), None if truth is None else truth.model_dump(),
                                kind=self.config.count.kind)
 
     def summary(self) -> dict:
         config = self.config
         truth = config.truth
         models = []
-        for result in self._results():
+        for result in self.results():
             models.append({key: value for key, value in result.items() if key != "run"})
         return {
             "clip": config.clip,
@@ -511,7 +522,7 @@ class ModelComparisonPipeline:
         """Every counting event of every model, with how it relates to the reference's."""
         rows = []
         fps = self.info.fps
-        for result in self._results():
+        for result in self.results():
             vs = result["vs_reference"]
             if vs is None:
                 for event in result["events"]:
@@ -543,11 +554,15 @@ class ModelComparisonPipeline:
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
         """``<stem>_events.csv``: every counting event of every model, matched against the
-        reference model's (status reference / matched / added / lost)."""
+        reference model's (status reference / matched / added / lost). With a ``page:`` section
+        also ``<stem>_bench.html``."""
         path = output_dir / f"{stem}_events.csv"
         rows = self.event_rows()
         if rows:
             write_table(path, rows)
         else:
             path.write_text(",".join(EVENT_COLUMNS) + "\n", encoding="utf-8")
-        return {"events": path}
+        files = {"events": path}
+        if self.bench is not None and self.own_page and self.frames:
+            files |= write_page(output_dir / f"{stem}_bench.html", self.config.page, [share(self)])
+        return files

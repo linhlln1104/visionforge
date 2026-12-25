@@ -177,3 +177,77 @@ clips:
 
 annotation:
   color_by: track
+
+page:                           # the decision bench, <stem>_bench.html (several clips: bench.html);
+                                # leave the section out and no page is written
+  title: Which model size
+  note: >-
+    Short public recordings, each with the counting rule of its own demo. They say how the sizes
+    did here, not how they do on your camera: run your own video for that.
+  run_times: false              # also show the times of this run (only on a machine that does
+                                # nothing else); on for --source, where nothing is published
+  within: 1                     # the count may be off by this many, or by this share of it
+  percent: 0
+  questions:
+    - {text: "The model at 15 pictures a second on a CPU", within: 1, limits: {cpu: 15}}
+    - {text: No error at all, within: 0}
+    - {text: "The smallest download, off by 2 at most", within: 2, prefer: mb}
+  published:                    # times measured earlier; shown with their source
+    - key: cpu
+      label: Model on a CPU
+      unit: pictures/s
+      better: high
+      from_ms: true
+      figures:
+        - scenes: [footfall-heatmap]
+          values: {n: 58, s: 133}
+          source: >-
+            median of the model call at 960 px, Intel Core i5-14600K, nearly idle (README,
+            "Measured on the default clip"); decoding, tracking and drawing come on top
+        - scenes: [livestock-counting]
+          values: {n: 39, s: 73, m: 186, x: 434}
+          source: >-
+            the model call at 640 px, 8 pictures, Intel Core i5-14600K, idle (README of
+            livestock-counting)
+    - key: gpu
+      label: Model on a GPU
+      unit: pictures/s
+      better: high
+      from_ms: true
+      figures:
+        - scenes: [footfall-heatmap]
+          values: {n: 19, s: 20}
+          source: >-
+            median of the model call at 960 px, NVIDIA RTX 5070 Ti, nearly idle (README,
+            "Measured on the default clip"); decoding, tracking and drawing come on top
+  scenes:
+    footfall-heatmap:
+      title: Shopping street
+      noun: [person, people]
+      credit: >-
+        "Sabana Grande Caracas" by QuinteroP (Vicente Quintero), CC BY 3.0,
+        via Wikimedia Commons
+    vehicle-counting:
+      title: Motorway
+      noun: [vehicle, vehicles]
+      credit: >-
+        "Motorway A40 - on bridge above the traffic" by Kathinka Engels / Sounds of Changes, CC BY 3.0,
+        via Wikimedia Commons
+    livestock-counting:
+      title: Cows on a path
+      noun: [cow, cows]
+      credit: >-
+        "Départ de la transhumance des Montbéliardes" by Gzen92, CC BY-SA 4.0,
+        via Wikimedia Commons
+    conveyor-counting:
+      title: Suitcases
+      noun: [suitcase, suitcases]
+      credit: >-
+        "Heathrow Airport Terminal 2 baggage carousel" by Andy Mabbett, CC BY-SA 4.0,
+        via Wikimedia Commons
+    turning-counts:
+      title: Junction
+      noun: [vehicle, vehicles]
+      credit: >-
+        "Gau-Bischofsheim - Eine Minute an der L 415" by ManuelB701, CC0 1.0,
+        via Wikimedia Commons
