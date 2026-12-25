@@ -16,7 +16,7 @@ point.
 multi-object tracking (ByteTrack) → counts per class by three rules, plus length, width and
 heading of every object, worked out from its four corners.
 
-**Contents:** [Quickstart](#quickstart) · [Which count to read](#which-count-to-read) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Which count to read](#which-count-to-read) · [The survey sheet](#the-survey-sheet) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -37,6 +37,7 @@ downloading the model weights (6 MB) on first run, and writes to `outputs/aerial
 | `sample_objects.csv` | one row per object: `id,class,first_seen_s,last_seen_s,frames,length_px,width_px,heading_deg,travelled_px` |
 | `sample_frames.csv` | one row per frame: time, count per class, % of the frame covered by objects |
 | `sample_headings.png` | the heading histogram as a rose (drawn with OpenCV) |
+| `sample_survey.html` | [the survey sheet](#the-survey-sheet): the flight on one page, to check, correct and measure |
 
 Expected result on the sample (identical counts on CPU and GPU):
 
@@ -70,6 +71,41 @@ per-frame headings (doubled-angle mean, so 178° and 2° average to 0°, not 90�
 length / width is under `min_aspect` (1.15) is too square for its long side to mean anything; it
 gets no heading instead of one that flips between two perpendicular values.
 
+## The survey sheet
+
+<p align="center"><img src="../../assets/aerial-counting/survey.jpg" alt="The survey sheet: the crossroads from above with every vehicle outlined, five named areas with their counts, and beside it the totals per class, the lengths and the headings"></p>
+
+`sample_survey.html` opens with a double click, with the video inside. Any moment of the flight is the
+picture. It shows two counts: in this picture (32 at 0:10.2, the most at once) and in the whole clip
+(44).
+
+- **To check** (13 on the sample) goes through the doubtful ones, the least sure first: found with
+  less than 50 % confidence, called another class in more than a fifth of the frames, seen for less
+  than 0.75 s, or for so short a time that the program did not count it. The sign on the wall is
+  among them (27), and so are the two cars called large (26 and 33).
+- Click a vehicle for its close-up, length, width and heading, and when it was seen. **Yes** (`Y`),
+  **No, take it out** (`N`), or give it the other class. *Add a missed vehicle* takes two clicks, on
+  its two ends. The totals follow and stand next to the program's own.
+- **Draw an area**, click its corners and name it: how many vehicles are in it, of which class, and how
+  much of it they cover. In the whole clip it counts everything that was in the area at some time: 16
+  vehicles crossed the middle of the sample's junction.
+- A class, *standing* or *moving*, a bar of the lengths or a wedge of the headings picks out what is
+  in it, on the picture and in the list.
+- **Measure** between two points. If you know the real length, it becomes the scale, and every length
+  on the page changes to metres.
+- *Report* has both counts per class and per area and the vehicles in view over time. It saves the
+  picture, one CSV line per vehicle or per area, and your work as a file. That file opens again on the
+  page, and the next flight from the same spot starts with its areas:
+  `--set page.saved=C:/surveys/junction.json`.
+
+**Limits.** Answers stay in that browser until you save them. An area is a place in the picture, so it
+only fits a camera that hovers, and on a moving one the count of the whole clip is too high (see [Which
+count to read](#which-count-to-read)). *Standing* means moved by less than 0.3 of its own length in the
+picture while it was seen. The CSV gives centres and corners in pixels; there is no GeoJSON, because
+that format is for positions on earth and the program knows none. Without the `page:` section in the
+config no page is written. The page itself is [`core/survey.py`](../../core/survey.py), shared with
+[drone-mosaic](../drone-mosaic).
+
 ## Interactive app
 
 ```bash
@@ -79,7 +115,7 @@ python projects/aerial-counting/app.py
 Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another port): upload a
 video or click the sample, tick the DOTA classes to count, set the confidence, the camera type
 and, if known, the ground sample distance, optionally place a counting line, then get the
-annotated video, the table, the heading rose and all the files.
+annotated video, the table, the heading rose, the survey sheet and all the files.
 
 ## Configuration
 
@@ -103,6 +139,10 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `survey.heading_bins` | `12` | sectors of the 0-180° histogram (15° each) |
 | `survey.min_aspect` | `1.15` | squarer boxes get no heading |
 | `survey.chart` | `true` | write the heading rose PNG |
+| `page.title`, `page.note`, `page.question` | see the file | what the [survey sheet](#the-survey-sheet) says; the note is about the sample and left out with `--source` |
+| `page.areas` | five on the sample | named areas as fractions of the picture, e.g. `[{name: Yard, points: [[0, 0], [0.5, 0], [0.5, 1]]}]`; also left out with `--source` |
+| `page.saved` | `null` | a file saved from the page: its areas are drawn too |
+| `page.width`, `page.fps`, `page.crf`, `page.embed_mb` | 1280, 30, 28, 60 | the video in the page; over `embed_mb` it is written next to it |
 | `tracker.*` | | ByteTrack settings (`lost_track_buffer: 60` keeps a parked car's id through 2 s of missed detections) |
 
 Command-line flags override the file:
@@ -206,6 +246,51 @@ vehicle or a false detection.
   good as the ground sample distance given.
 - An id switch in the tracker (long occlusion, dense queues) can count a vehicle twice; on a
   moving drone, read the median in view instead of unique.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| City transport planners | how full the kerbs of a district are by hour, without a team on foot |
+| Lorry yards, vehicle depots | what stands in the yard today, and what has not moved for a week |
+| Marinas, port authorities | berths taken per flight, with the length of each boat |
+
+**Features a product needs**
+
+1. **A survey per flight**: place, date, height. The height gives the metres per pixel, which today
+   is typed in, or measured on the [sheet](#the-survey-sheet) from a length you know.
+2. **Named areas.** Draw a street, a yard row or a quay once; every flight gives a count per area.
+   The [sheet](#the-survey-sheet) has the first version, without a server and for one fixed view.
+3. **The same place over time**: flights side by side, with vehicles that arrived, left or never
+   moved.
+4. **A correction screen.** Strike out the sign on the wall, add a missed car; the report shows the
+   machine's count and the corrected one. The [sheet](#the-survey-sheet) has the first version,
+   for one person.
+5. **Length classes in metres**, set by the customer, instead of the model's "small" and "large".
+6. **Export as a map layer** for the planner's GIS: one rotated box per object with class and
+   length. The sheet's CSV has them in pixels only.
+
+**Before it can be trusted**
+
+- 6 of the 119 vehicles in the four checked frames were missed, up to 3 of 30 in one frame. A survey
+  from single photos would carry that error in full.
+- A blue sign was counted as a car, with a confidence like that of the weakest real cars, so no
+  threshold removes it. The model called 6 vehicles large; 4 were.
+- All this is 15 seconds from a hovering drone. A flight that moves along, and ships, have no
+  measured accuracy.
+
+**First pilot.** One car park, flown on ten days at the same height. Count the vehicles on one still
+picture per flight by hand. Go on if the total is within 5 % on nine of ten flights; stop if it is
+more than 10 % off on three.
+
+**Check first.** The weights were trained on DOTA, for academic use only (see [Licence
+notes](#licence-notes)). Drones have rules of their own: in the EU's open category at most 120 m
+high and, with few exceptions, not over people who are not involved
+([EASA](https://www.easa.europa.eu/en/the-agency/faqs/open-category)). Lengths are estimates, not a
+survey.
 
 ## Sample video
 

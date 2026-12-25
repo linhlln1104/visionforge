@@ -44,6 +44,11 @@ def main() -> None:
         overrides["line.start"] = args.line[:2]
         overrides["line.end"] = args.line[2:]
     config = load_config(args.config, AerialCountingConfig, overrides)
+    if args.source and config.page:  # the note and the areas are about the sample
+        if "page.note" not in overrides:
+            config.page.note = ""
+        if "page.areas" not in overrides:
+            config.page.areas = []
 
     print(f"source  {config.source}")
     pipeline = AerialCountingPipeline(config)
@@ -52,6 +57,8 @@ def main() -> None:
     result = run_pipeline(pipeline, config.source, config.output_dir, max_frames=config.max_frames,
                           show=config.show, progress=print_progress)
     print_result(result)
+    if "survey" in result.extras:
+        print(f"open     {result.extras['survey']}")
 
 
 if __name__ == "__main__":

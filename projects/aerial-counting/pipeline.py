@@ -27,12 +27,14 @@ import supervision as sv
 from chart import save_heading_rose
 from logic import SurveyTally
 from pydantic import Field
+from survey_page import SurveyRecorder
 
 from core.annotate import FONT, draw_line, draw_panel, text_scale
 from core.config import LineConfig, ProjectConfig, StrictModel
 from core.counting import LineCounter
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
+from core.survey import SurveyPage
 from core.tracking import Tracker
 from core.video import VideoInfo
 
@@ -98,6 +100,8 @@ class AerialCountingConfig(ProjectConfig):
     line: LineConfig | None = None
     counting: CountingConfig = Field(default_factory=CountingConfig)
     survey: SurveyConfig = Field(default_factory=SurveyConfig)
+    page: SurveyPage | None = None
+    """Also write the survey sheet, ``<stem>_survey.html`` (``survey_page.py``)."""
 
 
 def panel_bottom(resolution_wh: tuple[int, int], rows: int, anchor: str) -> int:
@@ -150,6 +154,7 @@ class AerialCountingPipeline:
         self.tracker = Tracker(info.fps, self.config.tracker)
         self.tally = SurveyTally(self.config.counting.min_track_frames,
                                  self.config.survey.min_aspect)
+        self.sheet = None if self.config.page is None else SurveyRecorder(self.config.page, info)
         self.counter: LineCounter | None = None
         if self.config.line is not None:
             line = self.config.line
@@ -173,8 +178,11 @@ class AerialCountingPipeline:
                                        PANEL_ANCHOR) + round(8 * min(info.resolution_wh) / 720)
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
-        tracked = self.tracker.update(self.segmenter.predict(frame))
+        detections = self.segmenter.predict(frame)
+        tracked = self.tracker.update(detections)
         self.tally.update(tracked, index, self.info.resolution_wh)
+        if self.sheet is not None:
+            self.sheet.add(frame, index, tracked, detections)
         scene = frame.copy()
         if self.counter is not None:
             self.counter.update(tracked, frame_index=index)
@@ -260,4 +268,9 @@ class AerialCountingPipeline:
             extras["headings"] = save_heading_rose(
                 heading["heading"]["histogram"], output_dir / f"{stem}_headings.png",
                 f"Heading of {count} objects (degrees, mod 180)")
+        if self.sheet is not None:
+            written = self.sheet.write(output_dir / f"{stem}_survey.html", self.tally,
+                                       self.class_names, mpp, self.config.survey.heading_bins)
+            extras.update({"survey" if key == "page" else "survey video": path
+                           for key, path in written.items()})
         return extras

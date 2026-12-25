@@ -6,6 +6,7 @@ counts per class, a heading rose and the per-object table.
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import gradio as gr
 from pipeline import AerialCountingConfig, AerialCountingPipeline, CountingConfig, SurveyConfig
 
 from core.annotate import draw_line
-from core.app import launch, preview_frame, result_outputs, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, result_outputs, run_upload, to_rgb
 from core.config import LineConfig, load_config
 from core.models import Segmenter, build_segmenter
 
@@ -77,10 +78,14 @@ def analyse(video: str | None, classes: list[str], confidence: float, camera: st
         "survey": SurveyConfig(**{**DEFAULTS.survey.model_dump(),
                                   "metres_per_pixel": metres_per_pixel or None}),
     })
+    if config.page and not filecmp.cmp(video, DEFAULTS.source, shallow=False):
+        config = config.model_copy(  # the note and the areas are about the sample
+            update={"page": config.page.model_copy(update={"note": "", "areas": []})})
     pipeline = AerialCountingPipeline(config, segmenter=segmenter)
     result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
     chart = result.extras.get("headings")
-    return (*result_outputs(result), str(chart) if chart else None)
+    sheet = page_frame(result.extras["survey"], "Survey sheet") if config.page else ""
+    return (*result_outputs(result), str(chart) if chart else None, sheet)
 
 
 def build_demo() -> gr.Blocks:
@@ -128,7 +133,11 @@ def build_demo() -> gr.Blocks:
                 counts = gr.Dataframe(label="Counts and median sizes by class",
                                       interactive=False)
                 chart = gr.Image(label="Headings (degrees, modulo 180)", interactive=False)
-                files = gr.File(label="Result files (JSON, CSVs, chart)", interactive=False)
+                files = gr.File(label="Result files (JSON, CSVs, chart, sheet)", interactive=False)
+
+        gr.Markdown("## The survey sheet\nThe same page is in the files as `..._survey.html`: "
+                    "there it also keeps your answers and areas.")
+        sheet = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
 
@@ -139,7 +148,7 @@ def build_demo() -> gr.Blocks:
         run.click(analyse,
                   inputs=[video, classes, confidence, camera, metres_per_pixel, use_line,
                           x1, y1, x2, y2, weights, max_seconds],
-                  outputs=[result_video, counts, files, chart])
+                  outputs=[result_video, counts, files, chart, sheet])
     return demo
 
 

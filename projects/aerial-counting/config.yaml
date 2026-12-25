@@ -40,5 +40,25 @@ survey:
   min_aspect: 1.15             # boxes squarer than this get no heading
   chart: true                  # write <stem>_headings.png
 
+# The survey sheet, <stem>_survey.html (survey_page.py). Delete this section to skip it.
+page:
+  title: Survey sheet
+  note: >-
+    A crossroads in Mexico City: "Cruce de Avenida Chapultepec y avenida Balderas" by
+    ProtoplasmaKid, Wikimedia Commons, CC BY-SA 4.0. Some cars are called large, and a sign is
+    counted as a car.
+  question: Is this one vehicle, and is its class right?
+  # Named areas to count in, as fractions of the picture. They fit the sample only: with --source
+  # they are left out. Draw your own on the page, save them there ("Save my work") and give the
+  # file as saved: my-areas.json
+  areas:
+    - {name: Junction, points: [[0.34, 0.45], [0.45, 0.38], [0.6, 0.38], [0.62, 0.45], [0.55, 0.57], [0.42, 0.67], [0.35, 0.6]]}
+    - {name: Left avenue, points: [[0.0, 0.09], [0.2, 0.22], [0.37, 0.37], [0.32, 0.46], [0.15, 0.33], [0.06, 0.24], [0.0, 0.2]]}
+    - {name: Right avenue, points: [[0.56, 0.55], [0.63, 0.57], [1.0, 0.86], [1.0, 0.98], [0.64, 0.73], [0.53, 0.63]]}
+    - {name: Bottom street, points: [[0.42, 0.7], [0.5, 0.68], [0.6, 0.85], [0.67, 1.0], [0.55, 1.0], [0.5, 0.86]]}
+    - {name: Bottom left street, points: [[0.14, 0.9], [0.26, 0.72], [0.31, 0.845], [0.195, 1.0], [0.14, 1.0]]}
+  saved: null
+  embed_mb: 60                 # a video up to this size is put into the page itself
+
 annotation:
   show_labels: true            # tracker id above each box; colour = class (see the legend)
