@@ -16,6 +16,7 @@ from typing import Any
 import cv2
 import numpy as np
 import supervision as sv
+from bench_page import TrackerBench, share, write_page
 from logic import (
     CountKeeper,
     format_truth,
@@ -31,6 +32,7 @@ from pydantic import Field, model_validator
 from zoo import KINDS, LABELS, MAPPINGS, ComparedTracker, Settings, TrackerKind
 
 from core.annotate import BLACK, FONT, WHITE
+from core.bench import Recorder
 from core.config import AnchorName, LineConfig, PolygonConfig, ProjectConfig, StrictModel
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
@@ -152,6 +154,8 @@ class TrackerComparisonConfig(ProjectConfig):
     """Drop detections larger than this fraction of the frame (conveyor: the belt)."""
     tile_scale: float = Field(0.5, gt=0.05, le=1.0)
     """Size of one tile of the grid video, as a fraction of the input frame."""
+    page: TrackerBench | None = None
+    """Optional: also write ``<stem>_bench.html``, the decision bench (``bench_page.py``)."""
 
     @model_validator(mode="before")
     @classmethod
@@ -222,6 +226,9 @@ class TrackerComparisonPipeline:
         self.reference_note = None if self.reference == config.reference else (
             f"reference {config.reference} is not among the trackers: the others are compared "
             f"with {self.reference}")
+        self.bench: Recorder | None = None
+        self.own_page = True
+        """``False``: this run is one of several, they get one page together."""
 
     # -- FramePipeline -------------------------------------------------------------------
 
@@ -251,6 +258,7 @@ class TrackerComparisonPipeline:
         scale = self.config.tile_scale
         self.tile_wh = (round(width * scale) // 2 * 2, round(height * scale) // 2 * 2)
         self.scale = (self.tile_wh[0] / width, self.tile_wh[1] / height)
+        self.bench = Recorder(self.config.page, info) if self.config.page else None
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         detections = drop_oversized(self.segmenter.predict(frame), self.info.resolution_wh,
@@ -264,6 +272,9 @@ class TrackerComparisonPipeline:
             run.milliseconds.append(run.tracker.last_ms)
             run.keeper.update(run.latest, index)
         self.frames = index + 1
+        if self.bench is not None:
+            counted = not self.bench.told and self.runs[0].keeper.total > 0
+            self.bench.add(frame, index, telling=counted)
         return self._draw_grid(frame, index)
 
     # -- drawing -------------------------------------------------------------------------
@@ -344,7 +355,7 @@ class TrackerComparisonPipeline:
         return {"ends": ends, "breaks": breaks, "seconds": seconds,
                 "short": sum(value < measures.short_track_seconds for value in seconds)}
 
-    def _results(self) -> list[dict]:
+    def results(self) -> list[dict]:
         if hasattr(self, "_cache") and self._cache[0] == self.frames:
             return self._cache[1]
         truth = self.config.truth
@@ -377,7 +388,7 @@ class TrackerComparisonPipeline:
         """One row per tracker and settings, ranked (see ``logic.rank_rows``)."""
         truth = self.config.truth
         rows = []
-        for result in self._results():
+        for result in self.results():
             directions = result["directions"] or {}
             rows.append({
                 "tracker": result["label"],
@@ -406,7 +417,7 @@ class TrackerComparisonPipeline:
         if self.config.count.kind != "line":
             return {}
         tolerance = max(1, round(self.config.measures.event_tolerance_seconds * self.info.fps))
-        results = {(r["tracker"], r["settings"]): r for r in self._results()}
+        results = {(r["tracker"], r["settings"]): r for r in self.results()}
         report = {}
         for (kind, settings), result in results.items():
             reference = results.get((self.reference, settings))
@@ -429,7 +440,7 @@ class TrackerComparisonPipeline:
         config = self.config
         truth = config.truth
         runs = []
-        for result in self._results():
+        for result in self.results():
             run: Run = result["run"]
             kind = result["tracker"]
             runs.append({
@@ -477,7 +488,7 @@ class TrackerComparisonPipeline:
 
     def track_rows(self) -> list[dict]:
         rows = []
-        for result in self._results():
+        for result in self.results():
             run: Run = result["run"]
             table = run.keeper.table
             for end in result["ends"]:
@@ -496,14 +507,18 @@ class TrackerComparisonPipeline:
         return rows
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """``<stem>_tracks.csv``: one row per track of every tracker (start, end, length)."""
+        """``<stem>_tracks.csv``: one row per track of every tracker (start, end, length). With a
+        ``page:`` section also ``<stem>_bench.html``."""
         path = output_dir / f"{stem}_tracks.csv"
         rows = self.track_rows()
         if rows:
             write_table(path, rows)
         else:
             path.write_text(",".join(TRACK_COLUMNS) + "\n", encoding="utf-8")
-        return {"tracks": path}
+        files = {"tracks": path}
+        if self.bench is not None and self.own_page and self.frames:
+            files |= write_page(output_dir / f"{stem}_bench.html", self.config.page, [share(self)])
+        return files
 
 
 def _describe(event: dict, fps: float) -> dict:

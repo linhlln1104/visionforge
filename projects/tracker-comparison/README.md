@@ -20,7 +20,7 @@ crossing with `core.counting.LineCounter`, entry → exit gates, or distinct ids
 measures of the tracks (ids per object, track lengths, tracks that start mid-frame, probable
 id breaks, the tracker's own time per frame).
 
-**Contents:** [Quickstart](#quickstart) · [Fairness](#fairness-matched-settings-and-library-defaults) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-default-clip) · [Limitations](#limitations) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Fairness](#fairness-matched-settings-and-library-defaults) · [Interactive app](#interactive-app) · [The decision bench](#the-decision-bench) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-default-clip) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample videos](#sample-videos) · [Licence notes](#licence-notes)
 
 Each tile of the video is one tracker: boxes coloured by id (thick once counted), the line or
 gates, and a header with the tracker's running count next to the count by eye, green when
@@ -50,6 +50,7 @@ pedestrian boulevard, 13.2 s), with all six trackers, each in two settings (see
 | `footfall-heatmap_summary.json` | per tracker and settings: the constructor arguments used, the parameters with no counterpart, the count (and by direction), the error against the count by eye, the measures, every counting event (id, frame), every probable id break, the timing; and, for a line count, per tracker, the crossings where it disagrees with the reference tracker (ByteTrack; the first listed tracker when ByteTrack is not run), under `disagreements` (empty for gate and distinct-id counts) |
 | `footfall-heatmap_summary.csv` | one row per tracker and settings (the table below) |
 | `footfall-heatmap_tracks.csv` | one row per track: first and last frame, length, first and last position, mid-frame start / end |
+| `footfall-heatmap_bench.html` | the page to choose with, one file to open in the browser: see [The decision bench](#the-decision-bench) |
 
 Expected result (GPU run; the CPU run has the same counts and the same counting events, see
 [measured](#measured-on-the-default-clip)):
@@ -83,9 +84,10 @@ python projects/tracker-comparison/run.py --clip conveyor-counting vehicle-count
 python projects/tracker-comparison/run.py --clip turning-counts --trackers bytetrack cbiou
 ```
 
-With more than one clip, each clip's four files are written as above (stem = clip name), plus
+With more than one clip, each clip's four data files are written as above (stem = clip name), plus
 `benchmark.csv` / `benchmark.json` (one row per tracker and settings: the count and error on
-every clip, the total `|error|`, breaks and ids, the rank) and `benchmark_chart.png`:
+every clip, the total `|error|`, breaks and ids, the rank), one `bench.html` for all the clips
+(instead of one page per clip) and `benchmark_chart.png`:
 
 ![Count per tracker and clip](../../assets/tracker-comparison/chart.png)
 
@@ -194,6 +196,44 @@ own video, the chosen clip's model and tracker settings are used with a line you
 sliders (or no line: distinct ids are counted). When only the first seconds of a sample are
 processed, the count by eye (which is for the whole clip) is not compared.
 
+## The decision bench
+
+<p align="center"><img src="../../assets/tracker-comparison/bench.jpg" alt="The decision bench: two trackers on the same moment of the shopping street, one above the other, with the list of moments where they disagree and the question who is right"></p>
+
+Every run also writes a page for the person who has to choose: one file with the videos inside,
+opened with a double click. With `--clip all` it holds all six clips.
+
+**Choose** starts from what you need: how far the count may be off, how many broken ids, how much
+time per picture. A tracker that fails is struck out with the reason. There is no score, only the
+measured figures and your limits. On the six clips, with the count off by 1 at most, the page says
+that **none passes on all of them**, and what each clip would take on its own:
+
+| Clip | Pass with the count off by 1 at most |
+|---|---|
+| Shopping street | ByteTrack matched and SORT defaults, both one short of 17. SORT has 75 probable breaks there, ByteTrack 34 |
+| Motorway, suitcases | 8 of the 12 on each |
+| Cows on a path | all 12 |
+| Junction | none: the best, C-BIoU matched, completes 11 of 15 movements. turning-counts itself links broken ids, which is not done here |
+| Lemons | SORT defaults and the four that count 32, where a few lemons are probably counted twice ([above](#where-the-trackers-disagree-and-why)) |
+
+**Compare** shows two trackers on the same moment, one above the other or on one picture. As both
+got the same boxes, every difference is the tracker's: one counted and the other did not, one kept
+the id where the other changed it, or one had a box for a second or more where the other had
+none. ByteTrack and SORT (matched) differ in three crossings on the shopping street and in 36
+places where only one of them changed the id. You say who is right (keys `1`, `2`, `3`), and the page
+adds up your answers. For a video of your own, which nobody has counted, that is the only accuracy
+figure on the page.
+
+**Sheet** is the decision on paper: your limits, the tracker to take, the table, the differences you
+judged and where every figure comes from. Print it or save it as CSV. Answers and limits stay in that
+browser.
+
+**Limits.** Few broken ids can also mean few ids: with library defaults most trackers often
+never start a track, so read *Broken ids* next to *Ids given* and the count. The tracker times are the
+published ones of the shopping street [below](#measured-on-the-default-clip), not times of your run;
+with `--source` the page shows those of the run itself, which are only worth something on an idle
+machine. Where both trackers are wrong in the same way, nothing is listed.
+
 ## Configuration
 
 Everything lives in [`config.yaml`](config.yaml); the main keys:
@@ -211,6 +251,12 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `measures.entry_zones` | per clip | where objects legitimately appear mid-frame (the far road); empty for the crowd |
 | `measures.break_gap_seconds`, `break_distance` | `1.0`, `1.0` | a new id within 1 s and one box diagonal of where a lost track would be is a probable break |
 | `measures.event_tolerance_seconds` | `1.0` | two trackers' crossings this close in time are the same event |
+| `page.title`, `page.note` | see the file | words of the [decision bench](#the-decision-bench); the note about the samples is dropped with `--source`. Without the `page` section (`--set page=null`) no page is written |
+| `page.questions` | three | the ready questions: allowed error (`within`, `percent`), `limits` per measure, and the measure to `prefer` |
+| `page.published` | tracker times | measured figures the page may show, each with the clips they hold for and their source |
+| `page.run_times` | `false` | also show the times of this run; on with `--source` |
+| `page.scenes` | per clip | its title, what is counted, and the credit line of the video |
+| `page.width`, `page.fps`, `page.crf`, `page.embed_mb` | `960`, `15`, `30`, `40` | the small video in the page; a larger one is written next to it |
 
 Command-line flags override the file. `--source` runs another video with the chosen clip's
 model and tracker settings. The clip's count by eye is dropped, with a printed note, whenever
@@ -264,7 +310,8 @@ programs, and times on another run differ:
 | 1.7 / 1.2 ms | 1.2 / 0.9 ms | 2.6 / 1.9 ms | 24.0 / 19.7 ms | 2.3 / 1.7 ms | 10.0 / 8.3 ms |
 
 In the GPU run of the timing table above (13.4 fps, nearly idle machine) the same six took
-0.6 / 0.5 / 0.9 / 11.7 / 0.8 / 4.9 ms: each two to three times less, in the same order. Compare
+0.6 / 0.5 / 0.9 / 11.7 / 0.8 / 4.9 ms: each two to three times less, in the same order. With
+library defaults, in that same run, they took 0.3 / 0.5 / 0.4 / 11.1 / 0.4 / 4.4 ms. Compare
 the trackers with each other within one run, not across runs.
 
 BoT-SORT and McByte spend most of it in camera-motion compensation (sparse optical flow on the
@@ -406,6 +453,49 @@ the pipeline already keeps) to MOT format.
   with published figures.
 - **turning-counts without its id linking** (here the tracker itself is measured), so 9 is the
   expected ByteTrack result, not the project's 15.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Teams with many counting cameras | a tracker and settings for road, belt or crowd |
+| Whoever maintains the software | a library update that changes a default is caught in time |
+| Auditors of a supplier's figures | how many ids one person gets, which a right count hides |
+
+**Features a product needs**
+
+1. **Replay from stored detections.** Boxes and scores are saved once per clip; a new tracker
+   version runs over them without a GPU and lists every event that changed.
+2. **The purpose first.** Choose line count, dwell time or distinct objects, and trackers are ranked
+   by the error that hurts there. The [page](#the-decision-bench) starts from limits a person sets,
+   without a server.
+3. **Id breaks to judge.** The page lists the moments where one tracker kept the id and the other
+   changed it, for a person to judge. Missing: breaks that all trackers share.
+4. **Drawing true tracks** in a band around the line, so that id switches are counted and not
+   guessed.
+5. **A card per kind of scene**: chosen tracker, settings, library version, date and the clips that
+   support it.
+
+**Before it can be trusted**
+
+- Two to five disagreements per clip, on six short clips, decide the ranking.
+- The matched settings were tuned with ByteTrack and favour it. With library defaults its total
+  error goes from 10 to 38.
+- A right count is not a clean track. SORT with defaults has the smallest total error (7) and the
+  most ids (307) and probable breaks (79).
+- No clip has true tracks, so breaks and short ids are hints, not errors.
+
+**First pilot.** One road, one belt and one crowd camera, ten minutes each, with true ids drawn
+around the line. Rank the trackers by id switches on the first five minutes, then on the last five.
+Go on if the best one stays the same on all three; stop if it changes on two, and keep the fastest.
+
+**Check first.** The `trackers` package is Apache-2.0, but appearance or mask add-ons for BoT-SORT
+and McByte bring weights with terms of their own. The fruit clip uses YOLOE weights, trained on
+academic data. Stored tracks show how people moved: delete them after the test. Do not publish the
+table as a benchmark of the six trackers.
 
 ## Sample videos
 

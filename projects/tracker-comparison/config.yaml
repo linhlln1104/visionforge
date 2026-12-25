@@ -190,3 +190,69 @@ clips:
 
 annotation:
   color_by: track
+
+page:                           # the decision bench, <stem>_bench.html (several clips: bench.html);
+                                # leave the section out and no page is written
+  title: Which tracker
+  note: >-
+    Short public recordings, each with the counting rule of its own demo. Every tracker got the
+    same boxes, so only the tracker differs. Few broken ids can also mean few ids: look at both.
+  run_times: false              # also show the times of this run (only on a machine that does
+                                # nothing else); on for --source, where nothing is published
+  within: 1                     # the count may be off by this many, or by this share of it
+  percent: 0
+  questions:
+    - {text: "The count, off by 1 at most", within: 1}
+    - {text: "The ids must hold, the count may be off by 2", within: 2, prefer: breaks}
+    - {text: An error of 5 % is allowed, within: 0, percent: 5}
+  published:                    # times measured earlier; shown with their source
+    - key: ms
+      label: Tracker time
+      unit: ms
+      digits: 1
+      figures:
+        - scenes: [footfall-heatmap]
+          values: {bytetrack/matched: 0.6, sort/matched: 0.5, ocsort/matched: 0.9,
+                   botsort/matched: 11.7, cbiou/matched: 0.8, mcbyte/matched: 4.9,
+                   bytetrack/defaults: 0.3, sort/defaults: 0.5, ocsort/defaults: 0.4,
+                   botsort/defaults: 11.1, cbiou/defaults: 0.4, mcbyte/defaults: 4.4}
+          source: >-
+            Mean of the tracker alone per picture, on the CPU of an Intel Core i5-14600K, nearly
+            idle, 20 to 40 people in view (README, "Measured on the default clip")
+  scenes:
+    footfall-heatmap:
+      title: Shopping street
+      noun: [person, people]
+      credit: >-
+        "Sabana Grande Caracas" by QuinteroP (Vicente Quintero), CC BY 3.0,
+        via Wikimedia Commons
+    vehicle-counting:
+      title: Motorway
+      noun: [vehicle, vehicles]
+      credit: >-
+        "Motorway A40 - on bridge above the traffic" by Kathinka Engels / Sounds of Changes, CC BY 3.0,
+        via Wikimedia Commons
+    livestock-counting:
+      title: Cows on a path
+      noun: [cow, cows]
+      credit: >-
+        "Départ de la transhumance des Montbéliardes" by Gzen92, CC BY-SA 4.0,
+        via Wikimedia Commons
+    conveyor-counting:
+      title: Suitcases
+      noun: [suitcase, suitcases]
+      credit: >-
+        "Heathrow Airport Terminal 2 baggage carousel" by Andy Mabbett, CC BY-SA 4.0,
+        via Wikimedia Commons
+    turning-counts:
+      title: Junction
+      noun: [vehicle, vehicles]
+      credit: >-
+        "Gau-Bischofsheim - Eine Minute an der L 415" by ManuelB701, CC0 1.0,
+        via Wikimedia Commons
+    fruit-counting:
+      title: Lemons
+      noun: [lemon, lemons]
+      credit: >-
+        "Lemon 1 2019-09-13" by FASTILY, CC BY-SA 4.0,
+        via Wikimedia Commons

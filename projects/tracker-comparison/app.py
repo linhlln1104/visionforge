@@ -4,7 +4,7 @@
 
 Pick one of the repository's sample clips (its line or gates and its count by eye come with
 it) or upload a video, choose the trackers, and compare the counts, the ids and the time per
-frame.
+frame, or decide on the bench below them.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import gradio as gr
 from pipeline import TrackerComparisonConfig, TrackerComparisonPipeline
 from zoo import KINDS, LABELS
 
-from core.app import launch, result_outputs, run_upload
+from core.app import launch, page_frame, result_outputs, run_upload
 from core.config import ModelConfig, load_config
 from core.models import Segmenter, build_segmenter
 from core.video import video_info
@@ -69,7 +69,8 @@ def analyse(video: str | None, clip_name: str, trackers: list[str], settings: li
         config = base.model_copy(update={
             "source": Path(video), "truth": None, "clip": None, "max_box_area": None,
             "count": type(base.count).model_validate(count),
-            "measures": type(base.measures)()})
+            "measures": type(base.measures)(),
+            "page": base.page and base.page.other_video()})
     info = video_info(video)
     # Unknown length (some containers do not store it): assume the run is cut short.
     truncated = bool(max_seconds) and (info.total_frames is None
@@ -90,7 +91,8 @@ def analyse(video: str | None, clip_name: str, trackers: list[str], settings: li
                 "by eye (whole clip) is not compared. Set the slider to 0 for the whole clip.")
     else:
         note = "Not one of the samples: no count by eye to compare with."
-    return (*result_outputs(result), note)
+    bench = page_frame(result.extras["page"], "Decision bench") if config.page else ""
+    return (*result_outputs(result), note, bench)
 
 
 def build_demo() -> gr.Blocks:
@@ -135,13 +137,18 @@ def build_demo() -> gr.Blocks:
                 note = gr.Markdown()
                 table = gr.Dataframe(label="One row per tracker and settings",
                                      interactive=False)
-                files = gr.File(label="Result files (JSON, CSV)", interactive=False)
+                files = gr.File(label="Result files (JSON, CSV, the bench)",
+                                interactive=False)
+
+        gr.Markdown("## The decision bench\nThe same page is in the files as `..._bench.html`: "
+                    "there it also keeps your limits and answers, and can be printed.")
+        bench = gr.HTML()
 
         clip.change(pick_clip, inputs=clip, outputs=video, api_visibility="private")
         run.click(analyse,
                   inputs=[video, clip, trackers, settings, grid, use_line, x1, y1, x2, y2,
                           max_seconds],
-                  outputs=[result_video, table, files, note], api_name="compare")
+                  outputs=[result_video, table, files, note, bench], api_name="compare")
     return demo
 
 
