@@ -2,6 +2,8 @@
 
     python projects/queue-monitor/run.py                   # sample video, default config
     python projects/queue-monitor/run.py --source my.mp4 --geometry my_queue.yaml --smooth 2
+    python projects/queue-monitor/run.py --config projects/queue-monitor/config-counter.yaml
+                                                           # follow every customer (manager.py)
 """
 
 from __future__ import annotations
@@ -55,6 +57,12 @@ def main() -> None:
           f"time per serve {stats['mean_time_per_serve_s']} s")
     print(f"wait    if you join now {stats['wait_if_you_join_now_s']} s, "
           f"Little's law mean {stats['little_mean_wait_s']} s")
+    if "visits" in stats:
+        visits = stats["visits"]
+        print(f"visits  {visits['visits']}, mean wait {visits['mean_wait_s']} s, "
+              f"longest {visits['longest_wait_s']} s, {visits['waited_over_limit']} over "
+              f"{visits['limit_s']} s, {visits['returns_to_check']} possible returns to check")
+        print(f"open    {result.extras['manager']}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,52 @@
+# Queue manager - follow every customer at a counter seen from above (see config.yaml for the
+# dense line that can only be counted, and README.md for what every key means).
+#     python projects/queue-monitor/run.py --config projects/queue-monitor/config-counter.yaml
+
+source: ../../assets/queue-monitor/sample-counter.mp4
+output_dir: ../../outputs/queue-monitor
+
+model:
+  backend: yolo-seg
+  weights: yolo26s-seg.pt      # the nano model loses people half hidden at the counter (README)
+  confidence: 0.2
+  imgsz: 960
+  classes: [person]
+  device: auto                 # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  lost_track_buffer: 90        # 3 s: people in a line keep hiding each other
+
+lane:                          # the floor in front of the counter where the line forms
+  name: line
+  points: [[0.2813, 0.6903], [0.6927, 0.6437], [0.6927, 1.0], [0.3599, 1.0], [0.3073, 0.8619], [0.2813, 0.7929]]
+service:                       # where a customer stands to be served
+  name: counter
+  points: [[0.1563, 0.6903], [0.2813, 0.6903], [0.2813, 0.7929], [0.3073, 0.8619], [0.3599, 1.0], [0.1719, 1.0], [0.1563, 0.7929]]
+
+rules:
+  anchor: bottom_center
+  smooth_seconds: 1.0
+  serve_seconds: 4.0           # people walk past this counter: a serve takes longer than that
+  estimate_intervals: 5
+
+visits:                        # this section turns the queue manager on (research only: README)
+  side:                        # a table customers use after the counter
+    name: Milk and sugar
+    points: [[0.7552, 0.6437], [0.8125, 0.597], [1.0, 0.597], [1.0, 1.0], [0.7292, 1.0], [0.7292, 0.7463]]
+  staff:                       # the floor behind the counter
+    name: staff
+    points: [[0.0, 0.6903], [0.1563, 0.6903], [0.1563, 0.7929], [0.1719, 1.0], [0.0, 1.0]]
+  clock:                       # the sample is two stretches of one afternoon
+    - {at: 0, time: "14:56:35"}
+    - {at: 145, time: "15:35:55"}
+  page:
+    title: Snack counter, 15 March 2018
+    note: >-
+      Two stretches of one afternoon. Faces are blurred. Video: Multiview Extended Video with
+      Activities (MEVA) dataset by Kitware Inc. and IARPA, https://mevadata.org/, CC BY 4.0,
+      https://creativecommons.org/licenses/by/4.0/, shortened, made smaller and blurred.
+    limit_seconds: 60
+
+bin_seconds: 60
+panel: top-right

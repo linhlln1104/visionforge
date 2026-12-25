@@ -2,12 +2,14 @@
 
 Everything heavy lives in ``core``; the numbers are decided in ``logic.py``. This file wires the
 blocks together and decides what the outputs look like: the annotated video, the per-time-bin
-table (the main CSV), the per-frame CSV and a chart of the queue length over time.
+table (the main CSV), the per-frame CSV and a chart of the queue length over time. With a
+``visits:`` section each customer is followed as well (``manager.py``).
 """
 
 from __future__ import annotations
 
 import csv
+import json
 import math
 from pathlib import Path
 from typing import Any
@@ -16,7 +18,9 @@ import cv2
 import numpy as np
 import supervision as sv
 import yaml
+from appearance import Encoder
 from logic import LANE, SERVICE, QueueMonitor, Rules
+from manager import VisitRecorder, VisitsConfig
 from pydantic import Field
 
 from core.annotate import (
@@ -42,6 +46,8 @@ PALETTE_BGR = [tuple(int(h[i:i + 2], 16) for i in (5, 3, 1)) for h in PALETTE_HE
 LANE_BGR = (255, 200, 80)       # light blue: the queue lane
 SERVICE_BGR = (90, 200, 60)     # green: the service point
 FLASH_SECONDS = 1.5             # how long a "+1 served" tag stays on the video
+IDS_PER_PART = 1_000_000
+PAGE_KEYS = ("title", "note", "limit_seconds")
 ANCHORS = {position.value.lower(): position for position in sv.Position}
 
 
@@ -74,6 +80,8 @@ class QueueMonitorConfig(ProjectConfig):
     """Length of one row of the summary table (``<stem>_summary.csv``)."""
     panel: PanelAnchor = "top-left"
     """Corner of the statistics panel."""
+    visits: VisitsConfig | None = None
+    """Also follow each customer and write the queue manager page (``manager.py``)."""
 
 
 def parse_geometry(text: str) -> tuple[PolygonConfig, PolygonConfig]:
@@ -98,12 +106,50 @@ def parse_geometry(text: str) -> tuple[PolygonConfig, PolygonConfig]:
 
 def geometry_to_yaml(lane: PolygonConfig, service: PolygonConfig) -> str:
     """Inverse of :func:`parse_geometry`, one polygon per line."""
-    lines = []
-    for key, polygon in (("lane", lane), ("service", service)):
-        points = ", ".join(f"[{x:g}, {y:g}]" for x, y in polygon.points)
-        units = "" if polygon.units == "relative" else f", units: {polygon.units}"
-        lines.append(f"{key}: {{points: [{points}]{units}}}")
-    return "\n".join(lines) + "\n"
+    return _polygon_yaml("lane", lane) + _polygon_yaml("service", service)
+
+
+def _polygon_yaml(key: str, polygon: PolygonConfig, name: str = "") -> str:
+    points = ", ".join(f"[{x:g}, {y:g}]" for x, y in polygon.points)
+    units = "" if polygon.units == "relative" else f", units: {polygon.units}"
+    return f"{key}: {{{name}points: [{points}]{units}}}\n"
+
+
+def parse_view(text: str, config: QueueMonitorConfig) -> QueueMonitorConfig:
+    """``config`` with everything that belongs to one camera view read from YAML text: ``lane``,
+    ``service``, ``side``, ``staff``, ``clock``, ``title``, ``note`` and ``limit_seconds``.
+    What the text leaves out is empty, not taken from ``config``: it may be another camera."""
+    lane, service = parse_geometry(text)
+    data = yaml.safe_load(text)
+    unknown = set(data) - {"lane", "service", "side", "staff", "clock", *PAGE_KEYS}
+    if unknown:
+        raise ValueError(f"unknown key: {', '.join(sorted(map(str, unknown)))}")
+    old = config.visits or VisitsConfig()
+    page = old.page.model_dump() | {"title": "", "note": ""}
+    visits = {"rules": old.rules, "appearance": old.appearance,
+              "page": page | {key: data[key] for key in PAGE_KEYS if key in data}}
+    for key in ("side", "staff"):
+        if data.get(key):
+            value = data[key] if isinstance(data[key], dict) else {"points": data[key]}
+            visits[key] = {"name": key, **value}
+    if data.get("clock"):
+        visits["clock"] = data["clock"]
+    return config.model_copy(update={"lane": lane, "service": service,
+                                     "visits": VisitsConfig.model_validate(visits)})
+
+
+def view_to_yaml(config: QueueMonitorConfig) -> str:
+    """Inverse of :func:`parse_view`."""
+    visits = config.visits or VisitsConfig()
+    lines = [geometry_to_yaml(config.lane, config.service)]
+    for key in ("side", "staff"):
+        polygon = getattr(visits, key)
+        if polygon is not None:
+            lines.append(_polygon_yaml(key, polygon, f"name: {json.dumps(polygon.name)}, "))
+    lines.append("clock:\n")
+    lines += [f'  - {{at: {point.at:g}, time: "{point.time}"}}\n' for point in visits.clock]
+    lines += [f"{key}: {json.dumps(getattr(visits.page, key))}\n" for key in PAGE_KEYS]
+    return "".join(lines)
 
 
 def draw_geometry(frame: np.ndarray, lane: np.ndarray, service: np.ndarray) -> np.ndarray:
@@ -125,8 +171,10 @@ def format_seconds(value: float | None) -> str:
 class QueueMonitorPipeline:
     """Implements ``core.runner.FramePipeline`` (with the optional ``finish`` hook)."""
 
-    def __init__(self, config: QueueMonitorConfig, segmenter: Segmenter | None = None) -> None:
+    def __init__(self, config: QueueMonitorConfig, segmenter: Segmenter | None = None,
+                 encoder: Encoder | None = None) -> None:
         self.config = config
+        self.encoder = encoder
         self.segmenter = segmenter or build_segmenter(config.model)
         self.class_names = self.segmenter.class_names
 
@@ -139,6 +187,9 @@ class QueueMonitorPipeline:
         self.monitor = QueueMonitor(self.lane, self.service, info.fps,
                                     self.config.rules.to_rules())
         self.tracker = Tracker(info.fps, self.config.tracker)
+        self.recorder = None if self.config.visits is None else VisitRecorder(
+            self.config.visits, info, self.lane, self.service, self.encoder)
+        self.part = 0
         annotation = self.config.annotation.model_copy(update={"palette": PALETTE_HEX,
                                                                "show_labels": False})
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, annotation)
@@ -153,7 +204,9 @@ class QueueMonitorPipeline:
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         detections = self.segmenter.predict(frame)
-        tracked = self.tracker.update(detections)
+        tracked = self._track(detections, index)
+        if self.recorder is not None:
+            self.recorder.add(frame, index, tracked)
         track_ids = tracked.tracker_id if len(tracked) else []
         feet = self.feet(detections)
         serves = self.monitor.update(feet, index, track_ids, self.feet(tracked))
@@ -173,6 +226,17 @@ class QueueMonitorPipeline:
                      color=PALETTE_BGR[IN_SERVICE_I])
         self._draw_panel(scene, index)
         return scene
+
+    def _track(self, detections: sv.Detections, index: int) -> sv.Detections:
+        """Follow the people; nobody is followed over a break in the recording."""
+        part = 0 if self.recorder is None else self.recorder.clock.part(index / self.fps)
+        if part != self.part:
+            self.part = part
+            self.tracker = Tracker(self.fps, self.config.tracker)
+        tracked = self.tracker.update(detections)
+        if part and len(tracked):  # a new tracker counts from 0 again
+            tracked.tracker_id = tracked.tracker_id + part * IDS_PER_PART
+        return tracked
 
     def _draw_people(self, scene: np.ndarray, detections: sv.Detections, feet: np.ndarray,
                      places: list[str], states: list[int]) -> None:
@@ -228,6 +292,7 @@ class QueueMonitorPipeline:
             "served_times_s": [round(t, 2) for t in self.monitor.served_times],
             "bin_seconds": self.config.bin_seconds,
             "bins": self.table(),
+            **({} if self.recorder is None else {"visits": self.recorder.summary()}),
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
@@ -242,7 +307,10 @@ class QueueMonitorPipeline:
                 csv.writer(handle).writerow(["frame", "time_s"])
         chart_path = output_dir / f"{stem}_queue.png"
         cv2.imwrite(str(chart_path), queue_chart(self.monitor))
-        return {"frames": frames_path, "chart": chart_path}
+        files = {"frames": frames_path, "chart": chart_path}
+        if self.recorder is not None:
+            files |= self.recorder.finish(output_dir, stem)
+        return files
 
 
 # --- the chart --------------------------------------------------------------------------------

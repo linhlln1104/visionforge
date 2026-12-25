@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queue manager</title>
+<style>
+/*THEME*/
+:root{ --card:var(--panel); --line:var(--edge); --wait:var(--sky); --serve:var(--accent); --side:var(--text); --over:var(--pink); --road:var(--sans) }
+.go{background:var(--violet);border-color:var(--violet);color:#fff;font-weight:600}
+.now{margin-left:auto;font:650 19px/1 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.source{border-bottom:1px solid var(--line);padding:7px 20px;font-size:13px;color:var(--soft)} .source b{color:var(--ink)}
+main{flex:1;min-height:0}
+#line{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 372px}
+.view{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+.stage{position:relative;flex:1;min-height:240px;background:var(--well);overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+.stage.pan canvas{cursor:grabbing}
+.float{position:absolute;display:flex;gap:4px;flex-wrap:wrap}
+.float button{background:rgba(14,10,26,.86)} .float button[aria-pressed=true]{background:var(--ink)}
+.key{position:absolute;left:12px;bottom:12px;background:rgba(14,10,26,.86);border:1px solid var(--edge);border-radius:8px;padding:6px 10px;font-size:13px;display:flex;gap:2px 12px;flex-wrap:wrap;max-width:calc(100% - 226px)}
+.key i,.leg i{display:inline-block;width:14px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;color:var(--soft);font-size:13px;margin-bottom:6px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#0b0814;border-radius:6px;padding:4px 8px;font-size:13px;white-space:nowrap;display:none;z-index:3}
+aside{border-left:1px solid var(--line);background:var(--card);overflow-y:auto;min-height:0}
+section{padding:14px 16px;border-bottom:1px solid var(--line)}
+h2{font-size:15px}
+.led{background:var(--well);border:1px solid var(--lit);border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 22px;align-items:start}
+.led b{display:block;font:680 40px/1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.led small{font-size:13px;line-height:1.35} .led .late b{color:var(--pink)} #led-est{background:var(--blend);-webkit-background-clip:text;background-clip:text;color:transparent;width:max-content}
+.warn{margin:8px 0 0;color:var(--over);font-weight:600} .warn:empty{display:none}
+.muted{margin:0}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.head b{font:600 28px/1 var(--road)} .x{margin-left:auto}
+.nophoto{display:block;width:34px;height:55px;border-radius:3px;background:var(--raise)} .rec .nophoto{width:118px;height:190px}
+.tag{font-weight:600} .tag.wait{color:var(--wait)} .tag.serve{color:var(--serve)} .tag.side{color:var(--side)} .tag.over{color:var(--over)}
+.rec{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:start} .rec img{width:118px;border-radius:4px;display:block}
+dl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:5px 10px;margin:0;align-items:baseline}
+dt{color:var(--soft)} dd{margin:0;font-variant-numeric:tabular-nums} dd input{width:100%}
+dd strong{font:600 20px/1.1 var(--road)}
+.steps{display:block;width:100%;height:40px;margin:12px 0 0}
+.back{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--raise)} .back .pair{display:flex;gap:10px;align-items:center} .back img{width:44px;border-radius:3px;display:block}
+ul{list-style:none;margin:0;padding:0}
+.people li{border-bottom:1px solid var(--line)} .people li:last-child{border:0}
+.people button{border-radius:0;display:grid;grid-template-columns:30px 34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:6px 0}
+.people button:hover{background:var(--raise)}
+.people img,td img{width:34px;height:55px;border-radius:3px;display:block;object-fit:cover}
+.people span{min-width:0} .people small{display:block;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .people .t{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.place{font:600 20px/28px var(--road);width:28px;height:28px;border-radius:50%;text-align:center;background:var(--sky);color:#0b0814} .place.serve{background:var(--violet);color:#fff;font-size:13px} .place.over{background:var(--pink)}
+.people.done button{grid-template-columns:34px minmax(0,1fr) auto}
+.page{height:100%;overflow:auto;padding:16px 20px}
+.filters{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-bottom:12px} .filters label{display:flex;gap:7px;align-items:center}
+tbody tr{cursor:pointer} tbody tr:hover{background:var(--raise)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 24px;margin-bottom:18px}
+.facts div{border-top:1px solid var(--lit);padding-top:10px} .facts b{display:block;font:680 30px/1.15 var(--sans);letter-spacing:-.02em;color:var(--ink)} .facts span{color:var(--soft)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:20px} .plot{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative}
+.plot svg{display:block;width:100%} .rows{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px} .rows button{padding:3px 10px} 
+.cap{color:var(--soft);font-size:13px;margin:4px 0 0}
+dialog{border:1px solid var(--lit);border-radius:12px;padding:18px;width:min(440px,94vw);background:var(--card);color:var(--ink)} dialog::backdrop{background:rgba(3,2,6,.72)}
+.bar{background:var(--card);border-top:1px solid var(--line);padding:8px 14px;display:flex;align-items:center;gap:8px}
+.bar .go{min-width:74px}
+.track{position:relative;flex:1;height:44px;min-width:0} .track svg{position:absolute;inset:0;width:100%;height:100%}
+.track input{position:absolute;left:0;right:0;top:0;width:100%;height:28px;margin:0;padding:0;border:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.track input::-webkit-slider-runnable-track{height:28px;background:none} .track input::-moz-range-track{height:28px;background:none}
+.track input::-webkit-slider-thumb{-webkit-appearance:none;width:8px;height:28px;border-radius:3px;background:var(--ink);border:0} .track input::-moz-range-thumb{width:8px;height:28px;border-radius:3px;background:var(--ink);border:0}
+@media (max-width:560px){ .float button{padding:2px 7px;font-size:12px} }
+@media (max-width:960px){ body{height:auto} #line{display:block;height:auto} .stage{flex:none;height:56vw;min-height:210px} aside{border-left:0} .key{position:static;border-radius:0;max-width:none} .page{height:auto} .facts{grid-template-columns:repeat(2,minmax(0,1fr))} .bar{position:sticky;bottom:0;flex-wrap:wrap;z-index:4} .track{flex-basis:100%;order:-1} }
+</style>
+</head>
+<body>
+<header><h1>Queue manager<i>.</i></h1>
+  <nav><button data-go="line" aria-current="page">Queue</button><button data-go="list">Customers</button><button data-go="past">History</button></nav>
+  <span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="line">
+    <div class="view">
+      <div class="stage" id="stage"><canvas id="canvas" aria-label="The counter seen by the camera. Click a customer to open the record."></canvas>
+        <div class="float" style="left:12px;top:12px"><button id="m-people" aria-pressed="true">Labels</button><button id="m-zones" aria-pressed="false">Areas</button></div>
+        <div class="float" style="right:12px;bottom:12px"><button id="z-out" aria-label="Zoom out">−</button><button id="z-fit">Whole picture</button><button id="z-in" aria-label="Zoom in">+</button></div>
+        <div class="tip" id="tip"></div></div>
+      <div class="key" id="key"></div>
+    </div>
+    <aside>
+      <section><div class="led"><div id="led-n"><b id="led"></b><small>waiting now</small></div><div><b id="led-est"></b><small>expected wait for the next customer</small></div></div><p class="warn" id="warn" role="status"></p></section>
+      <div id="panel"></div>
+    </aside>
+  </div>
+  <div id="list" class="page" hidden>
+    <div class="filters"><input id="q" type="search" placeholder="Ticket or note" aria-label="Search" style="width:230px">
+      <label>Show <select id="f-show"><option value="all">all so far</option><option value="here">here now</option><option value="over">waited over the limit</option><option value="again">looks like an earlier one</option><option value="out">not a customer</option></select></label>
+      <span class="muted" id="list-count"></span><button id="csv" class="x">Save as CSV</button></div>
+    <div class="wrap"><table><thead><tr id="list-head"></tr></thead><tbody id="list-body"></tbody></table></div>
+  </div>
+  <div id="past" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="cols">
+      <div class="plot"><h2>How long each customer waited</h2><div class="leg"><span><i style="background:var(--wait)"></i>within the limit</span><span><i style="background:var(--pink)"></i>over the limit</span></div><svg id="waits" height="190" role="img" aria-label="Wait of each customer by the time they joined"></svg><div class="tip" id="waits-tip"></div><p class="cap">One bar for each customer, at the time they joined. A dot on the axis means no wait. Click a bar to open the record.</p></div>
+      <div class="plot"><h2>Time at the counter</h2><svg id="hist" height="170" role="img" aria-label="Visits by time at the counter"></svg><p class="cap">Finished visits, by seconds at the counter.</p></div>
+      <div class="plot"><h2>Every visit</h2><div class="rows" id="rows"></div><div class="leg" id="gantt-leg"><span><i style="background:var(--wait)"></i>waiting</span><span><i style="background:var(--pink)"></i>waiting past the limit</span><span><i style="background:var(--violet)"></i>at the counter</span></div><svg id="gantt" role="img" aria-label="Every visit as a bar"></svg><div class="tip" id="gantt-tip"></div></div>
+    </div>
+  </div>
+</main>
+<div class="bar"><button id="play" class="go">Play</button><button id="back" aria-label="10 seconds back">−10 s</button><button id="next" aria-label="10 seconds on">+10 s</button><button id="jump">Next customer</button>
+  <div class="track"><svg id="strip" aria-hidden="true"></svg><input type="range" id="scrub" min="0" step="0.2" value="0" aria-label="Time"></div>
+  <label class="muted">Speed <select id="speed"><option value="1">×1</option><option value="4">×4</option><option value="10">×10</option></select></label></div>
+<dialog id="card"></dialog>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by manager.py
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const {fps,width:W,height:H,parts:PARTS,areas:ZONES,step:STEP,side:SIDE}=DATA, LEN=PARTS.reduce((a,p)=>a+p[1]-p[0],0), OPEN=PARTS[0][0], END=PARTS[PARTS.length-1][1];
+let vt=-1, T=OPEN, sel=0, hover=0, limit=DATA.limit, people=true, zones=false, page="line", sort=["joined",-1], part=0;
+
+/* ---- time: a recording may have breaks; its parts [start, end, place in the clip] follow each other in the clip ---- */
+const dayTime=v=>{ for(const [a,b,o] of PARTS) if(v<o+b-a) return a+v-o; return END; };
+const partOf=t=>PARTS.filter(p=>p[0]<=t).length;
+const clipTime=t=>{ for(const [a,b,o] of PARTS){ if(t<a) return o; if(t<b) return o+t-a; } return LEN-1/fps; };
+const two=n=>String(n).padStart(2,"0"), hm=t=>`${Math.floor(t/3600)}:${two(Math.floor(t/60)%60)}`, hms=t=>`${hm(t)}:${two(Math.floor(t+1e-6)%60)}`;
+const dur=s=>{ s=Math.max(0,Math.round(s)); return `${Math.floor(s/60)}:${two(s%60)}`; };
+
+/* ---- one record per visit ---- */
+const visits=DATA.visits.map(v=>({...v,id:v.n,ticket:"C-"+two(v.n),note:"",out:false,same:v.prev?"ask":null,gone:Math.max(v.end,v.side?v.side[1]:0),url:v.photo?URL.createObjectURL(new Blob([Uint8Array.from(atob(v.photo),c=>c.charCodeAt(0))],{type:"image/jpeg"})):"",photo:null}));
+const byId=new Map(visits.map(v=>[v.id,v]));
+/* notes and answers stay in this browser, under a key made from the recording */
+const KEY="queue-manager:"+DATA.key;
+try{ for(const [id,e] of Object.entries(JSON.parse(localStorage.getItem(KEY)||"{}"))){ const v=byId.get(+id); if(v){ v.note=String(e.note||""); v.out=!!e.out; if(v.prev&&["yes","no"].includes(e.same)) v.same=e.same; } } }catch{}
+const keep=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(visits.filter(v=>v.note||v.out||v.same==="yes"||v.same==="no").map(v=>[v.id,{note:v.note,out:v.out,same:v.same}])))); }catch{} };
+const state=v=>v.out||T<v.join?"":T<v.start?"wait":T<v.end?"serve":v.side&&T>=v.side[0]&&T<v.side[1]?"side":T<v.gone?"walk":"gone";
+const seen=v=>!v.out&&T>=v.join, tick=t=>Math.min(Math.floor(T+1e-6),t), waited=v=>v.early&&T>=v.start?null:Math.max(0,tick(v.start)-v.join), served=v=>T<v.start?null:Math.max(0,tick(v.end)-v.start), late=v=>(waited(v)??0)>limit, here=v=>seen(v)&&T<v.gone;
+const inLine=()=>visits.filter(v=>state(v)==="wait"), atCounter=()=>visits.filter(v=>state(v)==="serve");
+const WORD={"":"not a customer",wait:"waiting",serve:"at the counter",side:`at the ${SIDE}`,walk:"leaving the counter",gone:"has left"};
+const turn=v=>{ let n=1; while(v.prev&&v.same==="yes"){ v=byId.get(v.prev); if(!v.out) n++; } return n; };
+const nth=n=>["","first","second","third"][n]||n+"th";
+const waitText=v=>v.early&&T>=v.start?"not seen":T>=v.start&&waited(v)<3?"no wait":dur(waited(v));
+/* what a sign at the door would say: people ahead times the pace of the line, less what the current customer has had. Pace = time between one turn and the next, last 8 turns with a line */
+let turns, gaps; const paces=()=>{ turns=visits.filter(v=>!v.out).sort((a,b)=>a.start-b.start); gaps=turns.map((v,i)=>i&&v.start-v.join>=3&&partOf(v.start)===partOf(turns[i-1].start)?[v.start,v.start-turns[i-1].start]:null).filter(Boolean); }; paces();
+function expected(t,skip){ const g=gaps.filter(q=>q[0]<=t).slice(-8), m=g.length>2?g.reduce((a,q)=>a+q[1],0)/g.length:30;
+  const ahead=turns.filter(v=>v!==skip&&v.join<=t&&t<v.start&&(!skip||v.id<skip.id)).length, now=turns.filter(v=>v!==skip&&v.start<=t&&t<v.end), rest=now.length?Math.max(5,m-(t-Math.max(...now.map(v=>v.start)))):0; return ahead*m+rest; }
+const photo=v=>v.url?`<img src="${v.url}" alt="${v.ticket}">`:'<i class="nophoto"></i>';
+
+/* ---- picture ---- */
+const video=document.createElement("video"); video.muted=true; video.playsInline=true; video.preload="auto";
+const canvas=$("canvas"), ctx=canvas.getContext("2d"), stage=$("stage");
+let view={k:1,x:0,y:0}, fit=1, cw=1, ch=1, pills=[];
+const whole=()=>{ fit=Math.min(cw/W,ch/H); view={k:fit,x:(cw-W*fit)/2,y:(ch-H*fit)/2}; };
+new ResizeObserver(()=>{ const r=stage.getBoundingClientRect(), d=devicePixelRatio||1; if(!r.width) return; const zoomed=view.k/fit>1.01; cw=r.width; ch=r.height; canvas.width=cw*d; canvas.height=ch*d; if(zoomed) fit=Math.min(cw/W,ch/H); else whole(); draw(); }).observe(stage);
+const scr=([x,y])=>[x*view.k+view.x,y*view.k+view.y];
+function boxAt(v,t){ const f=(t-v.t0)/STEP, i=Math.floor(f), a=v.box[i], b=v.box[i+1], g=f-i; if(f<0||i>=v.box.length) return null; return a&&b?a.map((q,k)=>q+(b[k]-q)*g):a||b||null; }
+/* where the feet were: pictures in which the legs are hidden behind somebody are left out, the rest is smoothed */
+const mid=l=>[...l].sort((a,b)=>a-b)[l.length>>1];
+for(const v of visits){ const hs=v.box.map(b=>b?b[3]-b[1]:0), ok=v.box.map((b,i)=>b&&hs[i]>=.88*(l=>l[Math.floor(l.length*.8)])(hs.slice(Math.max(0,i-15),i+16).filter(Boolean).sort((a,c)=>a-c))), p=[]; v.box.forEach((b,i)=>{ if(ok[i]) p.push([v.t0+i*STEP,(b[0]+b[2])/2,Math.min(H-3,b[3])]); });
+  v.path=p.map((q,i)=>{ const n=p.slice(Math.max(0,i-3),i+4); return [q[0],mid(n.map(o=>o[1])),mid(n.map(o=>o[2]))]; }); }
+const footAt=v=>{ let r=null; for(const q of v.path){ if(q[0]>T) break; r=q; } return r&&T-r[0]<15?[r[1],r[2]]:null; };
+const TINT={wait:"#45a5e0",serve:"#6f45f2",side:"#cbc7df",over:"#f8608d"}, AREAS=[["line","Waiting",TINT.wait],["counter","Counter",TINT.serve],["side",SIDE,TINT.side]].filter(a=>ZONES[a[0]]);
+function pill(text,x,y,fill,strong){ ctx.font=`600 ${strong?15:13}px Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif`; const w=ctx.measureText(text).width+14, h=strong?22:20; x=Math.min(cw-w-4,Math.max(4,x-w/2)); y=Math.max(4,y-h); for(let i=0;i<6;i++){ const o=pills.find(q=>x<q[0]+q[2]+3&&x+w+3>q[0]&&y<q[1]+q[3]+3&&y+h+3>q[1]); if(!o) break; y=o[1]-h-4; } if(y<4) y=4; pills.push([x,y,w,h]); ctx.fillStyle="rgba(12,14,16,.75)"; ctx.beginPath(); ctx.roundRect(x-1.5,y-1.5,w+3,h+3,5); ctx.fill(); ctx.fillStyle=fill; ctx.beginPath(); ctx.roundRect(x,y,w,h,4); ctx.fill(); ctx.fillStyle=fill===TINT.serve?"#fff":"#0b0814"; ctx.textAlign="left"; ctx.textBaseline="middle"; ctx.fillText(text,x+7,y+h/2+1); }
+function draw(){
+  if(vt<0) return; pills=[]; const d=devicePixelRatio||1; ctx.setTransform(d,0,0,d,0,0); ctx.fillStyle="#030206"; ctx.fillRect(0,0,cw,ch); if(video.readyState>=2) ctx.drawImage(video,view.x,view.y,W*view.k,H*view.k);
+  if(zones) for(const [k,name,c] of AREAS){ ctx.beginPath(); ZONES[k].forEach((q,i)=>i?ctx.lineTo(...scr(q)):ctx.moveTo(...scr(q))); ctx.closePath(); ctx.globalAlpha=.3; ctx.fillStyle=c; ctx.fill(); ctx.globalAlpha=1; ctx.strokeStyle=c; ctx.lineWidth=2; ctx.stroke(); }
+  const s=byId.get(sel);
+  if(s&&seen(s)){ const p=s.path.filter(q=>q[0]<=T).map(q=>[q[1],q[2]]); ctx.beginPath(); p.forEach((q,i)=>i?ctx.lineTo(...scr(q)):ctx.moveTo(...scr(q))); ctx.lineJoin="round"; ctx.lineWidth=5; ctx.strokeStyle="rgba(0,0,0,.5)"; ctx.stroke(); ctx.lineWidth=2.5; ctx.strokeStyle="#f1eefb"; ctx.stroke(); }
+  if(people){ const line=inLine(), c=atCounter(), chain=[...c.slice(-1),...line].map(footAt).filter(Boolean).map(scr);
+    if(chain.length>1){ ctx.beginPath(); chain.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q)); ctx.setLineDash([7,6]); ctx.lineWidth=5; ctx.strokeStyle="rgba(0,0,0,.45)"; ctx.stroke(); ctx.lineWidth=2.5; ctx.strokeStyle="#a58ef9"; ctx.stroke(); ctx.setLineDash([]); }
+    const tags=[], shown=visits.filter(v=>["wait","serve","side"].includes(state(v))).sort((a,b)=>(state(a)==="side"?0:1)-(state(b)==="side"?0:1));
+    for(const v of shown){ const b=boxAt(v,T); if(!b) continue; const k=state(v), col=k==="wait"&&late(v)?TINT.over:TINT[k], [x0,y0]=scr([b[0],b[1]]), [x1,y1]=scr([b[2],b[3]]), on=v.id===sel||v.id===hover, r=Math.min(14,(x1-x0)/4);
+      for(const [w,c2] of [[on?6:4.5,"rgba(0,0,0,.55)"],[on?3.5:2.2,v.id===sel?"#f1eefb":col]]){ ctx.lineWidth=w; ctx.strokeStyle=c2; ctx.beginPath(); for(const [x,y,sx,sy] of [[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]]){ ctx.moveTo(x+sx*r,y); ctx.lineTo(x,y); ctx.lineTo(x,y+sy*r); } ctx.stroke(); }
+      const small=cw<560; tags.push([k==="wait"?`${line.indexOf(v)+1}  ${dur(waited(v))}`:k==="serve"?(small?dur(served(v)):`served ${dur(served(v))}`):dur(tick(v.side[1])-v.side[0]),(x0+x1)/2,y0-5,col,k==="wait"]); } for(const t of tags) pill(...t); }
+  if(zones) for(const [k,name,c] of AREAS){ const n=k==="line"?inLine().length:k==="counter"?atCounter().length:visits.filter(v=>state(v)==="side").length, z=ZONES[k], [x,y]=scr([z.reduce((a,q)=>a+q[0],0)/z.length,z.reduce((a,q)=>a+q[1],0)/z.length]); pill(`${name}: ${n}`,x,y+40,c); }
+}
+const at=e=>{ const r=canvas.getBoundingClientRect(); return [(e.clientX-r.left-view.x)/view.k,(e.clientY-r.top-view.y)/view.k]; };
+function hit([x,y]){ let best=0, size=1e9; for(const v of visits){ if(!["wait","serve","side"].includes(state(v))) continue; const b=boxAt(v,T); if(b&&x>=b[0]&&x<=b[2]&&y>=b[1]-14&&y<=b[3]){ const a=(b[2]-b[0])*(b[3]-b[1]); if(a<size){size=a;best=v.id;} } } return best; }
+function zoom(k,cx=cw/2,cy=ch/2){ const n=Math.min(fit*6,Math.max(fit,view.k*k)), g=n/view.k; if(n===fit) whole(); else view={k:n,x:cx-(cx-view.x)*g,y:cy-(cy-view.y)*g}; draw(); }
+let drag=null;
+canvas.onpointerdown=e=>{ canvas.setPointerCapture(e.pointerId); drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false}; };
+canvas.onpointermove=e=>{ if(drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y; if(Math.hypot(dx,dy)>4) drag.moved=true; if(drag.moved){ stage.classList.add("pan"); view.x=drag.vx+dx; view.y=drag.vy+dy; draw(); } return; }
+  const h=hit(at(e)), t=$("tip"); if(h!==hover){hover=h;draw();} if(!h){t.style.display="none";return;} const v=byId.get(h); t.textContent=`${v.ticket}: ${WORD[state(v)]}`; t.style.display="block"; const r=stage.getBoundingClientRect(); t.style.left=Math.min(e.clientX-r.left+14,cw-t.offsetWidth-6)+"px"; t.style.top=Math.max(4,e.clientY-r.top-34)+"px"; };
+canvas.onpointerup=e=>{ stage.classList.remove("pan"); const d=drag; drag=null; if(d&&!d.moved) choose(hit(at(e))); };
+canvas.onpointerleave=()=>{ hover=0; $("tip").style.display="none"; draw(); };
+canvas.addEventListener("wheel",e=>{ e.preventDefault(); const r=canvas.getBoundingClientRect(); zoom(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top); },{passive:false});
+$("z-in").onclick=()=>zoom(1.5); $("z-out").onclick=()=>zoom(1/1.5); $("z-fit").onclick=()=>{whole();draw();};
+$("m-people").onclick=()=>{ people=!people; $("m-people").setAttribute("aria-pressed",people); draw(); }; $("m-zones").onclick=()=>{ zones=!zones; $("m-zones").setAttribute("aria-pressed",zones); draw(); };
+const legend=()=>{ $("key").innerHTML=[[TINT.wait,"waiting, with place in line"],[TINT.over,`waiting over ${limit} s`],[TINT.serve,"at the counter"],...(SIDE?[[TINT.side,SIDE]]:[])].map(([c,t])=>`<span><i style="background:${c}"></i>${t}</span>`).join(""); };
+
+/* ---- playing ---- */
+let lastSec=-1;
+function setTime(v){ v=Math.min(LEN-1/fps,Math.max(0,v)); vt=v; T=dayTime(v+1e-4); $("scrub").value=v; draw(); const s=Math.floor(T); if(s!==lastSec){ lastSec=s; $("now").textContent=hms(T); $("scrub").setAttribute("aria-valuetext",hms(T)); render(); } }
+const seek=v=>{ v=Math.min(LEN-1/fps,Math.max(0,v)); video.pause(); video.currentTime=v+.5/fps; lastSec=-1; setTime(v); }, seekDay=t=>seek(clipTime(t));
+video.addEventListener("seeked",draw); video.addEventListener("ended",()=>setTime(LEN));
+if(video.requestVideoFrameCallback){ const f=(_,m)=>{ video.paused?draw():setTime(m.mediaTime); video.requestVideoFrameCallback(f); }; video.requestVideoFrameCallback(f); } else video.addEventListener("timeupdate",()=>video.paused?draw():setTime(video.currentTime));
+video.onplay=()=>$("play").textContent="Pause"; video.onpause=()=>{ $("play").textContent="Play"; setTime(Math.floor(video.currentTime*fps+1e-3)/fps); };
+$("play").onclick=()=>{ if(video.paused){ if(vt>=LEN-.5) video.currentTime=0; video.playbackRate=+$("speed").value; video.play(); } else video.pause(); };
+$("speed").onchange=e=>{ video.playbackRate=+e.target.value; };
+$("scrub").max=LEN-1/fps; $("scrub").oninput=e=>seek(+e.target.value); $("back").onclick=()=>seek(vt-10); $("next").onclick=()=>seek(vt+10);
+$("jump").onclick=()=>{ const v=visits.find(x=>x.join>T+.5); if(v){ seekDay(v.join+1); if(page==="line") choose(v.id); } };
+for(const n of [$("panel"),$("list"),$("past")]) n.addEventListener("pointerdown",()=>video.pause());   // a list that is being used must not move
+function strip(){ const s=$("strip"), w=s.clientWidth||600, h=44, X=v=>4+(w-8)*v/LEN, cell=Math.max(1,LEN/400), most=Math.max(3,...turns.map(q=>turns.filter(p=>p.join<=q.join&&q.join<p.start).length)); let d=""; for(let v=0;v<LEN;v+=cell){ const t=dayTime(v+cell/2), n=turns.filter(q=>q.join<=t&&t<q.start).length; if(n) d+=`M${X(v).toFixed(1)} 28v${-n*26/most}h${((w-8)*cell/LEN+.3).toFixed(1)}v${n*26/most}z`; }
+  s.setAttribute("viewBox",`0 0 ${w} ${h}`); s.innerHTML=`<rect x="4" width="${w-8}" height="28" fill="#181229"/><path d="${d}" fill="#45a5e0"/>${breaks(X,44)}<g font-size="11" fill="#9890b4" font-family="Inter,Segoe UI,sans-serif">${axis(X,42,0,LEN,w<560?4:7)}</g>`; }
+
+/* ---- queue panel ---- */
+function steps(v){ const w=400, h=40, a=v.join, b=Math.max(v.join+20,here(v)?T:v.gone), X=t=>w*(t-a)/(b-a), seg=(t0,t1,c,n)=>{ t1=Math.min(t1,T); return t1>t0?`<rect x="${X(t0)}" y="4" width="${Math.max(1.5,X(t1)-X(t0)-2)}" height="18" rx="2" fill="${c}"><title>${n}, ${dur(t1-t0)}</title></rect>`:""; }, over=v.join+limit;
+  return `<svg class="steps" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Steps of the visit"><rect y="4" width="${w}" height="18" fill="#181229"/>${seg(v.join,Math.min(v.start,over),"#45a5e0","Waiting")}${v.start>over?seg(over,v.start,"#f8608d","Waiting past the limit"):""}${seg(v.start,v.end,"#6f45f2","At the counter")}${v.side?seg(v.side[0],v.side[1],"#cbc7df",esc(SIDE)):""}</svg>`; }
+function again(v){ if(!v.prev) return ""; const p=byId.get(v.prev), head={yes:"Came back",ask:"Came back? Please check",no:"Not the same customer"}[v.same];
+  if(p.out) return `<div class="back"><div class="pair">${photo(v)}${photo(p)}<div><b>Looks like somebody who is not a customer</b><br><span class="muted">See <button data-open="${p.id}" style="padding:0 6px">${p.ticket}</button>.</span></div></div></div>`;
+  return `<div class="back"><div class="pair">${photo(v)}${photo(p)}<div><b>${head}</b><br><span class="muted">Looks like <button data-open="${p.id}" style="padding:0 6px">${p.ticket}</button>, at the counter at ${hm(p.start)}.</span></div></div><div class="stack">${v.same!=="yes"?`<button data-same="yes" data-id="${v.id}">Same customer</button>`:""}${v.same!=="no"?`<button data-same="no" data-id="${v.id}">Not the same</button>`:""}</div></div>`; }
+function record(v,where){ const k=state(v), o=k==="wait"&&late(v), n=turn(v);
+  return `<div class="head"><b>${v.ticket}</b><span class="tag ${o?"over":k}">${o?`waiting over ${limit} s`:WORD[k]}</span><button class="x" data-close aria-label="Close the record">✕</button></div>
+  <div class="rec">${photo(v)}<dl><dt>Waited</dt><dd class="${late(v)?"tag over":""}"><strong data-live="wait">${waitText(v)}</strong></dd><dt>Counter</dt><dd><strong data-live="serve">${served(v)===null?"not yet":(v.early?"over ":"")+dur(served(v))}</strong></dd>${SIDE?`<dt>${esc(SIDE)}</dt><dd data-live="side">${sideText(v)}</dd>`:""}<dt>Joined</dt><dd>${v.early?"before ":""}${hms(v.join)}</dd><dt>Left counter</dt><dd>${T>=v.end?hms(v.end):"not yet"}</dd><dt>Visit</dt><dd>${nth(n)}</dd></dl></div>
+  ${steps(v)}<label class="muted" style="display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;margin-top:8px">Note <input data-note="${v.id}" value="${esc(v.note)}" placeholder="Asked for a receipt, …" maxlength="80"></label>${v.out?"":again(v)}
+  <div class="stack"><button data-seek="${v.join+.2}">${v.early?"First picture":"Joins the line"}, ${hms(v.join)}</button>${T>=v.start&&v.start-v.join>=3?`<button data-seek="${v.start+.2}">Reaches the counter, ${hms(v.start)}</button>`:""}${where==="card"&&!v.out?`<button class="go" data-show="${v.id}">Show in the video</button>`:""}<button data-out="${v.id}">${v.out?"Is a customer after all":"Not a customer"}</button></div>`; }
+const sideText=v=>!v.side||T<v.side[0]?(T<v.end?"not yet":"not seen there"):`${dur(tick(v.side[1])-v.side[0])}${v.cut&&T>=v.side[1]-1?" or longer":""}`;
+const item=(v,lead,text,time)=>`<li><button data-open="${v.id}">${lead}${photo(v)}<span><b>${v.ticket}</b>${turn(v)>1?" came back":""}</span><span class="t" data-t="${v.id}">${time}</span></button></li>`;
+let sig="";
+function panel(){ const box=$("panel"), v=byId.get(sel), line=inLine(), c=atCounter(), done=visits.filter(q=>T>=q.end).sort((a,b)=>b.end-a.end).slice(0,5), ask=visits.filter(q=>seen(q)&&q.same==="ask").reverse();
+  const s=v?["r",v.id,state(v),late(v),v.same,v.out,T>=v.end,turn(v)].join():["l",line.map(q=>q.id+(late(q)?"!":"")),c.map(q=>q.id),done.map(q=>q.id),ask.length,limit,visits.map(turn)].join("|");
+  const time=q=>state(q)==="wait"?dur(waited(q)):dur(served(q));
+  if(s===sig&&box.firstChild){ if(v){ const set=(k,t)=>{ const n=box.querySelector(`[data-live=${k}]`); if(n) n.textContent=t; }; set("wait",waitText(v)); set("serve",served(v)===null?"not yet":(v.early?"over ":"")+dur(served(v))); set("side",sideText(v)); if(here(v)) box.querySelector(".steps").outerHTML=steps(v); } else for(const n of box.querySelectorAll("[data-t]")){ const q=byId.get(+n.dataset.t); if(T<q.end) n.textContent=time(q); } return; }
+  sig=s;
+  if(v){ box.innerHTML=`<section>${record(v,"panel")}</section>`; return; }
+  box.innerHTML=`<section><div class="head" style="margin:0 0 4px"><h2 style="margin:0">In the line</h2><label class="x muted">Limit <input id="limit" type="number" min="10" max="3600" step="10" value="${limit}" style="width:64px"> s</label></div>
+    <ul class="people">${c.map(q=>item(q,'<span class="place serve" title="At the counter">now</span>',"",time(q))).join("")}${line.map((q,i)=>item(q,`<span class="place ${late(q)?"over":""}">${i+1}</span>`,"",time(q))).join("")}${c.length+line.length?"":'<li class="muted">Nobody at the counter.</li>'}</ul></section>
+  ${ask.length?`<section><h2>To check</h2>${ask.slice(0,3).map(again).join("")}${ask.length>3?`<p class="cap">and ${ask.length-3} more, in Customers</p>`:""}</section>`:""}
+  <section><h2>Last served</h2><ul class="people done">${done.map(q=>`<li><button data-open="${q.id}">${photo(q)}<span><b>${q.ticket}</b>${turn(q)>1?" came back":""}</span><span class="t">${hm(q.end)}<small>${q.early?"wait not seen":waited(q)<3?"no wait":`waited ${dur(waited(q))}`}</small></span></button></li>`).join("")||'<li class="muted">Nobody yet.</li>'}</ul></section>`;
+  $("limit").onchange=e=>{ limit=Math.min(3600,Math.max(10,Math.round(+e.target.value)||DATA.limit)); e.target.blur(); legend(); draw(); render(); }; }
+function act(e,where){ const q=k=>e.target.closest(`[data-${k}]`); let b;
+  if(b=q("out")){ const v=byId.get(+b.dataset.out); v.out=!v.out; keep(); paces(); strip(); sig=""; if(where==="card") card(v); else choose(0); draw(); render(); return; }
+  if(b=q("same")){ byId.get(+b.dataset.id).same=b.dataset.same; keep(); sig=""; render(); if(where==="card") card(byId.get(+$("card").dataset.id)); return; }
+  if(b=q("open")){ const v=byId.get(+b.dataset.open); where==="card"?card(v):choose(v.id); return; }
+  if(b=q("seek")){ const v=where==="card"?+$("card").dataset.id:sel; if(where==="card"){ $("card").close(); go("line"); } seekDay(+b.dataset.seek); choose(v); return; }
+  if(b=q("show")){ const v=byId.get(+b.dataset.show); $("card").close(); go("line"); if(!here(v)) seekDay(v.start-v.join>=3?(v.join+v.start)/2:v.start+3); choose(v.id); return; }
+  if(q("close")) where==="card"?$("card").close():choose(0); }
+$("panel").onclick=e=>act(e,"panel"); $("card").onclick=e=>act(e,"card");
+for(const n of [$("panel"),$("card")]) n.addEventListener("input",e=>{ const k=e.target.dataset.note; if(k){ byId.get(+k).note=e.target.value; keep(); } });
+$("card").addEventListener("close",()=>{ if(page==="list") listPage(); });
+function choose(id){ sel=id; sig=""; if(page==="line"){ panel(); draw(); } }
+function card(v){ const d=$("card"); d.dataset.id=v.id; d.innerHTML=record(v,"card"); if(!d.open) d.showModal(); }
+
+/* ---- customers ---- */
+const COLS=[["",null],["Ticket",v=>v.id],["Joined",v=>v.join],["Waited",v=>waited(v)??-1],["Counter",v=>served(v)??-1],...(SIDE?[[SIDE,v=>v.side&&T>=v.side[0]?Math.min(T,v.side[1])-v.side[0]:-1]]:[]),["Visit",turn],["Note",v=>v.note]];
+function listed(){ const q=$("q").value.trim().toLowerCase(), show=$("f-show").value, get=COLS.find(c=>c[0].toLowerCase()===sort[0])[1];
+  return visits.filter(v=>(show==="out"?v.out:seen(v))&&(show==="all"||show==="out"||show==="here"&&here(v)||show==="over"&&late(v)||show==="again"&&v.prev&&v.same!=="no")&&(!q||[v.ticket,v.note].some(t=>t.toLowerCase().includes(q)))).sort((a,b)=>{ const x=get(a), y=get(b); return (x<y?-1:x>y?1:a.id-b.id)*sort[1]; }); }
+const visitText=v=>v.same==="ask"&&!byId.get(v.prev).out?"to check":nth(turn(v));
+function listPage(){ $("list-head").innerHTML=COLS.map(([n,f])=>f?`<th aria-sort="${sort[0]===n.toLowerCase()?(sort[1]>0?"ascending":"descending"):"none"}"><button data-k="${esc(n.toLowerCase())}">${esc(n)}${sort[0]===n.toLowerCase()?(sort[1]>0?" ▲":" ▼"):""}</button></th>`:"<th></th>").join("");
+  const l=listed(); $("list-count").textContent=`${l.length} visit${l.length===1?"":"s"} at ${hm(T)}`;
+  $("list-body").innerHTML=l.map(v=>`<tr tabindex="0" data-i="${v.id}"><td>${photo(v)}</td><td><b>${v.ticket}</b></td><td>${v.early?"before ":""}${hms(v.join)}</td><td class="${late(v)?"tag over":""}">${waitText(v)}</td><td>${served(v)===null?'<span class="muted">waiting</span>':dur(served(v))}</td>${SIDE?`<td>${v.side&&T>=v.side[0]?sideText(v):""}</td>`:""}<td>${visitText(v)}</td><td>${esc(v.note)}</td></tr>`).join("")||'<tr><td colspan="${COLS.length}" class="muted">No visit matches.</td></tr>'; }
+$("list-head").onclick=e=>{ const k=e.target.closest("[data-k]")?.dataset.k; if(k){ sort=[k,sort[0]===k?-sort[1]:/ticket|joined|visit|note/.test(k)?1:-1]; listPage(); } };
+const openRow=e=>{ const r=e.target.closest("[data-i]"); if(r) card(byId.get(+r.dataset.i)); }; $("list-body").onclick=openRow; $("list-body").onkeydown=e=>{ if(e.key==="Enter") openRow(e); };
+$("q").oninput=$("f-show").onchange=listPage;
+$("csv").onclick=()=>{ const cell=v=>{ v=String(v); if(/^[=+\-@\t\r]/.test(v)) v="'"+v; return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v; };
+  const text=["ticket,joined,waited_s,counter_s,side_area_s,visit,same_as,note",...listed().map(v=>[v.ticket,(v.early?"before ":"")+hms(v.join),v.early?"":Math.round(waited(v)),served(v)===null?"":Math.round(served(v)),v.side&&T>=v.side[0]?Math.round(Math.min(T,v.side[1])-v.side[0]):"",visitText(v),v.prev&&v.same==="yes"?byId.get(v.prev).ticket:"",v.note].map(cell).join(","))].join("\r\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["\ufeff"+text],{type:"text/csv"})); a.download=`queue-${hm(T).replace(":","")}.csv`; a.click(); };
+
+/* ---- history ---- */
+const FONT='font-size="12" fill="#9890b4" font-family="Inter,Segoe UI,sans-serif"', mean=l=>l.reduce((a,b)=>a+b,0)/Math.max(1,l.length);
+const bar=(x,w,y0,h,c,extra="")=>{ const r=Math.min(3,h,w/2); return `<path d="M${x} ${y0}v${-(h-r)}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}v${h-r}z" fill="${c}" ${extra}/>`; };
+function pastPage(){ const all=visits.filter(seen), known=all.filter(v=>!v.early&&T>=v.start), done=all.filter(v=>T>=v.end&&!v.early), w=known.map(waited), over=known.filter(late).length, f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
+  let busy=0, total=0; for(const [a,b] of PARTS) for(let t=a;t<Math.min(b,T);t++){ total++; if(visits.some(v=>v.start<=t&&t<v.end)) busy++; }
+  const err=known.map(v=>Math.abs(expected(v.join+.05,v)-(v.start-v.join))), top=known.reduce((a,v)=>!a||waited(v)>waited(a)?v:a,null);
+  $("facts").innerHTML=f(all.length,`visits by ${hm(T)}`)+f(all.length-all.filter(v=>v.same==="yes").length,"different customers")+f(known.length?dur(mean(w)):"none yet","average wait")+f(top?dur(waited(top)):"none yet",top?`longest wait, ${top.ticket} at ${hm(top.join)}`:"longest wait")+f(over,`waited over ${limit} s`)+f(done.length?dur(mean(done.map(served))):"none yet","average at the counter")+f(total?Math.round(100*busy/total)+"%":"0%","of the time someone is at the counter")+f(known.length?`${Math.round(mean(err))} s`:"none yet","average miss of the expected wait");
+  waitsChart(); hist(done); gantt(); }
+/* time axis: the clip from a to b (seconds of the clip), named in the time of day; the breaks of the recording are dashed lines */
+const near=(span,n)=>[10,15,30,60,120,300,600,900,1800,3600,7200,14400].find(q=>span/q<=n)||86400, name=(t,step)=>step<60?hms(t):hm(t);
+function axis(X,y,a,b,n){ const step=near(b-a,n); let g="", last=-1e9; for(const [p,q,o] of PARTS) for(let t=Math.ceil(p/step)*step;t<=q;t+=step){ const c=o+t-p, x=X(c); if(c<a-1e-6||c>b+1e-6||x-last<44) continue; last=x; g+=`<text x="${x}" y="${y}" text-anchor="${b-c<step*.3?"end":c-a<step*.3?"start":"middle"}">${name(t,step)}</text>`; } return g; }
+const breaks=(X,y,a=0,b=LEN)=>PARTS.slice(1).filter(p=>p[2]>a&&p[2]<b).map((p,i)=>`<line x1="${X(p[2])}" x2="${X(p[2])}" y1="0" y2="${y}" stroke="#f1eefb" stroke-dasharray="3 3"><title>not recorded</title></line>`).join("");
+function waitsChart(){ const v=$("waits"), w=v.clientWidth||700, h=190, l=42, r=10, tp=10, b=24, top=Math.max(limit*1.3,...turns.map(q=>q.start-q.join)), step=near(top,6), X=c=>l+(w-l-r)*c/LEN, Y=s=>tp+(h-tp-b)*(1-s/top), bw=Math.max(3,Math.min(9,(w-l-r)/150)); v.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  let g=axis(X,h-5,0,LEN,w<560?4:8)+breaks(X,h-b); for(let s=0;s<=top;s+=step) g+=`<line x1="${l}" x2="${w-r}" y1="${Y(s)}" y2="${Y(s)}" stroke="#2a2340"/><text x="${l-6}" y="${Y(s)+4}" text-anchor="end">${dur(s)}</text>`;
+  g+=`<line x1="${l}" x2="${w-r}" y1="${Y(limit)}" y2="${Y(limit)}" stroke="#f8608d" stroke-dasharray="5 4"/><text x="${l+4}" y="${Y(limit)-5}" fill="#f8608d">limit ${limit} s</text>`;
+  for(const q of visits.filter(q=>seen(q)&&!q.early)){ const s=waited(q), x=X(clipTime(q.join)); g+=s<3?`<circle cx="${x}" cy="${Y(0)}" r="3.5" fill="#45a5e0" stroke="#0e0a1a" stroke-width="1.5"/>`:bar(x-bw/2,bw,Y(0),Y(0)-Y(s),late(q)?"#f8608d":"#45a5e0"); g+=`<rect data-i="${q.id}" x="${x-6}" y="${tp}" width="12" height="${h-tp-b+6}" fill="transparent" style="cursor:pointer"/>`; }
+  v.innerHTML=`<g ${FONT}>${g}</g>`; hoverable(v,$("waits-tip"),q=>`${q.ticket} joined at ${hms(q.join)}: ${waitText(q)}`); }
+function hoverable(v,t,text){ v.onpointermove=e=>{ const q=byId.get(+(e.target.dataset?.i??0)); if(!q){t.style.display="none";return;} const p=v.parentElement.getBoundingClientRect(); t.textContent=text(q); t.style.display="block"; t.style.left=Math.max(4,Math.min(e.clientX-p.left+12,p.width-t.offsetWidth-6))+"px"; t.style.top=e.clientY-p.top-36+"px"; }; v.onpointerleave=()=>t.style.display="none"; v.onclick=e=>{ const q=byId.get(+(e.target.dataset?.i??0)); if(q) card(q); }; }
+function hist(done){ const v=$("hist"), w=v.clientWidth||700, h=170, l=10, tp=20, b=22, N=8, n=new Array(N).fill(0), bin=near(mean(done.map(served))*3||60,N); done.forEach(q=>n[Math.min(N-1,Math.floor(served(q)/bin))]++); const top=Math.max(1,...n), cell=(w-2*l)/N, bw=Math.min(56,cell-6); v.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  v.innerHTML=`<g ${FONT}>`+n.map((k,i)=>{ const x=l+cell*(i+.5), y=(h-tp-b)*k/top; return `<text x="${x}" y="${h-4}" text-anchor="middle">${i===N-1?`${i*bin}+`:w<560?i*bin:`${i*bin} to ${(i+1)*bin-1}`}</text>`+(k?bar(x-bw/2,bw,h-b,y,"#6f45f2")+`<text x="${x}" y="${h-b-y-5}" text-anchor="middle" fill="#f1eefb">${k}</text>`:""); }).join("")+`<line x1="${l}" x2="${w-l}" y1="${h-b}" y2="${h-b}" stroke="#54468a"/></g>`; }
+/* every visit, one window of the clip at a time */
+const SPAN=[600,1800,3600,7200,14400].find(q=>LEN/q<=10)||28800, WINDOWS=Array.from({length:Math.max(1,Math.ceil(LEN/SPAN-.2))},(_,i,n)=>[i*SPAN,i===Math.max(1,Math.ceil(LEN/SPAN-.2))-1?LEN:(i+1)*SPAN]);
+$("rows").innerHTML=WINDOWS.length>1?WINDOWS.map(([a,b],i)=>`<button data-part="${i}">${hm(dayTime(a+.01))} to ${hm(dayTime(b-.01)+1)}</button>`).join(""):"";
+if(SIDE) $("gantt-leg").insertAdjacentHTML("beforeend",`<span><i style="background:#cbc7df"></i>${esc(SIDE)}</span>`);
+$("rows").onclick=e=>{ const b=e.target.closest("[data-part]"); if(b){ part=+b.dataset.part; gantt(); } };
+function gantt(){ document.querySelectorAll("#rows button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.part===part)); const v=$("gantt"), [a,z]=WINDOWS[part], l=44, r=12, rh=18, list=visits.filter(q=>seen(q)&&clipTime(q.join)>=a&&clipTime(q.join)<z), w=v.clientWidth||700, h=Math.max(1,list.length)*rh+24, X=c=>l+(w-l-r)*Math.min(1,(c-a)/(z-a)); v.setAttribute("viewBox",`0 0 ${w} ${h}`); v.style.height=h+"px";
+  let g=axis(X,h-4,a,z,w<560?4:7)+breaks(X,h-20,a,z);
+  list.forEach((q,i)=>{ const y=i*rh, s=(t0,t1,c)=>{ t1=Math.min(t1,T); const x=X(clipTime(t0)); return t1>t0?`<rect x="${x}" y="${y+3}" width="${Math.max(2,X(clipTime(t0)+t1-t0)-x-1)}" height="${rh-6}" rx="2" fill="${c}"/>`:""; }, over=q.join+limit;
+    g+=`<text x="${l-6}" y="${y+13}" text-anchor="end">${q.ticket}</text>${s(q.join,Math.min(over,q.start),"#45a5e0")}${q.start>over?s(over,q.start,"#f8608d"):""}${s(q.start,q.end,"#6f45f2")}${q.side?s(q.side[0],q.side[1],"#cbc7df"):""}<rect data-i="${q.id}" x="0" y="${y}" width="${w}" height="${rh}" fill="transparent" style="cursor:pointer"/>`; });
+  v.innerHTML=`<g ${FONT}>${g}${list.length?"":`<text x="${l}" y="13">Nobody yet.</text>`}</g>`; hoverable(v,$("gantt-tip"),q=>`${q.ticket}: ${waitText(q)}${served(q)===null?"":`, ${dur(served(q))} at the counter`}${q.side&&T>=q.side[0]?`, ${sideText(q)}, ${SIDE}`:""}`); }
+
+/* ---- shell ---- */
+function render(){ const line=inLine(), over=line.filter(late), e=expected(T);
+  $("led").textContent=line.length; $("led-n").classList.toggle("late",over.length>0); $("led-est").textContent=e<5?"0:00":dur(Math.round(e/5)*5);
+  const warn=over.length?`${over.map(v=>v.ticket).join(", ")} ${over.length>1?"have":"has"} waited over ${limit} s`:""; if($("warn").textContent!==warn) $("warn").textContent=warn;
+  if(page==="line") panel(); if(page==="list") listPage(); if(page==="past"){ if(video.paused||Math.floor(T)%5===0) pastPage(); } }
+function go(p){ page=p; for(const x of ["line","list","past"]) $(x).hidden=x!==p; document.querySelectorAll("[data-go]").forEach(b=>b.dataset.go===p?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")); sig=""; if(p==="past") part=Math.min(WINDOWS.length-1,Math.floor(vt/SPAN)); render(); draw(); if(p==="past") pastPage(); }
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+addEventListener("keydown",e=>{ if(/INPUT|SELECT|BUTTON/.test(e.target.tagName)||$("card").open) return; if(e.key===" "){ e.preventDefault(); $("play").click(); } if(e.key==="Escape"&&page==="line") choose(0); if(e.key==="ArrowLeft") seek(vt-10); if(e.key==="ArrowRight") seek(vt+10); });
+addEventListener("resize",()=>{ strip(); if(page==="past") pastPage(); });
+$("source").innerHTML=`<b>${esc(DATA.title)}</b> ${esc(DATA.note).replace(/https?:\/\/[^\s,)&]+[^\s,.)&]/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/|\/$/g,"")}</a>`)}`; $("source").hidden=!(DATA.title||DATA.note); if(DATA.title) document.title=DATA.title;
+video.addEventListener("loadeddata",()=>{ video.currentTime=vt+.5/fps; },{once:true});
+video.src=CLIP.startsWith("file:")?CLIP.slice(5):URL.createObjectURL(new Blob([Uint8Array.from(atob(CLIP),c=>c.charCodeAt(0))],{type:"video/mp4"}));
+legend(); strip(); setTime(clipTime(DATA.start));
+</script>
+</body>
+</html>
