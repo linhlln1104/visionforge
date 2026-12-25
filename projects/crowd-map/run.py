@@ -49,6 +49,9 @@ def main() -> None:
     if args.no_motion:
         overrides["motion.compensate"] = False
     config = load_config(args.config, CrowdMapConfig, overrides)
+    if config.page and (args.source or args.calibration or args.size):
+        given = {key.removeprefix("page.") for key in overrides if key.startswith("page.")}
+        config.page = config.page.without_sample(given)
 
     print(f"source  {config.source}")
     calibration = config.calibration
@@ -60,6 +63,8 @@ def main() -> None:
                           max_frames=config.max_frames, show=config.show,
                           progress=print_progress)
     print_result(result)
+    if "crowd plan" in result.extras:
+        print(f"open    {result.extras['crowd plan']}")
 
 
 if __name__ == "__main__":

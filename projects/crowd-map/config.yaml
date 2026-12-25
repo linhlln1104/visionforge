@@ -67,3 +67,22 @@ map:
   background_every: 5
 
 panel: top-left
+
+# The crowd plan page, <name>_plan.html (plan_page.py). Delete this section to skip it.
+page:
+  title: Crowd plan
+  note: >-
+    Eleven seconds of a street crossing from above (Pexels video 36673526), Pexels License,
+    https://www.pexels.com/license/. The scale was worked out from the stripes, not measured on
+    the street, and about 1 in 10 people is missed.
+  places:                      # drawn on the first frame; more can be drawn on the page
+    - name: Lower crossing
+      points: [[0.14, 0.283], [1.0, 0.4], [1.0, 0.839], [0.0, 0.676], [0.0, 0.396]]
+    - name: Upper crossing
+      points: [[0.0, 0.0], [1.0, 0.0], [1.0, 0.08], [0.0, 0.228]]
+  limit_pm2: 1.1               # moments with a denser spot than this become records
+  twin_m: 0.3                  # ask "one person found twice?" when two dots stay this close
+  fast_ms: 2.0                 # ask about people faster than this
+  distance_error: 0.05         # what this calibration is worth (README, "Uncertainty")
+  density_error: 0.08
+  embed_mb: 40                 # a video up to this size is put into the page itself

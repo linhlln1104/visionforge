@@ -30,6 +30,7 @@ from logic import (
     nearest_neighbours,
     polygon_area,
 )
+from plan_page import PlanPage, PlanRecorder
 from pydantic import Field, model_validator
 
 from core.annotate import BLACK, FONT, WHITE, YELLOW, PanelAnchor, draw_panel
@@ -150,6 +151,8 @@ class CrowdMapConfig(ProjectConfig):
     speed: SpeedConfig = Field(default_factory=SpeedConfig)
     map: MapConfig = Field(default_factory=MapConfig)
     panel: PanelAnchor = "top-left"
+    page: PlanPage | None = None
+    """Also write the crowd plan page, ``<stem>_plan.html`` (``plan_page.py``)."""
 
 
 def touches_side_or_bottom(xyxy: np.ndarray, width: int, height: int,
@@ -203,6 +206,8 @@ class CrowdMapPipeline:
         self.max_shift_px = 0.0
         self.dot = max(3, round(min(width, height) / 180))
         self.text_scale = max(0.4, min(width, height) / 720 * 0.6)  # core.annotate.text_scale
+        self.recorder = (PlanRecorder(config.page, info, self.map, self.ground_to_map_px)
+                         if config.page else None)
 
     def _set_up_map(self, width: int, height: int) -> None:
         settings = self.config.map
@@ -266,6 +271,13 @@ class CrowdMapPipeline:
         self.density_sum += grid * in_view
         self.density_seen += in_view
         self._record(time_s, ground, spacing, pairs, grid, in_view, visible, velocities)
+        if self.recorder:
+            seen = self.plane.to_ground(visible) if len(visible) >= 3 else visible
+            self.recorder.add(
+                frame, index, ids=ids, ground=ground, velocities=velocities,
+                boxes=tracked.xyxy[mapped] if len(tracked) else [], estimated=estimated[mapped],
+                to_reference=to_reference, visible_ground=seen,
+                visible_m2=polygon_area(seen) if len(visible) >= 3 else 0.0, in_view=in_view)
         if index % self.config.map.background_every == 0 or not self.background_painted:
             self._update_background(frame, detections.xyxy, to_reference)
 
@@ -704,4 +716,23 @@ class CrowdMapPipeline:
         density = output_dir / f"{stem}_density.png"
         cv2.imwrite(str(density), self.density_image())
         paths["density"] = density
+        if self.recorder:
+            written = self.recorder.finish(output_dir / f"{stem}_plan.html", self.page_data())
+            names = {"page": "crowd plan", "video": "crowd plan video"}
+            paths |= {names[key]: file for key, file in written.items()}
         return paths
+
+    def page_data(self) -> dict:
+        """What the crowd plan page shows (``plan_page.py``)."""
+        assert self.recorder is not None
+        config = self.config
+        peaks = [row["density_peak_pm2"] for row in self.frames]
+        return self.recorder.page_data(
+            background=self.map_background(), area=self.area_ground,
+            rectangle=self.plane.world_points,
+            rectangle_m=(config.calibration.width_m, config.calibration.length_m),
+            cells=self.cell_count, cell_m=config.density.cell_m, sigma_m=config.density.sigma_m,
+            scale_max=config.density.scale_max_pm2, proximity_m=config.proximity_m,
+            moving_ms=config.speed.moving_ms, min_seconds=config.speed.min_track_seconds,
+            steady_seconds=self.tracks.steady_samples / self.info.fps,
+            speeds=config.speed.enabled, start=int(np.argmax(peaks)) if peaks else 0)

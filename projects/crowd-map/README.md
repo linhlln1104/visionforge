@@ -20,7 +20,7 @@ person), nearest-neighbour distances, and walking velocity from a 1-second fit o
 ([`logic.py`](logic.py)). The transform comes from a rectangle on the ground whose real size is
 known; on the sample it is read off the zebra-crossing stripes.
 
-**Contents:** [Quickstart](#quickstart) · [Reading the map](#reading-the-map) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Reading the map](#reading-the-map) · [Interactive app](#interactive-app) · [The crowd plan](#the-crowd-plan) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -43,6 +43,7 @@ steeply from high above, downloading the model weights (6.7 MB) on first run. It
 | `sample_people.csv` | one row per person mapped for at least 1 s: `tracker_id,first_time_s,last_time_s,seconds_mapped,samples,distance_m,speed_ms,heading,bearing_deg,min_distance_m,seconds_close,mean_density_pm2` |
 | `sample_calibration.json` | the calibration points, the image-to-ground homography, metres per pixel, the mapped area and the map's axes |
 | `sample_density.png` | the average density over the clip, on the top-down map |
+| `sample_plan.html` | the crowd plan, a page to open in the browser: see [The crowd plan](#the-crowd-plan) |
 
 Expected result on the sample (the CPU run differs by one walker, see below):
 
@@ -60,11 +61,11 @@ flow towards map down-right               39 people, 1.09 m/s
 ```
 
 Reading it: about 65 people stand or walk on the 294 m² the camera sees, a mean of 0.24 people
-per m². On the busiest square metres of the lower crossing the density reaches 1.0-1.3 people
-per m², which is a busy crossing, not a dangerous crush. More than half of the people are within
-1 m of someone at any moment: people cross in pairs and groups. The two biggest flows head
-towards map right and down-right; the opposite flows (map left and up-left, 39 people) walk a
-little faster, at 1.26-1.29 m/s.
+per m² (the part in view changes a little, 270 m² on average). On the busiest square metres of
+the lower crossing the density reaches 1.0-1.3 people per m², which is a busy crossing, not a
+dangerous crush. More than half of the people are within 1 m of someone at any moment: people
+cross in pairs and groups. The two biggest flows head towards map right and down-right; the
+opposite flows (map left and up-left, 39 people) walk a little faster, at 1.26-1.29 m/s.
 
 ## Reading the map
 
@@ -99,14 +100,44 @@ calibration belongs to a camera, so it starts on the sample with the calibration
 enter the four corners of a known rectangle on its ground and its real size (*Preview
 calibration* redraws it). Then choose the "close" distance, speeds on or off, camera-motion
 compensation, model, inference size and confidence. It returns the annotated video with the map,
-the headline table, the average density map, the per-person table and all result files.
+the headline table, the average density map, the per-person table, all result files and the crowd plan.
+
+## The crowd plan
+
+<p align="center"><img src="../../assets/crowd-map/plan.jpg" alt="The crowd plan: the video and the plan in metres side by side at 7.7 s, the curve of the densest spot, five moments over the limit and two places"></p>
+
+Every run also writes `sample_plan.html`, a page for whoever plans the place: one file with the
+video inside, opened with a double click. The video and the plan run in step. On the sample it says:
+
+- **5 moments with a spot over 1.1 people per m²**, 6.0 of the 11 seconds; the highest is 1.28 at
+  1.0 s. Change the limit and the list follows. *Show* goes there and outlines the cells over it.
+- **Two places**: 44.8 people on average on the lower crossing (107 m², 0.43 per m², at most 0.50)
+  and 2.8 on the upper one (73 m², 0.05 per m²). Draw more by clicking their corners on the plan;
+  only the part the camera shows is counted.
+- **Click a person** for the nearest one now and over the clip, how long somebody was within 1 m
+  (change that distance too), speed, direction and path. *People* lists all 143 tracks to search
+  and sort. A number only helps to find somebody in the picture: who is lost and found again gets a
+  new one.
+- **Is the scale right?** Click two ends of something you know the size of, type its real length,
+  and read the error in metres and percent.
+
+**To check** has 3 questions here: `#27` and `#80` stay 0.27 m apart, maybe one person found twice,
+and `#59` and `#14` go faster than 2 m/s, so they run or their dot jumped. Leave a dot out and every
+count changes. *Picture* hides the video and the ground picture, so the dots can be shown alone.
+
+**Limits.** The page counts again in the browser with the rules of [`logic.py`](logic.py); on the
+sample every value agrees with `sample_frames.csv` and `sample_people.csv`. A video faster than 30
+pictures a second is thinned out for the page, so its last digits can differ. Each person is spread
+over about 3 m², so a tight group reads lower than it is. People who are not mapped (cut by the edge
+of the picture) have no dot. It is 11 seconds of one camera: no hours, no rush, no trend. The file
+holds the video; `--set page=null` leaves it out.
 
 ## Configuration
 
 Everything lives in [`config.yaml`](config.yaml).
 
 <details>
-<summary>The main keys (24)</summary>
+<summary>The main keys (29)</summary>
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -133,6 +164,11 @@ Everything lives in [`config.yaml`](config.yaml).
 | `speed.min_track_seconds` | `1.0` | people mapped for less than this are left out of the per-person table |
 | `map.pixels_per_m` | `null` | map scale; `null` fits the map to the video's height |
 | `map.show_flow` | `true` | draw an arrow to where each walker will be in one second |
+| `page.title`, `page.note` | Crowd plan, … | title of the crowd plan and the line under it |
+| `page.places` | two crossings | named places on the first frame (`name`, `points`) |
+| `page.limit_pm2` | `1.1` | moments with a denser spot than this become records |
+| `page.twin_m`, `page.fast_ms` | `0.3`, `2.0` | ask about two dots that stay this close, and about people faster than this |
+| `page.distance_error`, `page.density_error` | `0.05`, `0.08` | what the calibration is worth, shown on the page. With `--source`, `--calibration` or `--size`, these two, the note and the places are dropped unless you set them |
 | `tracker.*`, `panel` | | ByteTrack settings, corner of the panel |
 
 </details>
@@ -304,6 +340,47 @@ be walking at 2.4 m/s. No walker was timed by hand between landmarks for this ch
 - **Edges.** People cut by the left, right or bottom edge are not mapped; the map's edges
   therefore look emptier than they are. People at the far (top) edge are often missed.
 - **Slow on the CPU** at the default 1600 px: about 2.4 minutes for this 11-second clip.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| City planners for streets and squares | whether a crossing or pavement is wide enough, and at which hours |
+| Station and event managers | where people bunch up, so that a barrier or a stall is moved |
+
+**Features a product needs**
+
+1. **Calibration that checks itself**: enter a second known length and see the error in centimetres
+   before the first count is accepted. The [page](#the-crowd-plan) measures a length afterwards.
+2. **Named places** (crossing, kerb, foot of the stairs), each with its own density and flow. The
+   page has places with their density, not yet their flow.
+3. **A record per peak**: start, length and highest density whenever a place stays above its limit,
+   with the map at that moment. The page has it for the densest spot, with one limit for all.
+4. **Before and after**: two dates on the same scale side by side.
+5. **Flows by direction and quarter of an hour**, exported with real coordinates to the planning
+   office's map software.
+6. **Replay of the dots alone**, to show a public meeting how the square is used without anybody's
+   face. The page hides the pictures, but its file still holds the video.
+
+**Before it can be trusted**
+
+- About one person in ten is missed, mostly at the far edge and in tight groups, so density reads
+  low where it matters most. At 1920 px nearly all were found, for 1.5 times the CPU time.
+- The scale comes from road-marking standards, not from a tape measure: densities may be off by up
+  to about 8 %.
+- Eleven seconds of one crossing were measured, and a track that breaks counts as another walker.
+
+**First pilot.** One crossing or square seen from a high window, two weekdays and a Saturday, six
+hours each. Measure four lengths on the ground and count the people by hand in 60 frames, half of
+them from the busiest hour. Go on if the busy frames are within 10 %; stop if more than 20 % are
+missed there.
+
+**Check first.** This is not a tool for judging crowd-crush risk: each person is smoothed over about
+3 m², which hides the peaks a safety officer looks for. Publish areas and flows, not the paths of
+single people.
 
 ## Sample video
 

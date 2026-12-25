@@ -1,4 +1,4 @@
-"""Gradio demo: a top-down map of a crowd from one elevated camera.
+"""Gradio demo: a top-down map of a crowd from one elevated camera, and the crowd plan.
 
     python projects/crowd-map/app.py
 
@@ -9,6 +9,7 @@ your own footage.
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -20,7 +21,7 @@ from pipeline import PEOPLE_COLUMNS, CalibrationConfig, CrowdMapConfig, CrowdMap
 from pydantic import ValidationError
 
 from core.annotate import YELLOW, draw_polygon, draw_tag
-from core.app import launch, preview_frame, result_outputs, run_upload, to_rgb
+from core.app import launch, page_frame, preview_frame, result_outputs, run_upload, to_rgb
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -81,6 +82,9 @@ def analyse(video: str | None, *values, progress=gr.Progress()):
         "speed": DEFAULTS.speed.model_copy(update={"enabled": bool(speeds)}),
         "motion": DEFAULTS.motion.model_copy(update={"compensate": bool(motion)}),
     })
+    if config.page and (calibration != DEFAULTS.calibration
+                        or not filecmp.cmp(video, DEFAULTS.source, shallow=False)):
+        config = config.model_copy(update={"page": config.page.without_sample()})
     progress(0, desc="Loading model")
     pipeline = CrowdMapPipeline(config, segmenter=get_segmenter(weights, imgsz, confidence))
     try:
@@ -90,7 +94,9 @@ def analyse(video: str | None, *values, progress=gr.Progress()):
     people = pd.read_csv(result.extras["people"]) if result.extras.get("people") else \
         pd.DataFrame(columns=list(PEOPLE_COLUMNS))
     density = cv2.imread(str(result.extras["density"]))
-    return (*result_outputs(result), people, to_rgb(density) if density is not None else None)
+    plan = page_frame(result.extras["crowd plan"], "Crowd plan") if config.page else ""
+    return (*result_outputs(result), people, to_rgb(density) if density is not None else None,
+            plan)
 
 
 def build_demo() -> gr.Blocks:
@@ -151,7 +157,11 @@ def build_demo() -> gr.Blocks:
                 table = gr.Dataframe(label="Crowd summary", interactive=False)
                 density = gr.Image(label="Average density on the map", interactive=False)
                 people = gr.Dataframe(label="Every mapped person", interactive=False)
-                files = gr.File(label="Result files (JSON, CSV, PNG)", interactive=False)
+                files = gr.File(label="Result files (JSON, CSV, PNG, plan)", interactive=False)
+
+        gr.Markdown("## The crowd plan\nThe same page is in the files as `..._plan.html`: "
+                    "there it also keeps your places and answers.")
+        plan = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
 
@@ -164,7 +174,7 @@ def build_demo() -> gr.Blocks:
         run.click(analyse,
                   inputs=[*calibration_inputs, distance, speeds, motion, weights, imgsz,
                           confidence, max_seconds],
-                  outputs=[result_video, table, files, people, density], api_name="analyse")
+                  outputs=[result_video, table, files, people, density, plan], api_name="analyse")
     return demo
 
 

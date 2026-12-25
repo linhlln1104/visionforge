@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crowd plan</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.pillnote{display:inline-flex;align-items:center;gap:8px} .pillnote b{color:var(--ink)} .pillnote i{width:8px;height:8px;border-radius:50%;background:var(--pink)}
+.split{grid-template-columns:minmax(0,calc((100vh - 218px)*var(--wide))) minmax(400px,1fr)}
+.pair{display:grid;grid-template-columns:minmax(0,var(--a)) minmax(0,var(--b));gap:2px;background:var(--edge);flex:1;min-height:0}
+.plan{position:relative;background:var(--well);overflow:hidden;min-height:240px} .plan canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer} .plan.draw canvas{cursor:crosshair}
+.say{position:absolute;left:10px;right:10px;top:52px;background:var(--ink);color:#0b0814;border-radius:10px;padding:8px 12px;font-size:13px} .say button{background:#0b0814;color:var(--ink);padding:2px 11px;margin:6px 6px 0 0}
+.nowrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px 14px} .nowrow b{display:block;font:680 24px/1.15 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums} .nowrow span{color:var(--soft);font-size:13px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))} .two section{border-right:1px solid var(--edge)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .row h2{margin:0} .stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px} .stack button{padding:5px 12px}
+.chart{position:relative} .chart svg{display:block;width:100%;cursor:pointer}
+input.n{width:66px;padding:4px 6px} h2{margin:0 0 8px}
+ul.l{list-style:none;margin:8px 0 0;padding:0} ul.l li{border-top:1px solid var(--edge);padding:8px 0} ul.l li.on{background:var(--raise);margin:0 -8px;padding:8px} ul.l b{color:var(--ink)} ul.l button{padding:2px 10px;font-size:13px}
+.key i{width:10px;height:10px;border-radius:50%;vertical-align:0} .key i.r{background:none;border:2px solid var(--soft)} .key i.l{width:16px;height:0;border-radius:0;border-top:2px solid var(--ink);vertical-align:4px} .key i.o{border-radius:2px;background:none;border:2px solid var(--ink)} .why{color:var(--pink);margin:0 0 10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.who{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;margin-top:10px} .who canvas{width:170px;height:200px;border-radius:10px;background:var(--well)}
+th[data-s]{cursor:pointer} tbody tr[data-i]{cursor:pointer} tbody tr[data-i]:hover{background:var(--raise)} tr.gone{opacity:.45}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#0b0814;border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;z-index:9;max-width:94vw} .toast button{background:#0b0814;color:var(--ink);padding:3px 12px} .toast span{padding-right:8px}
+.wrap+.cap{margin-top:6px}
+@media (max-width:960px){ .pair{height:calc(100vw/var(--wide));min-height:230px;max-height:80vh} .pair .stage{height:auto;min-height:0} .plan{min-height:0} .who{grid-template-columns:120px minmax(0,1fr)} .who canvas{width:120px;height:142px} .say{left:4px;right:4px;top:4px} }
+</style>
+</head>
+<body>
+<header><h1><span id="name">Crowd plan</span><i>.</i></h1>
+  <nav><button data-go="floor" aria-current="page">Plan</button><button data-go="people">People</button><button data-go="report">Report</button></nav>
+  <button id="checks" class="pillnote"></button><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="floor" class="split">
+    <div class="view"><div class="pair">
+      <div class="stage" id="stage"><div class="float" style="left:10px;top:10px"><button id="m-photo" aria-pressed="true">Picture</button></div></div>
+      <div class="plan" id="plan"><canvas aria-label="The plan in metres. Click a dot to open that person."></canvas>
+        <div class="float" style="left:10px;top:10px"><button id="m-heat" aria-pressed="true">Density</button><button id="m-paths" aria-pressed="false">Paths</button><button id="m-scale" aria-pressed="false">Scale</button></div>
+        <div class="float" style="right:12px;bottom:12px"><button data-k="-" aria-label="Zoom out of the plan">−</button><button data-k="+" aria-label="Zoom into the plan">+</button></div>
+        <div class="tip"></div></div></div><div class="key" id="key"></div></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="people" class="page" hidden>
+    <div class="filters"><input id="q" placeholder="Number" aria-label="Search a number" style="width:110px"><label>Walking <select id="f-way"></select></label><label>Closest under <input id="f-near" class="n" type="number" min="0" step="0.1"> m</label><label>Show <select id="f-show"><option value="all">all</option><option value="check">to check</option><option value="out">left out</option></select></label><span id="found" class="muted"></span><button class="x" id="csv-people">Save as CSV</button></div>
+    <div class="wrap"><table><thead><tr id="p-head"></tr></thead><tbody id="p-body"></tbody></table></div>
+    <p class="cap" id="p-note"></p>
+  </div>
+  <div id="report" class="page" hidden>
+    <div class="facts" id="facts"></div>
+    <div class="cols" id="r-body"></div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by plan_page.py
+/*PLAYER.JS*/
+const N=DATA.frames, FPS=DATA.fps, PLAN=DATA.plan, INK="#f1eefb", PINK="#f8608d", SKY="#45a5e0", SOFT="#9890b4", YELLOW="#ffd45e", ON=DATA.speeds;
+const at=f=>`${(f/FPS).toFixed(1)} s`, frameOf=v=>Math.min(N-1,Math.max(0,Math.floor(v*FPS+1e-3))), one=(n,w,m=w+"s")=>`${n} ${n===1?w:m}`, median=l=>{ if(!l.length) return null; const s=[...l].sort((a,b)=>a-b), m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; };
+const off=(x,e,d=2)=>e?` <span class="muted">± ${Math.max(10**-d,x*e).toFixed(d)}</span>`:"", num=(x,d=2)=>x===null||x===undefined||!isFinite(x)?"-":x.toFixed(d);
+document.documentElement.style.setProperty("--a",`${(DATA.width/DATA.height).toFixed(4)}fr`); document.documentElement.style.setProperty("--b",`${(PLAN.width/PLAN.height).toFixed(4)}fr`); document.documentElement.style.setProperty("--wide",(DATA.width/DATA.height+PLAN.width/PLAN.height).toFixed(4));
+
+/* ---- what a person decided ---- out: {id: 1}, fine: {check: 1}, places: [{name, points}], limit, close,
+   lengths: [{a, b, real}], looked: {first picture of a moment: 1} ---- */
+const store=memory("crowd-plan:"+DATA.key), S=store.all, EMPTY=()=>({out:{},fine:{},places:DATA.places.map(p=>({name:p.name,points:p.points})),limit:DATA.limit,close:DATA.close,lengths:[],looked:{}});
+for(const [k,v] of Object.entries(EMPTY())) S[k]??=v;
+let undo=[], sel=null, page="floor", mode="", pts=[], F=0, spot=null, show={photo:true,heat:true,paths:false,scale:false}, sort=["from",1];
+function change(f,said){ undo.push(JSON.stringify(S)); if(undo.length>30) undo.shift(); f(); store.keep(); refresh(true); if(said) toast(said,true); }
+function restore(text){ const old=JSON.parse(text); for(const k in S) delete S[k]; Object.assign(S,EMPTY(),old); store.keep(); refresh(true); }
+function toast(text,back){ document.querySelector(".toast")?.remove(); const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.innerHTML=`<span>${esc(text)}</span>${back?"<button>Undo</button>":""}`; document.body.append(t); t.querySelector("button")?.addEventListener("click",()=>{ if(undo.length) restore(undo.pop()); t.remove(); }); setTimeout(()=>t.remove(),6000); }
+
+/* ---- counting: the rules of the project's logic.py, over everybody who is not left out ---- */
+const through=(m,x,y)=>{ const w=m[6]*x+m[7]*y+m[8]; return [(m[0]*x+m[1]*y+m[2])/w,(m[3]*x+m[4]*y+m[5])/w]; };
+const inside=(l,x,y)=>{ let is=false; for(let i=0,j=l.length-1;i<l.length;j=i++) if((l[i][1]>y)!==(l[j][1]>y)&&x<(l[j][0]-l[i][0])*(y-l[i][1])/(l[j][1]-l[i][1])+l[i][0]) is=!is; return is; };
+const areaOf=l=>{ let a=0; for(let i=0,j=l.length-1;i<l.length;j=i++) a+=l[j][0]*l[i][1]-l[i][0]*l[j][1]; return Math.abs(a)/2; };
+/* the part of a polygon inside a convex one */
+function clip(l,by){ let turn=0; for(let i=0,j=by.length-1;i<by.length;j=i++) turn+=by[j][0]*by[i][1]-by[i][0]*by[j][1]; const s=Math.sign(turn); for(let i=0;i<by.length&&l.length;i++){ const a=by[i], b=by[(i+1)%by.length], d=p=>s*((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])), r=[]; l.forEach((p,k)=>{ const q=l[(k+1)%l.length], u=d(p), v=d(q); if(u>=0) r.push(p); if((u>=0)!==(v>=0)){ const t=u/(u-v); r.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])]); } }); l=r; } return l; }
+const byId=new Map(DATA.people.map(p=>[p.id,p]));
+const has=(p,f)=>f>=p.from&&f<p.from+p.box.length&&p.xy[2*(f-p.from)]!==null;
+/* density around every cell from the people on one picture: one person is a Gaussian that adds up to 1 */
+const C=DATA.cell, COLS=DATA.columns, ROWS=DATA.rows, REACH=Math.ceil(5.6*DATA.sigma/C);
+function gridOf(list,into=new Float64Array(COLS*ROWS)){ const s=2*DATA.sigma**2, top=1/(Math.PI*s), ex=new Float64Array(2*REACH+1); for(const q of list){ const c0=Math.floor(q.x/C), r0=Math.floor(q.y/C); for(let i=-REACH;i<=REACH;i++) ex[i+REACH]=Math.exp(-(((c0+i+.5)*C-q.x)**2)/s)*top; for(let j=Math.max(0,r0-REACH);j<=Math.min(ROWS-1,r0+REACH);j++){ const ey=Math.exp(-(((j+.5)*C-q.y)**2)/s); for(let i=Math.max(0,c0-REACH);i<=Math.min(COLS-1,c0+REACH);i++) into[j*COLS+i]+=ex[i-c0+REACH]*ey; } } return into; }
+const densityAt=(list,x,y)=>{ const s=2*DATA.sigma**2; let d=0; for(const q of list) d+=Math.exp(-((q.x-x)**2+(q.y-y)**2)/s); return d/(Math.PI*s); };
+let frames=[], people=[], rec=new Map(), average=null, moments=[], places=[];
+function count(){
+  const total=new Float64Array(COLS*ROWS), seen=new Uint32Array(COLS*ROWS), near=new Map(DATA.people.map(p=>[p.id,[]])); frames=[];
+  for(let f=0;f<N;f++){ const list=[]; for(const p of DATA.people){ if(S.out[p.id]||!has(p,f)) continue; const k=f-p.from; list.push({id:p.id,x:p.xy[2*k],y:p.xy[2*k+1],vx:p.v[2*k],vy:p.v[2*k+1],near:Infinity,by:null}); }
+    for(let i=0;i<list.length;i++) for(let j=i+1;j<list.length;j++){ const a=list[i], b=list[j], d=Math.hypot(a.x-b.x,a.y-b.y); if(d<a.near){ a.near=d; a.by=b.id; } if(d<b.near){ b.near=d; b.by=a.id; } }
+    const g=gridOf(list), rows=DATA.masks[DATA.mask[f]]; let peak=0, cell=-1; for(let r=0;r<ROWS;r++) for(let c=rows[2*r];c<=rows[2*r+1];c++){ const i=r*COLS+c, v=g[i]; total[i]+=v; seen[i]++; if(v>peak){ peak=v; cell=i; } }
+    const walk=ON?list.filter(q=>q.vx!==null).map(q=>Math.hypot(q.vx,q.vy)).filter(v=>v>=DATA.moving):[], m2=DATA.m2[f], around=list.filter(q=>isFinite(q.near));
+    for(const q of list) near.get(q.id).push([q.near,densityAt(list,q.x,q.y)]);
+    frames.push({f,list,n:list.length,m2,mean:m2>0?list.length/m2:null,peak,cell,close:list.filter(q=>q.near<S.close).length,spacing:median(around.map(q=>q.near)),speed:median(walk),walking:walk.length}); }
+  average=total.map((v,i)=>seen[i]?v/seen[i]:0);
+  rec=new Map(); for(const p of DATA.people){ const s=near.get(p.id), gone=!!S.out[p.id]; let a=null, b=null, n=0, speeds=[]; p.box.forEach((_,k)=>{ if(p.xy[2*k]===null) return; n++; b=k; a??=k; if(p.v[2*k]!==null) speeds.push(Math.hypot(p.v[2*k],p.v[2*k+1])); });
+    const dx=p.xy[2*b]-p.xy[2*a], dy=p.xy[2*b+1]-p.xy[2*a+1], span=(b-a)/FPS, moved=Math.hypot(dx,dy), moving=ON&&span>0&&moved/span>=DATA.moving, w=DATA.steady, d=s.map(q=>q[0]), smooth=d.length<w?(d.length?[median(d)]:[]):d.slice(w-1).map((_,i)=>median(d.slice(i,i+w))), best=Math.min(...smooth);
+    rec.set(p.id,{id:p.id,p,gone,from:p.from+a,to:p.from+b,n,span,moved,speed:ON&&speeds.length?mean(speeds):null,way:moving?WAYS[Math.floor(((Math.atan2(-dy,dx)*180/Math.PI+360+22.5)%360)/45)]:null,near:isFinite(best)?best:null,close:d.filter(v=>v<S.close).length/FPS,dense:s.length?mean(s.map(q=>q[1])):null,long:span>=DATA.min_seconds-1e-6}); }
+  people=[...rec.values()].filter(r=>r.long);
+  /* moments with a spot over the limit; a break shorter than 0.4 s does not end one */
+  moments=[]; for(const q of frames){ if(q.peak<S.limit) continue; const m=moments[moments.length-1]; if(m&&q.f-m.b<=.4*FPS){ m.b=q.f; if(q.peak>m.top.peak) m.top=q; } else moments.push({a:q.f,b:q.f,top:q}); }
+  places=S.places.map(p=>{ const full=areaOf(clip(p.points,PLAN.area)), rows=frames.map(q=>{ const m2=DATA.seen[q.f].length?areaOf(clip(p.points,DATA.seen[q.f])):0, n=m2>.25*full&&m2>.5?q.list.filter(o=>inside(p.points,o.x,o.y)).length:null; return {n,m2,d:n===null?null:n/m2}; }), ok=rows.map((r,f)=>({...r,f})).filter(r=>r.n!==null), most=ok.reduce((a,r)=>!a||r.d>a.d?r:a,null); return {...p,full,rows,seen:ok.length,mean:ok.length?mean(ok.map(r=>r.n)):null,density:ok.length?mean(ok.map(r=>r.d)):null,most}; });
+  moments.forEach((m,i)=>{ m.no=i+1; m.x=(m.top.cell%COLS+.5)*C; m.y=(Math.floor(m.top.cell/COLS)+.5)*C; m.place=places.filter(p=>inside(p.points,m.x,m.y)).map(p=>p.name).join(", "); }); }
+const WAYS=["right","up-right","up","up-left","left","down-left","down","down-right"], ARROW={"right":"→","up-right":"↗","up":"↑","up-left":"↖","left":"←","down-left":"↙","down":"↓","down-right":"↘"};
+const checks=()=>[...DATA.twins.filter(([a,b])=>!S.out[a]&&!S.out[b]&&!S.fine[`t${a}-${b}`]).map(([a,b,d,f])=>({key:`t${a}-${b}`,kind:"twin",a,b,d,f})),...(ON?people.filter(r=>!r.gone&&r.speed>DATA.fast&&!S.fine["v"+r.id]).sort((a,b)=>b.speed-a.speed).map(r=>({key:"v"+r.id,kind:"fast",a:r.id,d:r.speed,f:Math.round((r.from+r.to)/2)})):[])];
+const totals=()=>{ const n=sum(frames.map(q=>q.n)), all=frames.flatMap(q=>q.list.map(o=>o.near)).filter(isFinite), ds=frames.filter(q=>q.mean!==null).map(q=>q.mean), walk=people.filter(r=>!r.gone&&r.speed!==null&&r.way), best=frames.reduce((a,q)=>!a||q.peak>a.peak?q:a,null); return {mean:n/Math.max(1,N),peak:Math.max(0,...frames.map(q=>q.n)),density:ds.length?mean(ds):null,dense:best,close:n?sum(frames.map(q=>q.close))/n:0,spacing:median(all),followed:people.filter(r=>!r.gone).length,walking:walk.length,speed:median(walk.map(r=>r.speed)),ways:WAYS.map(w=>({w,l:walk.filter(r=>r.way===w).map(r=>r.speed)})).filter(q=>q.l.length).sort((a,b)=>b.l.length-a.l.length)}; };
+
+/* ---- the picture ---- */
+const heat=document.createElement("canvas"); heat.width=COLS; heat.height=ROWS; let heatOf="";
+/* violet, magenta, pale: more people per square metre */
+function paintHeat(){ const key=page+F+(S.limit)+undo.length; if(heatOf===key) return; heatOf=key; const g=gridOf(frames[F].list), rows=DATA.masks[DATA.mask[F]], c=heat.getContext("2d"), im=c.createImageData(COLS,ROWS); for(let r=0;r<ROWS;r++) for(let k=rows[2*r];k<=rows[2*r+1];k++){ const i=r*COLS+k, t=Math.min(1,g[i]/DATA.scale_max), j=4*i, a=t<.5?[[111,69,242],[248,96,141],t*2]:[[248,96,141],[255,236,205],t*2-1]; for(let q=0;q<3;q++) im.data[j+q]=a[0][q]+(a[1][q]-a[0][q])*a[2]; im.data[j+3]=t<.03?0:255*Math.min(.82,.12+t*.95); } c.putImageData(im,0,0); }
+const overCells=()=>{ if(frames[F].peak<S.limit) return []; const g=gridOf(frames[F].list), rows=DATA.masks[DATA.mask[F]], l=[]; for(let r=0;r<ROWS;r++) for(let c=rows[2*r];c<=rows[2*r+1];c++) if(g[r*COLS+c]>=S.limit) l.push([c,r]); return l; };
+/* the outline of the cells over the limit: edges between a cell over it and one that is not */
+function edges(cells){ const is=new Set(cells.map(([c,r])=>r*COLS+c)), l=[]; for(const [c,r] of cells){ const x=c*C, y=r*C; if(!is.has(r*COLS+c-1)) l.push([x,y,x,y+C]); if(!is.has(r*COLS+c+1)) l.push([x+C,y,x+C,y+C]); if(!is.has((r-1)*COLS+c)) l.push([x,y,x+C,y]); if(!is.has((r+1)*COLS+c)) l.push([x,y+C,x+C,y+C]); } return l; }
+const now=id=>frames[F].list.find(q=>q.id===id), colour=q=>q.near<S.close?PINK:SKY;
+function marks(c,map,small,scale){ const q=sel!==null&&now(sel);
+  for(const p of S.places){ c.beginPath(); p.points.forEach((v,i)=>{ const s=map(v[0],v[1]); i?c.lineTo(...s):c.moveTo(...s); }); c.closePath(); c.lineWidth=p===spot?3:1.6; c.strokeStyle=p===spot?INK:"rgba(241,238,251,.6)"; c.stroke(); }
+  c.beginPath(); for(const [x,y,u,v] of edges(overCells())){ c.moveTo(...map(x,y)); c.lineTo(...map(u,v)); } c.lineWidth=2.5; c.strokeStyle=INK; c.stroke();
+  if(q){ for(const o of frames[F].list) if(o.id!==sel&&Math.hypot(o.x-q.x,o.y-q.y)<S.close){ c.beginPath(); c.moveTo(...map(q.x,q.y)); c.lineTo(...map(o.x,o.y)); c.lineWidth=2.5; c.strokeStyle=PINK; c.stroke(); } }
+  for(const o of frames[F].list){ const [x,y]=map(o.x,o.y), on=o.id===sel, r=(small?3.4:4.6)*(scale||1), guess=byId.get(o.id).est[F-byId.get(o.id).from]==="1"; c.globalAlpha=sel===null||on||o.id===hover||(q&&Math.hypot(o.x-q.x,o.y-q.y)<S.close)?1:.6; c.beginPath(); c.arc(x,y,on?r+2:r,0,7); c.lineWidth=on?6:4; c.strokeStyle="rgba(6,4,12,.85)"; c.stroke(); if(guess&&!on){ c.lineWidth=2; c.strokeStyle=colour(o); c.stroke(); } else { c.fillStyle=on?INK:colour(o); c.fill(); } } c.globalAlpha=1; }
+let hover=null;
+const P=player({data:{...DATA,title:""},clip:CLIP,label:"The video. Click a person to open their record.",leap:1,speeds:[.25,.5,1],speed:2,tick(){},
+  jump:["Next moment",()=>(moments.find(m=>m.top.f>F)||moments[0])?.top.f/FPS||null],
+  pick([x,y]){ let best=null, size=1e9; for(const q of frames[F].list){ const p=byId.get(q.id), b=p.box[F-p.from]; if(!b||x<b[0]-3||x>b[2]+3||y<b[1]-3||y>b[3]+6) continue; const a=Math.hypot(x-(b[0]+b[2])/2,y-(b[1]+b[3])/2); if(a<size){ size=a; best=q.id; } } hover=best; return best; },
+  name:id=>`#${id}`, choose(id){ if(!mode) choose(id); },
+  paint(p){ F=frameOf(p.v); if(!frames.length) return; const c=p.ctx, m=DATA.to_video[F]; if(!show.photo){ c.fillStyle="#0a0712"; c.fillRect(...p.scr([0,0]),p.W*p.view.k,p.H*p.view.k); } marks(c,(x,y)=>p.scr(through(m,x,y)),p.cw<300); const w=sel!==null&&byId.get(sel); if(w&&has(w,F)){ const b=w.box[F-w.from]; p.corners(b,INK,true); const [x,y]=p.scr([(b[0]+b[2])/2,b[1]]); p.pill(`#${sel}`,x,y-5,INK); } else if(hover!==null&&now(hover)){ const b=byId.get(hover).box[F-byId.get(hover).from]; p.corners(b,"#cbc7df",false); }
+    plan(); live(); },
+  strip(X){ const top=Math.max(DATA.scale_max,...frames.map(q=>q.peak)); return `<path d="M${X(0)} 28 ${frames.map(q=>`L${X(q.f/FPS).toFixed(1)} ${(28-26*q.peak/top).toFixed(1)}`).join(" ")} L${X((N-1)/FPS)} 28Z" fill="#6f45f2" opacity=".75"/>`+moments.map(m=>`<rect x="${X(m.a/FPS)}" width="${Math.max(2,X(m.b/FPS)-X(m.a/FPS))}" y="0" height="4" fill="${PINK}"/>`).join(""); }});
+$("bar").querySelector(".track").insertAdjacentHTML("beforebegin",`<span style="white-space:nowrap"><button data-by="${-1/FPS}" aria-label="One picture back" title="One picture back">‹</button><button data-by="${1/FPS}" aria-label="One picture on" title="One picture on">›</button></span>`);
+
+/* ---- the plan ---- */
+const board=$("plan"), cv=board.querySelector("canvas"), pc=cv.getContext("2d"), ground=new Image(); let pv={k:1,x:0,y:0}, pw=1, ph=1, fit=1, pull=null;
+ground.onload=()=>plan(); ground.src=pictureUrl(PLAN.picture);
+const whole=()=>{ fit=Math.min(pw/PLAN.width,ph/PLAN.height); pv={k:fit,x:(pw-PLAN.width*fit)/2,y:(ph-PLAN.height*fit)/2}; }, map=(x,y)=>[x*pv.k+pv.x,y*pv.k+pv.y];
+new ResizeObserver(()=>{ const r=board.getBoundingClientRect(), d=devicePixelRatio||1; if(!r.width) return; pw=r.width; ph=r.height; cv.width=pw*d; cv.height=ph*d; whole(); plan(); }).observe(board);
+function zoomPlan(k,cx=pw/2,cy=ph/2){ const n=Math.min(fit*6,Math.max(fit,pv.k*k)), g=n/pv.k; if(n===fit) whole(); else pv={k:n,x:cx-(cx-pv.x)*g,y:cy-(cy-pv.y)*g}; plan(); }
+function text(c,t,x,y,fill,align="center"){ c.font='600 12.5px Inter,"Segoe UI",sans-serif'; c.textAlign=align; c.textBaseline="middle"; c.lineWidth=4; c.lineJoin="round"; c.strokeStyle="rgba(8,5,16,.9)"; c.strokeText(t,x,y); c.fillStyle=fill; c.fillText(t,x,y); }
+function plan(){ if(!frames.length||pw<2) return; const c=pc, d=devicePixelRatio||1; c.setTransform(d,0,0,d,0,0); c.fillStyle="#030206"; c.fillRect(0,0,pw,ph); const [x0,y0]=map(0,0), w=PLAN.width*pv.k, h=PLAN.height*pv.k;
+  if(show.photo){ if(ground.naturalWidth){ c.globalAlpha=.5; c.drawImage(ground,x0,y0,w,h); c.globalAlpha=1; } } else { c.beginPath(); PLAN.area.forEach((v,i)=>i?c.lineTo(...map(...v)):c.moveTo(...map(...v))); c.closePath(); c.fillStyle="#120d20"; c.fill(); }
+  c.lineWidth=1; for(let i=0;i<=PLAN.width;i++){ c.strokeStyle=i%5?"rgba(152,144,180,.13)":"rgba(152,144,180,.34)"; c.beginPath(); c.moveTo(...map(i,0)); c.lineTo(...map(i,PLAN.height)); c.stroke(); } for(let i=0;i<=PLAN.height;i++){ c.strokeStyle=i%5?"rgba(152,144,180,.13)":"rgba(152,144,180,.34)"; c.beginPath(); c.moveTo(...map(0,i)); c.lineTo(...map(PLAN.width,i)); c.stroke(); }
+  if(show.heat){ paintHeat(); c.imageSmoothingEnabled=true; c.drawImage(heat,x0,y0,COLS*C*pv.k,ROWS*C*pv.k); }
+  if(DATA.seen[F].length){ c.beginPath(); DATA.seen[F].forEach((v,i)=>i?c.lineTo(...map(...v)):c.moveTo(...map(...v))); c.closePath(); c.lineWidth=1.2; c.strokeStyle="rgba(241,238,251,.4)"; c.stroke(); }
+  const path=(p,from,to)=>{ c.beginPath(); let pen=false; for(let f=Math.max(p.from,from);f<Math.min(p.from+p.box.length,to);f+=2){ if(!has(p,f)) continue; const k=2*(f-p.from), s=map(p.xy[k],p.xy[k+1]); pen?c.lineTo(...s):c.moveTo(...s); pen=true; } c.stroke(); };
+  if(show.paths){ c.lineWidth=1.6; for(const r of people) if(!r.gone){ c.globalAlpha=.55; c.strokeStyle=!r.way?SOFT:/right/.test(r.way)?"#a58ef9":/left/.test(r.way)?YELLOW:SOFT; path(r.p,0,N); } c.globalAlpha=1; }
+  if(sel!==null){ const p=byId.get(sel); c.lineCap="round"; c.strokeStyle=INK; c.lineWidth=1.6; c.globalAlpha=.55; path(p,F,N); c.globalAlpha=1; c.lineWidth=3; path(p,0,F+1); }
+  if(show.scale){ c.beginPath(); PLAN.rectangle.forEach((v,i)=>i?c.lineTo(...map(...v)):c.moveTo(...map(...v))); c.closePath(); c.lineWidth=2.5; c.strokeStyle=YELLOW; c.stroke(); for(const [i,j,m] of [[0,1,0],[1,2,1]]){ const a=PLAN.rectangle[i], b=PLAN.rectangle[j]; text(c,`${PLAN.rectangle_m[m]} m`,...map((a[0]+b[0])/2,(a[1]+b[1])/2),YELLOW); } }
+  if(ON) for(const q of frames[F].list){ if(q.vx===null||Math.hypot(q.vx,q.vy)<DATA.moving) continue; const a=map(q.x,q.y), b=map(q.x+q.vx,q.y+q.vy); c.globalAlpha=sel===null||q.id===sel?.75:.25; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineWidth=q.id===sel?2.5:1.3; c.strokeStyle=INK; c.stroke(); } c.globalAlpha=1;
+  marks(c,map,pw<240,Math.min(1.6,Math.sqrt(pv.k/fit)));
+  for(const p of places){ const r=p.rows[F], s=map(p.points.reduce((a,v)=>a+v[0],0)/p.points.length,Math.min(...clip(p.points,PLAN.area).map(v=>v[1]))); if(pw>=240) text(c,`${p.name}  ${r.n===null?"":r.n}`,Math.min(pw-60,Math.max(60,s[0])),Math.max(show.photo||1?58:12,s[1]+12),INK); }
+  for(const l of S.lengths) measure(c,l.a,l.b,l);
+  if(mode==="draw"&&pts.length){ c.beginPath(); pts.forEach((v,i)=>i?c.lineTo(...map(...v)):c.moveTo(...map(...v))); if(pull?.at) c.lineTo(...map(...pull.at)); c.lineWidth=2.5; c.strokeStyle=INK; c.stroke(); for(const v of pts){ c.beginPath(); c.arc(...map(...v),5,0,7); c.fillStyle=INK; c.fill(); } }
+  if(mode==="measure"&&pts.length) measure(c,pts[0],pull?.at||pts[0],{});
+  if(sel!==null&&now(sel)){ const q=now(sel), s=map(q.x,q.y); text(c,`#${sel}`,s[0],s[1]-17,INK); } else if(hover!==null&&now(hover)){ const q=now(hover), s=map(q.x,q.y); text(c,`#${hover}`,s[0],s[1]-15,INK); }
+  const five=5*pv.k, y=ph-16; if(five<pw*.7){ c.lineWidth=5; c.strokeStyle="rgba(6,4,12,.85)"; c.beginPath(); c.moveTo(12,y); c.lineTo(12+five,y); c.stroke(); c.lineWidth=2; c.strokeStyle=INK; c.stroke(); text(c,"5 m",12+five/2,y-11,INK); } }
+const lengthOf=l=>Math.hypot(l.a[0]-l.b[0],l.a[1]-l.b[1]);
+function measure(c,a,b,l){ const p=map(...a), q=map(...b); for(const [w,k] of [[6,"rgba(6,4,12,.85)"],[2.5,YELLOW]]){ c.lineWidth=w; c.strokeStyle=k; c.beginPath(); c.moveTo(...p); c.lineTo(...q); c.stroke(); } text(c,`${lengthOf({a,b}).toFixed(2)} m`,(p[0]+q[0])/2,(p[1]+q[1])/2-12,YELLOW); }
+const spotOf=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left-pv.x)/pv.k,(e.clientY-r.top-pv.y)/pv.k]; };
+const dotAt=([x,y])=>{ let best=null, d=14/pv.k; for(const q of frames[F].list){ const a=Math.hypot(q.x-x,q.y-y); if(a<d){ d=a; best=q.id; } } return best; };
+cv.onpointerdown=e=>{ cv.setPointerCapture(e.pointerId); pull={x:e.clientX,y:e.clientY,vx:pv.x,vy:pv.y,down:true,moved:false,at:spotOf(e)}; };
+cv.onpointermove=e=>{ const s=spotOf(e); if(pull?.down){ const dx=e.clientX-pull.x, dy=e.clientY-pull.y; if(Math.hypot(dx,dy)>5) pull.moved=true; if(pull.moved&&pv.k>fit*1.01){ pv.x=pull.vx+dx; pv.y=pull.vy+dy; } pull.at=s; plan(); return; } pull={at:s}; if(mode){ plan(); return; }
+  const h=dotAt(s), t=board.querySelector(".tip"); if(h!==hover){ hover=h; P.draw(); } if(h===null){ t.style.display="none"; return; } const q=now(h); t.textContent=`#${h}, nearest ${num(q.near)} m`; t.style.display="block"; const p=map(q.x,q.y); t.style.left=Math.max(4,Math.min(p[0]+12,pw-t.offsetWidth-6))+"px"; t.style.top=Math.max(4,p[1]-40)+"px"; };
+cv.onpointerup=e=>{ const d=pull, s=spotOf(e); pull={at:s}; if(!d?.down||(d.moved&&pv.k>fit*1.01)) return; if(mode==="draw"){ if(pts.length>=3&&Math.hypot(pts[0][0]-s[0],pts[0][1]-s[1])*pv.k<13) finishPlace(); else { pts.push(s); say(); plan(); } return; } if(mode==="measure"){ pts.push(s); if(pts.length===2){ const [a,b]=pts; setMode(""); change(()=>S.lengths.push({a,b,real:null}),`${lengthOf({a,b}).toFixed(2)} m`); } else { say(); plan(); } return; } choose(dotAt(s)); };
+cv.onpointerleave=()=>{ hover=null; if(!pull?.down) pull=null; board.querySelector(".tip").style.display="none"; P.draw(); };
+cv.addEventListener("wheel",e=>{ e.preventDefault(); const r=cv.getBoundingClientRect(); zoomPlan(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top); },{passive:false});
+board.addEventListener("click",e=>{ const k=e.target.closest("[data-k]")?.dataset.k; if(k) zoomPlan(k==="+"?1.5:1/1.5); if(e.target.closest("[data-done]")) finishPlace(); if(e.target.closest("[data-stop]")) setMode(""); if(e.target.closest("[data-back]")){ pts.pop(); say(); plan(); } });
+function setMode(m){ mode=m; pts=[]; pull=null; if(m) P.video.pause(); board.classList.toggle("draw",!!m); say(); plan(); }
+function say(){ board.querySelector(".say")?.remove(); if(!mode) return; const t=document.createElement("div"); t.className="say"; t.innerHTML=mode==="draw"?`Click the corners of the place on the plan${pts.length>=3?", then Done.":"."}<br>${pts.length>=3?"<button data-done>Done</button>":""}${pts.length?"<button data-back>Take back a corner</button>":""}<button data-stop>Cancel</button>`:`Click ${pts.length?"the other end":"one end"} of the length.<br><button data-stop>Cancel</button>`; board.append(t); }
+function finishPlace(){ const l=clip(pts.map(p=>p.map(v=>+v.toFixed(3))),PLAN.area), n=S.places.length+1; if(areaOf(l)<.5){ toast("This place is smaller than half a square metre."); return; } let name=`Place ${n}`; while(S.places.some(p=>p.name===name)) name+="'"; setMode(""); change(()=>S.places.push({name,points:l}),`${name} drawn, ${areaOf(l).toFixed(0)} m²`); $("panel").querySelector(`[data-rename="${S.places.length-1}"]`)?.select(); }
+for(const k of ["photo","heat","paths","scale"]) $("m-"+k).onclick=()=>{ show[k]=!show[k]; $("m-"+k).setAttribute("aria-pressed",show[k]); key(); P.draw(); };
+
+/* ---- the panel ---- */
+function choose(id){ sel=id!==null&&byId.has(id)?id:null; panel(); P.draw(); if(sel!==null) $("panel").scrollTop=0; }
+const seek=f=>P.seek(f/FPS);
+const key=()=>{ $("key").innerHTML=`<span><i style="background:${PINK}"></i>within ${S.close} m of somebody</span><span><i style="background:${SKY}"></i>nobody that near</span><span><i class="r"></i>feet hidden, place estimated</span>${ON?'<span><i class="l"></i>where they are in 1 s</span>':""}<span><i class="o"></i>over ${S.limit} per m²</span>${show.paths&&ON?'<span><i style="background:#a58ef9"></i>path to the right</span><span><i style="background:#ffd45e"></i>path to the left</span>':""}`; };
+const field=(l,v)=>`<dt>${l}</dt><dd>${v}</dd>`;
+function personCard(){ const r=rec.get(sel), ask=checks().filter(c=>c.a===sel||c.b===sel); return `<section><div class="row"><h2>#${sel}</h2><span class="muted">on the plan from ${at(r.from)} to ${at(r.to)}</span><button class="x" data-close aria-label="Close the record">✕</button></div>${ask.map(checkCard).join("")}
+  <div class="who"><canvas id="loupe" width="340" height="400" aria-label="This person in the video"></canvas><div><dl id="p-now"></dl><dl style="margin-top:12px">${field("Closest",r.near===null?"-":`${num(r.near)} m`)}${field(`Within ${S.close} m`,`${r.close.toFixed(1)} s of ${(r.n/FPS).toFixed(1)} s`)}${ON?field("Walked",`${num(r.moved)} m${off(r.moved,DATA.distance_error)}${r.way?`, ${r.way} ${ARROW[r.way]}`:""}`)+field("Average speed",r.speed===null?"-":`${num(r.speed)} m/s${off(r.speed,DATA.distance_error)}`):""}</dl></div></div>
+  <div class="stack"><button data-seek="${r.from}">First seen</button><button data-seek="${r.to}">Last seen</button>${r.gone?`<button data-in="${sel}">Count them again</button>`:`<button data-out="${sel}">Leave out</button>`}</div></section>`; }
+function checkCard(c){ return c.kind==="twin"?`<div style="margin-top:8px"><p class="why">#${c.a} and #${c.b} stay ${c.d.toFixed(2)} m apart: maybe one person, found twice.</p><div class="stack" style="margin:0"><button data-fine="${c.key}">Two people</button><button data-out="${c.b}">One person, leave #${c.b} out</button></div></div>`:`<div style="margin-top:8px"><p class="why">#${c.a} goes ${c.d.toFixed(2)} m/s: running, or their place on the plan jumped.</p><div class="stack" style="margin:0"><button data-fine="${c.key}">This is right</button><button data-out="${c.a}">Leave out</button></div></div>`; }
+const limitInput=()=>`<label class="row muted">Limit <input id="limit" class="n" type="number" min="0.1" step="0.1" value="${S.limit}"> per m²</label>`;
+function panel(){ $("panel").innerHTML=`${sel!==null?personCard():""}<section><div class="nowrow" id="nowrow"></div></section>
+  <section><div class="row"><h2>Densest spot, people per m²</h2><span class="x">${limitInput()}</span></div><div class="chart"><svg id="c-peak" role="img" aria-label="Densest spot over the clip"></svg></div><h2 style="margin-top:12px">People on the plan</h2><div class="chart"><svg id="c-n" role="img" aria-label="People on the plan over the clip"></svg></div></section>
+  <div class="two"><section><h2>Over ${S.limit} per m²: ${moments.length?one(moments.length,"moment"):"never"}</h2>${moments.length?`<span class="muted">${sum(moments.map(m=>(m.b-m.a+1)/FPS)).toFixed(1)} s of ${(N/FPS).toFixed(1)} s</span>`:""}<ul class="l">${moments.map((m,i)=>`<li${F>=m.a&&F<=m.b?' class="on"':""}><div class="row"><b>${m.a===m.b?at(m.a):`${at(m.a)} to ${at(m.b)}`}</b><span class="x"></span><button data-moment="${i}">Show</button></div><div>at most ${m.top.peak.toFixed(2)} per m²${off(m.top.peak,DATA.density_error)} at ${at(m.top.f)}${m.place?`, ${esc(m.place)}`:""}</div></li>`).join("")}</ul><p class="cap">Every person is spread over about ${(2*Math.PI*DATA.sigma**2).toFixed(0)} m², so a tight group reads lower than it is. Not for judging the risk of a crush.</p></section>
+  <section><div class="row"><h2>Places</h2><button class="x" data-draw>Draw a place</button></div><ul class="l">${places.map((p,i)=>`<li><div class="row"><input data-rename="${i}" value="${esc(p.name)}" maxlength="30" aria-label="Name of the place" style="flex:1;min-width:90px;padding:4px 8px"><button data-drop="${i}" aria-label="Delete ${esc(p.name)}">✕</button></div><div style="margin-top:5px"><b data-place="${i}"></b></div><div class="muted">${p.seen?`${p.mean.toFixed(1)} people on average, ${num(p.density)} per m². Most: ${p.most.n}, ${num(p.most.d)} per m² <button data-seek="${p.most.f}">at ${at(p.most.f)}</button>`:"The camera does not show enough of it."}</div></li>`).join("")||'<li class="muted">None yet.</li>'}</ul></section>
+  <section><div class="row"><h2>Is the scale right?</h2><button class="x" data-measure>Measure a length</button></div><p class="cap">${DATA.distance_error?`Distances of this camera can be off by ${(100*DATA.distance_error).toFixed(0)} %, people per m² by ${(100*DATA.density_error).toFixed(0)} %. `:""}A dot is the bottom of the box around a person, so short distances are good to about 0.1 m at best. Measure something you know the size of.</p><ul class="l">${S.lengths.map((l,i)=>{ const m=lengthOf(l), e=l.real?m-l.real:null; return `<li><div class="row"><b>${m.toFixed(2)} m</b><label class="row muted">really <input class="n" data-real="${i}" type="number" min="0" step="0.01" value="${l.real??""}"> m</label><button class="x" data-unmeasure="${i}" aria-label="Delete this length">✕</button></div>${e===null?"":`<div>The plan is ${Math.abs(e)<.005?"right":`${Math.abs(e).toFixed(2)} m (${(100*Math.abs(e)/l.real).toFixed(1)} %) too ${e>0?"long":"short"}`}.</div>`}</li>`; }).join("")}</ul></section></div>`;
+  charts(); key(); live(true); }
+let shown=-1;
+function live(again){ $("now").textContent=at(F); if(page!=="floor"||(shown===F&&!again)||!$("nowrow")) return; shown=F; const q=frames[F], e=DATA.density_error;
+  $("nowrow").innerHTML=`<div><b>${q.n}</b><span>people on the plan</span></div><div><b>${num(q.mean)}</b><span>per m², whole plan</span></div><div><b style="color:${q.peak>=S.limit?PINK:"inherit"}">${num(q.peak)}</b><span>per m², densest spot</span></div><div><b>${q.close}</b><span>within <input id="close" class="n" style="width:52px;padding:1px 4px" type="number" min="0.1" step="0.1" value="${S.close}" aria-label="Close means nearer than, metres"> m of somebody</span></div>${ON?`<div><b>${num(q.speed)}</b><span>m/s, walkers</span></div>`:""}`;
+  places.forEach((p,i)=>{ const r=p.rows[F], n=$("panel").querySelector(`[data-place="${i}"]`); if(n) n.textContent=r.n===null?"out of view now":`${one(r.n,"person","people")} now, ${num(r.d)} per m²`; });
+  for(const id of ["c-peak","c-n"]){ const l=$(id)?.querySelector(".cur"); if(l){ const x=CX(F); l.setAttribute("x1",x); l.setAttribute("x2",x); } }
+  if(sel!==null){ const o=now(sel), box=$("p-now"); if(box) box.innerHTML=o?field("Nearest now",o.by===null?"nobody else":`${num(o.near)} m <button data-who="${o.by}" style="padding:0 8px">#${o.by}</button>`)+(ON?field("Speed now",o.vx===null?"not known yet":`${num(Math.hypot(o.vx,o.vy))} m/s`):"")+field("Around them",`${num(densityAt(q.list,o.x,o.y))} per m²`):field("Now",rec.get(sel).gone?"left out":"not on the plan"); loupe(); } }
+/* the person enlarged from the video, whatever the zoom of the picture is */
+function loupe(){ const c=$("loupe"), p=byId.get(sel); if(!c||!p) return; const x=c.getContext("2d"); x.fillStyle="#030206"; x.fillRect(0,0,c.width,c.height); const f=Math.min(p.from+p.box.length-1,Math.max(p.from,F)), b=p.box[f-p.from]; const none=!b||!has(p,F)||!show.photo||P.video.readyState<2; c.style.visibility=none?"hidden":""; if(none) return; const h=Math.max(60,(b[3]-b[1])*1.7), w=h*c.width/c.height, l=(b[0]+b[2]-w)/2, t=(b[1]+b[3]-h)/2; x.drawImage(P.video,l,t,w,h,0,0,c.width,c.height); }
+P.video.addEventListener("seeked",()=>loupe());
+let CX=f=>f;
+function charts(){ const draw=(id,h,val,top,limit,d)=>{ const v=$(id); if(!v) return; const w=svgBox(v,h), l=34, r=8, X=f=>l+(w-l-r)*f/Math.max(1,N-1), Y=y=>h-18-(h-26)*y/top; CX=X; const line=frames.map((q,i)=>`${i?"L":"M"}${X(q.f).toFixed(1)} ${Y(val(q)).toFixed(1)}`).join(""); let g=""; for(const y of [0,top/2,top]) g+=`<line x1="${l}" x2="${w-r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#251d3c"/><text x="${l-6}" y="${Y(y)+4}" text-anchor="end">${y.toFixed(d)}</text>`; if(limit) for(const m of moments) g+=`<rect x="${X(m.a)}" width="${Math.max(2,X(m.b)-X(m.a))}" y="8" height="${h-26}" fill="${PINK}" opacity=".2"/>`; g+=`<path d="${line}" fill="none" stroke="#a58ef9" stroke-width="2.2"/>`; if(limit&&limit<=top) g+=`<line x1="${l}" x2="${w-r}" y1="${Y(limit)}" y2="${Y(limit)}" stroke="${PINK}" stroke-dasharray="5 4"/>`; for(let s=0;s<=(N-1)/FPS;s+=2) g+=`<text x="${X(s*FPS)}" y="${h-3}" text-anchor="${s?"middle":"start"}">${s} s</text>`; v.innerHTML=`<g ${FONT}>${g}<line class="cur" x1="${X(F)}" x2="${X(F)}" y1="4" y2="${h-18}" stroke="${INK}" stroke-width="1.5"/></g>`; v.onclick=e=>{ const b=v.getBoundingClientRect(); seek(Math.round(Math.min(1,Math.max(0,(e.clientX-b.left-l)/(b.width-l-r)))*(N-1))); }; };
+  const peak=Math.max(S.limit*1.15,...frames.map(q=>q.peak)), n=Math.max(4,...frames.map(q=>q.n)); draw("c-peak",118,q=>q.peak,Math.ceil(peak*5)/5,S.limit,1); draw("c-n",92,q=>q.n,Math.ceil(n/20)*20,0,0); }
+$("panel").onclick=e=>{ const g=k=>e.target.closest(`[data-${k}]`); let b;
+  if(b=g("moment")){ choose(null); seek(moments[+b.dataset.moment].top.f); panel(); } else if(b=g("seek")) seek(+b.dataset.seek); else if(g("close")) choose(null); else if(b=g("who")) choose(+b.dataset.who);
+  else if(b=g("fine")) change(()=>S.fine[b.dataset.fine]=1); else if(b=g("out")) change(()=>S.out[b.dataset.out]=1,`#${b.dataset.out} left out`); else if(b=g("in")) change(()=>delete S.out[b.dataset.in]);
+  else if(g("draw")) setMode("draw"); else if(g("measure")) setMode("measure"); else if(b=g("drop")) change(()=>S.places.splice(+b.dataset.drop,1),"Place deleted"); else if(b=g("unmeasure")) change(()=>S.lengths.splice(+b.dataset.unmeasure,1)); };
+$("panel").addEventListener("change",e=>{ const t=e.target, v=+t.value; if(t.id==="limit") change(()=>S.limit=v>0?v:DATA.limit); else if(t.id==="close") change(()=>S.close=v>0?v:DATA.close); else if(t.dataset.real!==undefined) change(()=>S.lengths[+t.dataset.real].real=v>0?v:null); else if(t.dataset.rename!==undefined) change(()=>S.places[+t.dataset.rename].name=t.value.trim()||`Place ${+t.dataset.rename+1}`); });
+$("panel").addEventListener("pointerover",e=>{ const i=e.target.closest("li")?.querySelector("[data-rename]")?.dataset.rename, p=i===undefined?null:S.places[+i]; if(p!==spot){ spot=p; P.draw(); } });
+
+/* ---- people ---- */
+const HEAD=[["id","Number"],["from","From"],["to","To"],["moved","Walked"],["speed","Speed"],["way","Direction"],["near","Closest"],["close","Time close"],["dense","People per m² around them"]];
+$("f-way").innerHTML=`<option value="">any way</option>${WAYS.filter(w=>DATA.people.length).map(w=>`<option value="${w}">${ARROW[w]} ${w}</option>`).join("")}<option value="none">standing</option>`;
+function peoplePage(){ const ask=new Set(checks().flatMap(c=>[c.a,c.b])), q=$("q").value.replace("#","").trim(), way=$("f-way").value, near=parseFloat($("f-near").value), s=$("f-show").value, l=people.filter(r=>(!q||String(r.id).startsWith(q))&&(!way||(way==="none"?!r.way:r.way===way))&&(isNaN(near)||(r.near!==null&&r.near<near))&&(s==="all"||(s==="out"?r.gone:!r.gone&&ask.has(r.id))));
+  l.sort((a,b)=>{ const x=a[sort[0]], y=b[sort[0]]; return (x===y?a.id-b.id:x===null?1:y===null?-1:(x<y?-1:1)*sort[1]); }); $("found").textContent=`${l.length} of ${people.length}`;
+  $("p-head").innerHTML=HEAD.filter(h=>ON||!["speed","way"].includes(h[0])).map(([k,t])=>`<th data-s="${k}" tabindex="0">${k==="close"?`Within ${S.close} m`:t}${sort[0]===k?sort[1]>0?" ▲":" ▼":""}</th>`).join("");
+  $("p-body").innerHTML=l.map(r=>`<tr tabindex="0" data-i="${r.id}"${r.gone?' class="gone"':""}><td><b>#${r.id}</b>${r.gone?" left out":ask.has(r.id)?' <span style="color:var(--pink)">to check</span>':""}</td><td>${at(r.from)}</td><td>${at(r.to)}</td><td>${num(r.moved)} m</td>${ON?`<td>${r.speed===null?"-":`${num(r.speed)} m/s`}</td><td>${r.way?`${ARROW[r.way]} ${r.way}`:"standing"}</td>`:""}<td>${r.near===null?"-":`${num(r.near)} m`}</td><td>${r.close.toFixed(1)} s</td><td>${num(r.dense)}</td></tr>`).join("");
+  $("p-note").textContent=`Everybody followed for ${DATA.min_seconds} s or more. A number only helps to find somebody in the picture: who is lost and found again gets a new one, so this is not a count of different people.`; }
+for(const k of ["q","f-near"]) $(k).oninput=peoplePage; for(const k of ["f-way","f-show"]) $(k).onchange=peoplePage;
+$("p-head").onclick=e=>{ const k=e.target.closest("[data-s]")?.dataset.s; if(k){ sort=[k,sort[0]===k?-sort[1]:1]; peoplePage(); } };
+const openRow=e=>{ const r=e.target.closest("[data-i]"); if(!r) return; const id=+r.dataset.i, q=rec.get(id); go("floor"); seek(Math.round((q.from+q.to)/2)); choose(id); }; $("p-body").onclick=openRow; $("p-body").onkeydown=e=>{ if(e.key==="Enter") openRow(e); };
+$("csv-people").onclick=()=>saveCsv("people.csv",[["number","from_s","to_s","walked_m","speed_ms","direction","closest_m","seconds_close","people_per_m2_around","left_out"],...people.map(r=>[r.id,(r.from/FPS).toFixed(2),(r.to/FPS).toFixed(2),num(r.moved),r.speed===null?"":num(r.speed),r.way||"",r.near===null?"":num(r.near),r.close.toFixed(2),num(r.dense,3),r.gone?"yes":""])]);
+
+/* ---- report ---- */
+function reportPage(){ const t=totals(), f=(v,l)=>`<div><b>${v}</b><span>${l}</span></div>`, head=l=>`<thead><tr>${l.map(x=>`<th>${x}</th>`).join("")}</tr></thead>`, gone=Object.keys(S.out).length;
+  $("facts").innerHTML=f(t.mean.toFixed(1),`people on the plan on average, at most ${t.peak}`)+f(num(t.density),`per m² on average, whole plan`)+f(t.dense?num(t.dense.peak):"-",t.dense?`per m² at the densest spot, at ${at(t.dense.f)}`:"densest spot")+f(`${(100*t.close).toFixed(0)} %`,`of them within ${S.close} m of somebody`)+f(t.spacing===null?"-":`${num(t.spacing)} m`,"to the nearest person, median")+(ON?f(t.speed===null?"-":num(t.speed),`m/s, median of ${t.walking} walkers`):"");
+  $("r-body").innerHTML=`<div class="wrap"><table>${head(["Place","Size","People on average","Per m² on average","Most people per m²","At"])}<tbody>${places.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${p.full.toFixed(0)} m²</td>${p.seen?`<td>${p.mean.toFixed(1)}</td><td>${num(p.density)}</td><td>${num(p.most.d)} (${one(p.most.n,"person","people")})</td><td>${at(p.most.f)}</td>`:'<td colspan="4" class="muted">not enough of it in view</td>'}</tr>`).join("")||'<tr><td colspan="6" class="muted">No place is drawn.</td></tr>'}</tbody></table></div>
+  <div class="wrap"><table>${head([`Over ${S.limit} per m²`,"To","For","At most","At","Where"])}<tbody>${moments.map((m,i)=>`<tr data-i="${i}" tabindex="0"><td><b>${at(m.a)}</b></td><td>${at(m.b)}</td><td>${((m.b-m.a+1)/FPS).toFixed(1)} s</td><td>${num(m.top.peak)} per m²</td><td>${at(m.top.f)}</td><td>${esc(m.place)}</td></tr>`).join("")||'<tr><td colspan="6" class="muted">Never.</td></tr>'}</tbody></table></div>
+  ${ON&&t.ways.length?`<div class="wrap"><table>${head(["Direction on the plan","Walkers","Share","Median speed"])}<tbody>${t.ways.map(q=>`<tr><td><b>${ARROW[q.w]} ${q.w}</b></td><td>${q.l.length}</td><td>${(100*q.l.length/t.walking).toFixed(0)} %</td><td>${num(median(q.l))} m/s</td></tr>`).join("")}</tbody></table></div>`:""}
+  <p class="cap">This is ${(N/FPS).toFixed(1)} seconds of one camera, not a day: it says nothing about other times. ${DATA.distance_error?`Distances and speeds can be off by ${(100*DATA.distance_error).toFixed(0)} %, people per m² by ${(100*DATA.density_error).toFixed(0)} %.`:"Nobody has measured how far off the scale of this camera is."}${gone?` ${one(gone,"number is","numbers are")} left out by hand.`:""}</p>
+  <div class="row"><button id="csv-frames">Save the curves as CSV</button><button id="csv-places">Save places and moments as CSV</button></div>`;
+  $("r-body").querySelectorAll("[data-i]").forEach(r=>r.onclick=()=>{ go("floor"); seek(moments[+r.dataset.i].top.f); });
+  $("csv-frames").onclick=()=>saveCsv("curves.csv",[["time_s","people","per_m2","densest_per_m2","within_close","median_nearest_m","median_speed_ms",...places.map(p=>`${p.name}: people`),...places.map(p=>`${p.name}: per m2`)],...frames.map(q=>[(q.f/FPS).toFixed(2),q.n,num(q.mean,3),num(q.peak,3),q.close,q.spacing===null?"":num(q.spacing),q.speed===null?"":num(q.speed),...places.map(p=>p.rows[q.f].n??""),...places.map(p=>p.rows[q.f].d===null?"":num(p.rows[q.f].d,3))])]);
+  $("csv-places").onclick=()=>saveCsv("places.csv",[["what","name","from_s","to_s","size_m2","people_mean","per_m2_mean","per_m2_most","most_at_s"],...places.map(p=>["place",p.name,"","",p.full.toFixed(1),p.seen?p.mean.toFixed(1):"",num(p.density,3),p.most?num(p.most.d,3):"",p.most?(p.most.f/FPS).toFixed(2):""]),...moments.map(m=>[`over ${S.limit} per m2`,m.place,(m.a/FPS).toFixed(2),(m.b/FPS).toFixed(2),"","","",num(m.top.peak,3),(m.top.f/FPS).toFixed(2)])]); }
+
+/* ---- shell ---- */
+function refresh(again){ if(again) count(); heatOf=""; const n=checks().length; $("checks").innerHTML=`${n?"<i></i>":""}To check <b>${n}</b>`; if(page==="floor"){ P.strip(); panel(); P.draw(); } else page==="people"?peoplePage():reportPage(); }
+const go=pages(["floor","people","report"],id=>{ page=id; scrollTo(0,0); $("bar").hidden=id!=="floor"; if(id!=="floor"){ setMode(""); P.video.pause(); } refresh(); });
+$("checks").onclick=()=>{ go("floor"); const l=checks(), i=l.findIndex(c=>c.a===sel), c=l[(i+1)%Math.max(1,l.length)]; if(c){ seek(c.f); choose(c.a); } };
+addEventListener("keydown",e=>{ if(e.key!=="Escape"||page!=="floor"||/INPUT/.test(e.target.tagName)) return; mode?setMode(""):choose(null); }); addEventListener("resize",()=>{ if(page==="floor") charts(); });
+document.title=$("name").textContent=DATA.title||"Crowd plan";
+if(N) count(); refresh(); P.start();
+</script>
+</body>
+</html>
