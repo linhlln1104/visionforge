@@ -1,5 +1,6 @@
 """Basketball shots: rim units, the shot rules and the rim tracker without a model, then an
-end-to-end run with a fake model on a small synthetic video (one made shot, one miss)."""
+end-to-end run with a fake model on a small synthetic video (one made shot, one miss), and the
+shot log (``logbook_page.py``) made from it."""
 
 from __future__ import annotations
 
@@ -14,12 +15,14 @@ import supervision as sv
 from conftest import PROJECTS_DIR, load_project_module
 
 from core.config import ModelConfig, load_config
+from core.logbook import LogbookPage
 from core.models import Segmenter, register_backend
 from core.runner import run_pipeline
 from core.video import VideoWriter, video_info
 
 logic = load_project_module("basketball-shots")
 motion = load_project_module("basketball-shots", "motion")
+log = load_project_module("basketball-shots", "logbook_page")
 
 RULES = logic.ShotRules(near=0.75, approach=1.5, from_above=0.25, bounce=0.25, band=0.12,
                         max_gap=30, interpolate_gap=8, below=1.2, decide=45, flight=48,
@@ -377,3 +380,184 @@ def test_default_config_loads():
     assert len(config.rims) == 4 and config.rims[0].at_s == 0.0
     rules = config.shots.rules(29.97)
     assert rules.decide == 45 and rules.max_gap == 30
+    assert config.page is not None and "pexels.com/license" in config.page.note
+    own = log.for_own_video(config.page)
+    assert own.note == "" and own.title == config.page.title and config.page.note
+    assert log.for_own_video(None) is None
+
+
+# -- the shot log --------------------------------------------------------------------------------
+
+
+def page_data(path: Path) -> dict:
+    text = path.read_text(encoding="utf-8")
+    line = next(line for line in text.splitlines() if '"clips"' in line and '"key"' in line)
+    return json.JSONDecoder().raw_decode(line[line.index("{"):])[0]
+
+
+def only(points: list):
+    (shot,) = logic.find_shots(points, RULES)
+    return shot
+
+
+def test_a_clear_shot_has_no_doubt_and_a_plain_reason():
+    made, missed = only(shot_at(0.5)), only(shot_at(1.9))
+    assert log.why(made) == "It came down inside the rim"
+    assert log.why(missed) == "It came down beside the rim"
+    assert log.doubt(made, RULES, 30) == log.doubt(missed, RULES, 30) == ""
+    assert log.place(made) == "0.50 rim widths inside"
+    assert log.place(missed) == "0.90 rim widths right of it"
+    assert log.hidden_frames(made, RULES) == 0
+
+
+def test_an_unclear_shot_waits_to_be_checked_with_the_reason():
+    edge = only(shot_at(0.05))
+    assert edge.result == logic.UNCLEAR
+    assert log.doubt(edge, RULES, 30) == "It came down on the edge of the rim"
+    lost = only(flight(0, 30, (-6.0, 4.0), (0.5, 0.0), 4.0)[:-2])
+    assert lost.result == logic.UNCLEAR and lost.cross_u is None
+    assert log.doubt(lost, RULES, 30) == "It was lost above the rim"
+    assert log.place(lost) == "not seen" and log.moment(lost) == lost.points[-1].frame
+
+
+def test_a_ball_close_to_the_edge_is_doubtful_on_both_sides():
+    for u, result in ((-0.2, logic.MISSED), (0.2, logic.MADE), (0.8, logic.MADE)):
+        shot = only(shot_at(u))
+        assert shot.result == result
+        assert log.doubt(shot, RULES, 30) == "It came down close to the edge of the rim"
+
+
+def test_a_hidden_ball_is_doubtful_only_when_the_two_looks_disagree():
+    above = flight(0, 30, (-6.0, 4.0), (0.5, 0.0), 4.0)[:-3]
+    inside = only([*above, obs(42, 0.5, 0.9), obs(43, 0.5, 1.0)])
+    assert inside.result == logic.MADE and log.hidden_frames(inside, RULES) == 15
+    assert log.doubt(inside, RULES, 30) == ""
+    # Last seen right of the rim, then under the net: made, but it may have passed beside it.
+    beside = [obs(t, 1.6, -3.0 + 0.3 * t) for t in range(8)]
+    doubtful = only([*beside, obs(19, 0.6, 0.9), obs(20, 0.6, 1.0)])
+    assert doubtful.result == logic.MADE
+    assert log.doubt(doubtful, RULES, 30) == \
+        "Not seen for 0.4 s at the rim, it may have passed beside it"
+    # The other way round: last seen over the rim, then beside it.
+    over = [obs(t, 0.5, -2.5 + 0.3 * t) for t in range(8)]
+    out = only([*over, obs(19, 1.6, 1.0), obs(20, 1.7, 1.1)])
+    assert out.result == logic.MISSED
+    assert log.doubt(out, RULES, 30) == "Not seen for 0.4 s at the rim, it may have gone in"
+
+
+def test_after_a_bounce_a_make_is_doubtful_and_a_clear_miss_is_not():
+    down = [obs(t, 0.5, -2.0 + 0.3 * t) for t in range(7)]
+    up = [obs(7 + t, 0.5, -0.2 - 0.3 * t) for t in range(4)]
+    again = [obs(11 + t, 0.5, -0.8 + 0.3 * t) for t in range(5)]
+    made = only([*down, *up, *again])
+    assert made.result == logic.MADE and "bounce" in made.reason
+    assert log.doubt(made, RULES, 30) == "It bounced before it went in"
+    away = [obs(7 + t, 0.5 + 0.4 * t, -0.2 - 0.3 * t) for t in range(5)]
+    fall = [obs(12 + t, 2.5 + 0.2 * t, -1.1 + 0.4 * t) for t in range(5)]
+    missed = only([*down, *away, *fall])
+    assert missed.result == logic.MISSED and missed.cross_u > 2
+    assert log.doubt(missed, RULES, 30) == ""
+    assert log.why(missed) == "It bounced, then came down beside the rim"
+    gone = only([*down, *away])
+    assert gone.result == logic.MISSED and gone.cross_u is None
+    assert log.doubt(gone, RULES, 30) == "It bounced off and was not seen coming down"
+
+
+def test_a_single_sighting_under_the_rim_is_doubtful():
+    points = flight(0, 30, (-6.0, 4.0), (0.5, 0.0), 4.0)[:-1]
+    shot = only([*points, obs(33, 0.5, 0.6, on_path=False)])
+    assert shot.result == logic.MADE
+    assert log.doubt(shot, RULES, 30) == "Decided on a single sighting of the ball near the rim"
+
+
+def test_records_are_grouped_by_scene_and_never_timed_across_a_cut():
+    first, second = logic.find_shots(shot_at(0.5) + shot_at(1.9, 100), RULES, scene=0)
+    (third,) = logic.find_shots(shot_at(0.5, 200), RULES, scene=1)
+    third.number = 3
+    records = log.entries([first, second, third], RULES, 10.0, scenes=True, pictures={})
+    assert [r.group for r in records] == ["Scene 1", "Scene 1", "Scene 2"]
+    since = [r.facts.get("Since the shot before") for r in records]
+    assert since == [None, "10.0 s", None]
+    assert all(r.start <= r.at <= r.end for r in records)
+    assert not any("player" in key.lower() for r in records for key in r.facts)
+    alone = log.entries([first], RULES, 10.0, scenes=False, pictures={})
+    assert alone[0].group == ""
+
+
+def test_the_height_curve_breaks_where_the_ball_was_not_seen():
+    curve = log.height_curve([obs(0, 0.5, -1.0), obs(3, 0.5, 2.0), obs(20, 0.5, 0.5)], 10.0, 6)
+    assert curve.points == [(0.0, 1.0), (0.3, -2.0), (0.4, None), (2.0, -0.5)]
+
+
+def test_the_close_up_keeps_the_rim_and_a_far_miss_in_the_picture():
+    rim = np.array([[600.0, 100.0], [680.0, 100.0]])
+    for u in (None, 0.5, 5.3, -4.0):
+        x0, y0, x1, y1 = log.close_up_box(rim, u, 1280, 720)
+        assert 0 <= x0 < 600 and 680 < x1 <= 1280 and 0 <= y0 < 100 < y1 <= 720
+        assert (x1 - x0) / (y1 - y0) == pytest.approx(16 / 9)
+        assert u is None or x0 < 600 + 80 * u < x1
+
+
+@pytest.mark.parametrize("second_pass", [True, False])
+def test_the_run_writes_the_shot_log(tmp_path: Path, second_pass: bool):
+    project = load_project_module("basketball-shots", "pipeline")
+    config = make_config(project, tmp_path, page=LogbookPage(title="Shot log", note="A test."),
+                         render={"second_pass": second_pass})
+    write_video(config.source)
+    result = run_pipeline(project.BasketballShotsPipeline(config), config.source,
+                          config.output_dir)
+    path = result.extras["logbook"]
+    assert path.name == "shots_logbook.html"
+    data = page_data(path)
+    assert data["title"] == "Shot log" and data["note"] == "A test."
+    assert data["length"] == pytest.approx(FRAMES / FPS, abs=0.01)
+    made, missed = data["entries"]
+    assert [made["result"], missed["result"]] == ["made", "missed"]
+    assert made["start"] == pytest.approx(result.summary["shots"][0]["release_s"], abs=0.01)
+    assert made["end"] == pytest.approx(result.summary["shots"][0]["decided_s"], abs=0.01)
+    assert made["clip"] == 0 and data["clips"][0]["src"] == ""  # the video is in the page
+    assert [name for name, _ in made["pictures"]] == ["At the rim", "Release", "Whole flight"]
+    assert data["group"] == "" and made["group"] == ""  # one scene: nothing to group by
+    assert {r["name"]: r["good"] for r in data["results"]} == {
+        "made": True, "missed": False, "unclear": None}
+    assert [t["how"] for t in data["totals"]].count("streak") == 1
+    assert len(data["charts"]) == 1 and data["spans"] == []
+
+
+def test_a_recording_without_shots_gives_an_empty_log(tmp_path: Path):
+    project = load_project_module("basketball-shots", "pipeline")
+    config = make_config(project, tmp_path, page=LogbookPage())
+    config = config.model_copy(update={"rims": []})
+    write_video(config.source)
+    result = run_pipeline(project.BasketballShotsPipeline(config), config.source,
+                          config.output_dir)
+    data = page_data(result.extras["logbook"])
+    assert data["entries"] == [] and data["charts"] == []
+    assert [span["label"] for span in data["spans"]] == ["No rim drawn"]
+
+
+def test_time_before_the_rim_is_drawn_is_shaded(tmp_path: Path):
+    project = load_project_module("basketball-shots", "pipeline")
+    config = make_config(project, tmp_path, page=LogbookPage())
+    config = config.model_copy(update={"rims": [config.rims[0].model_copy(update={"at_s": 2.0})]})
+    write_video(config.source)
+    result = run_pipeline(project.BasketballShotsPipeline(config), config.source,
+                          config.output_dir)
+    data = page_data(result.extras["logbook"])
+    assert [(span["start"], span["end"]) for span in data["spans"]] == [(0.0, 2.0)]
+    assert [entry["result"] for entry in data["entries"]] == ["missed"]
+
+
+def test_no_page_section_no_shot_log(tmp_path: Path):
+    project = load_project_module("basketball-shots", "pipeline")
+    config = make_config(project, tmp_path)
+    write_video(config.source)
+    result = run_pipeline(project.BasketballShotsPipeline(config), config.source,
+                          config.output_dir, max_frames=5)
+    assert "logbook" not in result.extras
+    assert not list(config.output_dir.glob("*_logbook.html"))
+
+
+def test_whole_percentage_rounds_halves_up_like_the_page():
+    assert logic.whole_percentage(5, 3) == 63 and logic.whole_percentage(2, 1) == 67
+    assert logic.whole_percentage(0, 0) is None

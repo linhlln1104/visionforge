@@ -7,46 +7,70 @@ how it ended, needs the frames after it reached the rim as well as before, so th
 runs once the video is done (``table``/``summary``, all of it in the model-free
 ``logic.py``). ``finish`` then draws the annotated video a second time from the frames kept
 in memory as JPEG, now with the running score, and writes the shots table, a per-frame table
-and the shot chart.
+and the shot chart. With a ``page:`` section it also writes the shot log (``logbook_page.py``),
+with a ``practice:`` section the page of a whole shooting practice (``practice_page.py``).
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from itertools import groupby
 from pathlib import Path
 
 import cv2
 import numpy as np
+from court import Court, CourtConfig
+from logbook_page import (
+    close_up,
+    draw_flight,
+    entries,
+    height_curve,
+    moment,
+    write_page,
+)
 from logic import (
     MADE,
     MISSED,
     UNCLEAR,
     BallPoint,
     Candidate,
+    NetLook,
+    NetRules,
     Observation,
     Shot,
     ShotRules,
+    at_the_rim,
     choose_ball,
     find_shots,
+    fits_hands,
     from_rim_units,
     in_foot_zone,
+    join_attempts,
     link_tracklets,
     nearest_person,
+    net_change,
     percentage,
     rim_units,
     score_at,
+    settle,
     static_candidates,
+    trace_back,
+    whole_percentage,
 )
 from motion import CameraMotion, RimTracker, apply_h
+from practice_page import SHOT_COLUMNS as PRACTICE_COLUMNS
+from practice_page import PracticePage, PracticeRecorder, doubts, floor_place
 from pydantic import Field, model_validator
+from rim_watch import RimWatch, Spot
 
 from core.annotate import BLACK, WHITE, draw_panel, draw_tag, text_scale
 from core.config import Point2, ProjectConfig, StrictModel, Units, scale_points
+from core.logbook import LogbookPage, photo
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
 from core.tracking import Tracker
-from core.video import VideoInfo, VideoWriter
+from core.video import VideoInfo, VideoWriter, read_frame
 
 REFERENCE_HEIGHT = 720
 """Pixel settings are given for a 720-pixel-high frame and scaled with the frame height."""
@@ -56,6 +80,8 @@ RIM_BGR = (0, 215, 255)
 PERSON_BGR = (90, 90, 90)
 BALL_BGR = (0, 255, 255)
 SHOOTER_BGR = (255, 160, 0)
+FEET_S = 0.35
+"""A shooter is in the air for less than this before the ball leaves the hands."""
 SHOT_COLUMNS = ["shot", "scene", "time_s", "result", "reason", "cross_u", "decided_s",
                 "release_s", "release_x", "release_y", "shooter"]
 
@@ -71,13 +97,21 @@ class BallConfig(StrictModel):
     static_radius_px: float = Field(6.0, gt=0)
     static_frames: int = Field(12, ge=2)
     """A candidate whose reference spot holds candidates on this many frames is static."""
+    static_window_s: float = Field(5.0, gt=0)
+    """... counted over this long before and after it."""
 
 
 class PlayerConfig(StrictModel):
     class_name: str = "person"
+    trace_back_s: float = Field(0.0, ge=0)
+    """A ball that is first seen in the air is followed back along its curve for this long, to
+    the hands it came from. For a camera that stands still; 0 turns it off."""
     confidence: float = Field(0.3, ge=0, le=1)
     reach: float = Field(0.5, ge=0)
     """The shooter is the person nearest the release, within this x their box height."""
+    ball_share: tuple[float, float] = (0.07, 0.25)
+    """... and the ball is between these shares of that height: not somebody who stands in
+    front of the camera while another one shoots behind them."""
 
 
 class CameraConfig(StrictModel):
@@ -126,6 +160,20 @@ class RimConfig(StrictModel):
         return scale_points([self.start, self.end], self.units, width, height)
 
 
+class RimWatchConfig(StrictModel):
+    """A close look at the rim without the model (``rim_watch.py``), for a camera that stands
+    still: when it moves, the background behind the net moves too."""
+
+    net: bool = False
+    """Let the net decide between made and missed when it can be seen."""
+    net_moved: float = Field(0.2, gt=0)
+    """The net has moved when it changed by this share of its own contrast."""
+    ball: bool = False
+    """Fill the gaps of the detector with moving spots of the ball's size."""
+    difference: float = Field(22.0, gt=0)
+    """Grey levels (0-255) by which such a spot differs from the last two seconds."""
+
+
 class LinkingConfig(StrictModel):
     """How detections are linked into a ball path (``logic.link_tracklets``)."""
 
@@ -146,6 +194,11 @@ class ShotConfig(StrictModel):
     from_above: float = Field(0.25, ge=0)
     bounce: float = Field(0.25, gt=0)
     unclear_band: float = Field(0.12, ge=0, lt=0.5)
+    again_s: float = Field(0.6, ge=0)
+    """The ball coming down again this soon after a decision is still the same shot."""
+    largest_ball: float = Field(1.0, gt=0)
+    """A ball at the rim is about half as wide as the rim. One that looks larger than this is
+    close to the camera, not at the rim."""
     max_gap_s: float = Field(1.0, gt=0)
     interpolate_gap_s: float = Field(0.27, ge=0)
     below: float = Field(1.2, gt=0)
@@ -153,6 +206,8 @@ class ShotConfig(StrictModel):
     flight_s: float = Field(1.6, gt=0)
     release_gap_s: float = Field(0.3, gt=0)
     min_rise: float = Field(1.0, ge=0)
+    fastest: float = Field(75.0, gt=0)
+    """Rim widths per second; on the way back to the release a faster step is another ball."""
 
     def rules(self, fps: float) -> ShotRules:
         def frames(seconds: float) -> int:
@@ -163,7 +218,8 @@ class ShotConfig(StrictModel):
             bounce=self.bounce, band=self.unclear_band, max_gap=frames(self.max_gap_s),
             interpolate_gap=frames(self.interpolate_gap_s), below=self.below,
             decide=frames(self.decide_s), flight=frames(self.flight_s),
-            release_gap=frames(self.release_gap_s), min_rise=self.min_rise)
+            release_gap=frames(self.release_gap_s), min_rise=self.min_rise,
+            fastest=self.fastest / fps)
 
 
 class RenderConfig(StrictModel):
@@ -182,9 +238,22 @@ class BasketballShotsConfig(ProjectConfig):
     camera: CameraConfig = Field(default_factory=CameraConfig)
     rim_tracking: RimTrackingConfig = Field(default_factory=RimTrackingConfig)
     rims: list[RimConfig] = Field(default_factory=list)
+    rim_watch: RimWatchConfig = Field(default_factory=RimWatchConfig)
     linking: LinkingConfig = Field(default_factory=LinkingConfig)
     shots: ShotConfig = Field(default_factory=ShotConfig)
     render: RenderConfig = Field(default_factory=RenderConfig)
+    page: LogbookPage | None = None
+    """Also write the shot log, ``<stem>_logbook.html`` (``logbook_page.py``)."""
+    court: CourtConfig | None = None
+    """The floor of a camera that stands still: shots get a place in metres (``court.py``)."""
+    practice: PracticePage | None = None
+    """Also write the shooting practice, ``<stem>_practice.html`` (``practice_page.py``)."""
+
+    @model_validator(mode="after")
+    def _still(self) -> BasketballShotsConfig:
+        if self.court is not None and self.rim_tracking.follow:
+            raise ValueError("court: needs a camera that stands still (rim_tracking.follow: false)")
+        return self
 
 
 @dataclass
@@ -197,6 +266,7 @@ class FrameRecord:
     candidates: list[Candidate]
     rim: np.ndarray | None
     feet: int = 0
+    net: NetLook | None = None
 
 
 @dataclass
@@ -242,11 +312,16 @@ class BasketballShotsPipeline:
         self.rim_starts = [(max(0, math.ceil(r.at_s * info.fps - 0.5)),
                             r.to_pixels(info.width, info.height)) for r in rims]
         self.next_rim = 0
+        self.watch = RimWatch(info.fps, difference=self.config.rim_watch.difference)
         self.records: list[FrameRecord] = []
         self.jpegs: list[bytes] = []
         self.buffer_full = False
         self.scene_frames: dict[int, np.ndarray] = {}
         self._analysis: Analysis | None = None
+        self.court = None if self.config.court is None else \
+            Court(self.config.court, info.width, info.height)
+        self.practice = None if self.config.practice is None else \
+            PracticeRecorder(self.config.practice, info)
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
         detections = self.segmenter.predict(frame)
@@ -269,6 +344,7 @@ class BasketballShotsPipeline:
             self.tracker = Tracker(self.info.fps, self.config.tracker)
             self.id_offset = self.max_id
             self.rim_tracker.stop()
+            self.watch.forget()
         tracked = self.tracker.update(people)
         ids = [int(t) + self.id_offset for t in tracked.tracker_id] if len(tracked) else []
         self.max_id = max([self.max_id, *ids])
@@ -288,11 +364,20 @@ class BasketballShotsPipeline:
                                  & (boxes[:, 1] <= cy) & (cy <= boxes[:, 3])))
             candidates.append(Candidate(index, float(cx), float(cy), float(rx), float(ry),
                                         float(conf), float(max(x2 - x1, y2 - y1)), inside))
+        net, spots = self._look_at_rim(frame, rim, ball.xyxy if len(ball) else [], boxes)
+        for spot in spots:
+            if any(math.hypot(c.x - spot.x, c.y - spot.y) < spot.size for c in candidates):
+                continue  # the detector has it
+            rx, ry = apply_h(to_ref, [[spot.x, spot.y]])[0]
+            candidates.append(Candidate(index, spot.x, spot.y, float(rx), float(ry),
+                                        self.config.ball.confidence, spot.size, seen=False))
         self.records.append(FrameRecord(
             index, scene, to_ref, tracked.xyxy.copy() if len(tracked) else np.empty((0, 4)),
-            ids, candidates, rim, feet))
+            ids, candidates, rim, feet, net))
         self._analysis = None
         self._keep(frame)
+        if self.practice is not None:
+            self.practice.add(frame, index, rim)
         return self._draw_first_pass(frame, index, tracked.xyxy if len(tracked) else
                                      np.empty((0, 4)), ids, candidates, rim)
 
@@ -308,6 +393,15 @@ class BasketballShotsPipeline:
         if not self.config.rim_tracking.follow:
             return self.rim_tracker.rim
         return self.rim_tracker.update(frame, boxes).rim
+
+    def _look_at_rim(self, frame: np.ndarray, rim: np.ndarray | None, balls: np.ndarray,
+                     people: np.ndarray) -> tuple[NetLook | None, list[Spot]]:
+        cfg = self.config.rim_watch
+        if rim is None:
+            return None, []
+        covering = np.vstack([np.reshape(balls, (-1, 4)), np.reshape(people, (-1, 4))])
+        return (self.watch.net(frame, rim, covering) if cfg.net else None,
+                self.watch.balls(frame, rim, people) if cfg.ball else [])
 
     def table(self) -> list[dict]:
         """One row per scene, and the total."""
@@ -371,16 +465,98 @@ class BasketballShotsPipeline:
         if rows:
             write_table(path, rows)
         else:  # no shots: the header alone
-            path.write_text(",".join(SHOT_COLUMNS) + "\n", encoding="utf-8", newline="\n")
+            columns = [*SHOT_COLUMNS, *(PRACTICE_COLUMNS if self.practice is not None else ())]
+            path.write_text(",".join(columns) + "\n", encoding="utf-8", newline="\n")
         extras = {"shots": path}
         extras["frames"] = write_table(output_dir / f"{stem}_frames.csv", self.frame_rows())
         chart = output_dir / f"{stem}_chart.png"
         if not cv2.imwrite(str(chart), self.render_chart()):
             raise OSError(f"Could not write {chart}")
         extras["chart"] = chart
+        video = output_dir / f"{stem}_annotated.mp4"
+        # The kept frames are let go once the video is drawn: the pictures come first.
+        pictures = {} if self.config.page is None else self.shot_pictures(video)
         if self._second_pass_possible():
-            self.render_video(output_dir / f"{stem}_annotated.mp4")
+            self.render_video(video)
+        if self.config.page is not None:
+            extras["logbook"] = self._logbook(output_dir / f"{stem}_logbook.html", video, pictures)
+        if self.practice is not None:
+            written = self.practice.finish(output_dir / f"{stem}_practice.html",
+                                           self.practice_data())
+            extras["practice"] = written["page"]
+            if "video" in written:
+                extras["practice video"] = written["video"]
         return extras
+
+    # -- the shooting practice ---------------------------------------------------------------
+
+    def _net_rules(self) -> NetRules:
+        """The net at rest for half a second before the ball; then what it does after it."""
+        return NetRules(self.config.rim_watch.net_moved, *map(self._frames, (0.5, 0.13, 0.8)))
+
+    def _people(self) -> dict[int, dict[int, np.ndarray]]:
+        return {r.frame: dict(zip(r.ids, r.people, strict=True)) for r in self.records}
+
+    def practice_data(self) -> dict:
+        nets = {r.frame: r.net for r in self.records if r.net is not None}
+        rim = next((r.rim for r in self.records if r.rim is not None), None)
+        return self.practice.page_data(
+            self.analysis().shots, self.court, self.config.shots.rules(self.info.fps),
+            self._net_rules(), nets, self._people(), rim, self.records[-1].frame + 1,
+            self._frames(FEET_S))
+
+    # -- the shot log --------------------------------------------------------------------
+
+    def shot_pictures(self, video: Path) -> dict[int, list[tuple[str, bytes]]]:
+        """Per shot number: the rim close up as the ball meets its height, the release (when it
+        was seen) and the whole flight. From the kept frames, or else from the first-pass
+        ``video``."""
+        kept = self._second_pass_possible()
+        if not kept and not video.is_file():
+            return {}
+        rules = self.config.shots.rules(self.info.fps)
+
+        def look(frame: int, scene: int) -> tuple[np.ndarray, FrameRecord]:
+            place, record = min(  # the nearest one: a live source skips frames
+                ((k, r) for k, r in enumerate(self.records)
+                 if r.scene == scene and r.rim is not None),
+                key=lambda item: abs(item[1].frame - frame))
+            image = cv2.imdecode(np.frombuffer(self.jpegs[place], np.uint8),
+                                 cv2.IMREAD_COLOR) if kept else read_frame(video, record.frame)
+            return image, record
+
+        pictures = {}
+        for shot in self.analysis().shots:
+            colour = RESULT_BGR[shot.result]
+            image, record = look(moment(shot), shot.scene)
+            mine = [("At the rim" if shot.cross_u is not None else "Nearest to the rim",
+                     photo(close_up(image, record.rim, shot, colour, rules)))]
+            if shot.release is not None:
+                image, record = look(shot.release.frame, shot.scene)
+                for box, player in zip(record.people, record.ids, strict=True):
+                    if player == shot.shooter:
+                        cv2.rectangle(image, tuple(int(v) for v in box[:2]),
+                                      tuple(int(v) for v in box[2:]), SHOOTER_BGR, 3, cv2.LINE_AA)
+                draw_flight(image, record.rim, shot, RIM_BGR, rules, until=shot.release.frame)
+                mine.append(("Release", photo(image)))
+            image, record = look(shot.decided, shot.scene)
+            draw_flight(image, record.rim, shot, colour, rules)
+            mine.append(("Whole flight", photo(image)))
+            pictures[shot.number] = mine
+        return pictures
+
+    def _logbook(self, out: Path, video: Path,
+                 pictures: dict[int, list[tuple[str, bytes]]]) -> Path:
+        analysis, fps = self.analysis(), self.info.fps
+        records = entries(analysis.shots, self.config.shots.rules(fps), fps,
+                          scenes=len({r.scene for r in self.records}) > 1, pictures=pictures)
+        curve = height_curve(list(analysis.observations.values()), fps,
+                             self._frames(self.config.linking.max_gap_s))
+        runs = [list(run) for missing, run in groupby(self.records, lambda r: r.rim is None)
+                if missing]
+        no_rim = [(run[0].frame / fps, (run[-1].frame + 1) / fps) for run in runs]
+        seconds = (self.records[-1].frame + 1) / fps
+        return write_page(out, self.config.page, video, seconds, records, curve, no_rim)
 
     # -- analysis ------------------------------------------------------------------------
 
@@ -396,6 +572,7 @@ class BasketballShotsPipeline:
         cfg, link = self.config, self.config.linking
         px = self.px
         rules = cfg.shots.rules(self.info.fps)
+        net_rules = self._net_rules()
         ball: dict[int, BallPoint] = {}
         observations: dict[int, Observation] = {}
         shots: list[Shot] = []
@@ -406,10 +583,12 @@ class BasketballShotsPipeline:
             records = [r for r in self.records if r.scene == scene]
             flat = [c for r in records for c in r.candidates]
             static = static_candidates(flat, cfg.ball.static_radius_px * px,
-                                       cfg.ball.static_frames)
+                                       cfg.ball.static_frames,
+                                       self._frames(cfg.ball.static_window_s))
             static_total += int(static.sum())
             kept = {id(c) for c, s in zip(flat, static, strict=True) if not s}
-            per_frame = [[c for c in r.candidates if id(c) in kept] for r in records]
+            per_frame = [[c for c in r.candidates if id(c) in kept
+                          and not self._in_front(c, r.rim, rules)] for r in records]
             tracklets = link_tracklets(per_frame, max_gap=self._frames(link.max_gap_s),
                                        gate_px=link.gate_px * px, gate_speed=link.gate_speed,
                                        start_gate=link.start_gate_px * px)
@@ -424,24 +603,34 @@ class BasketballShotsPipeline:
             for record, mine in zip(records, per_frame, strict=True):
                 if record.rim is None:
                     continue
+                width = float(np.hypot(*(record.rim[1] - record.rim[0])))
                 point = chosen.get(record.frame)
                 if point is not None:
                     u, v = rim_units(point.x, point.y, record.rim)
                     points.append(Observation(record.frame, point.x, point.y, u, v, True,
-                                              inside_box(point.x, point.y, record.people)))
+                                              inside_box(point.x, point.y, record.people),
+                                              point.seen, point.size / width))
                     continue
                 near = []  # loose detections close to the rim: the ball in and under the net
                 for c in mine:
                     u, v = rim_units(c.x, c.y, record.rim)
                     if (not c.in_person and -rules.near - 0.5 <= u <= 1.5 + rules.near
                             and -rules.approach <= v <= rules.below):
-                        near.append((c.conf, Observation(record.frame, c.x, c.y, u, v, False)))
+                        near.append((c.conf, Observation(record.frame, c.x, c.y, u, v, False,
+                                                         seen=c.seen,
+                                                         size=c.size / width)))
                 if near:
                     points.append(max(near, key=lambda item: item[0])[1])
                     loose += 1
             observations.update({p.frame: p for p in points})
             found = find_shots(points, rules, scene)
             by_frame = {r.frame: r for r in records}
+            nets = {r.frame: r.net for r in records if r.net is not None}
+            for shot in found:
+                passed = shot.decided if shot.cross_frame is None else shot.cross_frame
+                settle(shot, net_change(nets, shot.arrival, passed, net_rules), net_rules)
+            found = [shot for shot in found if at_the_rim(shot, cfg.shots.largest_ball)]
+            found = join_attempts(found, self._frames(cfg.shots.again_s))
             for shot in found:
                 self._attach(shot, by_frame)
             shots.extend(found)
@@ -450,18 +639,48 @@ class BasketballShotsPipeline:
         shot_of = {p.frame: s.number for s in shots for p in s.points}
         return Analysis(ball, observations, shots, static_total, raw, loose, shot_of)
 
+    def _in_front(self, c: Candidate, rim: np.ndarray | None, rules: ShotRules) -> bool:
+        """A ball that crosses the rim's place in the picture but is far too large to be there."""
+        if rim is None or c.size <= self.config.shots.largest_ball * np.hypot(*(rim[1] - rim[0])):
+            return False
+        u, v = rim_units(c.x, c.y, rim)
+        return -rules.near <= u <= 1 + rules.near and -rules.approach <= v <= rules.below
+
     def _attach(self, shot: Shot, by_frame: dict[int, FrameRecord]) -> None:
         """The shooter (nearest person at the release) and the crossing in the image."""
         if shot.release is not None:
-            record = by_frame[shot.release.frame]
-            player, distance, height = nearest_person(shot.release.x, shot.release.y,
-                                                      record.people, record.ids)
+            record, release = by_frame[shot.release.frame], shot.release
+            pixels = 0.0 if record.rim is None else \
+                release.size * float(np.hypot(*(record.rim[1] - record.rim[0])))
+            able = fits_hands(pixels, record.people, self.config.players.ball_share)
+            player, distance, height = nearest_person(
+                release.x, release.y, record.people[able],
+                [i for i, yes in zip(record.ids, able, strict=True) if yes])
             if player is not None and distance <= self.config.players.reach * height:
-                shot.shooter = player
+                shot.shooter, shot.thrown = player, release.frame
+        if shot.shooter is None and self.config.players.trace_back_s > 0:
+            self._trace_back(shot, by_frame)
         if shot.cross_u is not None and shot.cross_frame is not None:
             frames = [f for f, r in by_frame.items() if r.rim is not None]
             nearest = min(frames, key=lambda f: abs(f - shot.cross_frame))
             shot.cross_xy = from_rim_units(shot.cross_u, 0.0, by_frame[nearest].rim)
+
+    def _trace_back(self, shot: Shot, by_frame: dict[int, FrameRecord]) -> None:
+        """The shooter of a ball that was first seen in the air."""
+        cfg = self.config.players
+        flight = [p for p in shot.points if p.frame <= shot.arrival]
+        sizes = [p.size for p in flight if p.seen]
+        rim = by_frame[shot.arrival].rim
+        if not sizes or rim is None:
+            return
+        width = float(np.hypot(*(rim[1] - rim[0])))
+        frames = self._frames(cfg.trace_back_s)
+        people = {f: dict(zip(by_frame[f].ids, by_frame[f].people, strict=True))
+                  for f in range(flight[0].frame - frames, flight[0].frame + 1) if f in by_frame}
+        found = trace_back(flight, people, float(np.median(sizes)) * width, frames,
+                           cfg.ball_share, error=0.15 * width)
+        if found is not None:
+            shot.thrown, shot.shooter = found
 
     def _shot_row(self, shot: Shot) -> dict:
         fps = self.info.fps
@@ -482,7 +701,20 @@ class BasketballShotsPipeline:
 
     def shot_rows(self) -> list[dict]:
         """One row per shot (``<stem>_shots.csv``)."""
-        return [self._shot_row(s) for s in self.analysis().shots]
+        shots = self.analysis().shots
+        rows = [self._shot_row(s) for s in shots]
+        if self.practice is not None:
+            people, rules = self._people(), self.config.shots.rules(self.info.fps)
+            for row, shot in zip(rows, shots, strict=True):
+                _, place = floor_place(shot, self.court, people, self._frames(FEET_S))
+                x, y = place or (None, None)
+                row.update(zip(PRACTICE_COLUMNS, (
+                    None if x is None else round(x, 1), None if y is None else round(y, 1),
+                    None if place is None else round(self.court.distance(place), 1),
+                    None if shot.net is None else round(shot.net, 2),
+                    "; ".join(doubts(shot, rules, self.info.fps, self.config.rim_watch.net_moved)),
+                ), strict=True))
+        return rows
 
     def frame_rows(self) -> list[dict]:
         """One row per processed frame: the ball, the rim and the score so far."""
@@ -633,11 +865,11 @@ class BasketballShotsPipeline:
             cv2.circle(scene, (round(x), round(y)), radius, BLACK, 4, cv2.LINE_AA)
             cv2.circle(scene, (round(x), round(y)), radius, BALL_BGR, 2, cv2.LINE_AA)
         score = score_at(analysis.shots, now)
-        pct = percentage(score[MADE], score[MISSED])
+        pct = whole_percentage(score[MADE], score[MISSED])
         rows = [["made", score[MADE]], ["missed", score[MISSED]]]
         if score[UNCLEAR]:
             rows.append(["unclear", score[UNCLEAR]])
-        rows.append(["made %", "-" if pct is None else f"{pct:.0f}"])
+        rows.append(["made %", "-" if pct is None else pct])
         if record.rim is None:
             rows.append(["rim", "none in this scene"])
         draw_panel(scene, rows, title=f"Shots {score['shots']}   t = {now / fps:.1f} s")

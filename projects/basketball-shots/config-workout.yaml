@@ -1,0 +1,76 @@
+# Shooting practice - a whole session at one basket, seen by a camera that stands still (see
+# config.yaml for joined clips and moving cameras, and README.md for what every key means).
+#     python projects/basketball-shots/run.py --config projects/basketball-shots/config-workout.yaml
+
+source: ../../assets/basketball-shots/sample-workout.mp4
+output_dir: ../../outputs/basketball-shots
+
+model:
+  backend: yoloe-seg             # the same model as config.yaml
+  weights: yoloe-26s-seg-pf.pt
+  classes: [basketball, person]
+  options:
+    synonyms:
+      basketball: [sports ball, ball, handball, volleyball]
+  confidence: 0.25
+  imgsz: 1280                    # the ball is about 20 px across
+  device: auto                   # GPU if one is usable, otherwise CPU
+
+tracker:
+  track_activation_threshold: 0.4
+  lost_track_buffer: 30
+
+players:
+  trace_back_s: 0.8              # a ball first seen in the air is followed back to the hands
+
+camera:
+  compensate: false              # the camera stands still
+rim_tracking:
+  follow: false
+
+rim_watch:                       # a close look at the rim, without the model
+  net: true                      # the net decides: it moves when the ball goes through it
+  net_moved: 0.2                 # ... by at least this share of its own contrast
+  ball: true                     # moving spots of the ball's size fill the gaps of the detector
+
+rims:                            # one basket for the whole recording
+  - start: [264.8, 179.7]
+    end: [304.2, 179.7]
+    units: pixel
+
+# Where the shooter stood: corners of the white court on this floor (9 m x 18 m, with lines 3 m
+# from the middle), in the picture and in metres. Two of them lie outside the picture, where the
+# painted lines would meet.
+court:
+  units: pixel
+  points:
+    - {image: [838.8, 838.7], floor: [0, 0]}
+    - {image: [217.3, 587.5], floor: [0, 6]}
+    - {image: [-9.7, 495.7], floor: [0, 12]}
+    - {image: [1311.2, 501.7], floor: [9, 6]}
+    - {image: [880.4, 454.6], floor: [9, 12]}
+    - {image: [2108.0, 588.7], floor: [9, 0]}
+  hoop: [4.5, 18.75]
+  area: [-4, 9, 13, 21]          # nobody shoots from outside this part of the floor
+  bands: [2.5, 5.5]              # the page counts under 2.5 m, up to 5.5 m, and from further away
+  lines:
+    - [[0, 5], [0, 18]]
+    - [[9, 5], [9, 18]]
+    - [[0, 6], [9, 6]]
+    - [[0, 9], [9, 9]]
+    - [[0, 12], [9, 12]]
+
+render:
+  second_pass: false             # nine minutes are too long to keep in memory
+
+practice:                        # this section turns the page of the session on
+  title: Shooting practice
+  note: >-
+    Nine minutes at the far basket of a club practice, other players in front. Video: UVM Club
+    Basketball Practice, Town Meeting TV (CCTV Center for Media & Democracy),
+    https://archive.org/details/cctv17vt-UVM_Club_Basketball_Practice, CC BY-NC-SA 4.0,
+    https://creativecommons.org/licenses/by-nc-sa/4.0/, shortened and cropped. This page with its
+    pictures is shared under the same licence.
+  rest_s: 18                     # a longer pause starts a new set; the pauses here are short
+  goal: 25                       # makes to aim for; change it on the page
+  embed_mb: 40                   # a video up to this size is put into the page itself

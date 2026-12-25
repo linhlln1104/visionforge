@@ -3,13 +3,17 @@
 # Basketball shots
 
 Counts the shots at a basketball rim and says which went in: every shot made or missed, a
-running score, the shooter at the release, and a shot chart.
+running score, the shooter at the release, a shot chart, and a [shot log](#the-logbook) to go
+through afterwards: the clip of each shot, why it was judged so, and the doubtful ones to check.
+For a whole session at one basket there is a [shooting practice](#a-shooting-practice): sets, the
+percentage as it goes on, and where on the court the shots were taken from.
 
 <p align="center"><img src="../../assets/basketball-shots/demo.gif" alt="Basketball shots demo"></p>
 
 | On the sample | Checked against | Time, CPU / GPU | Model |
 |---|---|---|---|
 | 8 shots: 5 made, 3 missed | all 8 shots watched frame by frame: 8 of 8 right | 403 s / 52 s | `yoloe-26s-seg-pf.pt`, 40 MB |
+| Practice, 9 minutes: 54 shots, 22 made, 32 missed | all 54 shots watched by eye: 54 of 54 right, on the part the rules were tuned on | not run / 838 s | the same |
 
 **Pipeline:** open-vocabulary detection of the ball and the players (YOLOE-26s, prompt-free)
 → player tracking (ByteTrack) → camera motion and hard cuts (a new scene starts a new rim)
@@ -18,7 +22,7 @@ running score, the shooter at the release, and a shot chart.
 the rim from above → where its path crosses rim height decides: inside the rim made, outside
 missed, at the rim's edge unclear → the release and the nearest player → score and chart.
 
-**Contents:** [Quickstart](#quickstart) · [Shots, made and missed](#shots-made-and-missed) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Shots, made and missed](#shots-made-and-missed) · [The logbook](#the-logbook) · [A shooting practice](#a-shooting-practice) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -44,6 +48,7 @@ layups joined with hard cuts) and writes these files to `outputs/basketball-shot
 | `sample_shots.csv` | one row per shot: `shot,scene,time_s,result,reason,cross_u,decided_s,release_s,release_x,release_y,shooter` (`time_s` = the ball reaching the rim) |
 | `sample_frames.csv` | one row per frame: `time_s,frame,scene,ball,x,y,rim_x1,rim_y1,rim_x2,rim_y2,shot,made,missed,unclear` |
 | `sample_chart.png` | the shot chart: one picture per scene with each shot's flight and release point, coloured by result, and a table under it |
+| `sample_logbook.html` | the shot log: one record per shot with its clip and pictures, the totals, the doubtful shots to check (see [The logbook](#the-logbook)); opens with a double click |
 
 Expected output (a GPU run; CPU and GPU give the same shots, the timing line differs):
 
@@ -62,7 +67,7 @@ all       0.0  38.07           8     5       3        0
 
 1142 frames in ...
 ...
-shots 8: made 5, missed 3, unclear 0 (62 % made)
+shots 8: made 5, missed 3, unclear 0 (63 % made)
   #1    2.60 s  scene 1  made     shooter #0   through the rim
   #2    7.84 s  scene 1  missed   shooter #0   crossed rim height outside the rim, after a bounce
   #3   11.24 s  scene 1  made     shooter #0   through the rim
@@ -71,6 +76,7 @@ shots 8: made 5, missed 3, unclear 0 (62 % made)
   #6   23.86 s  scene 3  missed   shooter #15  crossed rim height outside the rim
   #7   28.26 s  scene 4  made     shooter -    through the rim
   #8   35.94 s  scene 4  made     shooter -    through the rim
+open    .../outputs/basketball-shots/sample_logbook.html
 ```
 
 <p align="center"><img src="../../assets/basketball-shots/chart.png" alt="Shot chart of the sample, one picture per scene" width="900"></p>
@@ -109,6 +115,93 @@ the next configured rim. A scene without a rim has no shots. All shot rules are 
   shows a hollow circle at the first point seen.
 - **Made %** = made / (made + missed); unclear shots are left out.
 
+## The logbook
+
+<p align="center"><img src="../../assets/basketball-shots/logbook.jpg" alt="The shot log: totals, the height of the ball over time, the list of shots, and the clip of one shot with the question to answer"></p>
+
+Every run also writes `sample_logbook.html`, the shot log for the coach or the player who wants
+to go through the shots afterwards: one file with the video inside, opened with a double click.
+On the sample it holds 8 shots, 5 made and 3 missed (63 %), at most 2 makes in a row, and 2 shots
+to check.
+
+- **One record per shot**: the clip from a second before the release (or before the first sight of
+  the ball, when the release was not seen) until a second after the decision, a close-up of the rim
+  at the moment the ball meets its height, the release, and the whole flight. The line is where the
+  ball was seen, the dots where it was hidden, the cross where it met rim height. When the ball is
+  hidden there, that moment is worked out, not seen.
+- **Why**: what the program saw, how far inside or beside the rim the ball came down, how long it
+  was hidden, whether the release was seen, and the time since the shot before (never across a cut).
+- **To check**: shots the program is unsure about, with the reason. These are the unclear ones; a
+  ball that bounced and then went in, or bounced off and was not seen coming down; one hidden at the
+  rim whose last and next sighting do not agree on the side; one decided on a single sighting; and
+  one that came down within twice the unclear band of the rim's edge. On the sample: shot 6 (0.21
+  rim widths left of the rim) and shot 8 (off the board, not seen for 0.4 s). Both results are
+  right.
+- **Your answer**: is this a shot, and is the result right? `Y` keeps it, `N` leaves it out, or
+  choose another result. The totals follow at once. `J` and `K` go down and up.
+- **A shot that was not found**: stop the video there, press *Add a missed shot* and choose its result.
+- **Players**: type who took a shot, or press a name you typed before. *By scene* then starts with a
+  row per player: percentage, shots, makes, misses and the longest run.
+- **By scene**: the totals per scene and all shots in a table, to save as CSV or print.
+- **History**: give the session a name and a date and add it. *Save history* writes one small file,
+  *Load history* opens it in the page of the next session: one row per session, and a line over time
+  for the total you choose.
+
+The line over the list is the height of the ball above the rim. A hump over the dashed line without
+a record under it is a place to look for a shot that was not found. A stretch without a rim is
+shaded: no shot can be found there.
+
+Shots are grouped by scene, not by player. The number at a release is a track, given to the box
+nearest the ball; it changes after a cut, and three of the eight shots have none. The log therefore
+names nobody by itself: totals per player come from the names a person types. Answers stay in that browser; *Save answers* writes them to a file. The page holds the video and pictures of the
+people in it: pass it on only where you may pass on the video. `--set page=null` leaves it out.
+
+## A shooting practice
+
+<p align="center"><img src="../../assets/basketball-shots/practice.jpg" alt="The shooting practice: the flight of one shot on the video, three pictures of the rim, how much the net moved, and all shots along the time bar"></p>
+
+```bash
+python projects/basketball-shots/run.py --config projects/basketball-shots/config-workout.yaml
+```
+
+This is for one basket and a camera that **stands still**. The sample is nine minutes of a club
+practice, filmed from the far side of the hall: the rim is 40 pixels wide and other players keep
+walking through the picture. The run writes `sample-workout_practice.html`, one file with the video
+inside (about 15 MB), and the same tables as above, without the shot log.
+
+- **Shots**: the flight on the video, three pictures of the rim (before, at the rim, after), how
+  much the net moved, and why the shot was judged so. Correct the result, say who took it, add a
+  shot that was not found, or watch it in slow motion.
+- **Court**: every shot on a plan in metres, a disc for a make and a cross for a miss, with the
+  percentage by distance. The picture beside it shows the release. Drag a shot to correct its
+  place. A shot whose release was hidden waits in a list until you click where it was taken.
+- **Session**: percentage, longest run, pace, rest, a goal for makes, the percentage over the last
+  ten shots, a row per set, which side the misses fell on, and earlier sessions next to this one.
+- **Table**: all shots, as CSV too. *Save my work* writes your corrections to a file.
+
+On the sample: 22 of 54 made (41 %), at most 3 in a row, three sets (53 %, 31 % and 50 %). Three makes
+wait to be checked, because the net moved only a little or the ball itself was not recognised; all
+three are right.
+
+**The net decides.** A path in the picture cannot tell a ball that falls through the rim from one
+that falls in front of it. The net can: it moves when something goes through it. The program compares
+the net after the ball passed with the net just before, as a share of the net's own contrast. From
+0.2 on it moved. This needs a still camera, since behind a moving one the background shifts too; it
+is off in `config.yaml`.
+
+**The ball in front of the backboard.** The detector loses this small ball there for 10 to 20
+frames. Close to the rim, moving spots of the ball's size fill the gap (dots instead of a line). They
+never make a shot by themselves unless the net moves.
+
+**Where from.** Six corners of the painted court, given in the picture and in metres, turn the
+shooter's feet into a place. A jump lifts the feet, so their lowest height in the third of a second
+before the release counts. A ball first seen in the air is followed back along its curve to the hands
+it came from. 34 of the 54 shots get a place this way; the others were thrown from outside the
+picture or behind somebody.
+
+For your own hall copy `config-workout.yaml`, set `source`, the rim and the court's points (or
+`court: null`: the page then has no plan), and keep the camera where it is.
+
 ## Interactive app
 
 ```bash
@@ -122,8 +215,13 @@ frame (left side of the rim, then right side, at the height of its centre). One 
 from the start of the video, so give a video of one camera shot (a hard cut drops the rim).
 Choose the model, the inference size, the ball's confidence threshold and how many seconds to
 process (40 by default: on a CPU the default model runs at about 3 frames per second). You get
-back the annotated video, the score per scene, the shots, the shot chart and the JSON and CSV
-files.
+back the annotated video, the score per scene, the shots, the shot chart, the JSON and CSV
+files and the [shot log](#the-logbook). In the app the log forgets the answers; the downloaded
+file keeps them.
+
+The second tab, **A whole practice**, makes the page of a [shooting practice](#a-shooting-practice)
+from a recording with a still camera: give the rim, the pause between sets and the goal. Your own
+video gets no court plan there, because that needs points on the floor.
 
 ## Configuration
 
@@ -149,6 +247,21 @@ keys:
 | `shots.bounce`, `shots.max_gap_s`, `shots.interpolate_gap_s`, `shots.below`, `shots.decide_s` | `0.25`, `1.0`, `0.27`, `1.2`, `1.5` | bounce height, longest gap in the path, the crossing rule over gaps, decision window |
 | `shots.flight_s`, `shots.release_gap_s`, `shots.min_rise` | `1.6`, `0.3`, `1.0` | release search |
 | `render.second_pass`, `render.result_s` | `true`, `1.5` | redraw the video once the shots are known (frames kept as JPEG, up to `render.buffer_frames`, 5,400); how long MADE / MISSED stays |
+| `page.title`, `page.note`, `page.question` | `Shot log`, about the sample, `Is this a shot, and is the result right?` | the words on the [shot log](#the-logbook); with `--source` the note is left out unless you set one; `page: null` writes no log |
+| `page.embed_mb` | `40` | a video up to this size is put into the page; a larger one is played from its folder |
+
+Only for a camera that stands still ([`config-workout.yaml`](config-workout.yaml)):
+
+| Key | There | Meaning |
+|---|---|---|
+| `rim_watch.net`, `rim_watch.net_moved` | `true`, `0.2` | the net decides; it moved when it changed by this share of its contrast |
+| `rim_watch.ball`, `rim_watch.difference` | `true`, `22` | moving spots near the rim fill the detector's gaps; grey levels by which they differ |
+| `shots.again_s`, `shots.largest_ball` | `0.6`, `1.0` | coming down again this soon is the same shot; a ball wider than the rim is close to the camera |
+| `players.trace_back_s`, `players.ball_share` | `0.8`, `[0.07, 0.25]` | how far a ball first seen in the air is followed back; its size next to a player who could hold it |
+| `court.points`, `court.hoop`, `court.area` | six corners | points in the picture and on the floor in metres, the floor under the rim, and the part of the floor in use |
+| `court.lines`, `court.bands` | , `[2.5, 5.5]` | lines to draw on the plan; distances counted separately |
+| `practice.rest_s`, `practice.goal` | `18`, `25` | the pause that starts a new set; makes to aim for |
+| `practice.title`, `practice.note`, `practice.embed_mb` | | the words on the page; a larger video is written next to it |
 
 To draw the rims for another video, run `python -m core.draw --project basketball-shots`,
 upload the video and move to the first frame of each scene (the time is that rim's `at_s`),
@@ -177,7 +290,11 @@ Run `python projects/basketball-shots/run.py --help` for the full list.
 | Rim | `motion.py` `RimTracker` | Corners on the backboard in a box around the rim (1.2 rim widths left, right and above, 0.6 below), followed with optical flow from a key frame; a similarity transform (shift, rotation, scale) from the key frame moves the rim line; a new key frame when fewer than 25 corners are left. |
 | Ball path | [`logic.py`](logic.py) `in_foot_zone`, `static_candidates`, `link_tracklets`, `choose_ball` | Copied from `ball-trajectory`: shoes and fixed spots out, greedy linking with a constant-velocity prediction, one ball per frame from the strongest tracklet. Detections near the rim that form no tracklet (the ball in the net) are kept as loose points. |
 | Shots | `rim_units`, `find_shots`, `crossing_u`, `judge`, `find_release` | The rules above, on the ball in rim units of each frame. |
+| Net and spots | [`rim_watch.py`](rim_watch.py), `logic.py` `net_change`, `settle`, `join_attempts` | For a still camera: a cut-out around the rim, the net before and after the ball, moving spots as large as the ball. |
+| Court | [`court.py`](court.py), `logic.py` `trace_back` | The floor from marked points (a homography), the shooter's feet, and a throw followed back to the hands. |
 | Draw | [`pipeline.py`](pipeline.py) | First pass while the video is read; `finish` redraws it with the shots from the kept frames and writes the shots and frames CSVs and the chart. |
+| Shot log | [`logbook_page.py`](logbook_page.py), [`core/logbook.py`](../../core/logbook.py) | One record per shot from the same rules, with the reasons for doubt, and the pictures drawn on the kept frames. |
+| Practice page | [`practice_page.py`](practice_page.py), [`practice.html`](practice.html) | The page of a whole session, with its own copy of the video. |
 
 **Why the rim follows the backboard, not the whole frame.** The whole-frame homography of
 `ball-trajectory` is right for the ball path but wrong for the rim when the camera moves: the
@@ -254,26 +371,108 @@ a few pixels wider, or a rim tracker drifting that much, would make it unclear. 
 are approximate: the release is the last point of the rise inside the shooter's box, which
 includes the raised arms, so it can be a frame or two off.
 
+## Measured on the practice
+
+I watched 40 minutes of the recording, the part where the camera stands still, and wrote down every
+shot at this basket. The rules were tuned on the nine minutes of the sample. The 31 minutes before it
+were only run, with a slightly different crop.
+
+| Part | Shots by eye | Found | Result right | Extra |
+|---|---|---|---|---|
+| Sample, 9 min (tuned on it) | 54 | 54 | 54 | 0 |
+| The 31 min before (not tuned on it) | 51 | 51 | 51 | 1 |
+
+The extra one is somebody walking on the balcony behind the backboard, called a miss. One make of the
+second part was missing from my own list; the run found it, and the video shows it.
+
+What each part adds, on the 54 shots of the sample:
+
+| Close look at the rim | Right | Not found | Wrong or unclear | Extra |
+|---|---|---|---|---|
+| none, the ball path alone | 34 | 12 | 8 | 1 |
+| the net | 42 | 12 | 0 | 1 |
+| the moving spots | 49 | 1 | 4 | 0 |
+| **both** | **54** | **0** | **0** | **0** |
+
+Without the net, two balls that fell in front of it count as made.
+
+The net separates the two well: every make moved it by at least 0.26 on the sample and 0.28 on the
+other part, every miss by at most 0.11. **This is still one camera, one basket, one net and one
+evening**, and one player took nearly all the shots. Another net, or a hall with less light, can need
+another threshold.
+
+The places are good to about a metre. One pixel is 0.2 m along the line of sight there. As a check, the
+rim comes out 0.49 m wide from the floor's points; a real one is 0.46 m. I had no measured
+positions to compare with.
+
+The run took 838 s on the RTX 5070 Ti (19.5 frames per second) while other programs were using the
+machine. On a CPU it was not run; at the speed of the first sample it would take about an hour and a half.
+
 ## Limitations
 
-- **Tuned on one sample.** Eight shots from four clips, all from behind or beside the shooter
-  with the rim well in the picture; other angles (from the side, from far away, broadcast
-  footage) are untested.
+- **Tuned on little.** The clips have eight shots, all from behind or beside the shooter with the rim
+  well in the picture; the practice is one camera. Broadcast footage and other angles are untested.
 - **The rim is drawn by hand, per scene.** It is not detected. A hard cut drops it; the app
   takes one rim for the whole video.
 - **2D only.** "Inside the rim" means inside the rim's width in the picture. A ball that passes
   in front of or behind the rim, within its width, at rim height, would count as made; seen
-  from behind the shooter that is rare, from the side it is not.
+  from behind the shooter that is rare, from the side it is not. With a still camera the net settles
+  it (`rim_watch.net`), as long as the rim has a net and nobody stands before it.
 - **The ball must be seen.** A shot whose fall to the rim is not detected (behind a player, in
   glare) is not counted; a ball lost above the rim is unclear. Two balls in play at once (a
   shoot-around) are not separated.
 - **The shooter is the nearest box** at the release, not a recognised person; ids are
   ByteTrack's and change after a cut or a long occlusion. No release, no shooter.
-- **The chart is in the picture**, not on a court diagram: release points are where the ball
-  was on screen, drawn relative to the rim.
+- **The chart is in the picture**: release points are where the ball was on screen, drawn relative to
+  the rim. Only the practice page has a court plan, and only with marked points on the floor.
+- **A practice does not know who shoots.** Names are typed. The annotated video of a run this long is
+  the first pass, with the ball candidates but without the results; the page has them.
 - **Memory.** The second drawing pass keeps up to 5,400 frames as JPEG in memory (about 0.8 GB
   at 720p); longer sources keep the first-pass video.
 - **Slow on a CPU:** about 7 minutes for the 38-second sample (2.8 frames per second).
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| School and club teams | makes and misses per player and practice, without a clipboard |
+| Players who train alone | a true count, and whether the weeks of work show |
+| Halls that rent out courts | guests go home with their score and their clips |
+
+**Features a product needs**
+
+1. **A session per player.** Sign in at the hoop and get attempts, makes, the longest run and a clip
+   of every miss. The [practice page](#a-shooting-practice) has the first version, without a server:
+   names are typed, nobody signs in.
+2. **Setting up a hall in a minute.** The court plan is built, but its points and the rim are typed
+   into a file. A phone on a tripod should find both and ask for a yes.
+3. **Unclear shots to settle.** The logbook shows them again and puts the answer into its totals;
+   still missing is a shared score that every screen sees.
+4. **History**: percentage per zone over weeks, always with the number of attempts. Today sessions
+   are files a person adds.
+5. **Drills with a target**, such as ten shots from each of five places, with the next one called
+   out.
+6. **Several people at one hoop**: whose turn it is, and which ball is whose.
+
+**Before it can be trusted**
+
+- 51 of 51 shots were right on half an hour the rules had not seen, but in the same hall with the
+  same camera. Another hall has to show it again.
+- More than a third of the practice shots have no place, because the release was hidden or outside the picture.
+- One miss passed the rim by about 10 pixels. A rim drawn a little too wide changes such a result,
+  so the hoop needs a fixed camera and a check of the line.
+- Two balls in play are not separated. A rim without a net leaves only the path to decide.
+
+**First pilot.** One practice hoop with a camera mounted behind the shooter, two weeks, 1,000 shots
+written down by an assistant coach. Unclear and unseen shots count as wrong. Go on if 970 are right;
+stop if fewer than 900 are.
+
+**Check first.** The YOLOE weights were trained on data for academic and non-commercial use (see
+[Licence notes](#licence-notes)); a product needs another ball detector. Many players in school
+halls are minors: ask the parents, and delete clips after the season. It is no official score.
 
 ## Sample video
 
@@ -300,6 +499,13 @@ and author are not confirmed from the pages.
 Changes: each part cut from the 1920×1080 file, scaled to 1280×720 at 29.97 fps, joined, audio
 and metadata removed and re-encoded to H.264 with `python -m core.media clip` (38.1 s,
 5.4 MB). The demo GIF, the chart and the annotated outputs are derived from these clips.
+
+**The practice** (`sample-workout.mp4`): "UVM Club Basketball Practice", Town Meeting TV (CCTV
+Center for Media & Democracy), https://archive.org/details/cctv17vt-UVM_Club_Basketball_Practice,
+licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): not for commercial
+use, and what is made from it is shared under the same licence. That covers the clip, the picture of
+the page above and every page made from the clip. Changes: 57:20 to 66:27 of the recording, cut to
+848×608 pixels around the far basket, sound and metadata removed, encoded again (9.7 MB).
 
 ## Licence notes
 

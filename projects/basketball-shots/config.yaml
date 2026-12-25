@@ -26,11 +26,15 @@ ball:
   foot_fraction: 0.3             # a "ball" in the bottom 30 % of a player's box is a shoe
   static_radius_px: 6            # pixels at 720p, scaled with the frame height
   static_frames: 12              # ... seen on 12 frames at one spot of the scene = not in play
+  static_window_s: 5             # ... within 5 s before and after it
 
 players:
   class_name: person
   confidence: 0.3
   reach: 0.5                     # the shooter is within 0.5 x their box height of the release
+  ball_share: [0.07, 0.25]       # ... and the ball is this large next to them, or it is not theirs
+  trace_back_s: 0                # follow a ball first seen in the air back to the hands; still
+                                 # camera only (config-workout.yaml)
 
 camera:
   compensate: true               # remove camera motion for the ball path (whole frame)
@@ -43,6 +47,10 @@ rim_tracking:
   side: 1.2                      # corners from 1.2 rim widths left and right of the rim,
   above: 1.2                     # 1.2 widths above it
   below: 0.6                     # and 0.6 below
+
+rim_watch:                       # a close look at the rim; for a camera that stands still
+  net: false                     # the net decides between made and missed (config-workout.yaml)
+  ball: false                    # moving spots fill the gaps of the detector
 
 # The rim of each scene: a line across the rim from its left side to its right side, at the
 # height of the rim's centre (halfway between the front and the back of the hoop as seen),
@@ -85,9 +93,23 @@ shots:                           # distances in rim widths, times in seconds
   flight_s: 1.6                  # the release is searched up to 1.6 s before the arrival
   release_gap_s: 0.3
   min_rise: 1.0                  # a seen release: the ball climbed at least 1 rim width
+  fastest: 75                    # rim widths per second; a faster step back is another ball
+  again_s: 0.6                   # coming down again this soon after a decision = the same shot
+  largest_ball: 1.0              # a ball wider than the rim is close to the camera, not at it
 
 render:
   second_pass: true              # redraw the video once the shots are known
   buffer_frames: 5400            # frames kept in memory (JPEG) for that; longer = first pass only
   jpeg_quality: 92
   result_s: 1.5                  # how long MADE / MISSED stays on screen
+
+# The shot log, <name>_logbook.html (logbook_page.py). Delete this section to skip it.
+page:
+  title: Shot log
+  question: Is this a shot, and is the result right?
+  note: >-
+    Four clips joined into one video, not one session: Pexels 8979054, 8979045 and 8337138 (RDNE
+    Stock project), https://www.pexels.com/license/, and Pixabay 8880 (Positive_Images),
+    https://pixabay.com/service/license-summary/, cut and scaled. The camera sees no depth: a
+    ball falling in front of the rim can count as made.
+  embed_mb: 40                   # a video up to this size is put into the page itself

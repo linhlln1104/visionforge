@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shooting practice</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.pillnote{display:inline-flex;align-items:center;gap:8px} .pillnote b{color:var(--ink)} .pillnote i{width:8px;height:8px;border-radius:50%;background:var(--pink)}
+.score{font:650 19px/1 var(--sans);color:var(--ink);font-variant-numeric:tabular-nums} .score small{font-size:14px;font-weight:400;color:var(--soft);margin-left:6px}
+.row{display:flex;align-items:center;gap:10px} .filters .row{flex-wrap:wrap}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:10px} .head b{font-size:19px;color:var(--ink)}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px} .photos figure{margin:0;min-width:0} .photos img{display:block;width:100%;border-radius:8px} .photos figcaption{font-size:12px;color:var(--soft);margin-top:3px}
+.why{margin:0 0 10px;padding:0;list-style:none;color:var(--pink)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+h3{font-size:13px;font-weight:600;color:var(--soft);margin:14px 0 6px}
+.stack{display:flex;gap:6px;flex-wrap:wrap} .stack button{padding:5px 12px} .stack input{width:130px;padding:4px 10px}
+.net{position:relative} .net svg{display:block;width:100%}
+.mk,.plot svg.mk{display:inline-block;width:13px;height:13px;flex:none;vertical-align:-2px} .leg .mk{margin-right:4px}
+.seq{list-style:none;margin:0;padding:6px 8px} .seq h2{margin:12px 8px 4px;display:flex;justify-content:space-between} .seq h2 span{font-weight:400;color:var(--soft)} .seq button{display:grid;grid-template-columns:16px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border-color:transparent;border-radius:10px;padding:5px 8px;white-space:normal} .seq button[aria-pressed=true]{background:var(--raise);border-color:var(--lit);color:inherit} .seq b{color:var(--ink)} .seq small{display:block;color:var(--pink)} .seq button>span:last-child{font-variant-numeric:tabular-nums;color:var(--soft)}
+.courts{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:20px;align-items:start} .side{display:grid;gap:20px}
+#plan{touch-action:none} #plan [data-i]{cursor:grab} #plan.put{cursor:crosshair}
+.seen{display:block;width:100%;border-radius:10px;background:var(--well)}
+.bands td{padding:8px 10px 8px 0;border:0} .bands td:nth-child(2){width:45%} .meter{height:10px;border-radius:5px;background:var(--raise);overflow:hidden} .meter i{display:block;height:100%;border-radius:5px;background:var(--sky)}
+.goal{display:flex;align-items:center;gap:12px;margin:0 0 18px;flex-wrap:wrap} .goal .meter{flex:1;min-width:160px;height:12px} .goal .meter i{background:var(--blend)} .goal input{width:74px} .goal b{color:var(--ink)}
+.half{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:20px}
+[data-i]{cursor:pointer} tbody tr[data-i]:hover{background:var(--raise)} td.n{white-space:normal;min-width:200px} .ask td.n{color:var(--pink)} .cols{margin-top:20px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#0b0814;border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:12px;align-items:center;z-index:9;max-width:94vw} .toast button{background:#0b0814;color:var(--ink);padding:3px 12px} .toast span{padding-right:8px}
+@media (max-width:960px){ .stage{height:70vw} .courts{grid-template-columns:minmax(0,1fr)} }
+</style>
+</head>
+<body>
+<header><h1><span id="name">Shooting practice</span><i>.</i></h1>
+  <nav><button data-go="floor" aria-current="page">Shots</button><button data-go="court">Court</button><button data-go="flow">Session</button><button data-go="list">Table</button></nav>
+  <button id="checks" class="pillnote"></button><span class="score" id="score"></span><span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="floor" class="split">
+    <div class="view"><div class="stage" id="stage"><div class="float" style="left:12px;top:12px"><button id="lines" aria-pressed="true">Ball path</button><button data-add="made">Add a make here</button><button data-add="missed">Add a miss here</button></div></div></div>
+    <aside id="panel"></aside>
+  </div>
+  <div id="court" class="page" hidden>
+    <div class="filters"><span class="row" id="kinds"></span><label>Player <select class="who"></select></label></div>
+    <div class="courts">
+      <div class="plot"><h2 id="plan-title">Where the shots were taken from</h2><div class="leg" id="plan-leg"></div><div><svg id="plan" role="img" aria-label="The court from above with every shot"></svg></div><p class="cap">Seen from above, the basket at the top. The places come from the shooter's feet in the picture and are good to about a metre. Drag a shot to correct it.</p></div>
+      <div class="side"><div class="plot" id="pick"></div><div class="plot"><h2>By distance</h2><table class="bands"><tbody id="bands"></tbody></table></div><div class="plot" id="lost"></div></div>
+    </div>
+  </div>
+  <div id="flow" class="page" hidden>
+    <div class="filters"><label>Player <select class="who"></select></label></div>
+    <div class="facts" id="facts"></div>
+    <div class="goal"><label class="row">Goal, makes <input id="goal" type="number" min="0" max="999"></label><div class="meter"><i id="goal-bar"></i></div><b id="goal-now"></b></div>
+    <div class="plot"><h2>How the session went</h2><div class="leg"><span>Line: percentage over the last ten shots</span><span id="flow-leg"></span></div><div><svg id="trend" role="img" aria-label="Percentage over the last ten shots, and every shot in time"></svg></div></div>
+    <div class="half cols">
+      <div class="plot"><h2>Sets</h2><table class="bands"><tbody id="sets"></tbody></table><p class="cap" id="sets-note"></p></div>
+      <div class="plot"><h2>Where the misses went</h2><table class="bands"><tbody id="sides"></tbody></table><p class="cap">Left and right as the camera sees it.</p></div>
+    </div>
+    <div class="plot cols"><h2>Sessions over time</h2><div class="filters"><label>This session was on <input type="date" id="day"></label><span class="x row"><button id="past-save">Save this session</button><button id="past-open">Add earlier sessions</button></span><input id="past-file" type="file" accept=".json" multiple hidden></div><div class="wrap"><table><thead><tr id="h-head"></tr></thead><tbody id="h-body"></tbody></table></div><p class="cap" id="h-note"></p></div>
+  </div>
+  <div id="list" class="page" hidden>
+    <div class="filters"><span class="x row"><button id="work-save">Save my work</button><button id="work-open">Open saved work</button><button id="csv">Save as CSV</button></span><input id="work-file" type="file" accept=".json" hidden></div>
+    <div class="wrap"><table><thead><tr id="t-head"></tr></thead><tbody id="t-body"></tbody></table></div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by practice_page.py
+/*PLAYER.JS*/
+const FPS=DATA.fps, LAST=Math.max(0,Math.round(DATA.parts[0][1]*FPS)-1), INK="#f1eefb", PINK="#f8608d", SKY="#45a5e0", SOFT="#9890b4", GREY="#6d6880", GRID="#2a2340";
+const COLOUR={made:SKY,missed:PINK,unclear:SOFT}, WORD={made:"Made",missed:"Missed",unclear:"Unclear",out:"Not a shot"};
+/* a make is a disc, a miss a cross: the shape tells it without the colour */
+const shape=(k,x,y,r,extra="")=>k==="made"?`<circle cx="${x}" cy="${y}" r="${r}" fill="${SKY}" stroke="#0e0a1a" stroke-width="2" ${extra}/>`:k==="missed"?`<g ${extra}><circle cx="${x}" cy="${y}" r="${r+3}" fill="transparent"/><path d="M${x-r*.8} ${y-r*.8}L${x+r*.8} ${y+r*.8}M${x+r*.8} ${y-r*.8}L${x-r*.8} ${y+r*.8}" stroke="#0e0a1a" stroke-width="6.5" stroke-linecap="round"/><path d="M${x-r*.8} ${y-r*.8}L${x+r*.8} ${y+r*.8}M${x+r*.8} ${y-r*.8}L${x-r*.8} ${y+r*.8}" stroke="${PINK}" stroke-width="3.2" stroke-linecap="round"/></g>`:`<circle cx="${x}" cy="${y}" r="${r-1}" fill="#0e0a1a" stroke="${k==="out"?GREY:SOFT}" stroke-width="2" ${extra}/>`;
+const mark=k=>`<svg class="mk" viewBox="0 0 16 16" aria-hidden="true">${shape(k,8,8,6)}</svg>`, legend=`<span>${mark("made")} made</span><span>${mark("missed")} missed</span>`;
+const clock=f=>dur(f/FPS), pct=(m,n)=>n?`${Math.round(100*m/n)}%`:"–", metres=v=>v===null?"":`${v.toFixed(1)} m`, one=(n,w)=>`${n} ${w}${n===1?"":"s"}`, frameOf=v=>Math.min(LAST,Math.max(0,Math.floor(v*FPS+1e-3)));
+
+/* ---- what a person decided ---- res: {shot: result or "out"}, ok, who: {shot: name}, place: {shot: [x,y] in metres},
+   added: shots the program did not find, goal, day: date of this session, past: earlier sessions ---- */
+const store=memory("shooting-practice:"+DATA.key), S=store.all, EMPTY=()=>({res:{},ok:{},who:{},place:{},added:[],goal:DATA.goal,day:"",past:[]});
+for(const [k,v] of Object.entries(EMPTY())) S[k]??=v;
+let undo=[], sel="", page="floor", F=0, loop=null, trail=true, who="", kind="", putting=false;
+function change(f,said){ undo.push(JSON.stringify(S)); if(undo.length>30) undo.shift(); f(); store.keep(); refresh(); if(said) toast(said,true); }
+function restore(text){ const old=JSON.parse(text); for(const k in S) delete S[k]; Object.assign(S,EMPTY(),old); store.keep(); refresh(); }
+function toast(text,back){ document.querySelector(".toast")?.remove(); const t=document.createElement("div"); t.className="toast"; t.setAttribute("role","status"); t.innerHTML=`<span>${esc(text)}</span>${back?"<button>Undo</button>":""}`; document.body.append(t); t.querySelector("button")?.addEventListener("click",()=>{ if(undo.length) restore(undo.pop()); t.remove(); }); setTimeout(()=>t.remove(),6000); }
+let shots=[], byId=new Map();
+function build(){ const extra=S.added.map((a,i)=>({id:a.id,no:`+${i+1}`,result:a.result,at:a.at,rim:a.at,from:a.at,to:a.at,why:"Added by hand",doubts:[],bounce:false,side:"",net:null,curve:[],place:null,feet:null,path:[],photos:[],mine:true}));
+  shots=[...DATA.shots,...extra].sort((a,b)=>a.at-b.at).map(d=>{ const result=S.res[d.id]||d.result, place=S.place[d.id]||d.place, hoop=DATA.court?.hoop; return {...d,result,place,out:result==="out",ok:!!S.ok[d.id]||!!S.res[d.id],who:S.who[d.id]||"",dist:place&&hoop?Math.hypot(place[0]-hoop[0],place[1]-hoop[1]):null,moved:!!S.place[d.id]}; }); byId=new Map(shots.map(s=>[s.id,s])); }
+const counted=()=>shots.filter(s=>!s.out), mine=()=>counted().filter(s=>!who||(who==="-"?!s.who:s.who===who)), asks=s=>!s.ok&&!s.out&&(s.doubts.length>0||s.result==="unclear");
+const tally=rows=>{ const m=rows.filter(s=>s.result==="made").length, x=rows.filter(s=>s.result==="missed").length; return {m,n:m+x,all:rows.length}; };
+const names=()=>[...new Set(Object.values(S.who))].sort();
+const run=rows=>{ let best=0, n=0; for(const s of rows){ n=s.result==="made"?n+1:0; best=Math.max(best,n); } return best; };
+function sets(rows){ const g=[]; let last=null; for(const s of rows){ if(last===null||(s.at-last)/FPS>DATA.rest) g.push([]); g[g.length-1].push(s); last=s.at; } return g; }
+
+/* ---- the picture ---- */
+const P=player({data:DATA,clip:CLIP,label:"The practice",leap:5,speeds:[.25,.5,1,2,4],speed:2,tick(){},
+  jump:["Next shot",()=>{ const s=shots.find(s=>s.from-FPS*.7>F+1)||shots[0]; return s?Math.max(0,s.from/FPS-.6):null; }],
+  paint(p){ F=frameOf(p.v); const s=shots.find(s=>F>=s.from-2&&F<=s.to+FPS*1.3), c=p.ctx, done=s&&F>=s.to;
+    if(DATA.rim){ const [a,b]=DATA.rim.map(p.scr); c.lineCap="round"; for(const [w,k] of [[6,"rgba(10,6,20,.6)"],[3,done?COLOUR[s.result]||GREY:INK]]){ c.lineWidth=w; c.strokeStyle=k; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); } }
+    if(s&&trail) flight(c,s,F,p.scr,done?COLOUR[s.result]||GREY:INK); if(done&&DATA.rim){ const [a,b]=DATA.rim.map(p.scr); p.pill(s.out?"not a shot":s.result,(a[0]+b[0])/2,a[1]-86*p.view.k,COLOUR[s.result]||SOFT,"#0b0814",true); }
+    live(); if(loop&&!p.video.paused&&p.v>=loop[1]) p.video.currentTime=loop[0]; },
+  strip(X){ let g=""; for(const q of sets(counted())){ const a=X(q[0].at/FPS)-5, b=X(q[q.length-1].at/FPS)+5; g+=`<rect x="${a}" width="${b-a}" y="3" height="22" rx="4" fill="#241b3b"/>`; } for(const s of shots) g+=`<g><title>${clock(s.at)} ${WORD[s.result]}</title>${shape(s.result,X(s.at/FPS),14,4.5)}</g>`; return g; }});
+P.R.axis=(X,y,a,b,n)=>{ const step=[5,10,15,30,60,120,300,600,1200].find(s=>(b-a)/s<=n)||3600; let g=""; for(let t=0;t<=b+1e-6;t+=step) g+=`<text x="${X(t)}" y="${y}" text-anchor="${t<step*.3?"start":b-t<step*.3?"end":"middle"}">${dur(t)}</text>`; return g; };   // minutes and seconds, not the time of day
+/* the ball: a line where it was recognised, dots where only the movement at the rim was seen */
+function flight(c,s,f,scr,colour){ if(s.feet){ const [x,y]=scr(s.feet); for(const [w,k] of [[5,"rgba(10,6,20,.6)"],[2.2,INK]]){ c.lineWidth=w; c.strokeStyle=k; c.beginPath(); c.ellipse(x,y,17,6,0,0,7); c.stroke(); } }
+  const q=s.path.filter(p=>p[0]<=f); for(const [w,k] of [[6,"rgba(10,6,20,.6)"],[2.6,colour]]){ c.strokeStyle=c.fillStyle=k; c.lineWidth=w; for(let i=1;i<q.length;i++){ const a=scr([q[i-1][1],q[i-1][2]]), b=scr([q[i][1],q[i][2]]); if(q[i][0]-q[i-1][0]>FPS*.4) continue; if(q[i][3]&&q[i-1][3]){ c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); } else { c.beginPath(); c.arc(b[0],b[1],w/1.7,0,7); c.fill(); } } } }
+$("lines").onclick=()=>{ trail=!trail; $("lines").setAttribute("aria-pressed",trail); P.draw(); };
+document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{ const id="a"+Date.now().toString(36), at=F; halt(); change(()=>{ S.added=[...S.added,{id,at,result:b.dataset.add}]; sel=id; },`${WORD[b.dataset.add]} shot added at ${clock(at)}`); });
+const pace=v=>{ $("speed").value=v; $("speed").dispatchEvent(new Event("change")); }, halt=()=>{ if(loop) pace("1"); loop=null; P.video.pause(); }, seek=f=>{ halt(); P.seek(Math.max(0,f)/FPS); };
+let auto="";
+function live(){ $("now").textContent=clock(F); if(page!=="floor") return; if(!P.video.paused&&!loop){ const s=shots.find(s=>F>=s.from-2&&F<=s.to+FPS*1.3); if(s&&s.id!==auto){ auto=s.id; sel=s.id; panel(false); } } const n=$("net-now"), s=byId.get(sel); if(n&&s&&netX){ const x=netX(F); n.style.display=x===null?"none":""; if(x!==null){ n.setAttribute("x1",x); n.setAttribute("x2",x); } } }
+
+/* ---- how much the net moved ---- */
+let netX=null;
+function netChart(){ const v=$("net"), s=byId.get(sel); netX=null; if(!v||!s) return; const w=svgBox(v,92), n=s.curve.length, top=Math.max(.6,...s.curve.map(q=>q||0)), X=i=>4+(w-8)*i/Math.max(1,n-1), Y=q=>70-60*q/top; let d="", pen=false; s.curve.forEach((q,i)=>{ if(q===null){ pen=false; return; } d+=`${pen?"L":"M"}${X(i).toFixed(1)} ${Y(q).toFixed(1)}`; pen=true; });
+  v.innerHTML=`<g ${FONT}><line x1="4" x2="${w-4}" y1="70" y2="70" stroke="${GRID}"/><line x1="4" x2="${w-4}" y1="${Y(DATA.moved)}" y2="${Y(DATA.moved)}" stroke="${SOFT}" stroke-dasharray="5 4"/><text x="4" y="${Y(DATA.moved)-5}">went through</text><path d="${d}" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><line id="net-now" y1="4" y2="74" stroke="${PINK}" stroke-width="1.5"/><text x="4" y="88">−${((s.at-s.curveFrom)/FPS).toFixed(1)} s</text><text x="${w-4}" y="88" text-anchor="end">+${((s.curveFrom+n-1-s.at)/FPS).toFixed(1)} s</text></g>`;
+  netX=f=>{ const i=f-s.curveFrom; return i<0||i>=n?null:X(i); }; v.onclick=e=>seek(s.curveFrom+Math.round((e.clientX-v.getBoundingClientRect().left-4)/(w-8)*(n-1))); live(); }
+
+/* ---- the panel ---- */
+function panel(top=true){ const s=byId.get(sel), at=$("panel").scrollTop; $("panel").innerHTML=(s?card(s):'<section class="muted">No shot was found.</section>')+`<div class="seq">${sets(shots).map((q,i)=>{ const t=tally(q.filter(s=>!s.out)); return `<h2>Set ${i+1}<span>${t.m} of ${t.n}</span></h2>${q.map(row).join("")}`; }).join("")}</div>`; if(!top) $("panel").scrollTop=at; netChart(); }
+function row(s){ return `<button data-open="${s.id}" aria-pressed="${s.id===sel}">${mark(s.result)}<span><b>${clock(s.at)}</b> <span class="muted">${s.out?"not a shot":s.result}${s.who?`, ${esc(s.who)}`:""}</span>${asks(s)?`<small>To check: ${esc(s.doubts[0]||"the result is unclear")}</small>`:""}</span><span>${metres(s.dist)}</span></button>`; }
+function card(s){ const list=counted(), i=list.indexOf(s), before=i>0?list[i-1]:null;
+  return `<section><div class="head">${mark(s.result)}<b>${WORD[s.result]}</b><span class="muted">shot ${s.no}, at ${clock(s.at)}</span></div>
+  ${s.photos.every(Boolean)&&s.photos.length?`<div class="photos">${["Before","At the rim","After"].map((t,k)=>`<figure><img src="data:image/jpeg;base64,${s.photos[k]}" alt=""><figcaption>${t}</figcaption></figure>`).join("")}</div>`:""}
+  ${asks(s)?`<ul class="why">${(s.doubts.length?s.doubts:["The result is unclear"]).map(d=>`<li>${esc(d)}.</li>`).join("")}</ul>`:""}
+  <dl><dt>Why</dt><dd>${esc(s.why)}</dd>${s.dist===null?DATA.court&&!s.out?`<dt>From</dt><dd>place not seen</dd>`:"":`<dt>From</dt><dd>${metres(s.dist)} away${s.moved?", placed by hand":""}</dd>`}${before?`<dt>Shot before</dt><dd>${((s.at-before.at)/FPS).toFixed(0)} s earlier</dd>`:""}</dl>
+  ${s.curve.length&&s.net!==null?`<h3>How much the net moved</h3><div class="net"><svg id="net" role="img" aria-label="Movement of the net around this shot"></svg></div>`:""}
+  <div class="stack" style="margin-top:12px"><button data-loop>${loop?"Stop":"Watch in slow motion"}</button>${asks(s)?'<button data-ok>This is right</button>':""}${DATA.court&&!s.out?`<button data-put>${s.place?"Show on the court":"Place on the court"}</button>`:""}</div>
+  <h3>What it was</h3><div class="stack">${["made","missed","out"].map(k=>`<button data-res="${k}" aria-pressed="${s.result===k}">${WORD[k]}</button>`).join("")}</div>
+  <h3><label for="player">Who took it</label></h3><div class="stack">${names().map(n=>`<button data-who="${esc(n)}" aria-pressed="${s.who===n}">${esc(n)}</button>`).join("")}<input id="player" maxlength="30" placeholder="New name">${s.who&&counted().some(q=>!q.who)?`<button data-rest>Also all shots without a name</button>`:""}</div></section>`; }
+function open(id,go=true){ const s=byId.get(id); if(!s) return; if(loop) halt(); sel=id; auto=id; if(go) seek(s.rim); panel(); $("panel").scrollTop=0; }
+$("panel").onclick=e=>{ const g=k=>e.target.closest(`[data-${k}]`), s=byId.get(sel); let b; if(b=g("open")){ open(b.dataset.open); return; } if(!s) return;
+  if(g("loop")){ if(loop) halt(); else { const a=Math.max(0,s.from-Math.round(FPS*.5)), z=Math.min(LAST-1,s.to+Math.round(FPS*1.1)); P.seek(a/FPS); loop=[a/FPS,z/FPS]; pace("0.25"); P.video.addEventListener("seeked",()=>{ if(loop&&P.video.paused) $("play").click(); },{once:true}); } panel(false); }
+  else if(g("put")) go("court"); else if(g("ok")) change(()=>S.ok[s.id]=1);
+  else if(b=g("res")){ const k=b.dataset.res; change(()=>{ if(s.mine&&k==="out"){ S.added=S.added.filter(a=>a.id!==s.id); delete S.res[s.id]; delete S.who[s.id]; delete S.place[s.id]; } else S.res[s.id]=k; },s.mine&&k==="out"?"Added shot taken out":""); }
+  else if(b=g("who")) change(()=>{ s.who===b.dataset.who?delete S.who[s.id]:S.who[s.id]=b.dataset.who; }); else if(g("rest")) change(()=>{ for(const q of counted()) if(!q.who) S.who[q.id]=s.who; },`All other shots without a name: ${s.who}`); };
+$("panel").addEventListener("change",e=>{ if(e.target.id==="player"){ const v=e.target.value.trim(); if(v) change(()=>S.who[sel]=v); } });
+
+/* ---- the court from above ---- */
+const C=DATA.court, side=document.createElement("video"); side.muted=true; side.playsInline=true; side.preload="auto"; side.addEventListener("seeked",()=>still()); side.addEventListener("loadeddata",()=>still());
+let planAt=null, held=null;
+const band=d=>{ const i=C.bands.findIndex(b=>d<b); return i<0?C.bands.length:i; }, bandName=i=>i===0?`Under ${C.bands[0]} m`:i<C.bands.length?`${C.bands[i-1]} to ${C.bands[i]} m`:`Over ${C.bands[i-1]} m`;
+function plan(){ const v=$("plan"), [x0,y0,x1,y1]=C.area, full=v.clientWidth||600, k=Math.min(full/(x1-x0),620/(y1-y0)), h=k*(y1-y0), w=svgBox(v,h), off=(w-k*(x1-x0))/2, X=x=>off+(x-x0)*k, Y=y=>(y1-y)*k; planAt=(px,py)=>[Math.min(x1,Math.max(x0,(px-off)/k+x0)),Math.min(y1,Math.max(y0,y1-py/k))];
+  const [hx,hy]=[X(C.hoop[0]),Y(C.hoop[1])]; let g=`<rect x="${X(x0)}" y="0" width="${k*(x1-x0)}" height="${h}" rx="10" fill="#0a0713"/><clipPath id="clip"><rect x="${X(x0)}" y="0" width="${k*(x1-x0)}" height="${h}" rx="10"/></clipPath><g clip-path="url(#clip)">`;
+  [...C.bands].reverse().forEach((b,i)=>g+=`<circle cx="${hx}" cy="${hy}" r="${b*k}" fill="${i%2?"#1d1433":"#150e26"}" stroke="#54468a" stroke-dasharray="4 5"/>`); for(const l of C.lines) g+=`<polyline points="${l.map(([x,y])=>`${X(x)},${Y(y)}`).join(" ")}" fill="none" stroke="#6d6880" stroke-width="1.5"/>`;
+  C.bands.forEach(b=>g+=`<text x="${hx-b*k*.707-6}" y="${hy+b*k*.707+12}" text-anchor="end" ${FONT}>${b} m</text>`); g+=`<line x1="${hx-k*.9}" x2="${hx+k*.9}" y1="${hy-k*.38}" y2="${hy-k*.38}" stroke="${INK}" stroke-width="3"/><circle cx="${hx}" cy="${hy}" r="${Math.max(5,k*.23)}" fill="none" stroke="${INK}" stroke-width="2.5"/>`;
+  for(const s of shown().filter(s=>s.place).sort((a,b)=>(a.id===sel)-(b.id===sel))){ const [x,y]=[X(s.place[0]),Y(s.place[1])]; if(s.id===sel) g+=`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="${INK}" stroke-width="2"/>`; g+=shape(s.result,x,y,8,`data-i="${s.id}"`); }
+  v.innerHTML=g+"</g>"; v.classList.toggle("put",putting); }
+const shown=()=>mine().filter(s=>!kind||s.result===kind);
+function court(){ if(!C) return; const all=mine(), t=tally(all); $("kinds").innerHTML=[["","All shots"],["made","Made"],["missed","Missed"]].map(([k,n])=>`<button data-kind="${k}" aria-pressed="${kind===k}">${n}</button>`).join(""); $("plan-leg").innerHTML=legend; plan();
+  const placed=all.filter(s=>s.place), rows=[...C.bands,0].map((_,i)=>[bandName(i),tally(placed.filter(s=>band(s.dist)===i))]), lost=all.filter(s=>!s.place);
+  $("bands").innerHTML=rows.map(([n,q])=>`<tr><td>${n}</td><td><div class="meter"><i style="width:${q.n?100*q.m/q.n:0}%"></i></div></td><td><b style="color:var(--ink)">${pct(q.m,q.n)}</b> <span class="muted">${q.m} of ${q.n}</span></td></tr>`).join("");
+  $("lost").innerHTML=lost.length?`<h2>${one(lost.length,"shot")} without a place</h2><p class="cap" style="margin:-4px 0 10px">The release or the feet were hidden. Pick one, then click on the court where it was taken.</p><div class="stack">${lost.map(s=>`<button data-lost="${s.id}" aria-pressed="${s.id===sel}">${mark(s.result)} ${clock(s.at)}</button>`).join("")}</div>`:`<h2>Every shot has a place</h2>`; pickCard(); }
+function pickCard(){ const s=byId.get(sel); if(!s){ $("pick").innerHTML=""; return; } putting=!s.place&&!s.out;
+  $("pick").innerHTML=`<div class="head">${mark(s.result)}<b>${WORD[s.result]}</b><span class="muted">at ${clock(s.at)}${s.dist===null?"":`, ${metres(s.dist)}`}</span></div><canvas class="seen" id="seen" style="aspect-ratio:${DATA.width}/${DATA.height}" aria-label="The moment of the release"></canvas><div class="stack" style="margin-top:10px"><button data-show>Show the shot</button>${s.moved?"<button data-back>Take my place back</button>":""}</div>${putting?'<p class="cap" style="color:var(--pink)">Click on the court where this shot was taken.</p>':""}`; $("plan").classList.toggle("put",putting);
+  if(!side.src) side.src=P.video.src; side.currentTime=(Math.max(0,s.from-(s.place&&!s.moved?0:Math.round(FPS*.3)))+.5)/FPS; still(); }
+function still(){ const c=$("seen"), s=byId.get(sel); if(!c||!s||side.readyState<2) return; const w=c.clientWidth, d=devicePixelRatio||1; if(!w) return; c.width=w*d; c.height=w*d*DATA.height/DATA.width; const x=c.getContext("2d"), k=w/DATA.width; x.setTransform(d,0,0,d,0,0); x.drawImage(side,0,0,w,w*DATA.height/DATA.width); flight(x,s,s.from,([a,b])=>[a*k,b*k],INK); }
+$("kinds").onclick=e=>{ const b=e.target.closest("[data-kind]"); if(b){ kind=b.dataset.kind; court(); } };
+$("lost").onclick=e=>{ const b=e.target.closest("[data-lost]"); if(b){ sel=b.dataset.lost; court(); } };
+$("pick").onclick=e=>{ if(e.target.closest("[data-show]")){ go("floor"); open(sel); } else if(e.target.closest("[data-back]")) change(()=>delete S.place[sel]); };
+const spot=e=>{ const r=$("plan").getBoundingClientRect(); return planAt(e.clientX-r.left,e.clientY-r.top).map(v=>Math.round(v*10)/10); };
+$("plan").onpointerdown=e=>{ const b=e.target.closest("[data-i]"); if(b){ held={id:b.dataset.i,x:e.clientX,y:e.clientY,moved:false}; $("plan").setPointerCapture(e.pointerId); sel=held.id; court(); } else if(putting){ const at=spot(e), id=sel; change(()=>S.place[id]=at,"Shot placed on the court"); } };
+$("plan").onpointermove=e=>{ if(!held) return; if(Math.hypot(e.clientX-held.x,e.clientY-held.y)>5) held.moved=true; if(held.moved){ byId.get(held.id).place=spot(e); plan(); } };
+$("plan").onpointerup=e=>{ const h=held; held=null; if(h?.moved){ const at=spot(e); change(()=>S.place[h.id]=at,"Shot moved"); } };
+
+/* ---- the session ---- */
+function flow(){ const all=mine(), t=tally(all), q=sets(all), f=(v,s)=>`<div><b>${v}</b><span>${s}</span></div>`, active=sum(q.map(r=>(r[r.length-1].at-r[0].at)/FPS))/60, rests=q.slice(1).map((r,i)=>(r[0].at-q[i][q[i].length-1].at)/FPS), many=q.filter(r=>r.length>1);
+  $("facts").innerHTML=f(pct(t.m,t.n),`${t.m} of ${t.n} shots made`)+f(run(all),"makes in a row at best")+f(active>.2?(sum(many.map(r=>r.length-1))/active).toFixed(1):"–","shots a minute within a set")+f(rests.length?dur(mean(rests)):"–","rest between sets, on average");
+  const goal=S.goal; if(document.activeElement!==$("goal")) $("goal").value=goal||""; $("goal-bar").style.width=`${goal?Math.min(100,100*t.m/goal):0}%`; $("goal-now").textContent=!goal?"no goal set":t.m>=goal?`reached at ${clock(all.filter(s=>s.result==="made")[goal-1].at)}`:`${goal-t.m} to go`;
+  trend(all); let k=0; $("sets").innerHTML=q.map((r,i)=>{ const u=tally(r); return `<tr data-i="${r[0].id}"><td><b style="color:var(--ink)">Set ${i+1}</b><br><span class="muted">from ${clock(r[0].at)}</span></td><td><div class="meter"><i style="width:${u.n?100*u.m/u.n:0}%"></i></div></td><td><b style="color:var(--ink)">${pct(u.m,u.n)}</b> <span class="muted">${u.m} of ${u.n}</span></td></tr>`; }).join(""); $("sets-note").textContent=`${one(q.length,"set")}. A pause of more than ${DATA.rest} seconds starts a new set.`;
+  const miss=all.filter(s=>s.result==="missed"&&s.side), kinds=["left","right","in front or behind","off the rim"].map(n=>[n,miss.filter(s=>s.side===n).length]).filter(r=>r[1]); $("sides").innerHTML=kinds.map(([n,c])=>`<tr><td>${n==="left"||n==="right"?`Down on the ${n}`:n==="off the rim"?"Off the rim, fall not seen":"In front of or behind the rim"}</td><td><div class="meter"><i style="width:${100*c/miss.length}%;background:var(--pink)"></i></div></td><td><b style="color:var(--ink)">${c}</b> <span class="muted">of ${miss.length}</span></td></tr>`).join("")||'<tr><td class="muted">No misses.</td></tr>'; history(); }
+$("sets").onclick=e=>{ const r=e.target.closest("[data-i]"); if(r){ go("floor"); open(r.dataset.i); } };
+function trend(all){ $("flow-leg").innerHTML=legend.replaceAll("<span>",`<span style="margin-right:14px">`); const v=$("trend"), h=230, w=svgBox(v,h), x0=42, end=DATA.parts[0][1], X=s=>x0+(w-x0-12)*s/end, Y=p=>12+130*(1-p/100); let g=""; for(const p of [0,50,100]) g+=`<line x1="${x0}" x2="${w-12}" y1="${Y(p)}" y2="${Y(p)}" stroke="${GRID}"/><text x="${x0-7}" y="${Y(p)+4}" text-anchor="end">${p}%</text>`;
+  for(const q of sets(all)) g=`<rect x="${X(q[0].at/FPS)-7}" width="${X(q[q.length-1].at/FPS)-X(q[0].at/FPS)+14}" y="6" height="${h-32}" rx="6" fill="#151024"/>`+g;
+  const sure=all.filter(s=>s.result==="made"||s.result==="missed"), pts=sure.map((s,i)=>i<9?null:[X(s.at/FPS),Y(10*sure.slice(i-9,i+1).filter(q=>q.result==="made").length)]).filter(Boolean); g+=`<path d="${pts.map((p,i)=>`${i?"L":"M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("")}" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`; if(sure.length<10) g+=`<text x="${(x0+w)/2}" y="${Y(50)-8}" text-anchor="middle">The line starts with the tenth shot</text>`;
+  for(const s of all) g+=shape(s.result,X(s.at/FPS),s.result==="made"?167:187,5.5,`data-i="${s.id}"`); v.innerHTML=`<g ${FONT}>${g}${P.R.axis(X,h-6,0,end,w<560?4:8)}</g>`; hoverable(v,i=>{ const s=byId.get(i); return `${clock(s.at)} ${s.result}${s.dist===null?"":`, ${metres(s.dist)}`}`; },i=>{ go("floor"); open(i); }); }
+$("goal").onchange=e=>change(()=>S.goal=Math.max(0,Math.min(999,Math.round(+e.target.value||0))));
+
+/* ---- this session next to earlier ones ---- */
+const pack=()=>({kind:"shooting-practice",key:DATA.key,title:DATA.title,day:S.day,shots:counted().filter(s=>s.result!=="unclear").map(s=>({who:s.who,made:s.result==="made",dist:s.dist===null?null:Math.round(s.dist*10)/10}))});
+function history(){ $("day").value=S.day; const bands=C?[...C.bands,0].map((_,i)=>i):[], all=[...S.past,{...pack(),now:true}].sort((a,b)=>(a.day||"9999").localeCompare(b.day||"9999")), pick=q=>q.shots.filter(s=>!who||(who==="-"?!s.who:s.who===who)), streak=r=>run(r.map(s=>({result:s.made?"made":""})));
+  $("h-head").innerHTML=["Session","Made","Shots","In a row",...bands.map(bandName),""].map(t=>`<th>${t}</th>`).join(""); let last=null;
+  $("h-body").innerHTML=all.map(q=>{ const r=pick(q), m=r.filter(s=>s.made).length, p=r.length?100*m/r.length:null, d=last===null||p===null?"":` <span class="muted">(${p-last>=.5?"+":p-last<=-.5?"−":"±"}${Math.abs(p-last).toFixed(0)})</span>`; if(p!==null) last=p; return `<tr><td><b>${q.now?"This session":esc(q.title)}</b> <span class="muted">${esc(q.day||"no date")}</span></td><td>${p===null?"–":`${Math.round(p)}%`}${d}</td><td>${r.length}</td><td>${streak(r)}</td>${bands.map(i=>{ const b=r.filter(s=>s.dist!==null&&band(s.dist)===i); return `<td>${pct(b.filter(s=>s.made).length,b.length)} <span class="muted">of ${b.length}</span></td>`; }).join("")}<td>${q.now?"":`<button data-drop="${esc(q.key)}" aria-label="Take this session out" title="Take this session out">✕</button>`}</td></tr>`; }).join("");
+  $("h-note").textContent=S.past.length?"In brackets: the change in points since the session before. A few shots more or less move a small percentage a lot.":"Save this session with its date. Next time, add the file here to see the percentages side by side."; }
+$("day").onchange=e=>change(()=>S.day=e.target.value);
+const give=(name,data)=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"})); a.download=name; a.click(); };
+$("past-save").onclick=()=>give(`shooting-practice${S.day?"-"+S.day:""}.json`,pack()); $("past-open").onclick=()=>$("past-file").click();
+$("past-file").onchange=async e=>{ const files=[...e.target.files]; e.target.value=""; const good=[]; for(const f of files){ try{ const d=JSON.parse(await f.text()); if(d.kind==="shooting-practice"&&Array.isArray(d.shots)&&d.shots.every(s=>typeof s.made==="boolean")) good.push({key:String(d.key)+String(d.day||""),title:String(d.title||"Practice"),day:String(d.day||""),shots:d.shots.map(s=>({who:String(s.who||""),made:s.made,dist:typeof s.dist==="number"?s.dist:null}))}); }catch{} }
+  const bad=files.length-good.length; if(good.length) change(()=>{ for(const d of good) S.past=[...S.past.filter(q=>q.key!==d.key),d]; },`${one(good.length,"session")} added${bad?`, ${bad} not readable`:""}`); else if(bad) toast(bad===1?"This file is not a saved session.":"These files are not saved sessions."); };
+$("h-body").onclick=e=>{ const b=e.target.closest("[data-drop]"); if(b) change(()=>S.past=S.past.filter(q=>q.key!==b.dataset.drop),"Session taken out"); };
+
+/* ---- table ---- */
+function listPage(){ $("t-head").innerHTML=["Shot","Time","Result","From","Player","Why","To check"].map(t=>`<th>${t}</th>`).join("");
+  $("t-body").innerHTML=shots.map(s=>`<tr tabindex="0" data-i="${s.id}"${asks(s)?' class="ask"':""}${s.out?' style="opacity:.5"':""}><td><b>${s.no}</b></td><td>${clock(s.at)}</td><td>${mark(s.result)} ${WORD[s.result].toLowerCase()}</td><td>${metres(s.dist)}</td><td>${esc(s.who)}</td><td class="n" style="color:inherit">${esc(s.why)}</td><td class="n">${asks(s)?esc(s.doubts.join(". ")||"The result is unclear"):""}</td></tr>`).join(""); }
+const openRow=e=>{ const r=e.target.closest("[data-i]"); if(r){ go("floor"); open(r.dataset.i); } }; $("t-body").onclick=openRow; $("t-body").onkeydown=e=>{ if(e.key==="Enter") openRow(e); };
+$("csv").onclick=()=>saveCsv("shooting-practice.csv",[["shot","time_s","result","distance_m","x_m","y_m","player","net_movement","why","to_check"],...shots.map(s=>[s.no,(s.at/FPS).toFixed(1),s.out?"not a shot":s.result,s.dist===null?"":s.dist.toFixed(1),s.place?.[0]??"",s.place?.[1]??"",s.who,s.net??"",s.why,asks(s)?s.doubts.join(". ")||"The result is unclear":""])]);
+$("work-save").onclick=()=>give("shooting-practice-work.json",{recording:DATA.key,work:S}); $("work-open").onclick=()=>$("work-file").click();
+$("work-file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return; let d=null; try{ d=JSON.parse(await f.text()); }catch{} if(d?.recording!==DATA.key||!d.work){ toast("This file belongs to another recording."); return; } undo.push(JSON.stringify(S)); restore(JSON.stringify(d.work)); toast("Your saved work is back",true); };
+
+/* ---- shell ---- */
+const PAGES={floor(){ panel(false); P.strip(); P.draw(); },court,flow,list:listPage};
+function refresh(){ build(); if(!byId.has(sel)) sel=shots[0]?.id||""; const n=shots.filter(asks).length, t=tally(counted()), all=names(); if(who&&who!=="-"&&!all.includes(who)) who=""; $("checks").innerHTML=`${n?"<i></i>":""}To check <b>${n}</b>`; $("score").innerHTML=`${t.m} / ${t.n}<small>${pct(t.m,t.n)}</small>`;
+  document.querySelectorAll("select.who").forEach(q=>{ q.innerHTML=`<option value="">Everybody</option>${all.map(n=>`<option${n===who?" selected":""}>${esc(n)}</option>`).join("")}${all.length?`<option value="-"${who==="-"?" selected":""}>Without a name</option>`:""}`; q.closest("label").hidden=!all.length; }); PAGES[page](); }
+document.querySelectorAll("select.who").forEach(q=>q.onchange=()=>{ who=q.value; refresh(); });
+const go=pages(["floor","court","flow","list"],id=>{ page=id; scrollTo(0,0); $("bar").hidden=$("now").hidden=id!=="floor"; if(id!=="floor") halt(); refresh(); });
+if(!C) document.querySelector('[data-go="court"]').hidden=true;
+$("checks").onclick=()=>{ const l=shots.filter(asks), n=l[(l.findIndex(q=>q.id===sel)+1)%Math.max(1,l.length)]; go("floor"); if(n) open(n.id); };
+$("scrub").addEventListener("input",()=>{ if(loop) halt(); }); $("bar").addEventListener("click",e=>{ if(loop&&e.target.closest("[data-by],#jump")) halt(); },true);
+$("play").addEventListener("click",()=>{ if(!P.video.paused&&loop){ pace("1"); loop=null; panel(false); } },true);
+let later=0; addEventListener("resize",()=>{ clearTimeout(later); later=setTimeout(()=>{ if(page!=="list") PAGES[page](); },120); });
+document.title=$("name").textContent=DATA.title||"Shooting practice";
+build(); sel=shots[0]?.id||""; refresh(); P.start(); if(shots.length) seek(shots[0].rim);
+</script>
+</body>
+</html>
