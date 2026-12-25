@@ -162,6 +162,7 @@ def run_pipeline(
     ``events`` (default: ``pipeline.config.events``, if any) turns on ``core.events`` for a
     pipeline that emits them: the runner owns the run's hub, gives it each annotated frame
     and closes it at the end; ``RunResult.events_path`` / ``evidence_dir`` point at the files.
+    With ``events.desk`` the run also writes ``<stem>_desk.html`` (``core.desk``).
     """
     offline = isinstance(pipeline, OfflinePipeline)
     if offline and isinstance(source, LiveSource):
@@ -205,6 +206,12 @@ def run_pipeline(
         if hub.enabled:
             hub.close()  # idempotent: _run closed it already unless something failed
             pipeline.events = NULL_HUB
+    if hub.enabled and events is not None and events.desk and result.events_path:
+        from core.desk import is_sample, load_words, write_desk  # local: few runs need it
+
+        result.extras["event desk"] = write_desk(
+            [result.events_path], output_dir / f"{stem}_desk.html",
+            load_words(events.desk, is_sample(events.desk, source)))
     return result
 
 

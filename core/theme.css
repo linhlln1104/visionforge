@@ -1,0 +1,35 @@
+/* The look every operator page shares: near-black ground, violet panels, thin lit edges.
+   Data colours (--sky, --violet, --pink) stay apart for colour-blind readers; --mute is "no". */
+:root{
+  color-scheme:dark;
+  --ground:#060606; --panel:#0e0a1a; --raise:#181229; --well:#030206; --edge:#2a2340; --lit:#54468a;
+  --ink:#f1eefb; --text:#cbc7df; --soft:#9890b4;
+  --accent:#a58ef9; --violet:#6f45f2; --sky:#45a5e0; --pink:#f8608d; --mute:#6d6880;
+  --blend:linear-gradient(90deg,#db3bf1,#8367f9 55%,#6977ff);
+  --sans:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--lit) transparent}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(1100px 320px at 62% -120px,#23124a 0,transparent 70%) var(--ground);color:var(--text);font:14px/1.5 var(--sans);display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{white-space:nowrap;border:1px solid var(--edge);background:var(--raise);border-radius:999px;padding:6px 14px;cursor:pointer}
+button:hover:not(:disabled,[aria-pressed=true]){border-color:var(--accent);color:var(--ink)} button:disabled{opacity:.42;cursor:default}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#0b0814}
+input,select,textarea{border:1px solid var(--edge);border-radius:8px;background:var(--well);padding:6px 10px;min-width:0}
+input[type=checkbox],input[type=range]{accent-color:var(--accent)}
+select option{background:var(--panel)}
+::placeholder{color:var(--soft);opacity:1}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+[hidden]{display:none!important}
+.go{background:var(--violet);border-color:var(--violet);color:#fff;font-weight:600} .go:hover:not(:disabled){color:#fff}
+header{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;padding:11px 20px;border-bottom:1px solid var(--edge)}
+h1{font-size:18px;line-height:1.2;font-weight:650;letter-spacing:-.01em;color:var(--ink);margin:0} h1 i{font-style:normal;color:var(--accent)}
+h2{font-size:14px;line-height:1.3;font-weight:600;color:var(--ink);margin:0 0 10px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border-color:transparent;color:var(--text);padding:5px 13px} nav button[aria-current=page]{background:var(--raise);border-color:var(--lit);color:var(--ink)}
+.muted{color:var(--soft)}
+table{border-collapse:collapse;width:100%} th,td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--edge);white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--soft)} th button{border:0;background:none;padding:0;font-weight:600;color:inherit;border-radius:3px}
+.wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--edge);border-radius:12px} .wrap tbody tr:last-child td{border-bottom:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

@@ -285,6 +285,9 @@ class EventsConfig(StrictModel):
     ``stream-host-path``); letters, digits, ``-``, ``_`` and ``.``."""
     evidence: EvidenceConfig = Field(default_factory=EvidenceConfig)
     webhook: WebhookConfig = Field(default_factory=WebhookConfig)
+    desk: ConfigPath | None = None
+    """A ``desk.yaml`` with the project's words: also write ``<stem>_desk.html``, the page on
+    which a person works through the alarms (see ``core.desk``)."""
 
     @field_validator("camera")
     @classmethod

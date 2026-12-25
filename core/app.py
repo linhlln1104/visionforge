@@ -7,6 +7,7 @@ running a pipeline with a progress bar, and launching with sensible defaults.
 
 from __future__ import annotations
 
+import html
 import json
 import shutil
 import tempfile
@@ -97,6 +98,29 @@ def result_outputs(result: RunResult) -> tuple[str, pd.DataFrame, list[str]]:
     """
     files = [result.summary_path, result.table_path, *result.extras.values()]
     return str(result.video_path), pd.DataFrame(result.table), [str(path) for path in files]
+
+
+def page_frame(path: Path, title: str, height: int = 860) -> str:
+    """One of the operator pages (event desk, manager, search) as an element for ``gr.HTML``.
+
+    It runs in a sandbox: what is typed or answered there is not kept, unlike in the file."""
+    text = html.escape(Path(path).read_text(encoding="utf-8"), quote=True)
+    return (f'<iframe title="{html.escape(title, quote=True)}" '
+            'sandbox="allow-scripts allow-downloads allow-popups" '
+            f'style="width:100%;height:{height}px;border:0" srcdoc="{text}"></iframe>')
+
+
+def desk_place() -> gr.HTML:
+    """Where an app shows the event desk of a run; fill it with :func:`desk_frame`."""
+    gr.Markdown("## The event desk\nThe page for working through the alarms of this run. The same "
+                "page is in the result files as `..._desk.html`: there it also keeps the answers.")
+    return gr.HTML()
+
+
+def desk_frame(result: RunResult) -> str:
+    """The event desk of the run for :func:`desk_place`; empty when its config asks for none."""
+    page = result.extras.get("event desk")
+    return page_frame(page, "Event desk") if page else ""
 
 
 def event_gallery(result: RunResult) -> list[tuple[str, str]]:
