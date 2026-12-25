@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Route editor</title>
+<style>
+/*THEME*/
+/*PLAYER.CSS*/
+.led{display:flex;gap:26px} .led b{display:block;font:680 34px/1.1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums} .led small{color:var(--soft);font-size:13px} .led .due b{color:var(--pink)}
+.tabs{display:flex;gap:4px;padding:10px 14px;border-bottom:1px solid var(--edge);position:sticky;top:0;background:var(--panel);z-index:2} .tabs button{padding:5px 13px}
+.item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:none;padding:10px 16px;white-space:normal} .item:hover{background:var(--raise)!important} .item b{color:var(--ink);font-weight:600;display:block} .item small{color:var(--soft);font-size:13px;display:block} .item .grow{flex:1;min-width:0} .item .t{color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.item img,.item i.none{width:83px;height:52px;border-radius:6px;object-fit:cover;background:var(--well);flex:none;display:block}
+.why{color:var(--pink)!important} .meter{height:6px;border-radius:3px;background:var(--violet);margin-top:7px}
+.head{display:flex;align-items:center;gap:8px} .head b{font-size:19px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;min-width:0} .head .x{margin-left:auto}
+.shot{width:100%;aspect-ratio:2.05;object-fit:cover;border-radius:10px;display:block;margin:12px 0 0;background:var(--well)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:12px 0 0} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.stack{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px} .line{display:flex;gap:6px;margin-top:12px} .line input,.line select{flex:1;min-width:0}
+.ask{border:1px solid var(--lit);border-radius:10px;padding:12px;margin-top:14px} .ask p{margin:0;color:var(--ink);font-weight:600} .ask p.cap{margin-top:10px;font-weight:400;color:var(--soft)}
+.sub{padding:12px 16px 6px;color:var(--soft);font-size:13px}
+#pen{position:absolute;inset:0;cursor:crosshair;touch-action:none} .hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--sky);color:#04121d;font-weight:600;border-radius:999px;padding:6px 16px;pointer-events:none;white-space:nowrap}
+td img{width:58px;height:36px;border-radius:5px;object-fit:cover;display:block} #cars tr[data-car]{cursor:pointer} #cars tr[data-car]:hover td{background:var(--raise)}
+code{font:13px ui-monospace,Consolas,monospace;color:var(--ink);background:var(--well);border:1px solid var(--edge);border-radius:6px;padding:3px 8px;display:inline-block;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><h1>Route editor<i>.</i></h1>
+  <nav><button data-go="map" aria-current="page">Map</button><button data-go="past">Report</button></nav>
+  <span class="now" id="now"></span></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="map" class="split">
+    <div class="view"><div class="stage" id="stage"><div id="pen" hidden></div><div class="hint" id="hint" hidden>Draw along the road, in the direction of travel</div>
+        <div class="float" style="left:12px;bottom:12px"><button id="m-routes">Routes</button><button id="m-cars">Vehicles</button><button id="m-paths">Every path</button></div></div>
+      <div class="key" id="key"></div></div>
+    <aside><section><div class="led" id="led"></div></section><div class="tabs" id="tabs"></div><div id="panel"></div></aside>
+  </div>
+  <div id="past" class="page" hidden>
+    <div class="filters"><span class="muted" id="past-title"></span><button id="csv" class="x">Save vehicles as CSV</button><button id="save" class="go">Save routes file</button></div>
+    <div class="facts" id="facts"></div>
+    <div class="cols">
+      <div class="plot"><h2>Vehicles on each route over time</h2><svg id="flow" role="img" aria-label="When every vehicle was in the picture, by route"></svg><p class="cap">One bar per vehicle, from first to last seen. Pink: fits no route, or stopped where others do not. Click one to see it.</p></div>
+      <div class="wrap"><table><thead><tr><th>Route</th><th>Vehicles</th><th>Share</th><th>Typical time in view</th><th>First seen</th><th>Last seen</th><th>From</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="plot"><h2>Use the edited routes</h2><p style="margin:0 0 8px" id="changes"></p><code>python projects/path-patterns/run.py --source later.mp4 --routes edited_routes.json</code><p class="cap">Only for video from the same camera, not moved or zoomed.</p></div>
+      <div class="wrap"><table id="cars"><thead><tr><th></th><th>Vehicle</th><th>Seen</th><th>Route</th><th>Distance to the nearest route</th><th>Answer</th><th>Note</th></tr></thead><tbody id="car-rows"></tbody></table></div>
+    </div>
+  </div>
+</main>
+<div class="bar" id="bar"></div>
+<script>
+"use strict";
+const DATA=/*DATA*/null, CLIP="/*CLIP*/";   // filled in by routes_page.py
+/*PLAYER.JS*/
+/* <rule> fit_path and the stop rule of logic.py, for paths in pixels of the source. The steps are in
+   the order numpy takes them: at a sharp bend two pieces of a route are equally near, and the last
+   digit decides which direction counts. */
+function nearest([x,y],line){ let best=[Infinity,0,0,0]; for(let i=0;i<line.length-1;i++){ const [a,b]=line[i], dx=line[i+1][0]-a, dy=line[i+1][1]-b, l=dx*dx+dy*dy, f=l>0?Math.min(1,Math.max(0,((x-a)*dx+(y-b)*dy)/l)):0, u=x-a-f*dx, v=y-b-f*dy, d=Math.sqrt(u*u+v*v); if(d<best[0]){ const n=Math.sqrt(l)||1; best=[d,i+f,dx/n,dy/n]; } } return best; }
+const heading=path=>path.map((p,i)=>{ const a=path[Math.max(0,i-1)], b=path[Math.min(path.length-1,i+1)], h=i>0&&i<path.length-1?2:1, u=(b[0]-a[0])/h, v=(b[1]-a[1])/h, n=Math.sqrt(u*u+v*v)||1; return [u/n,v/n]; });
+const quantile=(l,q)=>{ l=[...l].sort((a,b)=>a-b); const k=(l.length-1)*q, i=Math.floor(k); return l[i]+(l[Math.min(i+1,l.length-1)]-l[i])*(k-i); };
+/* how far a path lies from another one travelled in the other one's direction */
+function apart(path,line,s){ const t=heading(path); return quantile(path.map((p,i)=>{ const [d,,u,v]=nearest(p,line); return d+s.direction_weight*(1-t[i][0]*u-t[i][1]*v)/2; }),s.quantile); }
+const stretch=(place,route,bins)=>Math.min(bins-1,Math.max(0,Math.floor(nearest(place,route.path)[1]/Math.max(1,route.path.length-1)*bins)));
+/* {route: index or null, near: index of the nearest, score, on: every route that fits, back: the route it follows backwards, reason} */
+function judge(car,routes,s){ if(!routes.length) return {route:null,near:null,score:Infinity,on:[],back:null,reason:""};
+  const score=routes.map(r=>apart(car.path,r.path,s)/r.spread), order=score.map((_,i)=>i).sort((a,b)=>score[a]-score[b]||a-b), on=order.filter(i=>score[i]<=s.unusual), r={route:on.length?on[0]:null,near:order[0],score:score[order[0]],on,back:null,reason:""};
+  if(on.length){ const q=routes[on[0]], f=q.stop_fraction; if(car.stops.some(([,,x,y])=>!(f.length===s.stop_bins&&f[stretch([x,y],q,s.stop_bins)]>=s.normal_stop_fraction))) r.reason="stopped"; return r; }
+  const turned=[...car.path].reverse(), back=routes.map(q=>apart(turned,q.path,s)/q.spread), b=back.indexOf(Math.min(...back)); r.reason="off_route"; if(back[b]<=s.unusual){ r.back=b; r.reason="wrong_way"; } return r; }
+/* the routes as a person left them (E: names, into, out, normal, answers) and every vehicle judged against them */
+function work(D,E){ const s=D.file.settings, car=id=>D.vehicles.find(c=>c.id===+id), routes=D.file.routes.filter(r=>!E.out[r.name]).map(r=>({...r,key:r.name})), groups=[], fits=new Map();
+  for(const [id,name] of Object.entries(E.normal)){ const c=car(id); if(!c?.path) continue;   // as learn_routes makes a route of one vehicle
+    const r={key:"v"+id,name,path:c.path,spread:s.min_spread,own:c.id,speed_px_s:+(c.length/Math.max(.001,c.to-c.from)).toFixed(2),stop_fraction:Array(s.stop_bins).fill(0)}; for(const [,,x,y] of c.stops) r.stop_fraction[stretch([x,y],r,s.stop_bins)]=1; routes.push(r); }
+  const top=k=>{ for(let i=0;i<99&&E.into[k]&&routes.some(r=>r.key===E.into[k]);i++) k=E.into[k]; return k; };
+  for(const r of routes) r.lead=top(r.key);
+  for(const r of routes) if(r.lead===r.key) groups.push({key:r.key,file:E.names[r.key]||r.name,name:E.names[r.key]||(r.own!==undefined?r.name:"Route "+r.name),parts:routes.filter(q=>q.lead===r.key),cars:[]});
+  for(const c of D.vehicles){ if(!c.path||E.answers[c.id]==="error") continue; const f=judge(c,routes,s); f.group=f.route===null?null:groups.find(g=>g.key===routes[f.route].lead); f.group?.cars.push(c); fits.set(c.id,f); }
+  return {routes,groups,fits}; }
+/* in the format logic.model_from_dict reads; joined routes share a name */
+function fileOf(D,{routes,groups,fits}){ const n=fits.size; return {...D.file,tracks_used:n,edited:true,routes:groups.flatMap(g=>g.parts.map(r=>{ const count=g.cars.filter(c=>routes[fits.get(c.id).route]===r).length; return {name:g.file,path:r.path,spread:r.spread,count,share:n?+(count/n).toFixed(4):0,speed_px_s:r.speed_px_s??null,stop_fraction:r.stop_fraction}; }))}; }
+/* </rule> */
+const VIOLET="#6f45f2", LIGHT="#a58ef9", SKY="#45a5e0", PINK="#f8608d", INK="#f1eefb", MUTE="#6d6880", W=DATA.width, H=DATA.height, S=DATA.scale, SET=DATA.file.settings, CARS=DATA.vehicles, car=id=>CARS.find(c=>c.id===+id);
+const store=memory("route-editor:"+DATA.key), E=store.all; for(const k of ["names","into","out","normal","answers","notes"]) if(typeof E[k]!=="object"||!E[k]) E[k]={};
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1), title=c=>`${cap(c.kind)} ${c.id}`, secs=s=>`${s.toFixed(1)} s`, median=l=>{ if(!l.length) return 0; l=[...l].sort((a,b)=>a-b); const m=l.length>>1; return l.length%2?l[m]:(l[m-1]+l[m])/2; }, many=(n,a,b)=>`${n} ${n===1?a:b||a+"s"}`;
+const WORD={off_route:"No route",wrong_way:"Wrong way",stopped:"Stopped"}, ANSWER={look:"Worth a look",error:"Tracking error",normal:"Normal"};
+for(const c of CARS){ c.url=pictureUrl(c.picture); c.at=new Map(c.boxes.map(b=>[b[0],b])); }
+
+/* ---- the routes as edited, and every vehicle judged against them ---- */
+let routes=[], groups=[], fits=new Map();
+const letters=n=>{ let r=""; for(n+=1;n>0;n=Math.floor((n-1)/26)) r=String.fromCharCode(65+(n-1)%26)+r; return r; };
+const build=()=>{ ({routes,groups,fits}=work(DATA,E)); for(const g of groups) g.time=median(g.cars.map(c=>c.to-c.from)); };
+const flagged=()=>CARS.filter(c=>fits.get(c.id)?.reason).sort((a,b)=>flagTime(a)-flagTime(b)), due=()=>flagged().filter(c=>!E.answers[c.id]);
+/* when its path showed it; a vehicle that only a change on this page left without a route has no such time */
+const flagTime=c=>c.flags[0]?.at??c.from;
+const nameOf=i=>{ const g=groups.find(g=>g.key===routes[i]?.lead); return g?g.name:"none"; };
+function why(c){ const f=fits.get(c.id); if(!f?.reason) return ""; if(f.reason==="stopped") return `Stood still for ${secs(Math.max(...c.stops.map(s=>s[1]-s[0])))} where the others on ${nameOf(f.route)} do not`; if(f.reason==="wrong_way") return `Follows ${nameOf(f.back)} backwards`; return `Fits no route. The nearest, ${nameOf(f.near)}, is ${times(f.score)} times its usual spread away. The limit is ${SET.unusual}.`; }
+const times=v=>v<10?v.toFixed(1):String(Math.round(v));
+const change=()=>{ store.keep(); build(); search(); draw(); };
+
+/* ---- what is shown ---- */
+let tab=null, sel=null, page="map", showRoutes=true, showCars=true, showPaths=false, stroke=null, pulling=false, found=[], until=null;
+const px=([x,y])=>P.scr([x*S,y*S]);
+function poly(c,pts){ c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(...px(p)):c.moveTo(...px(p))); }
+function arrow(c,pts,colour,w,to=pts.length-1){ poly(c,pts); c.lineWidth=w+3; c.strokeStyle="rgba(3,2,6,.7)"; c.stroke(); c.lineWidth=w; c.strokeStyle=colour; c.stroke(); let i=to-1; const [x,y]=px(pts[to]); while(i>0&&Math.hypot(px(pts[i])[0]-x,px(pts[i])[1]-y)<14) i--; const [a,b]=px(pts[Math.max(0,i)]), t=Math.atan2(y-b,x-a), n=7+w*2.2; c.beginPath(); c.moveTo(x+Math.cos(t)*n*.55,y+Math.sin(t)*n*.55); c.lineTo(x+Math.cos(t+2.55)*n,y+Math.sin(t+2.55)*n); c.lineTo(x+Math.cos(t-2.55)*n,y+Math.sin(t-2.55)*n); c.closePath(); c.fillStyle=colour; c.fill(); }
+/* the name of a route stands where the route is furthest from the others */
+function labelAt(g){ const path=g.parts[0].path, others=routes.filter(r=>r.lead!==g.key); let best=-1, at=Math.floor(path.length*.45); if(others.length) for(let i=2;i<path.length-2;i++){ const d=Math.min(...others.map(r=>nearest(path[i],r.path)[0]),90); if(d>best+.5){ best=d; at=i; } } return path[at]; }
+const here=v=>Math.round(v*DATA.fps), boxOf=c=>c.at.get(here(P.v));
+const colourOf=c=>fits.get(c.id)?.reason?PINK:fits.get(c.id)?LIGHT:MUTE, selCar=()=>sel?.car!==undefined?car(sel.car):null, selGroup=()=>sel?.route?groups.find(g=>g.key===sel.route):null;
+const P=player({data:DATA,clip:CLIP,label:"The road with the learned routes. Click a route or a vehicle to open it.",leap:2,speeds:[.25,.5,1,2,4],speed:2,
+  jump:["Next to check",()=>{ const l=due(); if(!l.length) return null; const c=l.find(c=>flagTime(c)>P.v+.1)||l[0]; tab="check"; open({car:c.id},false); return flagTime(c); }],
+  tick(){ render(); },
+  pick(q){ if(pulling) return null; if(showCars) for(const c of CARS){ const b=boxOf(c); if(b&&q[0]>=b[1]-3&&q[0]<=b[3]+3&&q[1]>=b[2]-3&&q[1]<=b[4]+3) return "v"+c.id; } if(showRoutes){ let best=null, d=1; for(const g of groups) for(const r of g.parts){ const e=nearest([q[0]/S,q[1]/S],r.path)[0]/Math.max(r.spread,9/S/P.view.k); if(e<d){ d=e; best="r"+g.key; } } return best; } return null; },
+  name(h){ if(h[0]==="r"){ const g=groups.find(g=>g.key===h.slice(1)); return g?`${g.name}: ${many(g.cars.length,"vehicle")}`:""; } const c=car(h.slice(1)), f=fits.get(c.id); return `${title(c)}: ${f?.reason?WORD[f.reason].toLowerCase():f?.group?f.group.name:E.answers[c.id]==="error"?"tracking error":"moved too little to be judged"}`; },
+  choose(h){ if(!h){ if(sel) open(null); return; } h[0]==="r"?open({route:h.slice(1)}):open({car:+h.slice(1)},false); },
+  paint(p){ const c=p.ctx, one=selCar(), g=selGroup(); c.lineCap="round"; c.lineJoin="round"; c.fillStyle="rgba(6,4,14,.42)"; c.fillRect(p.view.x,p.view.y,W*p.view.k,H*p.view.k);
+    const k=S*p.view.k, dim=one||tab==="search"&&stroke;
+    if(showRoutes) for(const q of groups){ const on=q===g||p.hover==="r"+q.key; for(const r of q.parts){ if(q===g){ poly(c,r.path); c.lineWidth=2*r.spread*SET.unusual*k; c.strokeStyle="rgba(165,142,249,.13)"; c.stroke(); } poly(c,r.path); c.lineWidth=Math.max(6,2*r.spread*k); c.strokeStyle=`rgba(131,103,249,${on?.5:dim?.2:.34})`; c.stroke(); } }
+    if(showPaths||g) for(const q of CARS) if(q.path&&(showPaths||fits.get(q.id)?.group===g)){ poly(c,q.path); c.lineWidth=1.3; c.strokeStyle=fits.get(q.id)?.reason?PINK:"rgba(241,238,251,.62)"; c.stroke(); }
+    if(showRoutes) for(const q of groups) for(const r of q.parts){ c.globalAlpha=dim?.6:1; arrow(c,r.path,q===g?INK:LIGHT,q===g?3.5:2.5); c.globalAlpha=1; }
+    if(tab==="search"){ if(!one) for(const [q] of found){ poly(c,q.path); c.lineWidth=2; c.strokeStyle="rgba(69,165,224,.8)"; c.stroke(); } if(stroke?.length>1) arrow(c,stroke,SKY,4); }
+    if(one){ const colour=colourOf(one)===MUTE?INK:colourOf(one), pts=one.line.map(q=>[q[1],q[2]]), done=one.line.filter(q=>q[0]<=p.v+.02).map(q=>[q[1],q[2]]); if(pts.length>1){ c.setLineDash([7,6]); poly(c,pts); c.lineWidth=2.2; c.strokeStyle=colour; c.stroke(); c.setLineDash([]); if(done.length>1) arrow(c,done,colour,4); else arrow(c,pts,colour,1.5); } }
+    if(showCars||one) for(const q of CARS){ if(!showCars&&q!==one) continue; const b=boxOf(q); if(!b) continue; const f=fits.get(q.id), on=q===one||p.hover==="v"+q.id, col=colourOf(q); p.corners(b.slice(1),col,on); if(p.cw<560&&!on&&!f?.reason) continue; const [x,y]=p.scr([(b[1]+b[3])/2,b[2]]); p.pill(f?.reason?`${q.id} ${WORD[f.reason].toLowerCase()}`:f?.group?String(q.id):`${q.id} ?`,x,y-5,col,"#0b0814",on); }
+    if(showRoutes) for(const q of groups){ const [x,y]=px(labelAt(q)); p.pill(q.name,x,y-8,q===g?INK:"#cbbdfc","#0b0814",true); }
+    if(until!==null&&p.v>=until&&!p.video.paused){ until=null; p.video.pause(); } },
+  strip(X){ const rows=[...groups.map(g=>g.cars.filter(c=>!fits.get(c.id).reason)),flagged()], h=28/rows.length; return rows.map((l,i)=>l.map(c=>`<rect x="${X(c.from).toFixed(1)}" width="${Math.max(2,X(c.to)-X(c.from)).toFixed(1)}" y="${(i*h+.6).toFixed(1)}" height="${Math.max(1.5,h-1.2).toFixed(1)}" rx="1.5" fill="${c===selCar()?INK:i===rows.length-1?PINK:VIOLET}" opacity="${c===selCar()?1:.72}"/>`).join("")).join(""); }});
+function draw(){ sig=""; render(); P.strip(); P.draw(); if(page==="past") pastPage(); }
+/* play a vehicle from half a second before to when it is gone */
+function playCar(c){ until=null; P.seek(Math.max(0,c.from-.5)); const go=()=>{ until=Math.min(P.R.len-.05,c.to+.3); $("play").click(); }; P.video.addEventListener("seeked",go,{once:true}); }
+
+/* ---- side panel ---- */
+let sig="";
+const thumb=c=>c.url?`<img src="${c.url}" alt="">`:'<i class="none"></i>';
+const row=(c,small,t="")=>`<button class="item" data-car="${c.id}">${thumb(c)}<span class="grow"><b>${esc(title(c))}</b><small>${small}</small></span><span class="t">${t}</span></button>`;
+function render(){ const f=due().length, judged=[...fits.values()].length; $("led").innerHTML=`<div><b>${judged}</b><small>${judged===1?"vehicle":"vehicles"}</small></div><div><b>${groups.length}</b><small>${groups.length===1?"route":"routes"}</small></div><div class="${f?"due":""}"><b>${f}</b><small>to check</small></div>`;
+  $("tabs").innerHTML=[["routes","Routes"],["check",`Flagged ${flagged().length+answered().length}`],["search","Search"]].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${tab===k}">${t}</button>`).join(""); panel(); }
+const answered=()=>CARS.filter(c=>(E.answers[c.id]==="error"||E.normal[c.id])&&!fits.get(c.id)?.reason);
+function panel(){ const mark=JSON.stringify([tab,sel,E,!!stroke,pulling,found.length]); if(mark===sig) return; sig=mark; const box=$("panel"), one=selCar(), g=selGroup(); box.innerHTML=one?carPanel(one):g?routePanel(g):tab==="check"?checkPanel():tab==="search"?searchPanel():routesPanel(); }
+function routesPanel(){ const most=Math.max(1,...groups.map(g=>g.cars.length)), n=fits.size, off=[...fits.values()].filter(f=>f.route===null).length, gone=Object.keys(E.out).filter(k=>DATA.file.routes.some(r=>r.name===k));
+  return `${groups.map(g=>`<button class="item" data-route="${esc(g.key)}"><span class="grow"><b>${esc(g.name)}</b><small>${g.cars.length?`${Math.round(100*g.cars.length/n)}% of the vehicles, typically ${secs(g.time)} in view`:"no vehicle in this video"}</small><span class="meter" style="display:block;width:${Math.max(1,100*g.cars.length/most)}%"></span></span><span class="t">${g.cars.length}</span></button>`).join("")||'<p class="sub">No route: no group of vehicles went the same way.</p>'}
+    <p class="sub">${off?`${many(off,"vehicle")} on no route. `:""}${DATA.learned?"Learned from this video alone, so a way that one vehicle took is not a route yet.":"Routes from a routes file."}</p>${gone.map(k=>`<div class="sub">Route ${esc(k)} taken out <button data-back="${esc(k)}">Put it back</button></div>`).join("")}`; }
+function routePanel(g){ const others=groups.filter(q=>q!==g).sort((a,b)=>gap(g,a)-gap(g,b));
+  return `<section><div class="head"><b>${esc(g.name)}</b><button class="x" data-close aria-label="Back to the list">✕</button></div>
+    <div class="line"><input id="route-name" maxlength="32" value="${esc(E.names[g.key]||(g.parts[0].own!==undefined?g.parts[0].name:""))}" placeholder="Give it a name, for example Main road" aria-label="Name of the route"><button data-name>Rename</button></div><p class="why" id="name-warn" role="status" style="margin:6px 0 0"></p>
+    <dl><dt>Vehicles</dt><dd>${g.cars.length} of ${fits.size}</dd><dt>Typical time in view</dt><dd>${g.cars.length?secs(g.time):"-"}</dd>${g.parts.length>1?`<dt>Joined from</dt><dd>${g.parts.map(r=>esc(r.own!==undefined?r.name:"Route "+r.name)).join(", ")}</dd>`:""}</dl>
+    ${others.length?`<div class="line"><select id="join-to" aria-label="Another route">${others.map(q=>`<option value="${esc(q.key)}">${esc(q.name)}</option>`).join("")}</select><button data-join>Join with it</button></div>`:""}
+    <div class="stack">${g.parts.length>1?`<button data-split>Split again</button>`:""}<button data-out>${g.parts[0].own!==undefined?"Remove this route":"Take out: not a normal way"}</button></div><p class="cap">The light band is how far from the line a path may lie to count for it.</p></section>
+    ${g.cars.map(c=>row(c,`${secs(c.to-c.from)} in view${fits.get(c.id).reason?", stopped":""}`,hms(c.from))).join("")}`; }
+const gap=(a,b)=>Math.min(...a.parts.flatMap(p=>b.parts.map(q=>Math.max(apart(p.path,q.path,SET),apart(q.path,p.path,SET)))));
+function checkPanel(){ const l=flagged(), d=answered(); return (l.map(c=>row(c,E.answers[c.id]?esc(ANSWER[E.answers[c.id]]):`<span class="why">${esc(why(c))}</span>`,hms(flagTime(c)))).join("")||`<p class="sub">Every vehicle fits a route.</p>`)+(d.length?`<p class="sub">Answered</p>`+d.map(c=>row(c,E.normal[c.id]?`Normal, now ${esc(fits.get(c.id)?.group?.name||"a route")}`:"Tracking error, not counted",hms(flagTime(c)))).join(""):"")+`<p class="sub">Flagged means unlike the routes of this video. It does not mean dangerous or forbidden.</p>`; }
+function searchPanel(){ return `<section><button class="go" data-draw>${stroke&&!pulling?"Draw another way":pulling?"Draw on the picture":"Draw a way"}</button>${stroke&&!pulling?' <button data-clear>Clear</button>':""}<p class="cap" style="margin-top:10px">${stroke&&!pulling?`${many(found.length,"vehicle")} went this way, the nearest first.`:"Draw along the road in the direction of travel. A part of the way is enough: you get every vehicle that drove there, the same way round."}</p></section>${stroke&&!pulling?found.map(([c])=>row(c,esc(fits.get(c.id)?.group?.name||(E.answers[c.id]==="error"?"Tracking error":"No route")),hms(c.from))).join(""):""}`; }
+function carPanel(c){ const f=fits.get(c.id), list=tab==="check"?[...flagged(),...answered()]:tab==="search"&&stroke?found.map(q=>q[0]):f?.group?f.group.cars:[], i=list.indexOf(c), a=E.answers[c.id];
+  return `<section><div class="head"><b>${esc(title(c))}</b>${i>=0&&list.length>1?`<span class="x muted">${i+1} of ${list.length}</span><button data-car="${list[(i+list.length-1)%list.length].id}" aria-label="The one before">◀</button><button data-car="${list[(i+1)%list.length].id}" aria-label="The next one">▶</button><button data-close aria-label="Back to the list">✕</button>`:'<button class="x" data-close aria-label="Back to the list">✕</button>'}</div>
+    ${f?.reason?`<p class="why" style="margin:6px 0 0">${esc(why(c))}</p>`:""}${c.url?`<img class="shot" src="${c.url}" alt="${esc(title(c))}">`:""}
+    <div class="stack"><button class="go" data-play="${c.id}">Play this part</button>${c.flags.length&&f?.reason?`<button data-seek="${flagTime(c)}">When it was flagged</button>`:""}</div>
+    ${f?.reason||a||E.normal[c.id]?`<div class="ask"><p>${E.normal[c.id]?"You said: this is normal":a?`You said: ${ANSWER[a].toLowerCase()}`:"What is it?"}</p><div class="stack" style="margin-top:10px">${E.normal[c.id]||a?`<button data-undo="${c.id}">Take it back</button>`:f.reason==="stopped"?`<button data-answer="look">Worth a look</button><button data-answer="error">Tracking error</button>`:`<button data-answer="normal">This is normal</button><button data-answer="look">Worth a look</button><button data-answer="error">Tracking error</button>`}</div>${!a&&!E.normal[c.id]&&f?.reason!=="stopped"?'<p class="cap">Normal makes its path a route. A tracking error is not counted.</p>':""}</div>`:""}
+    <dl><dt>In view</dt><dd>${hms(c.from)} to ${hms(c.to)}, ${secs(c.to-c.from)}</dd>${f?.group?`<dt>Route</dt><dd>${esc(f.group.name)}</dd>`:""}${f&&f.near!==null&&!f.reason?`<dt>Distance to its middle</dt><dd>${times(f.score)} times the usual spread</dd>`:""}${c.ids.length>1?`<dt>Lost and found again</dt><dd>${many(c.ids.length-1,"time")}</dd>`:""}${!c.path?"<dt>Judged</dt><dd>no, it moved too little</dd>":""}</dl>
+    <div class="line"><input id="note" maxlength="120" value="${esc(E.notes[c.id]||"")}" placeholder="Note" aria-label="Note on this vehicle"></div></section>`; }
+function open(what,seek=true){ sel=what; until=null; const c=selCar(); if(c&&seek) P.seek(fits.get(c.id)?.reason?flagTime(c):(c.from+c.to)/2); draw(); }
+$("panel").onclick=e=>{ const q=k=>e.target.closest(`[data-${k}]`); let b;
+  if(b=q("play")){ playCar(car(b.dataset.play)); return; } if(b=q("seek")){ P.seek(+b.dataset.seek); return; }
+  if(b=q("car")){ open({car:+b.dataset.car}); return; } if(b=q("route")){ open({route:b.dataset.route}); return; } if(q("close")){ open(null); return; }
+  if(b=q("back")){ delete E.out[b.dataset.back]; change(); return; }
+  if(b=q("answer")){ const id=sel.car; if(b.dataset.answer==="normal"){ const used=new Set([...DATA.file.routes.map(r=>r.name),...Object.values(E.normal),...Object.values(E.names)]); let n=0; while(used.has(letters(n))||used.has("Route "+letters(n))) n++; E.normal[id]="Route "+letters(n); tab="routes"; sel={route:"v"+id}; change(); $("route-name")?.select(); return; } E.answers[id]=b.dataset.answer; change(); return; }
+  if(b=q("undo")){ delete E.answers[b.dataset.undo]; if(E.normal[b.dataset.undo]) forget("v"+b.dataset.undo); delete E.normal[b.dataset.undo]; change(); return; }
+  if(q("name")){ rename(); return; }
+  if(q("join")){ const to=$("join-to").value; E.into[sel.route]=to; sel={route:to}; change(); return; }
+  if(q("split")){ for(const r of routes) if(r.lead===sel.route&&r.key!==sel.route) delete E.into[r.key]; change(); return; }
+  if(q("out")){ for(const r of selGroup().parts){ forget(r.key); if(r.own!==undefined) delete E.normal[r.own]; else E.out[r.key]=true; } sel=null; change(); return; }
+  if(q("draw")){ startDrawing(); return; } if(q("clear")){ stroke=null; found=[]; draw(); } };
+function forget(key){ delete E.into[key]; delete E.names[key]; for(const k in E.into) if(E.into[k]===key) delete E.into[k]; }
+function rename(){ const g=selGroup(), name=$("route-name").value.trim(); if(name&&groups.some(q=>q!==g&&(q.name===name||q.file===name))){ $("name-warn").textContent="There is a route with this name. Join the two instead."; return; } if(name) E.names[g.key]=name; else delete E.names[g.key]; change(); }
+$("panel").onkeydown=e=>{ if(e.key==="Enter"&&e.target.id==="route-name") rename(); if(e.key==="Enter"&&e.target.id==="note") e.target.blur(); }; $("panel").addEventListener("change",e=>{ if(e.target.id==="note"&&sel?.car!==undefined){ const v=e.target.value.trim(); if(v) E.notes[sel.car]=v; else delete E.notes[sel.car]; store.keep(); } });
+$("tabs").onclick=e=>{ const t=e.target.closest("[data-tab]")?.dataset.tab; if(!t) return; tab=t; sel=null; stopDrawing(); draw(); };
+
+/* ---- search by drawing: which vehicles have the drawn way along their path ---- */
+function startDrawing(){ stroke=null; found=[]; pulling=true; $("pen").hidden=$("hint").hidden=false; P.video.pause(); draw(); }
+function stopDrawing(){ pulling=false; $("pen").hidden=$("hint").hidden=true; }
+const at=e=>{ const r=$("pen").getBoundingClientRect(); return [(e.clientX-r.left-P.view.x)/P.view.k/S,(e.clientY-r.top-P.view.y)/P.view.k/S]; };
+const even=(pts,n)=>{ const l=[0]; for(let i=1;i<pts.length;i++) l.push(l[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])); const r=[]; for(let k=0,i=0;k<n;k++){ const t=l[l.length-1]*k/(n-1); while(i<pts.length-2&&l[i+1]<t) i++; const f=(t-l[i])/Math.max(1e-9,l[i+1]-l[i]); r.push([0,1].map(d=>pts[i][d]+(pts[i+1][d]-pts[i][d])*Math.min(1,Math.max(0,f)))); } return r; };
+function search(){ if(!stroke||pulling){ if(!stroke) found=[]; return; } const way=even(stroke,SET.points); found=CARS.filter(c=>c.path).map(c=>[c,apart(way,c.path,SET)]).filter(q=>q[1]<=SET.threshold).sort((a,b)=>a[1]-b[1]); }
+$("pen").onpointerdown=e=>{ $("pen").setPointerCapture(e.pointerId); stroke=[at(e)]; $("hint").hidden=true; };
+$("pen").onpointermove=e=>{ if(!stroke) return; const q=at(e), l=stroke[stroke.length-1]; if(Math.hypot(q[0]-l[0],q[1]-l[1])>6) stroke.push(q); P.draw(); };
+$("pen").onpointerup=()=>{ if(!stroke) return; const xs=stroke.map(q=>q[0]), ys=stroke.map(q=>q[1]); if(stroke.length<2||Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))<SET.min_length){ stroke=null; $("hint").hidden=false; P.draw(); return; } stopDrawing(); search(); draw(); };
+
+/* ---- report ---- */
+function pastPage(){ const f=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`, l=flagged(), n=fits.size, short=CARS.filter(c=>!c.path).length, err=CARS.filter(c=>E.answers[c.id]==="error").length, on=[...fits.values()].filter(q=>q.route!==null).length, top=[...groups].sort((a,b)=>b.cars.length-a.cars.length)[0];
+  $("past-title").textContent=`The whole recording, ${hms(P.R.len)}`;
+  $("facts").innerHTML=f(n,`${n===1?"vehicle":"vehicles"} judged`)+f(groups.length,groups.length===1?"route":"routes")+(top?f(esc(top.name),`the busiest, ${many(top.cars.length,"vehicle")}`):"")+f(n-on,"on no route")+f(due().length,"still to check")+(short||err?f(short+err,`not judged: ${[short&&`${short} moved too little`,err&&many(err,"tracking error")].filter(Boolean).join(", ")}`):"");
+  $("rows").innerHTML=groups.map(g=>{ const t=g.cars; return `<tr><td><b style="color:var(--ink)">${esc(g.name)}</b></td><td>${t.length}</td><td>${n?Math.round(100*t.length/n):0}%</td><td>${t.length?secs(g.time):""}</td><td>${t.length?hms(Math.min(...t.map(c=>c.from))):""}</td><td>${t.length?hms(Math.max(...t.map(c=>c.to))):""}</td><td>${g.parts.length>1?`${g.parts.length} routes joined`:g.parts[0].own!==undefined?`the path of vehicle ${g.parts[0].own}`:DATA.learned?"learned here":"the routes file"}</td></tr>`; }).join("")+`<tr><td>No route</td><td>${n-on}</td><td>${n?Math.round(100*(n-on)/n):0}%</td><td></td><td></td><td></td><td></td></tr>`;
+  $("car-rows").innerHTML=CARS.map(c=>{ const q=fits.get(c.id), a=E.normal[c.id]?"normal":E.answers[c.id]; return `<tr data-car="${c.id}"><td>${c.url?`<img src="${c.url}" alt="">`:""}</td><td>${esc(title(c))}</td><td>${hms(c.from)} to ${hms(c.to)}</td><td class="${q?.reason?"why":""}">${q?.reason&&q.route===null?WORD[q.reason]:q?.group?esc(q.group.name)+(q.reason?", stopped":""):a==="error"?"":"too short"}</td><td>${q&&q.near!==null?times(q.score)+" times its spread":""}</td><td>${a?ANSWER[a]:""}</td><td>${esc(E.notes[c.id]||"")}</td></tr>`; }).join("");
+  const did=[Object.keys(E.names).length&&many(Object.keys(E.names).length,"name"),Object.keys(E.into).length&&many(Object.keys(E.into).length,"join"),Object.keys(E.normal).length&&`${many(Object.keys(E.normal).length,"path")} called normal`,Object.keys(E.out).length&&`${many(Object.keys(E.out).length,"route")} taken out`].filter(Boolean);
+  $("changes").textContent=did.length?`Your changes: ${did.join(", ")}. The file holds the routes as they are now, and a later video is judged by them.`:"Nothing changed yet. Name, join or take out routes on the map; the file then holds them, and a later video is judged by them."; flow(); }
+/* bars of vehicles that overlap in time go below each other */
+function flow(){ const v=$("flow"), l=Math.min(150,(v.clientWidth||700)*.28), rows=[...groups.map(g=>[g.name,g.cars.filter(c=>!fits.get(c.id).reason)]),["Flagged",flagged()]], bh=11; let y=4; const lanes=rows.map(([name,cars])=>{ const ends=[], spots=[...cars].sort((a,b)=>a.from-b.from).map(c=>{ let k=ends.findIndex(e=>e<c.from); if(k<0) k=ends.length; ends[k]=c.to; return [c,k]; }), at=y, n=Math.max(1,ends.length); y+=n*bh+14; return [name,spots,at,n]; }), h=y+18, w=svgBox(v,h), X=t=>l+(w-l-12)*t/P.R.len;
+  v.innerHTML=`<g ${FONT}>${lanes.map(([name,spots,at,n],i)=>`<text x="0" y="${at+n*bh/2+4}" fill="${INK}">${esc(name.length>21?name.slice(0,20)+"…":name)}</text><line x1="0" x2="${w}" y1="${at+n*bh+6}" y2="${at+n*bh+6}" stroke="#2a2340"/>${spots.map(([c,k])=>`<rect data-i="${c.id}" x="${X(c.from)}" width="${Math.max(3,X(c.to)-X(c.from))}" y="${at+k*bh}" height="${bh-3}" rx="3" fill="${i===lanes.length-1?PINK:VIOLET}" style="cursor:pointer"/>`).join("")}`).join("")}${P.R.axis(X,h-3,0,P.R.len,w<560?3:8)}</g>`;
+  hoverable(v,i=>`${title(car(i))}: ${hms(car(i).from)} to ${hms(car(i).to)}`,i=>{ go("map"); open({car:+i}); }); }
+$("cars").onclick=e=>{ const r=e.target.closest("tr[data-car]"); if(r){ go("map"); open({car:+r.dataset.car}); } };
+$("csv").onclick=()=>saveCsv("vehicles.csv",[["vehicle","tracker_ids","class","first_s","last_s","route","flag","times_the_spread","answer","note"],...CARS.map(c=>{ const f=fits.get(c.id); return [c.id,c.ids.join("+"),c.kind,c.from.toFixed(2),c.to.toFixed(2),f?.group?f.group.file:"",f?.reason||(c.path?"":"too_short"),f&&isFinite(f.score)?f.score.toFixed(2):"",E.normal[c.id]?"normal":E.answers[c.id]||"",E.notes[c.id]||""]; })]);
+$("save").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(fileOf(DATA,{routes,groups,fits}),null,1)],{type:"application/json"})); a.download="edited_routes.json"; a.click(); };
+
+/* ---- shell ---- */
+$("key").innerHTML=`<span><i style="background:${LIGHT}"></i>learned route</span><span><i style="background:${PINK}"></i>flagged</span><span><i style="background:${SKY}"></i>your drawing</span>`;
+const pressed=()=>{ $("m-routes").setAttribute("aria-pressed",showRoutes); $("m-cars").setAttribute("aria-pressed",showCars); $("m-paths").setAttribute("aria-pressed",showPaths); P.draw(); };
+$("m-routes").onclick=()=>{ showRoutes=!showRoutes; pressed(); }; $("m-cars").onclick=()=>{ showCars=!showCars; pressed(); }; $("m-paths").onclick=()=>{ showPaths=!showPaths; pressed(); };
+const go=pages(["map","past"],id=>{ page=id; if(id==="past"){ P.video.pause(); pastPage(); } $("bar").hidden=id!=="map"; P.draw(); });
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&page==="map"){ if(pulling){ stopDrawing(); stroke=null; draw(); } else if(sel) open(null); } }); addEventListener("resize",()=>{ if(page==="past") pastPage(); });
+build(); tab=due().length?"check":"routes"; P.start(); pressed(); draw();
+</script>
+</body>
+</html>

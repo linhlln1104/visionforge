@@ -613,6 +613,15 @@ def route_names(count: int) -> list[str]:
     return names
 
 
+def route_groups(routes: Sequence[Route]) -> list[list[int]]:
+    """Which entries are one route: those that share a name (joined in the route editor). As
+    indices into ``routes``, in order of first appearance; learned routes are one entry each."""
+    groups: dict[str, list[int]] = {}
+    for index, route in enumerate(routes):
+        groups.setdefault(route.name, []).append(index)
+    return list(groups.values())
+
+
 def find_stops(frames: np.ndarray, points: np.ndarray, fps: float, stop_speed: float,
                stop_seconds: float, window: int = 7) -> list[tuple[int, int, np.ndarray]]:
     """Intervals where the (smoothed) point moved slower than ``stop_speed`` pixels per
@@ -704,16 +713,16 @@ def fit_path(path: np.ndarray, routes: Sequence[Route], settings: RouteSettings)
 
 def live_route(track: Track | None, routes: Sequence[Route], settings: RouteSettings
                ) -> int | None:
-    """The route of an object from its samples so far, once exactly one route fits them.
-    ``None`` before that: the path is still too short, or on a stretch several routes share,
-    or on no route at all."""
+    """The route of an object from its samples so far, once exactly one route fits them (paths
+    joined under one name are one route). ``None`` before that: the path is still too short, or
+    on a stretch several routes share, or on no route at all."""
     if track is None or not routes:
         return None
     smoothed = smooth(track.points, settings.smooth_window)
     if path_length(smoothed) < settings.min_assign_length:
         return None
     fit = fit_path(resample(smoothed, settings.points), routes, settings)
-    return fit.candidates[0] if len(fit.candidates) == 1 else None
+    return fit.candidates[0] if len({routes[i].name for i in fit.candidates}) == 1 else None
 
 
 @dataclass
@@ -905,8 +914,10 @@ def model_to_dict(model: RouteModel) -> dict:
 
 def model_from_dict(data: dict, width: int | None = None, height: int | None = None,
                     fps: float | None = None) -> RouteModel:
-    """Routes saved by :func:`model_to_dict`, scaled to a ``width`` x ``height`` frame if one
-    is given (a different aspect ratio is refused: the camera view is not the same)."""
+    """Routes saved by :func:`model_to_dict` or by the route editor (``routes_page.py``), scaled
+    to a ``width`` x ``height`` frame if one is given (a different aspect ratio is refused: the
+    camera view is not the same). Entries with one name are paths of one route that a person
+    joined: an object is on the route when it fits any of them."""
     if not isinstance(data, dict) or data.get("format") != ROUTES_FORMAT:
         raise ValueError(f"not a routes file (expected format {ROUTES_FORMAT!r})")
     if int(data.get("version", 0)) > ROUTES_VERSION:

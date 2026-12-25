@@ -3,6 +3,9 @@
     python projects/path-patterns/run.py                                  # learn on the sample
     python projects/path-patterns/run.py --save-routes routes.json        # ... and keep them
     python projects/path-patterns/run.py --source later.mp4 --routes routes.json   # score
+
+Open ``<stem>_editor.html`` afterwards to name, join and check the routes, and to save them as a
+file for ``--routes``.
 """
 
 from __future__ import annotations
@@ -44,6 +47,10 @@ def main() -> None:
     overrides.update({"routes.threshold": args.threshold, "routes.min_objects": args.min_objects,
                       "routes.unusual": args.unusual})
     config = load_config(args.config, PathPatternsConfig, overrides)
+    if args.source and config.page:  # title and note are about the sample
+        for field in ("title", "note"):
+            if f"page.{field}" not in overrides:
+                setattr(config.page, field, "")
     routes = None
     if args.routes:
         try:
@@ -82,6 +89,8 @@ def main() -> None:
               f"of a path ({stability['median_seconds']:.1f} s)")
     total = time.perf_counter() - started
     print(f"total {total:.1f} s for both passes" if routes is None else f"total {total:.1f} s")
+    if "route editor" in result.extras:
+        print(f"open    {result.extras['route editor']}")
 
 
 if __name__ == "__main__":

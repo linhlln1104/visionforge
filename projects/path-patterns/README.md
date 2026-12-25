@@ -17,7 +17,7 @@ to a fixed-length **path** → paths that run alike, **in the same direction**, 
 **routes** (the number of routes is not given) → each trajectory scored against the routes,
 and flagged **off route**, **wrong way** or **stopped**.
 
-**Contents:** [Quickstart](#quickstart) · [What "unusual" means](#what-unusual-means-here) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Accuracy check](#accuracy-check) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [What "unusual" means](#what-unusual-means-here) · [Interactive app](#interactive-app) · [The route editor](#the-route-editor) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Accuracy check](#accuracy-check) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -40,6 +40,7 @@ model and tracker run and the routes are learned; then the video is drawn. The r
 | `sample_summary.csv` | one row per route: `route,objects,share_pct,speed_px_s,spread_px,length_px,from_xy,to_xy` (`from_xy`/`to_xy` are the route's ends as fractions of the frame) |
 | `sample_trajectories.csv` | one row per trajectory: id (and the tracker ids joined into it), class, first and last time, length, status (`on_route`, `unusual`, `too_short`, `no_routes`), route, score, the routes that fit, flags with their times, longest stop |
 | `sample_routes.json` | the learned routes, to score later videos of the same view with `--routes` |
+| `sample_editor.html` | the [route editor](#the-route-editor): one file with the video in it, opens in any browser |
 
 Expected result on the sample (GPU). The CPU run finds the same routes with the same members,
 counts and shares, and the same three flags at the same times. Its pixel measures differ by a
@@ -95,8 +96,8 @@ A real setup separates the two:
 
 1. Record the view for long enough to see every normal movement several times: days, not
    seconds, and covering rush hour, quiet hours and night.
-2. Learn the routes from that recording with a higher `min_objects`. Look at the routes
-   picture and drop or keep routes by hand: the JSON file is plain text.
+2. Learn the routes from that recording with a higher `min_objects`. Name, join or drop them in
+   the [route editor](#the-route-editor) and save its routes file.
 3. Score new video against the saved routes with `--routes`, from the same camera position.
    The routes are paths in pixels, so a moved or zoomed camera invalidates them.
 4. Learn again when the road layout or the camera changes.
@@ -149,7 +150,44 @@ Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another 
 vehicle-counting is a second example). Upload another fixed-camera traffic video or keep the
 sample. Set the route similarity threshold, the minimum objects per route and the unusual
 threshold. You get the annotated video, the routes picture, the routes table, the trajectories
-table and the files, including the routes file for `run.py --routes`.
+table and the files, including the routes file for `run.py --routes`. The route editor of the
+video is at the bottom of the page.
+
+## The route editor
+
+![The route editor with a vehicle that fits no route](../../assets/path-patterns/editor.jpg)
+
+Every run also writes `<name>_editor.html`. It opens with a double click, needs no server and works
+offline. On the sample it shows 17 vehicles, 3 routes and 3 vehicles to check.
+
+**Map.** The video with the learned routes as bands. A band is as wide as the route's spread.
+
+- **Routes**: vehicles, share and typical time in view of each. Click a route, here or on the
+  picture, to name it, to see its vehicles, to join it with another one or to take it out. The
+  light band around a selected route shows how far from it a path may lie and still count.
+- **Flagged**: the vehicles that fit no route, drive one backwards or stop where others do not,
+  each with its picture, its path, the reason and *Play this part*. Three answers: *This is
+  normal* makes its path a route, *Worth a look* keeps it, *Tracking error* takes it out of the
+  counts.
+- **Search**: draw a way on the picture and get the vehicles that took it, in that direction. A
+  part of the way is enough. In a check, a line along the main road towards the left found 11 vehicles: the 10
+  of route A and one that turned into the side road later.
+
+**Report.** When each vehicle was in the picture, by route; a table of the routes and one of the
+vehicles, with your answers and notes; and two files to save:
+
+- *Save vehicles as CSV*: route, times, score, answer and note per vehicle.
+- *Save routes file*: the routes as they are now, for `run.py --routes`. Joined routes share a
+  name in it, and the program counts them as one.
+
+Every change is judged at once by the rule of `logic.py`, which the page repeats
+(`tests/test_path_patterns_page.py` compares the two). Checked on the sample: with #5 called
+normal and route C joined to A, the page counts 12, 2 and 1 vehicles on three routes and 2 on
+none, and a run with the saved file (`--routes`) gives the same.
+
+What it does not do: the changes stay in this browser until you save a file, and are not shared
+with anybody. A route cannot be drawn by hand, only made from a vehicle's path. The page has the
+routes and vehicles of one video, so its counts are those of 40 seconds.
 
 ## Configuration
 
@@ -175,6 +213,7 @@ diagonal** (1469 px at 720p) so that the settings carry over between resolutions
 | `stops.seconds`, `stops.speed` | `4.0`, `0.01` | a stop is at least this long, slower than this fraction of the diagonal per second |
 | `stops.normal_fraction` | `0.25` | stopping is normal on a stretch where at least this share of the route's objects stopped |
 | `linking.seconds`, `linking.distance` | `1.5`, `0.25` | re-join a track that ended away from the frame border with one that starts within this long and this fraction of the frame width; `0` turns it off |
+| `page.*` | on | the [route editor](#the-route-editor): `title`, `note`, and `width` (960), `fps` (15) and `crf` (29) of its video; above `embed_mb` (60) the video is written next to it. `--set page=null` leaves it out |
 | `trace_seconds`, `panel`, `route_palette` | `1.5`, `bottom-left`, 8 colours | trail length, panel corner, one colour per route (red is kept for unusual) |
 
 Command-line flags override the file:
@@ -210,6 +249,7 @@ reverse; a partial track joining its route; a stretch shared by two routes; a wa
 a backwards track; a stopper, and a stop where everyone waits; five routes; a single track;
 too few objects; linking, after the whole video and live; and saving, loading and rescaling.
 Two end-to-end runs (learn, and score from a saved file) use a colour-threshold fake model.
+`tests/test_path_patterns_page.py` covers the route editor and the files it saves.
 
 **Two passes, and what they cost.** Routes need every trajectory before the first frame can be
 coloured, so learning mode reads the video twice.
@@ -324,6 +364,47 @@ are apart from the start, it is a median of 21 % (1.1 s).
 - Learning reads the video twice and keeps the objects in memory (about 6 MB per 40 s here), so
   it is for recordings. Use `--routes` for a camera or a stream.
 - COCO has no "van" class: vans are reported as cars or trucks.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Motorway and tunnel control rooms | a vehicle against the traffic on a slip road is seen at once |
+| Junction planners | the ways drivers really take, including the ones nobody planned |
+| Ports, large plants | vehicles that leave the permitted ways of the site |
+
+**Features a product needs**
+
+1. **A route editor.** Name the learned routes, merge or drop them. The [page](#the-route-editor)
+   has the first version, without a server. Still missing: marking a route as forbidden, or as rare
+   but fine.
+2. **A learning week with progress**: vehicles per route and the hours still missing, until somebody
+   releases the set.
+3. **Different urgency per flag**: `wrong_way` rings now, `off_route` waits in a daily list.
+4. **"This is normal"** as an answer to a flag, which adds the path to the routes: on the
+   [page](#the-route-editor), for one video at a time.
+5. **Traffic per route over time**: a route that empties overnight points to a blocked road.
+6. **Search by drawing**: sketch a path on the picture and get every vehicle that took it. The
+   [page](#the-route-editor) does this for one video, not yet for a week of them.
+
+**Before it can be trusted**
+
+- All 3 flags on the sample were ordinary turns. With routes learned on the first 20 s, 2 more
+  ordinary vehicles were flagged.
+- No real wrong-way driver was seen: the 14 of 14 found were tracks played backwards. Of 10 tracks
+  moved into the opposite lane, 3 passed unnoticed.
+- It fails on people: 31 of 40 pedestrians were flagged and none was truly odd.
+
+**First pilot.** One slip road. Learn for a week, score the next two, and drive 20 staged wrong-way
+runs while the road is closed. Go on if all 20 are found and at most five flags a day turn out
+ordinary; stop if it is still over 20 after learning again.
+
+**Check first.** "Unusual" describes a path, not a driver: do not use a flag as an accusation, and
+do not point this at people on foot. Speeds are pixels per second and say nothing about a limit.
+Where a wrong-way alarm protects lives, keep the detectors already in the road.
 
 ## Sample video
 

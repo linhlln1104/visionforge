@@ -64,3 +64,17 @@ annotation:
   show_boxes: false
   show_traces: false           # the pipeline draws its own trails, which survive a linked id
   smart_labels: true
+
+# The route editor, <name>_editor.html (routes_page.py): name, join and take out routes, answer
+# the flagged vehicles, search by drawing. Delete this section to skip it.
+page:
+  title: A T-junction, 40 seconds
+  note: >-
+    From "Gau-Bischofsheim - Eine Minute an der L 415" by ManuelB701, CC0 1.0,
+    https://commons.wikimedia.org/wiki/File:Gau-Bischofsheim_-_Eine_Minute_an_der_L_415.webm. The
+    routes were learned from these 40 seconds, so a turn that only one vehicle made is flagged
+    although it is an ordinary turn.
+  width: 960                   # of the video in the page
+  fps: 15
+  crf: 29
+  embed_mb: 60                 # a larger video is written next to the page

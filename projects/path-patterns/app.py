@@ -1,5 +1,6 @@
 """Gradio demo: learn the routes in a video from its trajectories (nothing to draw), get the
-annotated video, the routes picture, a row per route, a row per trajectory and the routes file.
+annotated video, the routes picture, a row per route, a row per trajectory, the routes file and the
+route editor.
 
     python projects/path-patterns/app.py
 
@@ -10,13 +11,14 @@ long as a single-pass project.
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
 import gradio as gr
 from pipeline import TRAJECTORY_COLUMNS, PathPatternsConfig, PathPatternsPipeline
 
-from core.app import launch, run_upload
+from core.app import launch, page_frame, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 from core.video import video_info
@@ -49,6 +51,9 @@ def analyse(video: str | None, threshold: float, min_objects: int, unusual: floa
                                                "min_objects": int(min_objects),
                                                "unusual": unusual})
     config = DEFAULTS.model_copy(update={"routes": routes})
+    if config.page and not filecmp.cmp(video, DEFAULTS.source, shallow=False):
+        config = config.model_copy(  # the note is about the sample
+            update={"page": config.page.model_copy(update={"title": "", "note": ""})})
     progress(0, desc="Loading model")
     pipeline = PathPatternsPipeline(config, segmenter=get_segmenter())
     info = video_info(video)
@@ -69,10 +74,11 @@ def analyse(video: str | None, threshold: float, min_objects: int, unusual: floa
             f"**{unusual_count} unusual** ({summary['unusual']['off_route']} off route, "
             f"{summary['unusual']['wrong_way']} wrong way, {summary['unusual']['stopped']} "
             "stopped). Unusual means unlike the routes seen in this video, nothing more.")
+    editor = page_frame(result.extras["route editor"], "Route editor") if config.page else ""
     return (str(result.video_path), str(result.extras["routes_png"]),
             frame_table(result.table, ROUTE_COLUMNS),
             frame_table(pipeline.trajectory_rows(), SHOWN_TRAJECTORY_COLUMNS),
-            [str(path) for path in files], note)
+            [str(path) for path in files], note, editor)
 
 
 def build_demo() -> gr.Blocks:
@@ -111,7 +117,11 @@ def build_demo() -> gr.Blocks:
                 trajectories = gr.Dataframe(label="Trajectories (times in seconds)",
                                             interactive=False, headers=SHOWN_TRAJECTORY_COLUMNS)
                 files = gr.File(label="Files (JSON summary, CSVs, routes picture, routes.json "
-                                      "for run.py --routes)", interactive=False)
+                                      "for run.py --routes, route editor)", interactive=False)
+
+        gr.Markdown("## The route editor\nThe same page is in the files as `..._editor.html`: "
+                    "there it also keeps the changes.")
+        editor = gr.HTML()
 
         examples = [[str(DEFAULTS.source)]]
         if MOTORWAY.exists():
@@ -119,7 +129,7 @@ def build_demo() -> gr.Blocks:
         gr.Examples(examples=examples, inputs=[video],
                     label="Sample videos (T-junction; motorway from vehicle-counting)")
         run.click(analyse, inputs=[video, threshold, min_objects, unusual, max_seconds],
-                  outputs=[result_video, picture, table, trajectories, files, note],
+                  outputs=[result_video, picture, table, trajectories, files, note, editor],
                   api_name="analyse")
     return demo
 

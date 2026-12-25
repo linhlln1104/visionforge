@@ -50,10 +50,12 @@ from logic import (
     model_from_dict,
     model_to_dict,
     path_length,
+    route_groups,
     smooth,
     usable,
 )
 from pydantic import Field
+from routes_page import RoutesPage, RoutesRecorder
 
 from core.annotate import BLACK, PanelAnchor, SceneAnnotator, draw_panel, draw_tag
 from core.config import ProjectConfig, StrictModel
@@ -137,6 +139,8 @@ class PathPatternsConfig(ProjectConfig):
     """Length of the trail drawn behind each object."""
     panel: PanelAnchor = "top-left"
     route_palette: list[str] = Field(default_factory=lambda: list(ROUTE_PALETTE), min_length=1)
+    page: RoutesPage | None = None
+    """Also write the route editor, ``<stem>_editor.html`` (``routes_page.py``)."""
 
 
 # --------------------------------------------------------------------------- ground point
@@ -365,13 +369,19 @@ class PathPatternsPipeline:
         annotation = self.config.annotation.model_copy(
             update={"palette": self.annotator_palette()})
         self.annotator = SceneAnnotator.from_config(info.resolution_wh, annotation)
-        self.colours = route_colours(len(self.model.routes), self.palette)
+        self.groups = route_groups(self.model.routes)
+        self.group_of = {route: number for number, group in enumerate(self.groups)
+                         for route in group}
+        colours = route_colours(len(self.groups), self.palette)
+        self.colours = [colours[self.group_of[i]] for i in range(len(self.model.routes))]
         self.overlay = RoutesOverlay((info.height, info.width), self.model.routes, self.colours)
         self.thickness = max(2, round(min(info.width, info.height) / 300))
         self.last_index = -1
         self.background: np.ndarray | None = None
         self.latest_route: dict[int, int] = {}
         self.seen_flagged: set[int] = set()
+        self.recorder = None if self.config.page is None else RoutesRecorder(self.config.page,
+                                                                             info)
 
     @staticmethod
     def _judging(saved: RouteSettings, configured: RouteSettings) -> RouteSettings:
@@ -410,6 +420,9 @@ class PathPatternsPipeline:
                 self.latest_route[obj] = route
             if flag:
                 self.seen_flagged.add(obj)
+        if self.recorder is not None:
+            self.recorder.add(frame, index, tracked.tracker_id if len(tracked) else [],
+                              tracked.xyxy)
         return self._draw(frame, index, tracked, objects, prefixes, routes, flags)
 
     def _prefix(self, object_id: int, index: int) -> Track | None:
@@ -437,8 +450,8 @@ class PathPatternsPipeline:
     def _colour_index(self, route: int | None, flags: list[str]) -> int:
         if flags:
             return len(self.annotator_palette()) - 1
-        return 0 if route is None else 1 + route % max(1, min(len(self.palette),
-                                                               len(self.model.routes)))
+        return 0 if route is None else 1 + self.group_of[route] % max(
+            1, min(len(self.palette), len(self.model.routes)))
 
     def annotator_palette(self) -> list[str]:
         return ["#9e9e9e", *self.palette[:len(self.model.routes) or 1], "#eb3b5a"]
@@ -488,13 +501,15 @@ class PathPatternsPipeline:
                           cv2.LINE_AA)
 
     def _draw_panel(self, scene: np.ndarray, index: int) -> None:
-        so_far = [0] * len(self.model.routes)
+        so_far = [0] * len(self.groups)
         for obj, route in self.latest_route.items():
             if obj not in self.seen_flagged:  # unusual ones count as unusual only
-                so_far[route] += 1
+                so_far[self.group_of[route]] += 1
         title = ("Routes learned on this video" if self.mode == "learn"
                  else "Routes from the routes file")
-        rows = [[route.name, so_far[i], route.count] for i, route in enumerate(self.model.routes)]
+        rows = [[self.model.routes[group[0]].name, so_far[number],
+                 sum(self.model.routes[i].count for i in group)]
+                for number, group in enumerate(self.groups)]
         if not rows:
             rows = [["none", "-", "-"]]
         rows.append(["unusual", len(self.seen_flagged), ""])
@@ -521,20 +536,20 @@ class PathPatternsPipeline:
         return self.linker.tracks()
 
     def _route_counts(self) -> tuple[list[int], list[float | None]]:
-        """Objects per route and their median speed in this video (learn mode: the learned
-        numbers; score mode: the objects of this video on each route)."""
-        routes = self.model.routes
+        """Objects per route (paths joined under one name are one) and their median speed in this
+        video (learn mode: the learned numbers; score mode: this video's objects on each)."""
         if self.mode == "learn":
-            return [r.count for r in routes], [r.speed for r in routes]
-        counts = [0] * len(routes)
-        speeds: list[list[float]] = [[] for _ in routes]
+            return [r.count for r in self.model.routes], [r.speed for r in self.model.routes]
+        counts = [0] * len(self.groups)
+        speeds: list[list[float]] = [[] for _ in self.groups]
         for verdict in self._final_verdicts().values():
             if verdict.fit.route is not None:
-                counts[verdict.fit.route] += 1
+                group = self.group_of[verdict.fit.route]
+                counts[group] += 1
                 track = verdict.track
                 seconds = (track.last_frame - track.first_frame) / self.fps
                 if seconds > 0:
-                    speeds[verdict.fit.route].append(
+                    speeds[group].append(
                         path_length(smooth(track.points, self.model.settings.smooth_window))
                         / seconds)
         return counts, [float(np.median(s)) if s else None for s in speeds]
@@ -545,7 +560,8 @@ class PathPatternsPipeline:
         total = len(self._final_verdicts())
         width, height = self.info.width, self.info.height
         rows = []
-        for route, count, speed in zip(self.model.routes, counts, speeds, strict=True):
+        for group, count, speed in zip(self.groups, counts, speeds, strict=True):
+            route = self.model.routes[group[0]]
             rows.append({
                 "route": route.name,
                 "objects": count,
@@ -646,9 +662,11 @@ class PathPatternsPipeline:
             "tracker_ids": sum(len(t.tracker_ids) for t in tracks),
             "linked_fragments": sum(len(t.tracker_ids) - 1 for t in tracks),
             "usable_trajectories": len(verdicts),
-            "routes": [{**row, "path_px": np.round(route.path, 1).tolist(),
-                        "stop_fraction_per_stretch": np.round(route.stop_fraction, 2).tolist()}
-                       for row, route in zip(self.table(), self.model.routes, strict=True)],
+            "routes": [{**row, "path_px": np.round(self.model.routes[group[0]].path, 1).tolist(),
+                        "stop_fraction_per_stretch": np.round(
+                            self.model.routes[group[0]].stop_fraction, 2).tolist(),
+                        **({"joined_paths": len(group)} if len(group) > 1 else {})}
+                       for row, group in zip(self.table(), self.groups, strict=True)],
             "on_no_route_groups_too_small": len(self.model.singles),
             "shared_stretch_tracks": sum(len(g) for g in self.model.shared),
             "unusual": {
@@ -672,7 +690,8 @@ class PathPatternsPipeline:
         }
 
     def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
-        """The routes picture, the per-trajectory table and (learn mode) the routes file."""
+        """The routes picture, the per-trajectory table, (learn mode) the routes file and the
+        route editor."""
         extras: dict[str, Path] = {}
         verdicts = self._final_verdicts()
         image = draw_routes_image(
@@ -694,6 +713,12 @@ class PathPatternsPipeline:
         extras["trajectories"] = path
         if self.mode == "learn":
             extras["routes"] = self.save_routes(output_dir / f"{stem}_routes.json")
+        if self.recorder is not None:
+            written = self.recorder.write(output_dir / f"{stem}_editor.html", self.model,
+                                          self._all_tracks(), verdicts, self.class_names,
+                                          self.mode == "learn")
+            names = {"page": "route editor", "video": "route editor video"}
+            extras.update({names[key]: path for key, path in written.items()})
         return extras
 
     def save_routes(self, path: str | Path) -> Path:
