@@ -27,6 +27,8 @@ def main() -> None:
                         help="frames a person stays covered after the last detection")
     parser.add_argument("--margin", type=float,
                         help="mask dilation, as a fraction of the person's height")
+    parser.add_argument("--fixes", type=Path,
+                        help="a review saved from the check page: cover what it says too")
     args = parser.parse_args()
 
     overrides = overrides_from_args(args)
@@ -34,7 +36,10 @@ def main() -> None:
     overrides["privacy.region"] = args.region
     overrides["privacy.hold_frames"] = args.hold_frames
     overrides["privacy.margin"] = args.margin
+    overrides["fixes"] = str(args.fixes.resolve()) if args.fixes else None
     config = load_config(args.config, PrivacyBlurConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
 
     print(f"source  {config.source}")
     pipeline = PrivacyBlurPipeline(config)
@@ -49,6 +54,8 @@ def main() -> None:
     print(f"people tracked {result.summary['people_tracked']}, "
           f"mean {100 * result.summary['anonymised_share']['mean']:.1f}% of the frame anonymised, "
           f"{regions['held']} regions covered by the hold ({100 * regions['held_share']:.1f}%)")
+    if "page" in result.extras:
+        print(f"open    {result.extras['page']}")
 
 
 if __name__ == "__main__":

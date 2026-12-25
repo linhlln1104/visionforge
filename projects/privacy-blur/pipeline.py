@@ -7,6 +7,7 @@ them together and keeps the statistics.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
 import numpy as np
@@ -27,10 +28,12 @@ from logic import (
     union_mask,
 )
 from pydantic import Field
+from review_page import KEEP, PageLog, apply_fixes, check_fixes
 
 from core.annotate import draw_panel
-from core.config import ProjectConfig, StrictModel
+from core.config import ConfigPath, ProjectConfig, StrictModel
 from core.models import Segmenter, build_segmenter
+from core.review_table import ReviewPage, load_review
 from core.tracking import Tracker
 from core.video import VideoInfo
 
@@ -78,6 +81,11 @@ class PrivacyBlurConfig(ProjectConfig):
     """``config.yaml`` schema: the shared project fields plus the ``privacy`` section."""
 
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
+    fixes: ConfigPath | None = None
+    """A review saved from the check page: its boxes are covered on top of everything else, or
+    keep somebody visible, and its answers are carried over."""
+    page: ReviewPage | None = None
+    """Also write the check page, ``<stem>_review.html`` (``review_page.py``)."""
 
 
 class PrivacyBlurPipeline:
@@ -94,6 +102,9 @@ class PrivacyBlurPipeline:
         palette = config.annotation.palette
         colours = sv.ColorPalette.from_hex(palette) if palette else sv.ColorPalette.DEFAULT
         self._palette = colours
+        self.fixes = load_review(config.fixes) if config.fixes else None
+        if self.fixes:
+            check_fixes(self.fixes)
 
     # -- FramePipeline -------------------------------------------------------------------
 
@@ -110,26 +121,42 @@ class PrivacyBlurPipeline:
         self.fresh_untracked = 0
         self.held = 0
         self.last_mask = np.zeros((info.height, info.width), dtype=bool)
+        self.fixed_frames = 0
+        page = self.config.page
+        self.log = None if page is None else PageLog(page, info, self.fixes)
 
     def process(self, frame: np.ndarray, index: int) -> np.ndarray:
+        if self.fixes and not self.stats:
+            self.fixes.check(self.info, frame)
         detections = self.segmenter.predict(frame)
         tracked = self.tracker.update(detections)
         fresh = self._fresh_covers(frame, detections, tracked)
-        covers = self.hold.update(fresh)
+        covers, by_hand = self.hold.update(fresh), []
+        if self.fixes:
+            before = len(covers)
+            covers, by_hand = apply_fixes(covers, self.fixes.boxes, index, self.frame_wh)
+            self.fixed_frames += bool(by_hand) or len(covers) < before
 
         scene = frame.copy()
         # Oldest first, so fresh detections (and their silhouette colours) end up on top.
         for cover in sorted(covers, key=lambda c: -c.age):
             self._anonymise(scene, frame, cover)
+        for cover in by_hand:
+            # From the covered picture, not the original: a small box on a large, strongly
+            # blurred person must not bring them back.
+            self._anonymise(scene, scene.copy(), cover)
 
         held = sum(cover.held for cover in covers)
         people = sum(cover.track_id is not None for cover in fresh)
         uncertain = len(fresh) - people
-        self.last_mask = union_mask((cover.region for cover in covers), frame.shape[:2])
+        self.last_mask = union_mask((cover.region for cover in [*covers, *by_hand]),
+                                    frame.shape[:2])
         share = float(self.last_mask.mean())
         self.stats.append(FrameStats(people=people, covered_share=share, held=held,
                                      uncertain=uncertain, index=index))
         self.held += held
+        if self.log:
+            self.log.add(index, frame, scene, covers, by_hand)
         if self.config.privacy.show_panel:
             self._draw_panel(scene, people, uncertain, held, share)
         return scene
@@ -166,7 +193,19 @@ class PrivacyBlurPipeline:
                 "held": self.held,
                 "held_share": round(self.held / regions, 4) if regions else 0.0,
             },
+            **({"fixes": {
+                "file": self.config.fixes.name,
+                "covered_by_hand": sum(box.kind != KEEP for box in self.fixes.boxes),
+                "kept_visible": sum(box.kind == KEEP for box in self.fixes.boxes),
+                "frames_changed": self.fixed_frames,
+            }} if self.fixes else {}),
         }
+
+    def finish(self, output_dir: Path, stem: str) -> dict[str, Path]:
+        if self.log is None or not self.stats:
+            return {}
+        return self.log.write(output_dir / f"{stem}_review.html", self.config.source,
+                              self.summary())
 
     # -- helpers -------------------------------------------------------------------------
 

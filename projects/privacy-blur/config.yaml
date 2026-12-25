@@ -39,5 +39,19 @@ privacy:
   min_pixel_px: 6
   show_panel: true
 
+fixes: null                    # a review saved from the check page (<name>_review.json): what was
+                               # pulled there is covered as well, or may stay visible
+
+# The check page, <name>_review.html (review_page.py). Delete this section to skip it.
+page:
+  title: Privacy check
+  note: >-
+    The boulevard of Sabana Grande in Caracas, filmed by QuinteroP, CC BY 3.0:
+    https://commons.wikimedia.org/wiki/File:Sabana_Grande_Caracas._People_walking_on_the_Boulevard_of_Sabana_Grande%2C_famous_in_Caracas%2C_Venezuela.webm.
+    The small model misses people who are far away or half hidden.
+  width: 1280                  # people are small here: less, and a missed one is hard to see
+  crf: 26                      # quality of the copy in the page, lower is better and larger
+  embed_mb: 40                 # a copy up to this size is put into the page itself
+
 annotation:
   palette: null                # silhouette colours (hex list); null = supervision's default

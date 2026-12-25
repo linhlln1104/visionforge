@@ -17,7 +17,7 @@ region. **Fail safe** means a person should not reappear because the detector ha
 masks are dilated, detections the tracker has not confirmed are covered too, and a person
 the detector loses stays covered for a few frames where they were heading.
 
-**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [Interactive app](#interactive-app) · [The privacy check](#the-privacy-check) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 > **What this is not.** This is a demo, not an anonymisation or compliance tool. It covers the
 > people its detector finds; on the sample it still leaves some people partly or wholly visible
@@ -43,6 +43,7 @@ run, and writes to `outputs/privacy-blur/`:
 | `sample_annotated.mp4` | the anonymised video, with a small panel (top left; `privacy.show_panel: false` removes it) |
 | `sample_summary.json` | settings (model, tracker, privacy), people tracked, peak people in view, share of frames with people, mean and max share of the frame anonymised, and how many frame-regions came from tracked detections, unconfirmed detections and the temporal hold |
 | `sample_summary.csv` | one row per second: `second,frames,people_in_view,anonymised_pct,uncertain_regions,held_regions` |
+| `sample_review.html` | [the privacy check](#the-privacy-check): before and after on the same frame, and the places to look at before the video goes out |
 
 The panel reads: **people** - tracked people detected in this frame; **unconfirmed** -
 detections covered although the tracker has not confirmed them (a new person's first frame,
@@ -86,7 +87,46 @@ python projects/privacy-blur/app.py
 Opens a Gradio app (http://127.0.0.1:7860, or the port in `GRADIO_SERVER_PORT`): upload a
 video or click the sample, choose the mode (blur / pixelate / silhouette), the region (body /
 head), the margin, the hold, the model and confidence, then get the anonymised video, the
-per-second table and the JSON/CSV files.
+per-second table, the JSON/CSV files and, below them, the privacy check. A review saved from
+that page can be uploaded for the next run.
+
+## The privacy check
+
+<p align="center"><img src="../../assets/privacy-blur/review.jpg" alt="The privacy check: the original and the covered street side by side, a woman on a bench whose cover was missing nine times, and a box pulled over her"></p>
+
+Every run also writes `sample_review.html`, one file with the video inside, opened with a double
+click. It is for the person who looks at the result before it goes out: the original and the
+covered video on the same frame, side by side or with a line to drag across, and a list of the
+places where somebody may have been shown for a moment.
+
+**What gets on the list.** The page has no better detector than the program. It looks at the covers
+themselves: a place that was covered, is bare, and is covered again; a cover that ends or begins in
+the middle of the picture, where nobody walks in or out. On the sample that is **28 places to look
+at**; another 48 were bare for less than 0.3 s in all and are in the table without waiting for an
+answer. Many of the 28 are harmless (a false alarm that went away). That is for a person to say.
+
+- **Answer** each place: *Fine*, *Somebody shows*, *May stay visible*, and a note. Keys: `1` to `3`
+  answer, `N` next open one, the arrows step frame by frame, `Space` plays.
+- **Cover somebody**: pull a box around them, say where it starts and ends, and pull it again on a
+  later frame to let it follow them. **Keep somebody visible** does the opposite, for whoever asked
+  for the footage; anybody who overlaps them stays covered.
+- *Save the review*, and run the program with it. The boxes are carried out on top of the normal
+  covering, and each of them is a place to look at on the new page:
+
+  ```bash
+  python projects/privacy-blur/run.py --fixes sample_review.json
+  ```
+
+- The page says **Not cleared** until every place has an answer, everybody who showed is covered by
+  a run of the program, and the whole video was seen once. *List* has the same as a table, to save
+  as CSV with the name of whoever checked.
+
+**Limits.** It is a page, not a lock: it cannot stop anybody from copying the video. Somebody the
+detector never saw leaves no gap and is not on the list (the by-eye list below has such people),
+hence the rule to watch it all once. The page holds the **original** picture: treat it like the
+footage, and do not pass it on. A review belongs to one video: with another one the program stops
+instead of covering the wrong places. Answers stay in that browser until they are saved.
+`--set page=null` leaves the page out.
 
 ## Configuration
 
@@ -113,6 +153,10 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `privacy.follow_motion` | `true` | a held region moves along the person's last measured motion |
 | `privacy.cover_untracked` | `true` | also cover detections the tracker has not confirmed |
 | `privacy.show_panel` | `true` | the statistics panel |
+| `fixes` | `null` | a review saved from [the privacy check](#the-privacy-check): boxes to cover as well, and boxes around somebody who may stay visible |
+| `page.title`, `page.note` | see file | heading of the check page and the line under it: what the recording is, credit, licence. With `--source` the note is left out. Without a `page:` section there is no page |
+| `page.width`, `page.crf` | `1280`, `26` | width and quality of the copy of the video in the page |
+| `page.embed_mb` | `40` | a larger copy is written next to the page instead of into it |
 | `annotation.palette` | `null` | silhouette colours (hex list); `null` = supervision's default palette |
 
 Command-line flags override the file:
@@ -138,6 +182,7 @@ Run `python projects/privacy-blur/run.py --help` for the full list.
 | Track | [`core/tracking.py`](../../core/tracking.py) | ByteTrack from Roboflow's `trackers` package. Its returned detections are a subset of the model's, so every detection is known as tracked (with an id) or unconfirmed. |
 | Decide what to cover | [`logic.py`](logic.py) | `Region` (a mask crop and its corner), dilation, head band, `TemporalHold`. Model-free, unit-tested in [`tests/test_privacy_blur.py`](../../tests/test_privacy_blur.py). |
 | Anonymise | [`logic.py`](logic.py) | `blur_region`, `pixelate_region`, `fill_region` - each touches only the pixels of its region, read from the original frame so overlapping people are not blurred twice. |
+| Check | [`review_page.py`](review_page.py), [`core/review_table.py`](../../core/review_table.py) | Finds the places that were bare for a while and writes the page; reads a saved review and covers, or leaves, what was pulled there. Tested in [`tests/test_privacy_blur_page.py`](../../tests/test_privacy_blur_page.py). |
 | Wire and count | [`pipeline.py`](pipeline.py) | per-frame statistics, panel, JSON/CSV. |
 
 **The fail-safe rules**, each switched off one at a time in the measurements below:
@@ -291,6 +336,47 @@ python projects/privacy-blur/run.py --set model.imgsz=1280
   plates, no text, no audio (the outputs have no audio track).
 - Speed is bounded by full-resolution mask handling and the many small regions per frame, not
   only by the network.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Transport companies, shops, police | somebody asks for the footage they are in; the others are covered before it leaves |
+| Broadcasters, researchers | street scenes can be shown or passed on |
+
+**Features a product needs**
+
+1. **Leave one person visible** with one click on whoever asked for the copy. In
+   [the check page](#the-privacy-check) it takes a box, pulled again as they move.
+2. **A review nobody can skip.** The page has the first version, without a server: the doubtful
+   places in order and a box for somebody missed. A product would hold the export back until it is
+   done.
+3. **Other things that name a person**: number plates, screens, badges, voices. None is covered now.
+4. **A file per request**: who asked, which camera and minutes, what was handed over and when. The
+   saved review has who checked, and every answer.
+5. **An export that cannot be undone**: flat colour as the default for copies that leave the house.
+6. **Fixed areas**, such as a neighbour's window, kept per camera. Today: a box in every review.
+
+**Before it can be trusted**
+
+- On the busy sample two to four of 25 to 35 people per frame stay wholly or partly visible, mostly
+  sitting, half hidden or far away.
+- The good figure (17 of 2,125 missed) comes from a larger model that overlooks the same kind of
+  people; at a lower threshold it counts 165 of 3,286. A real figure needs people marked by hand.
+
+**First pilot.** One office that already covers footage by hand, a month, 30 requests. A second
+person goes through every result frame by frame. Go on if the first review finds fewer than one
+missed person per minute of video and takes half the time of the old way; stop if one uncovered face
+gets past it.
+
+**Check first.** Never call the result anonymous: clothes, build and gait remain. For the copy
+somebody gets of their own data, the European [guidelines on video
+devices](https://www.edpb.europa.eu/system/files/documents/files/file1/edpb_guidelines_201903_video_devices_en_0.pdf)
+(section 6.1) give blurring the others as an example. Whether that is enough in a given case is for
+a data protection officer to say.
 
 ## Sample video
 

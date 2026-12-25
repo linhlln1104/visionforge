@@ -1,18 +1,19 @@
-"""Gradio demo: upload a video, pick how people are anonymised, get the anonymised video and
-the per-second statistics.
+"""Gradio demo: upload a video, pick how people are anonymised, get the anonymised video, the
+per-second statistics and the check page.
 
     python projects/privacy-blur/app.py
 """
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
 import gradio as gr
 from pipeline import PrivacyBlurConfig, PrivacyBlurPipeline
 
-from core.app import launch, result_outputs, run_upload
+from core.app import launch, page_frame, result_outputs, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
 
@@ -31,18 +32,28 @@ def get_segmenter(weights: str, confidence: float) -> Segmenter:
 
 def anonymise(video: str | None, mode: str, region: str, margin: float, hold_frames: float,
               show_panel: bool, confidence: float, weights: str, max_seconds: float,
-              progress=gr.Progress()):
+              review: str | None = None, progress=gr.Progress()):
     if not video:
         raise gr.Error("Upload a video (or click the example) first.")
     privacy = DEFAULTS.privacy.model_copy(update={
         "mode": mode, "region": region, "margin": float(margin),
         "hold_frames": int(hold_frames), "show_panel": bool(show_panel),
     })
-    config = DEFAULTS.model_copy(update={"privacy": privacy})
+    sample = filecmp.cmp(video, DEFAULTS.source, shallow=False)
+    config = DEFAULTS.model_copy(update={
+        "privacy": privacy, "source": DEFAULTS.source if sample else Path(video),
+        "fixes": Path(review) if review else None})
+    if config.page and not sample:
+        config = config.model_copy(  # the note is about the sample
+            update={"page": config.page.model_copy(update={"note": ""})})
     progress(0, desc="Loading model")
-    pipeline = PrivacyBlurPipeline(config, segmenter=get_segmenter(weights, confidence))
-    return result_outputs(run_upload(pipeline, video, max_seconds=max_seconds,
-                                     progress=progress))
+    try:
+        pipeline = PrivacyBlurPipeline(config, segmenter=get_segmenter(weights, confidence))
+        result = run_upload(pipeline, video, max_seconds=max_seconds, progress=progress)
+    except ValueError as error:
+        raise gr.Error(str(error)) from None
+    check = page_frame(result.extras["page"], "Privacy check") if config.page else ""
+    return *result_outputs(result), check
 
 
 def build_demo() -> gr.Blocks:
@@ -76,19 +87,26 @@ def build_demo() -> gr.Blocks:
                     show_panel = gr.Checkbox(value=privacy.show_panel, label="Show stats panel")
                     max_seconds = gr.Slider(0, 120, value=30, step=5,
                                             label="Process at most (seconds, 0 = whole video)")
+                review = gr.File(label="Review saved from the check page (optional): what was "
+                                       "pulled there is covered too", file_types=[".json"],
+                                 type="filepath")
                 run = gr.Button("Anonymise", variant="primary")
             with gr.Column():
                 result_video = gr.Video(label="Anonymised result", interactive=False)
                 table = gr.Dataframe(label="Per second: people, % of frame anonymised, "
                                            "regions covered by the hold", interactive=False)
-                files = gr.File(label="Summary files (JSON, CSV)", interactive=False)
+                files = gr.File(label="Files (JSON, CSV, check page)", interactive=False)
+        gr.Markdown("## The privacy check\nThe places where somebody may show, before the video "
+                    "goes out. The same page is in the files as `..._review.html`: there it also "
+                    "keeps the answers.")
+        check = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
 
         run.click(anonymise,
                   inputs=[video, mode, region, margin, hold, show_panel, confidence, weights,
-                          max_seconds],
-                  outputs=[result_video, table, files])
+                          max_seconds, review],
+                  outputs=[result_video, table, files, check])
     return demo
 
 
