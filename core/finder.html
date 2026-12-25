@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search</title>
+<style>
+/*THEME*/
+.count{margin-left:auto;display:flex;gap:9px;border:1px solid var(--edge);background:var(--raise);border-radius:999px;padding:6px 14px} .count b{color:var(--ink);font-variant-numeric:tabular-nums}
+.source{padding:7px 20px;border-bottom:1px solid var(--edge);font-size:13px;color:var(--soft)}
+main{flex:1;min-height:0}
+#search{height:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,40%)}
+#left{min-height:0;display:flex;flex-direction:column}
+.ask{padding:16px 20px 12px;border-bottom:1px solid var(--edge);display:grid;gap:10px}
+.box{display:flex;gap:8px} .box input{flex:1;font-size:16px;padding:10px 16px;border-radius:999px;border-color:var(--lit)}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center} .row>b{font-weight:600;color:var(--soft);min-width:72px}
+.row button{padding:4px 12px;display:inline-flex;gap:7px;align-items:center} .row button small{color:var(--soft);font-size:12px;font-variant-numeric:tabular-nums} .row button[aria-pressed=true] small{color:#4b4467}
+.sw{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px #8c84a8}
+.say{margin:0;min-height:21px;color:var(--soft)} .say b{color:var(--ink)} .say button{padding:2px 10px;margin-left:4px}
+.line{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center} .line label{display:flex;gap:7px;align-items:center;color:var(--soft)} .line .x{margin-left:auto} .line input{width:64px} .line select{max-width:220px}
+#cards{list-style:none;margin:0;padding:16px 20px;overflow-y:auto;flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:14px;align-content:start}
+#cards button.card{display:block;width:100%;padding:0;border-radius:12px;overflow:hidden;background:var(--panel);text-align:left;white-space:normal;position:relative}
+#cards button.card[aria-current=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#cards img,#cards .none{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--raise)}
+#cards .t{display:block;padding:8px 11px 10px} #cards b{display:flex;gap:7px;align-items:center;color:var(--ink);font-weight:600} #cards small{display:block;color:var(--soft);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cards time{position:absolute;right:8px;top:8px;background:rgba(6,4,14,.82);color:var(--ink);border-radius:6px;padding:1px 7px;font-size:13px;font-variant-numeric:tabular-nums}
+.mark{position:absolute;left:8px;top:8px;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600;background:var(--violet);color:#fff} .mark.no{background:var(--ink);color:#0b0814}
+#cards .empty{grid-column:1/-1;color:var(--soft);padding:8px 0}
+#right{min-height:0;overflow-y:auto;border-left:1px solid var(--edge);background:var(--panel);padding:18px 20px 24px}
+.stage{position:relative;background:var(--well);border:1px solid var(--edge);border-radius:12px;overflow:hidden;aspect-ratio:16/9;max-height:56vh;display:flex;align-items:center;justify-content:center}
+.stage video,.stage img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:block} .stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stage p{position:absolute;margin:0;padding:8px 14px;background:rgba(6,4,14,.86);border-radius:8px}
+.seam{position:relative;height:40px;margin:10px 0 4px} .seam svg{position:absolute;inset:0;width:100%;height:100%}
+.seam input{position:absolute;inset:0;width:100%;height:24px;margin:0;padding:0;border:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
+.seam input::-webkit-slider-runnable-track{height:24px;background:none} .seam input::-moz-range-track{height:24px;background:none}
+.seam input::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:24px;border-radius:2px;background:var(--ink);border:0} .seam input::-moz-range-thumb{width:4px;height:24px;border-radius:2px;background:var(--ink);border:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px} .tools span{margin-left:auto;color:var(--soft);font-variant-numeric:tabular-nums}
+#right h2{font-size:20px;letter-spacing:-.01em;display:flex;gap:9px;align-items:center;margin:0 0 10px} #right h2 .sw{width:16px;height:16px}
+dl{display:grid;grid-template-columns:112px minmax(0,1fr);gap:7px 12px;margin:0 0 18px;align-items:center} dt{color:var(--soft)} dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.verdict{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px} .verdict h3{margin:0 6px 0 0;font-size:14px;font-weight:600;color:var(--ink)} .verdict kbd{font:inherit;font-size:13px;color:var(--soft);margin-left:7px} .verdict button[aria-pressed=true] kbd{color:#4b4467}
+.hint{color:var(--soft)}
+.page{height:100%;overflow:auto;padding:20px}
+.hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:26px} .hero div{border-top:1px solid var(--lit);padding-top:10px} .hero b{display:block;font-size:32px;line-height:1.1;font-weight:680;letter-spacing:-.02em;color:var(--ink)} .hero span{color:var(--soft)} .hero div:first-child b{background:var(--blend);-webkit-background-clip:text;background-clip:text;color:transparent;width:max-content}
+.share{display:flex;gap:2px;height:12px;min-width:160px} .share i{border-radius:3px}
+.page .wrap{margin-bottom:18px}
+@media (max-width:960px){ body{height:auto} #search{display:flex;flex-direction:column;height:auto} #right{order:-1;border-left:0;border-bottom:1px solid var(--edge);padding:14px} #right.idle{display:none} #cards{overflow:visible;padding:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))} .ask{padding:14px} .page{height:auto;padding:14px} .hero{grid-template-columns:repeat(2,minmax(0,1fr))} .count{margin-left:0} .stage{max-height:44vh} }
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1>
+  <nav aria-label="Views"><button data-go="search" aria-current="page">Search</button><button data-go="checked">Checked</button></nav>
+  <div class="count" role="status"><span>Checked</span><b id="count"></b></div></header>
+<div class="source" id="source"></div>
+<main>
+  <div id="search">
+    <div id="left">
+      <div class="ask">
+        <div class="box"><input id="q" type="search" autocomplete="off" aria-label="Search" list="names"><datalist id="names"></datalist></div>
+        <div id="facets" style="display:contents"></div>
+        <p class="say" id="say" role="status"></p>
+        <div class="line"><label id="by-clip">Video <select id="f-clip"></select></label><label id="by-time">From <input id="f-from" placeholder="0:00" aria-label="From, minutes:seconds"> to <input id="f-to" aria-label="To, minutes:seconds"></label>
+          <label>Order <select id="f-sort"><option value="time">by time</option><option value="score">best match first</option><option value="long">longest first</option></select></label><button class="x" id="csv">Save table (CSV)</button></div>
+      </div>
+      <ul id="cards"></ul>
+    </div>
+    <div id="right" class="idle"></div>
+  </div>
+  <div class="page" id="checked" hidden></div>
+</main>
+<!--MEDIA-->
+<script>
+"use strict";
+const D = /*DATA*/null;
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s, many = n => `${n} ${D.noun[n === 1 ? 0 : 1]}`;
+const clock = t => { const s = Math.max(0, Math.floor(t + 1e-6)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return `${h ? h + ":" + String(m).padStart(2, "0") : m}:${String(s % 60).padStart(2, "0")}`; };
+const lasts = s => s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
+const seconds = v => { const p = v.trim().split(":").map(Number); return v.trim() && p.every(Number.isFinite) ? p.reduce((a, b) => a * 60 + b, 0) : null; };
+const W = D.words, pick = {}, items = D.items;
+
+/* ---- what a person said, kept in this browser ---- */
+const KEY = "finder:" + D.key; let A = {};
+try { const a = JSON.parse(localStorage.getItem(KEY)); if (a && typeof a === "object" && !Array.isArray(a)) A = a; } catch { /* first visit */ }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch { /* private window: this visit only */ } };
+const said = r => A[r.id]?.m || "", prop = (r, k) => A[r.id]?.fix?.[k] ?? r.facets[k] ?? "";
+const nameOf = r => { const f = D.facets.find(f => f.fixable && A[r.id]?.fix?.[f.key]); return f ? r.label.replace(r.facets[f.key], prop(r, f.key)) : r.label; };
+const tone = r => { const f = D.facets.find(f => f.fixable && A[r.id]?.fix?.[f.key]); return f ? f.swatches[prop(r, f.key)] || "" : r.swatch; };
+const swatch = c => /^#[0-9a-f]{6}$/i.test(c) ? `<i class="sw" style="background:${c}"></i>` : "";
+
+/* ---- words: what a typed word stands for, and joining the moments of several labels ---- */
+const vocabulary = new Set((W?.vocabulary || []).map(w => w.toLowerCase())), labels = new Set(items.map(i => i.label.toLowerCase()));
+function forms(text) {
+  let p = text.toLowerCase().replace(/[^\p{L}\p{N}_\s'-]/gu, " ").trim().replace(/\s+/g, " ");
+  while (/^(a|an|the|some|any) /.test(p)) p = p.slice(p.indexOf(" ") + 1);
+  const cut = p.lastIndexOf(" ") + 1, last = p.slice(cut), l = [];
+  const ends = (s, longer) => last.endsWith(s) && last.length > longer, less = n => last.slice(0, last.length - n);
+  if (Object.hasOwn(W.irregular, last)) l.push(W.irregular[last]);
+  if (ends("s", 2) && !last.endsWith("ss")) l.push(less(1)); /* most plurals; the others only when this gives no name */
+  if (ends("ies", 4)) l.push(less(3) + "y");
+  if (ends("ves", 4)) l.push(less(3) + "f", less(3) + "fe");
+  if (ends("es", 3)) l.push(less(2));
+  return [...new Set([p, ...l.map(w => p.slice(0, cut) + w)])];
+}
+function meaning(text) {
+  for (const f of forms(text)) {
+    if (Object.hasOwn(W.refused, f)) return { refused: W.refused[f] };
+    const names = Object.hasOwn(W.known, f) ? W.known[f] : vocabulary.has(f) ? [f] : null;
+    if (names?.length) return { names };
+  }
+  const p = forms(text)[0], words = p.split(" "), near = [...labels].filter(l => words.some(w => w.length > 2 && (l.includes(w) || w.includes(l) && l.length > 2)));
+  return { names: null, near: near.slice(0, 5) };
+}
+function moments(names, query) {
+  const want = new Set(names), out = [];
+  D.clips.forEach((clip, c) => {
+    const parts = items.filter(i => i.clip === c && want.has(i.label.toLowerCase())), looks = new Map();
+    for (const p of parts) for (const b of p.boxes) looks.has(b[0]) ? looks.get(b[0]).push(b) : looks.set(b[0], [b]);
+    const times = [...looks.keys()].sort((a, b) => a - b); let group = [];
+    const close = () => {
+      if (group.length >= W.min_hits) {
+        const a = group[0], z = group[group.length - 1], own = parts.filter(p => p.boxes.some(b => b[0] >= a && b[0] <= z)), best = own.reduce((x, y) => y.quality > x.quality ? y : x), count = {};
+        for (const p of own) count[p.label] = (count[p.label] || 0) + p.boxes.length;
+        const seen = Object.entries(count).sort((x, y) => y[1] - x[1]).map(e => e[0]), sure = Math.max(...own.map(p => p.score));
+        out.push({ id: `${query}|${c}|${a}`, clip: c, label: query, start: a, end: Math.max(a, Math.min(z + clip.step, clip.duration)), at: best.at, boxes: group.flatMap(t => looks.get(t)), thumb: best.thumb, facets: {}, swatch: "", score: sure * Math.sqrt(group.length),
+          details: { "Named by the model": seen.join(", "), "Surest": sure.toFixed(2), "Most at once": Math.max(...group.map(t => looks.get(t).length)) } });
+      } group = []; };
+    for (const t of times) { if (group.length && t - (group[group.length - 1] + clip.step) > W.gap + .0003) close(); group.push(t); } close();
+  });
+  return out;
+}
+
+/* ---- results ---- */
+let results = [], open = null;
+function found() {
+  const text = $("q").value.trim(); let list = items, note = "";
+  if (W) {
+    if (!text) { list = []; note = `Type what you are looking for. ${labels.size} kinds of things were seen in ${D.clips.length === 1 ? "this video" : `these ${D.clips.length} videos`}.`; }
+    else { const m = meaning(text);
+      if (m.refused) { list = []; note = `This search finds things, not people by ${esc(m.refused)}. Try <button data-word="person">person</button>`; }
+      else if (!m.names) { list = []; note = `The model does not know <b>${esc(text)}</b>.` + (m.near.length ? " Close to it: " + m.near.map(w => `<button data-word="${esc(w)}">${esc(w)}</button>`).join("") : ""); }
+      else { list = moments(m.names, forms(text)[0]); const seen = m.names.filter(n => labels.has(n)); note = list.length ? `${m.names.length > 1 && seen.length ? `Looked for ${seen.slice(0, 6).map(esc).join(", ")}${seen.length > 6 ? " and more" : ""}. ` : ""}` : seen.length ? `Only seen for a moment or not surely enough: <b>${esc(text)}</b>.` : `The model knows <b>${esc(text)}</b>, but it is not in these videos.`; } }
+  } else if (text) { const words = text.toLowerCase().split(/\s+/); list = list.filter(r => { const hay = [nameOf(r), D.clips[r.clip].title, ...D.facets.map(f => prop(r, f.key)), ...Object.values(r.details)].join(" ").toLowerCase(); return words.every(w => hay.includes(w)); }); }
+  const c = $("f-clip").value, a = seconds($("f-from").value), z = seconds($("f-to").value);
+  list = list.filter(r => (c === "" || r.clip === +c) && (a === null || r.end >= a) && (z === null || r.start <= z));
+  return [list, note];
+}
+const passes = (r, but) => D.facets.every(f => f.key === but || !pick[f.key]?.size || pick[f.key].has(prop(r, f.key)));
+const ORDER = { time: (a, b) => a.clip - b.clip || a.start - b.start, score: (a, b) => b.score - a.score, long: (a, b) => (b.end - b.start) - (a.end - a.start) };
+const title = r => W ? D.clips[r.clip].title : cap(nameOf(r)), under = r => W ? `${clock(r.start)}, for ${lasts(r.end - r.start)}` : [D.clips.length > 1 ? D.clips[r.clip].title : "", ...D.facets.filter(f => !nameOf(r).includes(prop(r, f.key))).map(f => `${f.title.toLowerCase()} ${prop(r, f.key)}`), lasts(r.end - r.start)].filter(Boolean).join(", ");
+const picture = r => r.thumb ? `<img src="data:image/jpeg;base64,${r.thumb}" alt="">` : '<span class="none"></span>';
+const card = r => `<button class="card" data-open="${esc(r.id)}" ${open?.id === r.id ? 'aria-current="true"' : ""}>${picture(r)}<time>${clock(r.at)}</time>${said(r) ? `<span class="mark ${said(r)}">${said(r) === "yes" ? "right" : "wrong"}</span>` : ""}<span class="t"><b>${swatch(tone(r))}${esc(title(r))}</b><small>${esc(under(r))}</small></span></button>`;
+/* before anything is typed: the best moment of every example word */
+let starters = null;
+function samples() {
+  starters ??= W.examples.map(w => { const m = meaning(w), list = m.names ? moments(m.names, forms(w)[0]).sort(ORDER.score) : []; return [w, list]; }).filter(e => e[1].length);
+  return starters.map(([w, list]) => `<li><button class="card" data-word="${esc(w)}">${picture(list[0])}<span class="t"><b>${esc(cap(w))}</b><small>${many(list.length)}</small></span></button></li>`).join("");
+}
+function idle() { open = null; video.pause(); $("right").classList.add("idle"); $("right").innerHTML = innerWidth > 960 ? `<p class="hint">${W && !$("q").value.trim() ? "Type a word or click a picture. The moments appear on the left, the video plays here." : "Nothing to show."}</p>` : ""; }
+let shown = 60;
+function render(reset) {
+  if (reset) shown = 60;
+  const [base, note] = found(); results = base.filter(r => passes(r)).sort(ORDER[$("f-sort").value] || ORDER.time);
+  $("facets").innerHTML = W ? (W.examples.length ? `<div class="row">${W.examples.map(w => `<button data-word="${esc(w)}" aria-pressed="${forms($("q").value)[0] === w}">${esc(w)}</button>`).join("")}</div>` : "")
+    : D.facets.map(f => { const all = [...new Set(items.map(i => prop(i, f.key)))], order = Object.keys(f.swatches), rank = v => { const i = order.indexOf(v); return i < 0 ? 99 : i; }; all.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+      return `<div class="row"><b>${esc(f.title)}</b>${all.map(v => `<button data-facet="${esc(f.key)}" data-value="${esc(v)}" aria-pressed="${!!pick[f.key]?.has(v)}">${swatch(f.swatches[v] || "")}${esc(v)} <small>${base.filter(r => passes(r, f.key) && prop(r, f.key) === v).length}</small></button>`).join("")}</div>`; }).join("");
+  const total = results.reduce((a, r) => a + r.end - r.start, 0), clips = new Set(results.map(r => r.clip)).size;
+  $("say").innerHTML = results.length ? `<b>${many(results.length)}</b>${W ? ` in ${clips} ${clips === 1 ? "video" : "videos"}, ${lasts(total)} in all` : results.length < items.length ? ` of ${items.length}` : ""}. ${note}` : note || `Nothing matches. <button data-clear>Clear the search</button>`;
+  if (W && !$("q").value.trim()) { $("cards").innerHTML = samples(); idle(); counts(); return; }
+  if (!results.length) idle();
+  $("cards").innerHTML = results.slice(0, shown).map(r => `<li>${card(r)}</li>`).join("") + (results.length > shown ? `<li class="empty"><button data-more>Show ${Math.min(60, results.length - shown)} more</button></li>` : "");
+  counts(); seam();
+}
+function counts() { const n = Object.values(A).filter(a => a.m).length; $("count").textContent = W ? n : `${n} of ${items.length}`; }
+
+/* ---- the player ---- */
+const video = document.createElement("video"), over = document.createElement("canvas"); video.muted = video.playsInline = true; video.preload = "auto"; video.setAttribute("aria-label", "The moment in the video");
+let loaded = -1, stopAt = null; const urls = {};
+function source(c) { if (urls[c]) return urls[c]; const e = $("clip-" + c); return urls[c] = e ? URL.createObjectURL(new Blob([Uint8Array.from(atob(e.textContent), x => x.charCodeAt(0))], { type: "video/mp4" })) : D.clips[c].src; }
+function show(r) {
+  open = r; const side = $("right"), clip = D.clips[r.clip], src = source(r.clip); side.classList.remove("idle");
+  side.innerHTML = `<div class="stage" id="stage"></div><div class="seam"><svg id="marks" aria-hidden="true"></svg><input type="range" id="scrub" min="0" max="${clip.duration}" step="0.02" aria-label="Position in the video"></div>
+    <div class="tools"><button class="go" id="play">Play</button><button data-seek="${r.at}">Best view</button><button id="prev" aria-label="Previous result">◀</button><button id="next" aria-label="Next result">▶</button><span id="pos"></span></div>
+    <h2>${swatch(tone(r))}${esc(cap(nameOf(r)))}</h2><div class="verdict"><h3>Is this right?</h3><button data-say="yes" aria-pressed="${said(r) === "yes"}">Right<kbd>Y</kbd></button><button data-say="no" aria-pressed="${said(r) === "no"}">Wrong<kbd>N</kbd></button></div><dl>${D.clips.length > 1 ? `<dt>Video</dt><dd>${esc(clip.title)}</dd>` : ""}<dt>In view</dt><dd>${clock(r.start)} to ${clock(r.end)}, ${lasts(r.end - r.start)}</dd>${D.facets.map(f => `<dt>${esc(f.title)}</dt><dd>${f.fixable ? `<select data-fix="${esc(f.key)}" aria-label="${esc(f.title)}">${[...new Set([...Object.keys(f.swatches), r.facets[f.key]])].map(v => `<option ${v === prop(r, f.key) ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>` : esc(prop(r, f.key))}</dd>`).join("")}${Object.entries(r.details).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
+  const stage = $("stage"); if (src) { stage.append(video, over); if (loaded !== r.clip) { loaded = r.clip; video.src = src; } go2(Math.max(0, r.start - .6)); stopAt = Math.min(clip.duration, r.end + .6); video.play().catch(() => {}); } else stage.innerHTML = picture(r);
+  document.querySelectorAll("#cards .card").forEach(b => b.dataset.open === r.id ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")); seam();
+}
+const go2 = t => { video.currentTime = t; };
+video.addEventListener("error", () => { const s = $("stage"); if (s && !s.querySelector("p")) s.insertAdjacentHTML("beforeend", "<p>The video cannot be played here. Keep this page in its folder next to the videos.</p>"); });
+function seam() { const v = $("marks"); if (!v || !open) return; const n = D.clips[open.clip].duration, x = t => 100 * t / n;
+  v.innerHTML = `<rect y="8" width="100%" height="8" rx="4" fill="#181229"/>${results.filter(r => r.clip === open.clip).map(r => `<rect x="${x(r.start)}%" width="${Math.max(.5, x(r.end - r.start))}%" y="${r.id === open.id ? 4 : 8}" height="${r.id === open.id ? 16 : 8}" rx="3" fill="${r.id === open.id ? "#a58ef9" : "#6f45f2"}"/>`).join("")}<text x="0" y="37" font-size="12" fill="#9890b4">0:00</text><text x="100%" y="37" text-anchor="end" font-size="12" fill="#9890b4">${clock(n)}</text>`; }
+function overlay() {
+  const s = $("stage"); if (!s || !open || !video.isConnected || !video.videoWidth) return; const w = s.clientWidth, h = s.clientHeight, d = devicePixelRatio || 1, k = Math.min(w / video.videoWidth, h / video.videoHeight), vw = video.videoWidth * k, vh = video.videoHeight * k, ox = (w - vw) / 2, oy = (h - vh) / 2;
+  over.width = w * d; over.height = h * d; const c = over.getContext("2d"); c.scale(d, d); const t = video.currentTime, b = open.boxes; let near = null; for (const e of b) if (near === null || Math.abs(e[0] - t) < Math.abs(near - t)) near = e[0];
+  if (near !== null && Math.abs(near - t) <= Math.max(.3, D.clips[open.clip].step * 1.1)) for (const e of b) if (e[0] === near) { const r = [ox + e[1] * vw / 1000, oy + e[2] * vh / 1000, (e[3] - e[1]) * vw / 1000, (e[4] - e[2]) * vh / 1000]; c.lineWidth = 5; c.strokeStyle = "rgba(0,0,0,.6)"; c.strokeRect(...r); c.lineWidth = 2.5; c.strokeStyle = "#db3bf1"; c.strokeRect(...r); }
+}
+function tick() { if (stopAt !== null && video.currentTime >= stopAt && !video.paused) { video.pause(); stopAt = null; } const s = $("scrub"); if (s) { s.value = video.currentTime; $("pos").textContent = `${clock(video.currentTime)} of ${clock(D.clips[open.clip].duration)}`; $("play").textContent = video.paused ? "Play" : "Pause"; } overlay(); if (!video.paused) requestAnimationFrame(tick); }
+for (const e of ["seeked", "loadeddata", "pause", "play"]) video.addEventListener(e, tick); addEventListener("resize", overlay);
+const step = d => { const i = results.findIndex(r => r.id === open?.id), r = results[i < 0 ? 0 : i + d]; if (r) { while (results.indexOf(r) >= shown) { shown += 60; render(); } show(r); [...document.querySelectorAll("#cards .card")].find(b => b.dataset.open === r.id)?.scrollIntoView({ block: "nearest" }); } };
+function answer(m) { if (!open) return; const a = A[open.id] ??= {}; a.m = a.m === m ? "" : m; a.of = { label: open.label, clip: open.clip, at: open.at, facets: open.facets }; if (!a.m && !a.fix) delete A[open.id]; keep(); const t = video.currentTime; render(); refresh(t); }
+function refresh(t) { const r = open, playing = !video.paused; stopAt = null; show(r); if (video.isConnected) { go2(t); if (!playing) video.pause(); } }
+
+/* ---- checked ---- */
+function checked() {
+  const all = Object.values(A).filter(a => a.m && a.of), yes = all.filter(a => a.m === "yes").length, by = W ? "Word" : D.facets[0]?.title || "Kind", groups = {};
+  for (const a of all) { const k = W ? a.of.label : a.of.facets[D.facets[0]?.key] ?? a.of.label; (groups[k] ??= [0, 0])[a.m === "yes" ? 0 : 1]++; }
+  $("checked").innerHTML = `<div class="hero"><div><b>${all.length ? Math.round(100 * yes / all.length) + " %" : "none"}</b><span>right, of those checked</span></div><div><b>${all.length}</b><span>checked</span></div><div><b>${yes}</b><span>right</span></div><div><b>${all.length - yes}</b><span>wrong</span></div></div>`
+    + (all.length ? `<div class="wrap"><table><thead><tr><th>${esc(by)}</th><th>Right</th><th>Wrong</th><th></th></tr></thead><tbody>${Object.entries(groups).sort((a, b) => b[1][0] + b[1][1] - a[1][0] - a[1][1]).map(([k, [y, n]]) => `<tr><td>${esc(cap(k))}</td><td>${y}</td><td>${n}</td><td><div class="share"><i style="flex:${y};background:var(--violet)"></i><i style="flex:${n};background:var(--mute)"></i></div></td></tr>`).join("")}</tbody></table></div><button id="forget">Delete all answers</button>` : '<p class="hint">Open a result and press Right or Wrong. The answers add up here.</p>');
+  if ($("forget")) $("forget").onclick = e => { if (e.target.dataset.sure) { A = {}; keep(); render(); checked(); } else { e.target.dataset.sure = "1"; e.target.textContent = "Press again to delete them"; } };
+}
+function csv() {
+  const cell = v => { v = String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }, keys = [...new Set(results.flatMap(r => Object.keys(r.details)))];
+  const rows = [["video", "from_s", "to_s", "best_s", W ? "searched for" : "found", ...D.facets.map(f => f.key), ...keys, "checked"], ...results.map(r => [D.clips[r.clip].title, r.start.toFixed(2), r.end.toFixed(2), r.at.toFixed(2), nameOf(r), ...D.facets.map(f => prop(r, f.key)), ...keys.map(k => r.details[k] ?? ""), { yes: "right", no: "wrong" }[said(r)] || ""])];
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" })); a.download = "search.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
+}
+
+/* ---- events ---- */
+function go(p) { for (const x of ["search", "checked"]) $(x).hidden = x !== p; document.querySelectorAll("[data-go]").forEach(b => b.dataset.go === p ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")); if (p === "checked") { video.pause(); checked(); } }
+function look(word) { $("q").value = word; render(true); if (results.length && innerWidth > 960) preview(results[0]); }
+function preview(r) { show(r); video.pause(); stopAt = null; go2(r.at); }
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const s = b.dataset;
+  if (s.go) go(s.go); else if (s.open !== undefined) { const r = results.find(r => r.id === s.open); if (r) { show(r); if (innerWidth <= 960) $("right").scrollIntoView(); } } else if (s.word !== undefined) look(s.word);
+  else if (s.facet !== undefined) { const p = pick[s.facet] ??= new Set(); p.has(s.value) ? p.delete(s.value) : p.add(s.value); render(true); [...document.querySelectorAll("[data-facet]")].find(x => x.dataset.facet === s.facet && x.dataset.value === s.value)?.focus(); }
+  else if (s.clear !== undefined) { $("q").value = $("f-from").value = $("f-to").value = $("f-clip").value = ""; for (const k in pick) delete pick[k]; render(true); }
+  else if (s.more !== undefined) { shown += 60; render(); } else if (s.say) answer(s.say); else if (s.seek) { video.pause(); stopAt = null; go2(+s.seek); }
+  else if (b.id === "play") { stopAt = null; video.paused ? video.play().catch(() => {}) : video.pause(); } else if (b.id === "prev") step(-1); else if (b.id === "next") step(1); else if (b.id === "csv") csv(); });
+document.addEventListener("input", e => { if (e.target.id === "scrub") { video.pause(); stopAt = null; go2(+e.target.value); } else if (["q", "f-from", "f-to"].includes(e.target.id)) render(true); });
+document.addEventListener("change", e => { const k = e.target.dataset?.fix; if (k) { const a = A[open.id] ??= {}; e.target.value === open.facets[k] ? delete a.fix?.[k] : (a.fix ??= {})[k] = e.target.value; if (a.fix && !Object.keys(a.fix).length) delete a.fix; a.m = a.fix ? "no" : ""; a.of = { label: open.label, clip: open.clip, at: open.at, facets: open.facets }; if (!a.m) delete A[open.id]; keep(); const t = video.currentTime; render(); refresh(t); } else if (["f-clip", "f-sort"].includes(e.target.id)) render(true); });
+document.addEventListener("keydown", e => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== "range" || e.ctrlKey || e.metaKey || e.altKey || $("search").hidden) return; const k = e.key.toLowerCase();
+  if (k === "y") answer("yes"); else if (k === "n") answer("no"); else if (k === "arrowdown") { e.preventDefault(); step(1); } else if (k === "arrowup") { e.preventDefault(); step(-1); } else if (k === " " && e.target.tagName !== "BUTTON" && $("play")) { e.preventDefault(); $("play").click(); } });
+
+document.title = D.title; $("title").innerHTML = `${esc(D.title)}<i>.</i>`;
+$("source").innerHTML = esc(D.note).replace(/https?:\/\/[^\s,)&]+[^\s,.)&]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/|\/$/g, "")}</a>`); $("source").hidden = !D.note;
+$("q").placeholder = W ? "What are you looking for? For example " + (W.examples[0] || "car") : "Search";
+$("names").innerHTML = W ? [...labels].sort().map(l => `<option value="${esc(l)}">`).join("") : "";
+$("f-clip").innerHTML = '<option value="">all</option>' + D.clips.map((c, i) => `<option value="${i}">${esc(c.title)}</option>`).join(""); $("by-clip").hidden = D.clips.length < 2; $("by-time").hidden = D.clips.length > 1; $("f-to").placeholder = clock(D.clips[0]?.duration || 0);
+if (W) $("f-sort").value = "score";
+render(); if (!W && results.length && innerWidth > 960) preview(results[0]);
+</script>
+</body>
+</html>
