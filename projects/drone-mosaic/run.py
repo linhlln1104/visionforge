@@ -43,6 +43,11 @@ def main() -> None:
     if args.crop:
         overrides["crop.boxes"] = [args.crop]
     config = load_config(args.config, DroneMosaicConfig, overrides)
+    if args.source and config.page and "page.note" not in overrides:
+        config.page.note = ""  # the note is about the sample
+    if (args.source or args.crop or args.max_frames) and config.page \
+            and "page.areas" not in overrides:
+        config.page.areas = []  # and the areas are places on the map of its whole flight
 
     print(f"source  {config.source}")
     pipeline = DroneMosaicPipeline(config)
@@ -55,6 +60,8 @@ def main() -> None:
     result = run_pipeline(pipeline, config.source, config.output_dir, max_frames=config.max_frames,
                           show=config.show, progress=print_progress)
     print_result(result)
+    if "survey" in result.extras:
+        print(f"open     {result.extras['survey']}")
 
 
 if __name__ == "__main__":

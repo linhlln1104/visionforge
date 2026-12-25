@@ -44,3 +44,22 @@ objects:
   min_track_frames: 8          # about half a second at 15 fps
   parked_travel: 0.5           # stays within half a car length on the map: parked
   merge_distance: 0.6          # parked tracks this close (in car lengths), never seen together: one car
+
+# The street sheet, <stem>_survey.html (survey_page.py). Delete this section to skip it.
+page:
+  title: Street sheet
+  note: >-
+    "Aerial view of a residential street" by Radds, Pixabay video 216041 (Pixabay Content License).
+    The map assumes flat ground, and by the end of the flight it is drawn 2% smaller than at the
+    start.
+  question: Is this one vehicle?
+  # Named areas to count in, as fractions of the map. They fit the sample only: with --source they
+  # are left out. Draw your own on the page, save them there ("Save my work") and give the file as
+  # saved: my-areas.json
+  areas:
+    - {name: Left kerb, points: [[0.4, 0.2], [0.48, 0.2], [0.456, 1.0], [0.375, 1.0]]}
+    - {name: Right kerb, points: [[0.535, 0.2], [0.605, 0.2], [0.59, 1.0], [0.505, 1.0]]}
+    - {name: Top street, points: [[0.15, 0.106], [0.42, 0.112], [0.42, 0.15], [0.3, 0.148], [0.2, 0.185], [0.05, 0.185], [0.045, 0.13]]}
+    - {name: Yard, points: [[0.02, 0.805], [0.25, 0.82], [0.25, 0.915], [0.075, 0.915]]}
+  saved: null
+  embed_mb: 60                 # a video up to this size is put into the page itself

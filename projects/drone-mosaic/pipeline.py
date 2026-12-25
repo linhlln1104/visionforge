@@ -19,7 +19,8 @@ Per frame (``process``):
 At the end (``finish``) the tracks are projected onto the map with transforms interpolated
 between keyframes; parked vehicles are merged by map position and moving ones listed apart,
 marked approximate. Files: the mosaic PNGs, the comparison with the baseline, the inlier
-chart, ``_keyframes.csv`` and ``_objects.csv``.
+chart, ``_keyframes.csv`` and ``_objects.csv``, and with a ``page:`` section the street sheet,
+``_survey.html`` (:mod:`survey_page`).
 """
 
 from __future__ import annotations
@@ -67,11 +68,13 @@ from render import (
     titled,
     video_layout,
 )
+from survey_page import SurveyRecorder
 
 from core.annotate import FONT
 from core.config import ProjectConfig, StrictModel
 from core.models import Segmenter, build_segmenter
 from core.runner import write_table
+from core.survey import SurveyPage
 from core.tracking import Tracker
 from core.video import VideoInfo
 
@@ -144,6 +147,8 @@ class DroneMosaicConfig(ProjectConfig):
     registration: RegistrationConfig = Field(default_factory=RegistrationConfig)
     mosaic: MosaicConfig = Field(default_factory=MosaicConfig)
     objects: ObjectsConfig = Field(default_factory=ObjectsConfig)
+    page: SurveyPage | None = None
+    """Also write the street sheet, ``<stem>_survey.html`` (``survey_page.py``)."""
 
 
 def _add_time(seconds: dict[str, float], key: str, started: float) -> None:
@@ -269,6 +274,8 @@ class DroneMosaicPipeline:
         self.kind_of_track: dict[int, tuple[str, int]] = {}
         self.final = False
         self.last_index = -1
+        self.sheet = None if self.config.page is None else \
+            SurveyRecorder(self.config.page, info, self.frame_wh)
         self.layout = video_layout(info.height, self.frame_wh)
         self._panel_cache: tuple[int, np.ndarray, float, np.ndarray] | None = None
         self.box_annotator = sv.OrientedBoxAnnotator(
@@ -384,17 +391,37 @@ class DroneMosaicPipeline:
                 with path.open("w", newline="", encoding="utf-8") as handle:
                     handle.write(",".join(OBJECT_COLUMNS) + "\n")
                 extras["objects"] = path
+        if self.sheet is not None:
+            written = self.write_sheet(output_dir / f"{stem}_survey.html", mosaic, offset)
+            extras.update({"survey" if key == "page" else "survey video": path
+                           for key, path in written.items()})
         return extras
+
+    def write_sheet(self, out: Path, mosaic: np.ndarray, offset: np.ndarray) -> dict[str, Path]:
+        """The street sheet: the plain map with everything on it to click."""
+        canvas, chain = self.main.canvas, self.main.chain
+        shift = np.array([[1, 0, -offset[0]], [0, 1, -offset[1]], [0, 0, 1.0]])
+        places = np.array([(shift @ canvas.canvas_transform(chain.at(frame)))[:2]
+                           for frame in range(self.sheet.frames)])
+        names = self.class_names or dict(enumerate(self.config.model.classes or ["vehicle"]))
+        return self.sheet.write(
+            out, mosaic, places, chain.keyframes, self.objects, self.length * canvas.scale,
+            lambda points: canvas.to_canvas(points) - offset, names,
+            self.config.registration.min_inliers, self.config.objects.merge_distance)
 
     # --- per frame ----------------------------------------------------------------------
 
     def _detect(self, frame: np.ndarray, index: int) -> sv.Detections:
         if self.segmenter is None:
+            if self.sheet is not None:
+                self.sheet.add(frame, index, sv.Detections.empty(), None)
             return sv.Detections.empty()
         started = time.perf_counter()
         detections = self.segmenter.predict(frame)
         tracked = self.tracker.update(detections)
         _add_time(self.seconds, "detection", started)
+        if self.sheet is not None:
+            self.sheet.add(frame, index, tracked, detections)
         self.log.count_detections(index, len(detections))
         if len(tracked):
             # A box cut by the frame edge is shorter than the car and its centre is off: the

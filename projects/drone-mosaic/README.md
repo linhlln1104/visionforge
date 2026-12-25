@@ -17,7 +17,7 @@ one map, each map pixel from the nearest frame centre; a SIFT baseline does the 
 keyframes. Every frame → oriented boxes (YOLO26-OBB) → ByteTrack → tracks projected onto the
 map → parked vehicles merged by map position, moving ones listed apart.
 
-**Contents:** [Quickstart](#quickstart) · [SuperPoint or SIFT](#superpoint-or-sift) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
+**Contents:** [Quickstart](#quickstart) · [SuperPoint or SIFT](#superpoint-or-sift) · [The street sheet](#the-street-sheet) · [Interactive app](#interactive-app) · [Configuration](#configuration) · [How it works](#how-it-works) · [Measured](#measured-on-the-sample-video) · [Limitations](#limitations) · [Towards production](#towards-production) · [Sample video](#sample-video) · [Licence notes](#licence-notes)
 
 ## Quickstart
 
@@ -48,6 +48,7 @@ Results go to `outputs/drone-mosaic/`:
 | `sample_summary.csv` | the short table below |
 | `sample_keyframes.csv` | one row per keyframe: `time_s,frame,matches_superpoint,inliers_superpoint,fallback,inliers_sift,fallback_sift,scale,angle_deg,map_x,map_y` |
 | `sample_objects.csv` | one row per vehicle: `id,kind,class,map_x,map_y,first_seen_s,last_seen_s,frames,tracks,travelled_px,approximate` (map x, y in pixels of `sample_mosaic.png`) |
+| `sample_survey.html` | [the street sheet](#the-street-sheet): the map with every vehicle to click, check and count per area |
 
 Expected result on the sample (the map, keyframes and vehicles are identical on CPU and GPU;
 the CPU sums 2,107 detections instead of 2,105):
@@ -98,6 +99,38 @@ Qualcomm also publishes LightGlue, a learned matcher meant to follow SuperPoint;
 feasibility tests for this demo it found **no** match at all on grass crops with this SuperPoint
 (0 of 72 crop pairs, against 72 of 72 for nearest neighbour), so it is not used.
 
+## The street sheet
+
+<p align="center"><img src="../../assets/drone-mosaic/survey.jpg" alt="The street sheet: the stitched street with every parked car outlined, the flight path, the video lying in its place on the map, and beside it a picture of each vehicle, the doubtful ones first"></p>
+
+`sample_survey.html` opens with a double click, with the map and the video inside.
+
+- Click a vehicle on the map or its picture in the list: its close-up from the video, class, length
+  and heading, when it was seen and in how many frames.
+- **To check** has 10 entries on the sample. Six are counted vehicles that the model was less than 50 %
+  sure of or that were almost never fully in view. The other four, with a dashed outline, are places
+  where it found something in at least three frames but never surely enough to count. Three of those
+  are at cars that the count misses (two of the boxes sit badly), one is a wall with dark windows.
+- **Yes** (`Y`), **No** (`N`), another class, or *Add a missed vehicle* with two clicks on its ends.
+  The program says 20; with the three confirmed it is 23, and the last four of the 27 have to be added
+  by hand.
+- **The flight path** has a point for each of the 63 keyframes. Click one, or play the video: the frame
+  lies in its place on the map, so an edge that does not meet its continuation shows where the map is
+  off. The bars under the map are the points that matched from one keyframe to the next. No join on
+  the sample is weak; the lowest has 729 points, the limit is 15.
+- **Named areas**: the sample has four, among them the left kerb with 8 vehicles and the right one with
+  3, each with the share of its ground that is covered. Draw your own by clicking the corners.
+- **Measure** between two points. If you know the real length, all lengths change to metres.
+- *Report* has both counts per class and per area. It saves the picture, a CSV line per vehicle or
+  area, and your work as a file to open again.
+
+**Limits.** Answers stay in that browser until you save them. Without a scale lengths are in pixels and
+in car lengths (the middle vehicle, 47 px). A scale measured at one end is 2 % off at the other. The
+CSV has pixels of the map; there is no GeoJSON, because that format is for positions on earth and the
+program knows none. Between two keyframes the place of the video is interpolated. Without the `page:`
+section in the config no page is written. The page itself is
+[`core/survey.py`](../../core/survey.py), shared with [aerial-counting](../aerial-counting).
+
 ## Interactive app
 
 ```bash
@@ -107,7 +140,7 @@ python projects/drone-mosaic/app.py
 Opens a Gradio app (http://127.0.0.1:7860; set `GRADIO_SERVER_PORT` for another port): upload a
 top-down drone video or click the sample, pick the matcher and the baseline, the keyframe
 spacing, whether to detect vehicles, the detector and its confidence, then get the map, the
-matcher comparison, the inlier chart, the video and all the files.
+matcher comparison, the inlier chart, the video, the street sheet and all the files.
 
 ## Configuration
 
@@ -131,6 +164,10 @@ Everything lives in [`config.yaml`](config.yaml); the main keys:
 | `objects.min_track_frames` | `8` | frames a track needs before it goes on the map |
 | `objects.parked_travel` | `0.5` | a track that stays within half a vehicle length on the map is parked |
 | `objects.merge_distance` | `0.6` | parked tracks this close (vehicle lengths), never seen in the same frame, are one vehicle |
+| `page.title`, `page.note`, `page.question` | see the file | what the [street sheet](#the-street-sheet) says; the note is about the sample and left out with `--source` |
+| `page.areas` | four on the sample | named areas as fractions of the map; left out with `--source`, `--crop` or `--max-frames`, which make another map |
+| `page.saved` | `null` | a file saved from the page: its areas are drawn too |
+| `page.width`, `page.fps`, `page.crf`, `page.embed_mb` | 1280, 30, 28, 60 | the video in the page; over `embed_mb` it is written next to it |
 | `model.*` | `yolo-obb`, `yolo26n-obb.pt`, 1024 px, 0.25 | the detector, as in [aerial-counting](../aerial-counting) |
 | `tracker.*` | | ByteTrack settings (`lost_track_buffer: 60`, 4 s at 15 fps) |
 
@@ -251,6 +288,49 @@ marked approximate. The parked count was not checked by eye on that clip.
   has no GPU support); `--baseline none` and `--no-objects` are the quickest ways to save time.
 - The map is in pixels: no GPS, no metres. A ground sample distance (metres per pixel) would
   have to come from the drone's altitude and camera.
+
+## Towards production
+
+*A plan: nothing here is built or measured unless it says so. What every project shares is in
+[From demo to product](../../docs/production.md).*
+
+| Who would use it | What it changes for them |
+|---|---|
+| Council parking and roads offices | every parked car of a street once, on a map, not in a film |
+| Building sites, large estates | one current picture of the whole site after each flight |
+| Civil protection after a storm | which streets are blocked, on one image soon after landing |
+
+**Features a product needs**
+
+1. **A place on the real map.** The drone's position log, or four clicked ground points, turn map
+   pixels into coordinates and metres.
+2. **Two flights on top of each other**: cars that came, left or stayed, and ground that changed.
+3. **Several strips in one map**, so that a district can be flown in lanes over a morning.
+4. **Click a ring, see the car**: the original frames behind `P7`, to confirm or delete it, and a
+   way to add a missed one. The [street sheet](#the-street-sheet) has the first version, without a
+   server.
+5. **Street sections with rules**: cars per 100 m of kerb, in marked bays, across a driveway. The
+   sheet counts in areas that you draw; it knows no rules and no bays.
+6. **Export** as a georeferenced image and points for the office GIS.
+
+**Before it can be trusted**
+
+- 7 of 27 parked cars are missing, most of them dark, in shade or under trees. In a leafy street the
+  count is a quarter too low.
+- The map shrinks by 2 % over 21 seconds, and with the tilted camera of the tram clip the far end
+  came out a fifth too large. A drone that returns over the same street does not line up with
+  itself.
+- One tram became 5 of the 9 moving tracks, so only the parked count means anything.
+
+**First pilot.** One street of 300 m, flown five times on different days, while somebody walks it
+and lists the parked cars. Go on if 90 % are on the map with at most one false ring per flight; stop
+if it stays under 80 %.
+
+**Check first.** The vehicle weights come from DOTA, for academic use only. Keep the MIT version of
+SuperPoint: the original weights are for noncommercial research (see [Licence
+notes](#licence-notes)). Low flights over people are restricted
+([EASA](https://www.easa.europa.eu/en/the-agency/faqs/open-category) for the EU). Do not measure
+plots or boundaries on this map.
 
 ## Sample video
 

@@ -6,6 +6,7 @@ the vehicles on it, the comparison with a SIFT baseline, the inlier chart and th
 
 from __future__ import annotations
 
+import filecmp
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,9 +14,10 @@ import gradio as gr
 from features import build_extractor
 from pipeline import DroneMosaicConfig, DroneMosaicPipeline
 
-from core.app import launch, result_outputs, run_upload
+from core.app import launch, page_frame, result_outputs, run_upload
 from core.config import load_config
 from core.models import Segmenter, build_segmenter
+from core.video import video_info
 
 HERE = Path(__file__).resolve().parent
 DEFAULTS = load_config(HERE / "config.yaml", DroneMosaicConfig)
@@ -52,6 +54,13 @@ def analyse(video: str | None, matcher: str, baseline: str, step: int, detect: b
             "matcher": matcher, "baseline": baseline, "keyframe_step": int(step)}),
         "objects": DEFAULTS.objects.model_copy(update={"detect": detect}),
     })
+    if config.page:  # the note is about the sample, the areas are places on its whole map
+        changes = {}
+        if not filecmp.cmp(video, DEFAULTS.source, shallow=False):
+            changes = {"note": "", "areas": []}
+        elif max_seconds and max_seconds < (video_info(video).duration or 0):
+            changes = {"areas": []}
+        config = config.model_copy(update={"page": config.page.model_copy(update=changes)})
     segmenter = get_segmenter(weights, confidence) if detect else None
     use_baseline = baseline not in ("none", matcher)
     pipeline = DroneMosaicPipeline(
@@ -64,7 +73,9 @@ def analyse(video: str | None, matcher: str, baseline: str, step: int, detect: b
     def image(key: str) -> str | None:
         return str(extras[key]) if key in extras else None
 
-    return video_path, image("mosaic"), image("comparison"), image("inliers"), table, files
+    sheet = page_frame(extras["survey"], "Street sheet") if config.page else ""
+    return (video_path, image("mosaic"), image("comparison"), image("inliers"), table, files,
+            sheet)
 
 
 def build_demo() -> gr.Blocks:
@@ -108,13 +119,17 @@ def build_demo() -> gr.Blocks:
             chart = gr.Image(label="Inliers per keyframe pair", interactive=False)
         with gr.Row():
             table = gr.Dataframe(label="Summary", interactive=False)
-            files = gr.File(label="Result files (PNGs, JSON, CSVs)", interactive=False)
+            files = gr.File(label="Result files (PNGs, JSON, CSVs, sheet)", interactive=False)
+
+        gr.Markdown("## The street sheet\nThe same page is in the files as `..._survey.html`: "
+                    "there it also keeps your answers and areas.")
+        sheet = gr.HTML()
 
         gr.Examples(examples=[[str(DEFAULTS.source)]], inputs=[video], label="Sample video")
         run.click(analyse,
                   inputs=[video, matcher, baseline, step, detect, weights, confidence,
                           max_seconds],
-                  outputs=[result_video, mosaic, comparison, chart, table, files])
+                  outputs=[result_video, mosaic, comparison, chart, table, files, sheet])
     return demo
 
 
